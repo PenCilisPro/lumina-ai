@@ -452,6 +452,9 @@ body[data-view="bot"] .topbar-model { display: none; }
 }
 
 .dd.align-right .dd-menu { left: auto; right: 0; transform-origin: top right; }
+/* flipped by ui.dropdown when there is no room below */
+.dd.auto-up .dd-menu { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
+.dd.auto-up.align-right .dd-menu { transform-origin: bottom right; }
 .dd.center .dd-menu { left: 50%; transform: translateX(-50%); transform-origin: top center; }
 
 .dd-menu.open { animation: ddIn 0.16s cubic-bezier(0.2, 0.7, 0.3, 1); }

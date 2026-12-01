@@ -244,12 +244,29 @@
       btn.setAttribute("aria-expanded", v ? "true" : "false");
       if (v) {
         menu.hidden = false;
+        fitMenu();
         requestAnimationFrame(function () { menu.classList.add("open"); });
         const sel = menu.querySelector(".dd-opt.selected") || menu.querySelector(".dd-opt");
         if (sel) sel.focus();
       } else {
         menu.classList.remove("open");
         menu.hidden = true;
+        mount.classList.remove("auto-up");
+      }
+    }
+
+    /* A menu with no room below opens upward if there is more room above;
+       otherwise the page scrolls just enough to show it. */
+    function fitMenu() {
+      if (opts.direction === "up") return;
+      mount.classList.remove("auto-up");
+      const r = menu.getBoundingClientRect();
+      if (r.bottom <= window.innerHeight - 8) return;
+      const b = btn.getBoundingClientRect();
+      if (b.top - 8 > window.innerHeight - b.bottom && b.top - 8 >= r.height) {
+        mount.classList.add("auto-up");
+      } else {
+        menu.scrollIntoView({ block: "nearest" });
       }
     }
 

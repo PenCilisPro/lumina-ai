@@ -345,9 +345,16 @@
   .setting-row { flex-direction: column; align-items: stretch; gap: 10px; }
   .setting-control { justify-content: flex-start; }
   .option-group { justify-content: flex-start; }
+  /* controls sit on the left here, so a right-anchored menu would hang
+     off the left edge of the screen */
+  .setting-control .dd.align-right .dd-menu { left: 0; right: auto; transform-origin: top left; }
+  .setting-control .dd.auto-up.align-right .dd-menu { transform-origin: bottom left; }
+  .setting-control .dd-menu { max-width: calc(100vw - 40px); }
 }
 
-/* Glass cards (css/glass.css) use backdrop-filter, which makes every
-   .setting-row its own stacking context: an open dropdown inside one row
-   was painted under the rows after it. Lift the row whose menu is open. */
-.setting-row:has(.dd-menu:not([hidden])) { position: relative; z-index: 30; }
+/* An open dropdown must paint above everything after it. Two things trap
+   it in a stacking context: glass rows (backdrop-filter, css/glass.css)
+   and sections (their riseIn animation keeps a transform, motion.css).
+   Lift the row and the section whose menu is open. */
+.setting-row:has(.dd-menu:not([hidden])),
+.settings-section:has(.dd-menu:not([hidden])) { position: relative; z-index: 30; }
