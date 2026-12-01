@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/chat.css">
   <link rel="stylesheet" href="css/code.css">
+  <link rel="stylesheet" href="css/picker.css">
+  <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/bot.css">
   <link rel="stylesheet" href="css/motion.css">
 </head>
@@ -47,6 +49,7 @@
     <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
     <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/></symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
   </svg>
 
@@ -67,6 +70,9 @@
           </svg>
           <span>Lumina AI</span>
         </a>
+        <button type="button" class="icon-btn desktop-only side-toggle" data-side-toggle aria-label="Close sidebar" title="Close sidebar (Ctrl ⇧ S)" aria-controls="sidebar" aria-expanded="true">
+          <svg class="icon"><use href="#i-sidebar"/></svg>
+        </button>
         <button id="sidebar-close" class="icon-btn sidebar-close" type="button" aria-label="Close sidebar">
           <svg class="icon"><use href="#i-close"/></svg>
         </button>
@@ -79,18 +85,6 @@
         </button>
       </div>
 
-      <nav class="side-nav" aria-label="Lumina spaces">
-        <button type="button" class="side-item view-link active" data-view="chat" aria-current="page">
-          <svg class="icon"><use href="#i-chat"/></svg> Chat
-        </button>
-        <button type="button" class="side-item view-link" data-view="code">
-          <svg class="icon"><use href="#i-terminal"/></svg> Lumina Code
-        </button>
-        <button type="button" class="side-item view-link" data-view="bot">
-          <svg class="icon"><use href="#i-bot"/></svg> Lumina Bot
-        </button>
-      </nav>
-
       <div class="search-wrap">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
         <input id="search-input" type="search" placeholder="Search conversations..." aria-label="Search conversations" autocomplete="off">
@@ -98,27 +92,16 @@
 
       <nav id="conversation-list" class="conversation-list" aria-label="Conversation history"></nav>
 
-      <div class="side-install">
-        <button type="button" class="side-item" data-install-app hidden>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          Install app
-        </button>
-      </div>
-
       <div class="sidebar-footer">
-        <div class="profile">
-          <div class="avatar-sm" data-auth-avatar aria-hidden="true">L</div>
-          <div class="profile-info">
-            <span class="profile-name" data-auth-email data-auth-fallback="Local workspace">Local workspace</span>
-            <span class="profile-sub" data-auth-sub data-auth-fallback="Runs in your browser">Runs in your browser</span>
-          </div>
-        </div>
-        <button type="button" class="icon-btn" data-auth-signout hidden aria-label="Sign out" title="Sign out">
-          <svg class="icon"><use href="#i-logout"/></svg>
+        <div id="acct-menu" class="acct-menu" role="menu" aria-label="Account" hidden></div>
+        <button type="button" id="acct-btn" class="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu">
+          <span class="avatar-sm" data-acct-avatar aria-hidden="true">L</span>
+          <span class="acct-who">
+            <span class="acct-name" data-acct-name>Local workspace</span>
+            <span class="acct-plan" data-acct-plan></span>
+          </span>
+          <svg class="icon acct-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5-5 5 5"/></svg>
         </button>
-        <a class="icon-btn" href="settings.html" aria-label="Settings" title="Settings">
-          <svg class="icon"><use href="#i-gear"/></svg>
-        </a>
       </div>
     </aside>
 
@@ -132,8 +115,37 @@
           <button id="menu-btn" class="icon-btn mobile-only" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
             <svg class="icon"><use href="#i-menu"/></svg>
           </button>
-          <div id="model-dd" class="topbar-model" aria-label="Model"></div>
-          <span class="topbar-title" id="topbar-title" hidden></span>
+          <span class="side-reopen desktop-only">
+            <button type="button" class="icon-btn" data-side-toggle aria-label="Open sidebar" title="Open sidebar (Ctrl ⇧ S)" aria-controls="sidebar" aria-expanded="false">
+              <svg class="icon"><use href="#i-sidebar"/></svg>
+            </button>
+            <button type="button" class="icon-btn" data-new-chat aria-label="New chat" title="New chat (Ctrl ⇧ O)">
+              <svg class="icon"><use href="#i-compose"/></svg>
+            </button>
+          </span>
+          <div class="space-switch" id="space-switch">
+            <button type="button" id="space-btn" class="space-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="space-menu">
+              <span id="space-name">Lumina</span>
+              <svg class="icon space-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="space-menu" class="space-menu" role="menu" aria-label="Switch Lumina" hidden>
+              <button type="button" role="menuitemradio" class="space-opt" data-view="chat" aria-checked="true">
+                <span class="space-ico"><svg class="icon"><use href="#i-chat"/></svg></span>
+                <span class="space-text"><b>Lumina</b><small>Chat, search, photos and PDFs</small></span>
+                <span class="space-badge" hidden></span>
+              </button>
+              <button type="button" role="menuitemradio" class="space-opt" data-view="code" aria-checked="false">
+                <span class="space-ico"><svg class="icon"><use href="#i-terminal"/></svg></span>
+                <span class="space-text"><b>Lumina Code</b><small>Terminal for building and debugging</small></span>
+                <span class="space-badge" hidden></span>
+              </button>
+              <button type="button" role="menuitemradio" class="space-opt" data-view="bot" aria-checked="false">
+                <span class="space-ico"><svg class="icon"><use href="#i-bot"/></svg></span>
+                <span class="space-text"><b>Lumina Bot</b><small>Characters you text like people</small></span>
+                <span class="space-badge" hidden></span>
+              </button>
+            </div>
+          </div>
         </div>
         <div class="topbar-right">
           <button id="topbar-new" class="icon-btn mobile-only" type="button" aria-label="New chat" title="New chat">
@@ -186,7 +198,7 @@
         <div class="composer">
           <div id="attach-tray" hidden></div>
           <div class="composer-input-row">
-            <textarea id="composer-input" rows="1" placeholder="Message Lumina" aria-label="Message Lumina" enterkeyhint="send"></textarea>
+            <textarea id="composer-input" rows="1" placeholder="Ask anything" aria-label="Message Lumina" enterkeyhint="send"></textarea>
           </div>
           <div class="composer-bottom">
             <div class="composer-pills">
@@ -197,8 +209,9 @@
               <button id="deepthink-toggle" class="pill-toggle" type="button" aria-pressed="false" aria-label="Deep Think" title="Deep Think — slower, more thorough reasoning">
                 <svg class="icon"><use href="#i-bulb"/></svg><span class="pill-text">Deep Think</span>
               </button>
-              <div id="thinking-dd" aria-label="Thinking level"></div>
+              <div id="thinking-dd"></div>
             </div>
+            <div id="model-dd" class="composer-model"></div>
             <button id="composer-send" class="send-btn" type="button" aria-label="Send message" disabled>
               <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>
               <svg class="icon icon-stop"><use href="#i-stop"/></svg>
@@ -369,9 +382,13 @@
 
   <script src="js/pwa.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/plans.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/picker.js"></script>
+  <script src="js/greeting.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/markdown.js"></script>
@@ -387,11 +404,12 @@
       "use strict";
       LM.storage.init();
       LM.themes.apply();
-      LM.auth.gate("app");   /* no-op while Supabase is unconfigured */
+      const session = LM.auth.gate("app");   /* no-op while Supabase is unconfigured */
       LM.chat.init();
       LM.code.init();
       LM.bot.init();
       LM.app.init();
+      LM.account.init(session);
     })();
   </script>
 </body>

@@ -1,0 +1,285 @@
+/* Lumina AI — model + effort picker (one control, two views).
+   Main view: effort level, the active model (tap to change), and a
+   four-stop effort slider. Models view: the model list. Used by the chat
+   top bar and the Lumina Code status bar.
+
+   LM.ui.modelPicker(mount, {
+     className, direction ("down"|"up"),
+     models()      -> [{ value, label, desc, locked?, badge? }],
+     onLocked(value)   a locked model was picked (open the upgrade sheet)
+     short(label)      optional: shorter label for the trigger button
+     getModel()    -> value,      onModel(value),
+     getEffort()   -> level key,  onEffort(key)
+   }) -> { refresh(), disable(bool), setOpen(bool), isOpen }            */
+(function () {
+  "use strict";
+  window.LM = window.LM || {};
+
+  const SVG = function (d, cls) {
+    return '<svg class="icon ' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  };
+  const I = {
+    down: SVG('<path d="m6 9 6 6 6-6"/>', "mp-chev"),
+    right: SVG('<path d="m9 6 6 6-6 6"/>'),
+    left: SVG('<path d="m15 6-6 6 6 6"/>'),
+    reset: SVG('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+    check: SVG('<path d="m5 12 5 5 9-10"/>', "mp-check")
+  };
+
+  let uid = 0;
+
+  function modelPicker(mount, opts) {
+    const esc = LM.ui.escapeHtml;
+    const cfg = LM.config;
+    const order = cfg.thinkingOrder;
+    const levels = cfg.thinkingLevels;
+    const defLevel = cfg.defaults.thinking;
+    const id = "mp" + (++uid);
+
+    let open = false;
+    let disabled = false;
+    let view = "main";
+
+    mount.classList.add("mp");
+    if (opts.className) mount.classList.add(opts.className);
+    if (opts.direction === "up") mount.classList.add("up");
+
+    mount.innerHTML =
+      '<button type="button" class="mp-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + id + '">' +
+        '<span class="mp-name"></span><span class="mp-effort"></span>' + I.down +
+      "</button>" +
+      '<div class="mp-panel" id="' + id + '" role="dialog" aria-label="Model and effort" hidden>' +
+        '<div class="mp-views">' +
+          '<section class="mp-view mp-main">' +
+            '<div class="mp-top">' +
+              '<span class="mp-level" aria-hidden="true"></span>' +
+              '<button type="button" class="mp-reset" title="Reset effort" aria-label="Reset effort to ' +
+                esc(levels[defLevel].label) + '">' + I.reset + "</button>" +
+            "</div>" +
+            '<button type="button" class="mp-model-link" aria-label="Change model">' +
+              '<span class="mp-model-name"></span>' + I.right +
+            "</button>" +
+            '<div class="mp-slider" role="slider" tabindex="0" aria-label="Effort" ' +
+                'aria-valuemin="1" aria-valuemax="' + order.length + '">' +
+              '<div class="mp-track">' +
+                '<div class="mp-fill"></div>' +
+                order.map(function (k, i) {
+                  return '<span class="mp-stop" style="--at:' + (i / (order.length - 1)) + '"></span>';
+                }).join("") +
+                '<div class="mp-knob"></div>' +
+              "</div>" +
+            "</div>" +
+            '<p class="mp-desc"></p>' +
+          "</section>" +
+          '<section class="mp-view mp-models" aria-label="Models">' +
+            '<button type="button" class="mp-back">' + I.left + "<span>Models</span></button>" +
+            '<div class="mp-list" role="listbox" aria-label="Model"></div>' +
+          "</section>" +
+        "</div>" +
+      "</div>";
+
+    const q = function (s) { return mount.querySelector(s); };
+    const btn = q(".mp-btn");
+    const panel = q(".mp-panel");
+    const views = q(".mp-views");
+    const main = q(".mp-main");
+    const modelsView = q(".mp-models");
+    const slider = q(".mp-slider");
+    const track = q(".mp-track");
+    const list = q(".mp-list");
+
+    function effort() {
+      const e = opts.getEffort();
+      return order.indexOf(e) >= 0 ? e : defLevel;
+    }
+
+    function currentLabel() {
+      const v = opts.getModel();
+      const m = opts.models().find(function (x) { return x.value === v; });
+      return m ? m.label : v || "";
+    }
+
+    function render() {
+      const lv = effort();
+      const idx = order.indexOf(lv);
+      const pos = idx / (order.length - 1);
+      q(".mp-name").textContent = opts.short ? opts.short(currentLabel()) : currentLabel();
+      q(".mp-effort").textContent = levels[lv].label;
+      q(".mp-level").textContent = levels[lv].label;
+      q(".mp-model-name").textContent = currentLabel();
+      q(".mp-desc").textContent = levels[lv].desc || "";
+      q(".mp-reset").classList.toggle("shown", lv !== defLevel);
+      slider.style.setProperty("--pos", pos);
+      slider.setAttribute("aria-valuenow", String(idx + 1));
+      slider.setAttribute("aria-valuetext", levels[lv].label);
+      mount.querySelectorAll(".mp-stop").forEach(function (s, i) { s.classList.toggle("on", i <= idx); });
+
+      const cur = opts.getModel();
+      list.innerHTML = opts.models().map(function (m) {
+        const sel = m.value === cur;
+        return '<button type="button" role="option" class="mp-opt' + (sel ? " selected" : "") + (m.locked ? " locked" : "") +
+          '" aria-selected="' + sel + '" data-value="' + esc(m.value) + '"' +
+          (m.locked ? ' data-locked="1" aria-label="' + esc(m.label + " — needs " + (m.badge || "an upgrade")) + '"' : "") + ">" +
+          '<span class="mp-opt-body"><span class="mp-opt-label">' + esc(m.label) + "</span>" +
+          (m.desc ? '<span class="mp-opt-desc">' + esc(m.desc) + "</span>" : "") + "</span>" +
+          (m.locked ? '<span class="mp-badge">' + esc(m.badge || "Upgrade") + "</span>" : I.check) + "</button>";
+      }).join("");
+    }
+
+    function fitHeight() {
+      const el = view === "main" ? main : modelsView;
+      views.style.height = el.offsetHeight + "px";
+    }
+
+    function showView(v, focus) {
+      view = v;
+      mount.classList.toggle("on-models", v === "models");
+      main.inert = v !== "main";
+      modelsView.inert = v !== "models";
+      fitHeight();
+      if (!focus) return;
+      const f = v === "models" ? (list.querySelector(".selected") || list.querySelector(".mp-opt")) : q(".mp-model-link");
+      if (f) f.focus({ preventScroll: true });
+    }
+
+    function setOpen(v) {
+      if (open === v || (v && disabled)) return;
+      open = v;
+      btn.setAttribute("aria-expanded", v ? "true" : "false");
+      mount.classList.toggle("open", v);
+      if (v) {
+        render();
+        panel.hidden = false;
+        showView("main", false);
+        requestAnimationFrame(function () {
+          panel.classList.add("in");
+          fitHeight();
+          slider.focus({ preventScroll: true });
+        });
+      } else {
+        panel.classList.remove("in");
+        panel.hidden = true;
+      }
+    }
+
+    function setEffortIdx(i) {
+      i = Math.max(0, Math.min(order.length - 1, i));
+      if (order[i] === effort()) return;
+      opts.onEffort(order[i]);
+      render();
+    }
+
+    /* ---- slider: drag, tap, keys ---- */
+    function idxFromX(x) {
+      const r = track.getBoundingClientRect();
+      const pad = r.height / 2; /* stops sit inside the rounded ends */
+      const t = (x - r.left - pad) / Math.max(1, r.width - pad * 2);
+      return Math.round(Math.max(0, Math.min(1, t)) * (order.length - 1));
+    }
+
+    let dragging = false;
+    slider.addEventListener("pointerdown", function (e) {
+      if (disabled || e.button > 0) return;
+      dragging = true;
+      slider.setPointerCapture(e.pointerId);
+      slider.classList.add("dragging");
+      setEffortIdx(idxFromX(e.clientX));
+    });
+    slider.addEventListener("pointermove", function (e) {
+      if (dragging) setEffortIdx(idxFromX(e.clientX));
+    });
+    function endDrag() { dragging = false; slider.classList.remove("dragging"); }
+    slider.addEventListener("pointerup", endDrag);
+    slider.addEventListener("pointercancel", endDrag);
+
+    slider.addEventListener("keydown", function (e) {
+      const i = order.indexOf(effort());
+      let n = null;
+      if (e.key === "ArrowRight" || e.key === "ArrowUp") n = i + 1;
+      else if (e.key === "ArrowLeft" || e.key === "ArrowDown") n = i - 1;
+      else if (e.key === "Home") n = 0;
+      else if (e.key === "End") n = order.length - 1;
+      if (n === null) return;
+      e.preventDefault();
+      setEffortIdx(n);
+    });
+
+    q(".mp-reset").addEventListener("click", function () {
+      setEffortIdx(order.indexOf(defLevel));
+      slider.focus({ preventScroll: true });
+    });
+
+    q(".mp-model-link").addEventListener("click", function () { showView("models", true); });
+    q(".mp-back").addEventListener("click", function () { showView("main", true); });
+
+    list.addEventListener("click", function (e) {
+      const o = e.target.closest(".mp-opt");
+      if (!o) return;
+      if (o.dataset.locked) {
+        setOpen(false);
+        if (opts.onLocked) opts.onLocked(o.dataset.value);
+        return;
+      }
+      if (o.dataset.value !== opts.getModel()) opts.onModel(o.dataset.value);
+      render();
+      showView("main", true);
+    });
+    list.addEventListener("keydown", function (e) {
+      const items = Array.prototype.slice.call(list.querySelectorAll(".mp-opt"));
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length];
+        if (n) n.focus();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        showView("main", true);
+      }
+    });
+
+    btn.addEventListener("click", function () { setOpen(!open); });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); }
+    });
+
+    panel.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (view === "models") showView("main", true);
+        else { setOpen(false); btn.focus(); }
+      } else if (e.key === "Tab") {
+        /* keep focus inside the open view */
+        const f = Array.prototype.slice.call((view === "main" ? main : modelsView)
+          .querySelectorAll("button:not([disabled]), [tabindex='0']"))
+          .filter(function (x) { return x.offsetParent !== null; });
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    document.addEventListener("pointerdown", function (e) {
+      if (open && !mount.contains(e.target)) setOpen(false);
+    });
+
+    render();
+
+    return {
+      refresh: render,
+      setOpen: setOpen,
+      get isOpen() { return open; },
+      disable: function (d) {
+        disabled = !!d;
+        btn.disabled = disabled;
+        mount.classList.toggle("disabled", disabled);
+        if (disabled) setOpen(false);
+      }
+    };
+  }
+
+  LM.ui = LM.ui || {};
+  LM.ui.modelPicker = modelPicker;
+})();

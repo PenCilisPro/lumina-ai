@@ -205,6 +205,98 @@
     else openDrawer();
   }
 
+  /* ---------------- sidebar collapse (desktop) ---------------- */
+
+  const K_SIDE = "lumina.sidebar.collapsed";
+
+  function setSideCollapsed(on, animate) {
+    const app = document.querySelector(".app");
+    if (!animate) app.classList.add("no-side-anim");
+    app.classList.toggle("side-collapsed", on);
+    els.sidebar.inert = on && window.innerWidth > 860;
+    document.querySelectorAll("[data-side-toggle]").forEach(function (b) {
+      b.setAttribute("aria-expanded", on ? "false" : "true");
+    });
+    try { localStorage.setItem(K_SIDE, on ? "1" : "0"); } catch (e) { /* private mode */ }
+    if (!animate) requestAnimationFrame(function () { app.classList.remove("no-side-anim"); });
+  }
+
+  function toggleSide() {
+    if (window.innerWidth <= 860) { toggleDrawer(); return; }
+    const on = !document.querySelector(".app").classList.contains("side-collapsed");
+    setSideCollapsed(on, true);
+    const target = document.querySelector(on ? ".side-reopen [data-side-toggle]" : ".sidebar [data-side-toggle]");
+    if (target) target.focus({ preventScroll: true });
+  }
+
+  /* ---------------- Lumina switcher (top bar) ---------------- */
+
+  const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot" };
+
+  function renderSpaceMenu() {
+    const cur = document.body.dataset.view || "chat";
+    document.getElementById("space-name").textContent = SPACE_NAMES[cur];
+    els.spaceOpts.forEach(function (o) {
+      const v = o.dataset.view;
+      o.setAttribute("aria-checked", v === cur ? "true" : "false");
+      const locked = LM.account && !LM.account.canSpace(v);
+      const badge = o.querySelector(".space-badge");
+      badge.hidden = !locked;
+      badge.textContent = locked ? LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label : "";
+      o.classList.toggle("locked", !!locked);
+    });
+  }
+
+  function setSpaceMenu(open) {
+    if (open === !els.spaceMenu.hidden) return;
+    els.spaceBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    els.spaceBtn.classList.toggle("open", open);
+    if (open) {
+      renderSpaceMenu();
+      els.spaceMenu.hidden = false;
+      requestAnimationFrame(function () { els.spaceMenu.classList.add("in"); });
+      const f = els.spaceMenu.querySelector('[aria-checked="true"]') || els.spaceOpts[0];
+      f.focus({ preventScroll: true });
+    } else {
+      els.spaceMenu.classList.remove("in");
+      els.spaceMenu.hidden = true;
+    }
+  }
+
+  function initSpaceMenu() {
+    els.spaceBtn = document.getElementById("space-btn");
+    els.spaceMenu = document.getElementById("space-menu");
+    els.spaceOpts = Array.prototype.slice.call(els.spaceMenu.querySelectorAll(".space-opt"));
+    els.spaceBtn.addEventListener("click", function () { setSpaceMenu(els.spaceMenu.hidden); });
+    els.spaceMenu.addEventListener("click", function (e) {
+      const o = e.target.closest(".space-opt");
+      if (!o) return;
+      setSpaceMenu(false);
+      switchView(o.dataset.view);
+    });
+    els.spaceMenu.addEventListener("keydown", function (e) {
+      const i = els.spaceOpts.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        els.spaceOpts[(i + (e.key === "ArrowDown" ? 1 : els.spaceOpts.length - 1)) % els.spaceOpts.length].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setSpaceMenu(false);
+        els.spaceBtn.focus();
+      } else if (e.key === "Tab") {
+        setSpaceMenu(false);
+      }
+    });
+    els.spaceBtn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setSpaceMenu(true); }
+    });
+    document.addEventListener("pointerdown", function (e) {
+      if (!els.spaceMenu.hidden && !document.getElementById("space-switch").contains(e.target)) setSpaceMenu(false);
+    });
+    renderSpaceMenu();
+  }
+
   /* ---------------- init ---------------- */
 
   function init() {
@@ -222,6 +314,14 @@
     const topNew = document.getElementById("topbar-new");
     if (topNew) topNew.addEventListener("click", startNewChat);
     els.menuBtn.addEventListener("click", toggleDrawer);
+    document.querySelectorAll("[data-side-toggle]").forEach(function (b) { b.addEventListener("click", toggleSide); });
+    document.querySelectorAll("[data-new-chat]").forEach(function (b) { b.addEventListener("click", startNewChat); });
+    let collapsed = false;
+    try { collapsed = localStorage.getItem(K_SIDE) === "1"; } catch (e) { /* private mode */ }
+    setSideCollapsed(collapsed, false);
+    window.addEventListener("resize", ui.debounce(function () {
+      els.sidebar.inert = document.querySelector(".app").classList.contains("side-collapsed") && window.innerWidth > 860;
+    }, 150));
     els.overlay.addEventListener("click", closeDrawer);
 
     els.search.addEventListener("input", ui.debounce(refreshSidebar, 200));
@@ -251,6 +351,9 @@
         e.preventDefault();
         els.search.focus();
         els.search.select();
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        toggleSide();
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
         startNewChat();
@@ -270,12 +373,16 @@
     });
 
     /* view switching: Chat <-> Lumina Code terminal <-> Lumina Bot */
-    els.tabs = Array.prototype.slice.call(document.querySelectorAll(".view-link[data-view]"));
     els.viewChat = document.getElementById("view-chat");
     els.viewCode = document.getElementById("view-code");
     els.viewBot = document.getElementById("view-bot");
-    els.tabs.forEach(function (t) {
-      t.addEventListener("click", function () { switchView(t.dataset.view); closeDrawer(); });
+    initSpaceMenu();
+
+    /* plan loaded or changed: drop out of a space the plan doesn't include */
+    document.addEventListener("lumina:plan", function () {
+      renderSpaceMenu();
+      const v = document.body.dataset.view || "chat";
+      if (v !== "chat" && !LM.account.canSpace(v)) switchView("chat");
     });
 
     refreshSidebar();
@@ -283,12 +390,11 @@
 
   function switchView(v) {
     if (!els.viewChat || !els.viewCode) return;
-    els.tabs.forEach(function (t) {
-      const on = t.dataset.view === v;
-      t.classList.toggle("active", on);
-      if (on) t.setAttribute("aria-current", "page");
-      else t.removeAttribute("aria-current");
-    });
+    if (v !== "chat" && LM.account && !LM.account.canSpace(v)) {
+      const need = LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label;
+      LM.account.upgrade(SPACE_NAMES[v] + " is included with " + need + " and above.");
+      return;
+    }
     const prev = document.body.dataset.view || "chat";
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
@@ -302,11 +408,7 @@
         shown.classList.add("view-enter");
       }
     }
-    const title = document.getElementById("topbar-title");
-    if (title) {
-      title.hidden = v === "chat";
-      title.textContent = v === "code" ? "Lumina Code" : v === "bot" ? "Lumina Bot" : "";
-    }
+    if (els.spaceOpts) renderSpaceMenu();
     if (v === "code") {
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {
@@ -322,6 +424,7 @@
     refreshSidebar: refreshSidebar,
     setActiveConversation: function () { refreshSidebar(); },
     openDrawer: openDrawer,
+    closeDrawer: closeDrawer,
     closeDrawer: closeDrawer,
     switchView: switchView
   };

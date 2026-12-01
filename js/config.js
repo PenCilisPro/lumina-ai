@@ -36,7 +36,19 @@ const LUMINA_CONFIG = {
    * ------------------------------------------------------------------ */
   backend: {
     chatUrl: "/api/chat",
-    testUrl: "/api/health"
+    testUrl: "/api/health",
+    usageUrl: "/api/usage"
+  },
+
+  /* ------------------------------------------------------------------
+   * BILLING — checkout links for the Upgrade buttons (js/plans.js has
+   * the plans and limits). Paste a payment link per plan, e.g. a Stripe
+   * Payment Link. Empty = the button reads "Checkout opens soon".
+   * Paying does NOT change a plan by itself: the plan is the Supabase
+   * user's app_metadata.plan, set by a payment webhook or by hand.
+   * ------------------------------------------------------------------ */
+  billing: {
+    checkout: { pro: "", max: "", ultra: "" }
   },
 
   /* ------------------------------------------------------------------
@@ -46,35 +58,37 @@ const LUMINA_CONFIG = {
    * ------------------------------------------------------------------ */
   models: {
     "Lumina Comet 1.0": "lumina-comet",
-    "Lumina Aurora 2.0": "lumina-aurora",
-    "Lumina Eclipse 3.0": "lumina-eclipse"
+    "Lumina Aurora 1.0": "lumina-aurora",
+    "Lumina Eclipse 1.0": "lumina-eclipse"
   },
 
   /* Short descriptions shown in the model picker popup.
      Keys must match the model names above.
-     NOTE: "lumina-code" (Lumina Code) and "lumina-guard" (Lumina Guard)
+     NOTE: lumina-code, lumina-code-fast and lumina-guard
      are NOT chat models — they live only in the Lumina Code tab and are
      routed by server/server.js.                                       */
   modelDescriptions: {
     "Lumina Comet 1.0": "Fast everyday conversations",
-    "Lumina Aurora 2.0": "Balanced intelligence, speed, and reasoning",
-    "Lumina Eclipse 3.0": "Compact reasoning model"
+    "Lumina Aurora 1.0": "Balanced intelligence, speed, and reasoning",
+    "Lumina Eclipse 1.0": "Thinks before it answers"
   },
 
   /* Old model names found in a user's localStorage are renamed
      automatically to the keys above when Lumina starts.               */
   legacyModelNames: {
     "Lumina Flash 1.0": "Lumina Comet 1.0",
-    "Lumina Pro 2.0": "Lumina Aurora 2.0",
-    "Lumina Ultra 3.0": "Lumina Eclipse 3.0",
-    "Lumina Code 1.0": "Lumina Aurora 2.0"
+    "Lumina Pro 2.0": "Lumina Aurora 1.0",
+    "Lumina Ultra 3.0": "Lumina Eclipse 1.0",
+    "Lumina Aurora 2.0": "Lumina Aurora 1.0",
+    "Lumina Eclipse 3.0": "Lumina Eclipse 1.0",
+    "Lumina Code 1.0": "Lumina Aurora 1.0"
   },
 
   /* ------------------------------------------------------------------
    * 3) DEFAULTS
    * ------------------------------------------------------------------ */
   defaults: {
-    model: "Lumina Aurora 2.0",
+    model: "Lumina Aurora 1.0",
     thinking: "medium"
   },
 
@@ -171,8 +185,16 @@ LUMINA_CONFIG.codeModels = {
     placeholder: "Ask Lumina Code to build, debug, or explain…",
     placeholderShort: "Ask Lumina Code…"
   },
+  fast: {
+    name: "Lumina Code Fast 1.0",
+    id: "lumina-code-fast",
+    desc: "Quicker answers for small edits and questions",
+    tagline: "fast coding assistant",
+    placeholder: "Ask Lumina Code Fast for a quick fix or answer…",
+    placeholderShort: "Ask Lumina Code Fast…"
+  },
   guard: {
-    name: "Lumina Guard",
+    name: "Lumina Guard 1.0",
     id: "lumina-guard",
     desc: "Defensive security, code audits and CTFs",
     tagline: "cybersecurity assistant",

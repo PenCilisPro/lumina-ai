@@ -190,3 +190,38 @@
 .attach-menu.open { animation: riseIn var(--dur) var(--ease-out); }
 .attach-menu-wrap.open .attach-btn .icon { transform: rotate(45deg); }
 .attach-btn .icon { transition: transform var(--dur) var(--ease-out); }
+
+/* ================= welcome line typing (js/greeting.js) ================= */
+
+.welcome-title .gt-w { white-space: nowrap; }
+.welcome-title .gt-c {
+  opacity: 0;
+  filter: blur(6px);
+  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1), filter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.welcome-title .gt-c.on { opacity: 1; filter: none; }
+
+/* zero-width caret: moving it never shifts the line */
+.welcome-title .gt-caret {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+.welcome-title .gt-caret::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent-primary);
+}
+.welcome-title.typed .gt-caret::after { animation: gtCaretOut 1.6s ease forwards; }
+@keyframes gtCaretOut {
+  0%, 30% { opacity: 1; }
+  15% { opacity: 0; }
+  100% { opacity: 0; }
+}

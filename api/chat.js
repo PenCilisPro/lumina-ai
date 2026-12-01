@@ -8,7 +8,7 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.statusCode = 204;
     res.end();
     return;
@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
       shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } });
       return;
     }
-    await shared.proxyChat(parsed, res);
+    await shared.proxyChat(parsed, res, { authorization: req.headers.authorization });
   } catch (err) {
     try { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); } catch (e) { /* headers sent */ }
   }

@@ -70,7 +70,11 @@
     if (!names.length) return [{ value: "", label: "No models configured" }];
     const descs = LM.config.modelDescriptions || {};
     return names.map(function (n) {
-      return { value: n, label: n, desc: descs[n] || "" };
+      const locked = !!(LM.account && !LM.account.canModel(n));
+      return {
+        value: n, label: n, desc: descs[n] || "", locked: locked,
+        badge: locked ? LM.plans.PLANS[LM.plans.cheapestFor("model", models[n])].label : ""
+      };
     });
   }
 
@@ -222,7 +226,8 @@
         '<div class="msg-error" role="alert">' +
           "<strong>" + ui.escapeHtml(msg.error.title) + "</strong>" +
           "<p>" + ui.escapeHtml(msg.error.detail) + "</p>" +
-          (msg.errorTech ? '<details class="error-details"><summary>Details</summary><pre>' + ui.escapeHtml(msg.errorTech) + "</pre></details>" : "") +
+          (msg.error.action === "upgrade" ? '<button type="button" class="btn btn-primary msg-error-cta" data-upgrade>See plans</button>' : "") +
+          (msg.errorTech && msg.error.action !== "upgrade" ? '<details class="error-details"><summary>Details</summary><pre>' + ui.escapeHtml(msg.errorTech) + "</pre></details>" : "") +
         "</div>";
     }
 
@@ -241,10 +246,15 @@
   function renderAll() {
     els.messages.innerHTML = "";
     const has = chat.conversation && chat.conversation.messages.length > 0;
+    const welcomeWasHidden = els.welcome.hidden;
     els.welcome.hidden = !!has;
     els.messages.hidden = !has;
     els.view.classList.toggle("is-empty", !has);
-    if (!has) { chat._stickBottom = true; return; }
+    if (!has) {
+      chat._stickBottom = true;
+      if (LM.greeting) LM.greeting.play(els.welcomeTitle, welcomeWasHidden);
+      return;
+    }
 
     const frag = document.createDocumentFragment();
     chat.conversation.messages.forEach(function (msg) {
@@ -331,27 +341,18 @@
 
   function updateModelControls() {
     if (!chat.modelDD) return;
-    chat.modelDD.setOptions(modelOptions());
-    chat.modelDD.set(currentModelName() || modelOptions()[0].value);
+    chat.modelDD.refresh();
     chat.modelDD.disable(chat.generating || !Object.keys(LM.config.models || {}).length);
   }
 
   function updateThinkingControl() {
+    if (chat.modelDD) chat.modelDD.refresh();
     if (!chat.thinkPop) return;
-    const level = currentThinking();
-    const order = LM.config.thinkingOrder;
-    const idx = Math.max(0, order.indexOf(level));
-    const lv = LM.config.thinkingLevels[level] || {};
-    els.thinkSlider.value = String(idx + 1);
-    els.thinkSlider.setAttribute("aria-valuetext", lv.label || "");
-    els.thinkSlider.style.setProperty("--fill", (idx / (order.length - 1)) * 100 + "%");
     const skill = (LM.config.skills || {})[currentSkill()];
-    els.thinkingCurrent.textContent = (skill ? skill.label + " · " : "") + (lv.label || "");
+    els.skillCurrent.textContent = skill ? skill.label : "";
+    els.skillCurrent.hidden = !skill;
     chat.thinkPop.btn.classList.toggle("has-skill", !!skill);
-    els.thinkDesc.textContent = lv.desc || "";
-    els.thinkTicks.forEach(function (t) {
-      t.classList.toggle("active", t.dataset.level === level);
-    });
+    chat.thinkPop.btn.setAttribute("aria-label", "Skill: " + (skill ? skill.label : "none"));
   }
 
   function setThinking(level) {
@@ -450,6 +451,10 @@
     const text = els.input.value.trim();
     if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
     if (!text && !chat.tray.count()) return;
+    if (LM.account && !LM.account.canModel(currentModelName())) {
+      chat.modelDD.setOpen(true);
+      return;
+    }
 
     if (chat.editingMessageId) { applyEdit(text); return; }
 
@@ -522,6 +527,7 @@
         }
       });
       aiMsg.streaming = false;
+      if (LM.account) LM.account.noteMessage();
       if (!aiMsg.content && aiMsg.upstreamError && !aiMsg.error) {
         aiMsg.error = {
           title: "The backend reported an error mid-request.",
@@ -628,6 +634,7 @@
   /* ================= event wiring ================= */
 
   function onMessagesClick(e) {
+    if (e.target.closest("[data-upgrade]")) { LM.account.upgrade(); return; }
     const codeBtn = e.target.closest("[data-code-copy]");
     if (codeBtn) {
       const block = codeBtn.closest(".code-block");
@@ -674,6 +681,7 @@
       messages: document.getElementById("messages"),
       view: document.getElementById("view-chat"),
       welcome: document.getElementById("welcome"),
+      welcomeTitle: document.querySelector("#welcome .welcome-title"),
       composerArea: document.getElementById("composer-area"),
       input: document.getElementById("composer-input"),
       send: document.getElementById("composer-send"),
@@ -686,58 +694,44 @@
       apiNote: document.getElementById("api-note")
     };
 
-    /* model picker pill (popup menu with descriptions) */
-    chat.modelDD = ui.dropdown(els.modelMount, {
-      options: modelOptions(),
-      value: currentModelName(),
-      className: "dd-model",
-      ariaLabel: "Model",
-      onChange: function (v) { setModel(v); }
+    /* model + effort picker (top bar) */
+    chat.modelDD = ui.modelPicker(els.modelMount, {
+      className: "mp-composer",
+      direction: "up",
+      models: modelOptions,
+      short: function (l) { return l.replace(/^Lumina\s+/, ""); },
+      getModel: function () { return currentModelName() || modelOptions()[0].value; },
+      onModel: function (v) { setModel(v); },
+      onLocked: function (v) {
+        LM.account.upgrade(v + " is included with " +
+          LM.plans.PLANS[LM.plans.cheapestFor("model", LM.config.models[v])].label + " and above.");
+      },
+      getEffort: currentThinking,
+      onEffort: setThinking
     });
 
-    /* thinking pill (popup panel with the slider) */
-    const tickBtns = LM.config.thinkingOrder.map(function (k) {
-      return '<button type="button" class="think-tick" data-level="' + k + '">' +
-        ui.escapeHtml(LM.config.thinkingLevels[k].label) + "</button>";
-    }).join("");
-    /* one Tools menu: skill + thinking level, current values in the button */
+    /* skill menu (composer pill) */
     chat.thinkPop = ui.popover(els.thinkMount, {
       className: "think-pill",
       direction: "up",
-      ariaLabel: "Tools: skill and thinking level",
-      buttonHtml: ICONS.sparkle +
-        '<span class="pill-label">Tools <b id="thinking-current" aria-live="polite">Medium</b></span>',
+      ariaLabel: "Skill",
+      buttonHtml: '<svg class="icon think-icon" aria-hidden="true"><use href="#i-layers"/></svg>' +
+        '<span class="pill-label">Skill <b id="skill-current" aria-live="polite" hidden></b></span>',
       panelHtml:
         '<div class="think-panel">' +
           '<p class="tool-head">Skill</p>' +
           '<div class="tool-skills" role="menu" aria-label="Skill"></div>' +
-          '<p class="tool-head">Thinking</p>' +
-          '<div class="think-slider-wrap">' +
-            '<input type="range" id="thinking-slider" min="1" max="4" step="1" value="2" aria-label="Thinking level">' +
-            '<div class="think-ticks" aria-hidden="true">' + tickBtns + "</div>" +
-          "</div>" +
-          '<p class="think-desc" id="thinking-desc"></p>' +
         "</div>"
     });
-    els.thinkSlider = chat.thinkPop.panel.querySelector("#thinking-slider");
-    els.thinkTicks = Array.prototype.slice.call(chat.thinkPop.panel.querySelectorAll(".think-tick"));
-    els.thinkingCurrent = chat.thinkPop.btn.querySelector("#thinking-current");
-    els.thinkDesc = chat.thinkPop.panel.querySelector("#thinking-desc");
+    els.skillCurrent = chat.thinkPop.btn.querySelector("#skill-current");
     els.skillList = chat.thinkPop.panel.querySelector(".tool-skills");
     els.skillList.addEventListener("click", function (e) {
       const b = e.target.closest("[data-skill]");
-      if (b && !chat.generating) setSkill(b.dataset.skill);
-    });
-
-    els.thinkSlider.addEventListener("input", function () {
-      const order = LM.config.thinkingOrder;
-      const level = order[parseInt(els.thinkSlider.value, 10) - 1];
-      if (level) setThinking(level);
-    });
-    els.thinkTicks.forEach(function (tick) {
-      tick.addEventListener("click", function () {
-        if (!chat.generating) setThinking(tick.dataset.level);
-      });
+      if (b && !chat.generating) {
+        setSkill(b.dataset.skill);
+        chat.thinkPop.setOpen(false);
+        els.input.focus();
+      }
     });
 
     /* web search toggle pill */
@@ -787,6 +781,15 @@
         refreshSendButton();
         els.input.focus();
       });
+    });
+
+    /* plan known: a model the plan doesn't include falls back to the first one it does */
+    document.addEventListener("lumina:plan", function () {
+      if (!LM.account.canModel(currentModelName())) {
+        const ok = modelOptions().find(function (o) { return !o.locked; });
+        if (ok) setModel(ok.value);
+      }
+      updateModelControls();
     });
 
     updateModelControls();

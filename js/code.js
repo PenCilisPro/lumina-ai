@@ -177,7 +177,7 @@
 
   function refreshModel() {
     const m = activeModel();
-    if (code.modelDD) code.modelDD.set(activeKey());
+    if (code.modelDD) code.modelDD.refresh();
     els.tagline.textContent = "v1.0 · " + m.tagline;
     els.input.placeholder = narrow.matches ? (m.placeholderShort || m.placeholder) : m.placeholder;
   }
@@ -289,6 +289,7 @@
           if (s === "upstream_error") msg.upstreamError = true;
         }
       });
+      if (LM.account) LM.account.noteMessage();
       msg.streaming = false;
       if (!msg.content && msg.upstreamError) {
         msg.error = {
@@ -444,15 +445,18 @@
       modelMount: document.getElementById("code-model")
     };
 
-    code.modelDD = ui.dropdown(els.modelMount, {
-      options: Object.keys(models()).map(function (k) {
-        return { value: k, label: models()[k].name, desc: models()[k].desc };
-      }),
-      value: activeKey(),
-      label: "Model",
-      className: "dd-term",
+    code.modelDD = ui.modelPicker(els.modelMount, {
+      className: "mp-term",
       direction: "up",
-      onChange: function (k) { setModel(k, true); els.input.focus(); }
+      models: function () {
+        return Object.keys(models()).map(function (k) {
+          return { value: k, label: models()[k].name, desc: models()[k].desc };
+        });
+      },
+      getModel: activeKey,
+      onModel: function (k) { setModel(k, true); },
+      getEffort: function () { return settings().ai.thinking || LM.config.defaults.thinking; },
+      onEffort: function (k) { LM.storage.updateSection("ai", { thinking: k }); }
     });
 
     code.tray = LM.attach.create({

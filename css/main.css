@@ -1447,3 +1447,24 @@ body[data-view="bot"] .topbar-model { display: none; }
   .topbar { padding-left: max(10px, env(titlebar-area-x, 0px)); -webkit-app-region: drag; app-region: drag; }
   .topbar button, .topbar a, .topbar .dd { -webkit-app-region: no-drag; app-region: no-drag; }
 }
+
+/* ================= desktop sidebar collapse (ChatGPT-style) ================= */
+
+.side-toggle { margin-left: auto; }
+.side-reopen { display: none; gap: 2px; margin-right: 4px; }
+
+@media (min-width: 861px) {
+  .sidebar { transition: margin-left 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease; }
+  .app.side-collapsed .sidebar { margin-left: -260px; }
+  .app.side-collapsed .side-reopen { display: inline-flex; animation: sideReopenIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .app.no-side-anim .sidebar, .app.no-side-anim .side-reopen { transition: none; animation: none; }
+}
+
+@keyframes sideReopenIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .app.side-collapsed .side-reopen { transition: none; animation: none; }
+}

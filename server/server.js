@@ -58,12 +58,18 @@ const STATIC_ROUTES = [
   "/css/settings.css", "css/settings.css",
   "/css/themes.css", "css/themes.css",
   "/css/code.css", "css/code.css",
+  "/css/picker.css", "css/picker.css",
   "/css/bot.css", "css/bot.css",
   "/css/motion.css", "css/motion.css",
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
   "/js/config.js", "js/config.js",
   "/js/ui.js", "js/ui.js",
+  "/js/plans.js", "js/plans.js",
+  "/js/account.js", "js/account.js",
+  "/css/account.css", "css/account.css",
+  "/js/picker.js", "js/picker.js",
+  "/js/greeting.js", "js/greeting.js",
   "/js/storage.js", "js/storage.js",
   "/js/themes.js", "js/themes.js",
   "/js/markdown.js", "js/markdown.js",
@@ -117,7 +123,7 @@ const server = http.createServer(function (req, res) {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
+      "Access-Control-Allow-Headers": "Content-Type, Authorization"
     });
     res.end();
     return;
@@ -133,13 +139,20 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  if (pathname === "/api/usage" && req.method === "GET") {
+    shared.usageReport(req.headers.authorization)
+      .then(function (r) { shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
   if (pathname === "/api/chat" && req.method === "POST") {
     shared.readBody(req)
       .then(function (raw) {
         let parsed;
         try { parsed = JSON.parse(raw || "{}"); }
         catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return; }
-        return shared.proxyChat(parsed, res);
+        return shared.proxyChat(parsed, res, { authorization: req.headers.authorization });
       })
       .catch(function (err) {
         try { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); } catch (e) { /* headers sent */ }

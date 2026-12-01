@@ -24,8 +24,8 @@ Think, create, and explore with Lumina.
    ```javascript
    models: {
      "Lumina Comet 1.0":  "lumina-comet",   // fast everyday conversations
-     "Lumina Aurora 2.0": "lumina-aurora",  // balanced intelligence, speed, and reasoning
-     "Lumina Eclipse 3.0": "lumina-eclipse" // highest reasoning capability
+     "Lumina Aurora 1.0": "lumina-aurora",  // balanced intelligence, speed, and reasoning
+     "Lumina Eclipse 1.0": "lumina-eclipse" // reasoning model: thinks before it answers
    }
    ```
 3. **Run the frontend**:
@@ -198,7 +198,7 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 
 **Models & thinking**
 - Three selectable chat models (names → backend model IDs in `js/config.js`):
-  **Lumina Comet 1.0** (fast), **Lumina Aurora 2.0** (balanced), **Lumina Eclipse 3.0** (highest reasoning)
+  **Lumina Comet 1.0** (fast), **Lumina Aurora 1.0** (balanced), **Lumina Eclipse 1.0** (reasoning)
 - Codex-style **thinking slider**: Light · Medium · High · Extra High, sent as `reasoning_effort`
 - **Deep thinking**: streamed model reasoning (`reasoning_content`) appears in a collapsible "Thought for Ns" block; hidden chain-of-thought is never mixed into the answer
 - Automatic graceful fallback when the backend rejects reasoning/temperature
@@ -261,3 +261,35 @@ Lumina/
 ## Browser support
 
 Modern evergreen browsers (Chrome, Edge, Firefox, Safari). Serve over HTTP(S) — both `python -m http.server` and any static server work. If the backend runs on another origin, enable CORS for the frontend origin.
+
+## Plans and usage limits
+
+Plans and daily limits live in `js/plans.js`, which both the browser and the
+server load, so the UI and the backend always agree:
+
+| Plan  | Price     | Messages / day | Models          | Spaces             |
+|-------|-----------|----------------|-----------------|--------------------|
+| Free  | $0        | 20             | Lumina Comet    | Chat               |
+| Pro   | $19 / mo  | 200            | all             | Chat, Code, Bot    |
+| Max   | $100 / mo | 1,000          | all             | Chat, Code, Bot    |
+| Ultra | $250 / mo | 3,000          | all             | Chat, Code, Bot    |
+
+How it is enforced:
+
+- When Supabase is configured, `/api/chat` requires the user's access token,
+  verifies it with Supabase, and reads the plan from the user's
+  `app_metadata.plan` (users cannot edit app_metadata). Models outside the
+  plan get HTTP 403; going over the daily count gets HTTP 429.
+- The daily count uses the SQL in `supabase/migrations/*_lumina_usage.sql`.
+  Run it once in the Supabase SQL editor. Until it is installed, usage shows
+  as "not tracked" and limits are not enforced (model access still is).
+- Set a plan by hand:
+  `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"plan":"pro"}' where email = '...';`
+- Upgrade buttons open the links in `LM.config.billing.checkout` (e.g. Stripe
+  Payment Links). Taking a payment does not change the plan by itself: a
+  payment webhook (not included) or a manual update has to set `app_metadata.plan`.
+
+Retired upstream models (HTTP 410) can be swapped without a code change by
+setting `LUMINA_MODEL_<KEY>` env vars (`COMET`, `AURORA`, `ECLIPSE`, `CODE`,
+`CODE_FAST`, `GUARD`) on the host.
+

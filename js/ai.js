@@ -89,6 +89,21 @@
 
     const status = err.status;
     const body = err.body || "";
+
+    /* Lumina's own plan / usage / sign-in answers carry a readable message */
+    let lumina = null;
+    try { const j = JSON.parse(body); if (j && j.error && j.error.code) lumina = j.error; } catch (e) { /* not JSON */ }
+    if (lumina && /^(plan_required|usage_limit|sign_in)$/.test(lumina.code)) {
+      return {
+        friendly: {
+          title: lumina.code === "usage_limit" ? "Daily limit reached"
+            : lumina.code === "plan_required" ? "Upgrade to use this model" : "Please sign in",
+          detail: lumina.message,
+          action: lumina.code === "sign_in" ? null : "upgrade"
+        },
+        tech: "HTTP " + status + " — " + lumina.code
+      };
+    }
     const snippet = body.replace(/\s+/g, " ").slice(0, 300);
     let detail = "";
 
@@ -100,6 +115,8 @@
       detail = "Endpoint or model not found. Check backend.chatUrl and the model IDs in js/config.js → models.";
     } else if (status === 429) {
       detail = "Rate limit or quota reached on the AI provider. Wait a moment and try again.";
+    } else if (status === 410) {
+      detail = "The AI provider has retired the model behind this Lumina model. Pick another model; the backend needs a new model ID (see LUMINA_MODEL_* in server/shared.js).";
     } else if (status === 408) {
       detail = "The backend took too long to respond. Try again.";
     } else if (status >= 500) {

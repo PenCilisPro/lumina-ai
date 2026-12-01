@@ -69,5 +69,8 @@
     } catch (err) { /* ignore */ }
   });
 
-  LM.pwa = { standalone: standalone };
+  /* re-apply visibility to install buttons rendered after load (account menu) */
+  function refresh() { show(!!deferred || (!standalone && isIOS)); }
+
+  LM.pwa = { standalone: standalone, refresh: refresh };
 })();

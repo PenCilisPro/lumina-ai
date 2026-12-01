@@ -23,18 +23,148 @@ try {
 } catch (e) { /* no .env file — fine */ }
 
 const NVIDIA_BASE = "https://integrate.api.nvidia.com/v1";
+const PLANS = require("../js/plans.js");
+
+/* ---------------- accounts, plans, usage ----------------
+   When Supabase is configured, every /api/chat call must carry the
+   user's Supabase access token. The server asks Supabase who it is
+   (so a forged token gets nowhere), reads the plan from app_metadata,
+   and counts the message with the lumina_usage_hit() SQL function
+   (supabase/migrations). The URL and anon key are public values; they
+   come from env vars or, failing that, js/supabase-config.js.          */
+
+function supabaseConfig() {
+  let url = process.env.SUPABASE_URL || "";
+  let anon = process.env.SUPABASE_ANON_KEY || "";
+  if (!url || !anon) {
+    try {
+      const src = fs.readFileSync(path.join(__dirname, "..", "js", "supabase-config.js"), "utf8");
+      const u = src.match(/\burl:\s*"([^"]*)"/);
+      const a = src.match(/\banonKey:\s*"([^"]*)"/);
+      url = url || (u ? u[1] : "");
+      anon = anon || (a ? a[1] : "");
+    } catch (e) { /* no config file */ }
+  }
+  return { url: url.replace(/\/+$/, ""), anon: anon };
+}
+const SUPA = supabaseConfig();
+const GATED = !!(SUPA.url && SUPA.anon);
+
+const userCache = new Map();
+async function supabaseUser(token) {
+  const hit = userCache.get(token);
+  if (hit && hit.exp > Date.now()) return hit.user;
+  let user = null;
+  try {
+    const r = await fetch(SUPA.url + "/auth/v1/user", {
+      headers: { apikey: SUPA.anon, Authorization: "Bearer " + token }
+    });
+    if (r.ok) user = await r.json();
+  } catch (e) { user = null; }
+  if (user && user.id) {
+    if (userCache.size > 500) userCache.clear();
+    userCache.set(token, { user: user, exp: Date.now() + 60000 });
+    return user;
+  }
+  return null;
+}
+
+let usageMissingLogged = false;
+/* fn: "lumina_usage_hit" (count one message) | "lumina_usage_get" (read).
+   Returns today's count, or null when the SQL functions aren't installed
+   yet — then usage is shown as untracked instead of blocking everyone. */
+async function usageRpc(fn, token) {
+  try {
+    const r = await fetch(SUPA.url + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: SUPA.anon, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: "{}"
+    });
+    if (!r.ok) {
+      if (!usageMissingLogged) {
+        usageMissingLogged = true;
+        console.warn("[lumina] usage tracking unavailable (" + r.status + "). Run supabase/migrations/*_lumina_usage.sql.");
+      }
+      return null;
+    }
+    const n = await r.json();
+    return typeof n === "number" ? n : null;
+  } catch (e) { return null; }
+}
+
+function bearer(authHeader) {
+  const m = /^Bearer\s+(.+)$/i.exec(String(authHeader || ""));
+  return m ? m[1].trim() : "";
+}
+
+/* -> { ok, status?, error?, account? }  account: { plan, email, token } */
+async function identify(authHeader) {
+  if (!GATED) return { ok: true, account: { plan: "ultra", email: "", token: "", local: true } };
+  const token = bearer(authHeader);
+  if (!token) return { ok: false, status: 401, error: { message: "Please sign in to use Lumina.", code: "sign_in" } };
+  const user = await supabaseUser(token);
+  if (!user) return { ok: false, status: 401, error: { message: "Your session expired. Please sign in again.", code: "sign_in" } };
+  const plan = PLANS.normalize(user.app_metadata && user.app_metadata.plan);
+  return { ok: true, account: { plan: plan, email: user.email || "", token: token } };
+}
+
+/* GET /api/usage */
+async function usageReport(authHeader) {
+  const who = await identify(authHeader);
+  if (!who.ok) return { status: who.status, body: { error: who.error } };
+  const a = who.account;
+  const plan = PLANS.PLANS[a.plan];
+  const used = a.local ? null : await usageRpc("lumina_usage_get", a.token);
+  return {
+    status: 200,
+    body: {
+      plan: a.plan,
+      local: !!a.local,
+      email: a.email,
+      used: used,
+      limit: a.local ? null : plan.daily,
+      resetsAt: PLANS.nextReset()
+    }
+  };
+}
 
 /* ---------------- model routing ---------------- */
 
+/* Upstream ids can be swapped without a deploy: set LUMINA_MODEL_<KEY>
+   (e.g. LUMINA_MODEL_ECLIPSE=vendor/model) in the host's env vars when
+   NVIDIA retires a model (HTTP 410 "reached its end of life").          */
+function upstreamId(key, fallback) {
+  return process.env["LUMINA_MODEL_" + key] || fallback;
+}
+
+const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+
 const MODELS = {
-  "lumina-comet":   { id: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false },
-  "lumina-aurora":  { id: "nvidia/nemotron-3-ultra-550b-a55b",     reasoning: false },
-  "lumina-eclipse": { id: "openai/gpt-oss-20b",                    reasoning: false },
-  /* Lumina Code / Lumina Guard are exclusive to the Lumina Code tab —
+  "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
+  "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
+  "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", REASONING_MODEL),                         reasoning: true },
+  /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
      each persona is an implementation detail the UI never shows.     */
-  "lumina-code":    { id: "nvidia/nemotron-3-ultra-550b-a55b",     reasoning: false, persona: "code" },
-  "lumina-guard":   { id: "openai/gpt-oss-20b",                    reasoning: false, persona: "guard" }
+  "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE",      "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false, persona: "code" },
+  "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false, persona: "code" },
+  "lumina-guard":     { label: "Lumina Guard 1.0", id: upstreamId("GUARD",     REASONING_MODEL),                         reasoning: true,  persona: "guard" }
+};
+
+/* Effort for models without a native reasoning_effort control: the
+   slider still changes behaviour through a short system instruction.
+   "medium" is the model's default, so it adds nothing.               */
+const EFFORT_PROMPTS = {
+  low:
+    "Response effort: LIGHT. Answer quickly and directly. Keep reasoning brief and skip " +
+    "exhaustive caveats; prefer the shortest answer that is fully correct.",
+  high:
+    "Response effort: HIGH. Before answering, think the problem through carefully: identify " +
+    "what is really being asked, work step by step, and check your answer for mistakes.",
+  xhigh:
+    "Response effort: EXTRA HIGH. Reason as thoroughly as the problem deserves: break it into " +
+    "parts, consider alternative approaches and edge cases, verify each step, and only then " +
+    "give a complete, well-structured answer."
 };
 
 /* Vision routing: the chat models above are text-only upstream. Any request
@@ -277,9 +407,39 @@ async function proxyChat(parsed, res, opts) {
     return;
   }
 
+  const auth = (opts && opts.authorization) || "";
+  const who = await identify(auth);
+  if (!who.ok) { sendJSON(res, who.status, { error: who.error }, cors); return; }
+  const account = who.account;
+
+  if (!MODELS[parsed.model]) {
+    sendJSON(res, 400, { error: { message: "Unknown model: " + String(parsed.model).slice(0, 60), code: "bad_model" } }, cors);
+    return;
+  }
+  if (!PLANS.canUseModel(account.plan, parsed.model)) {
+    const need = PLANS.cheapestFor("model", parsed.model);
+    sendJSON(res, 403, { error: {
+      message: MODELS[parsed.model].label + " is included with " + PLANS.PLANS[need].label + ". Upgrade to use it.",
+      code: "plan_required", plan: need
+    } }, cors);
+    return;
+  }
+  if (!account.local) {
+    const used = await usageRpc("lumina_usage_hit", account.token);
+    const limit = PLANS.PLANS[account.plan].daily;
+    if (used !== null && used > limit) {
+      sendJSON(res, 429, { error: {
+        message: "You've used all " + limit + " messages in your " + PLANS.PLANS[account.plan].label +
+          " plan for today. Your limit resets at 00:00 UTC.",
+        code: "usage_limit", limit: limit, resetsAt: PLANS.nextReset(), plan: account.plan
+      } }, cors);
+      return;
+    }
+  }
+
   const rawMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
   const vision = hasImageParts(rawMessages);
-  const picked = MODELS[parsed.model] || { id: parsed.model, reasoning: false };
+  const picked = MODELS[parsed.model];
   /* personas (Code / Guard) keep their prompt even when routed to vision */
   const target = vision ? { id: VISION_MODEL, reasoning: false, persona: picked.persona } : picked;
   const payload = {
@@ -289,14 +449,20 @@ async function proxyChat(parsed, res, opts) {
   };
   if (typeof parsed.temperature === "number") payload.temperature = parsed.temperature;
   if (parsed.max_tokens) payload.max_tokens = parsed.max_tokens;
-  if (target.reasoning && parsed.reasoning_effort) payload.reasoning_effort = parsed.reasoning_effort;
+  /* OpenAI-style APIs accept low|medium|high; "xhigh" is Lumina's own stop */
+  if (target.reasoning && parsed.reasoning_effort) {
+    payload.reasoning_effort = parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
+  }
+  if (!target.reasoning && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
+    injectSystemPrompt(payload, EFFORT_PROMPTS[parsed.reasoning_effort]);
+  }
   injectPersona(payload, target.persona);
 
   /* deep think: push reasoning to maximum on reasoning-capable models,
      raise the token budget to fit the longer chain of thought, and
      inject the deep-think instructions (works on every model) */
   if (parsed.deep_think) {
-    if (target.reasoning) payload.reasoning_effort = "xhigh";
+    if (target.reasoning) payload.reasoning_effort = "high";
     if (!payload.max_tokens || payload.max_tokens < 8192) payload.max_tokens = 8192;
     injectSystemPrompt(payload, DEEP_THINK_PROMPT);
   }
@@ -327,9 +493,8 @@ async function proxyChat(parsed, res, opts) {
     if (payload.stream) res.write(sseStatus("search_done"));
   }
 
-  let upstream;
-  try {
-    upstream = await fetch(NVIDIA_BASE + "/chat/completions", {
+  function callUpstream() {
+    return fetch(NVIDIA_BASE + "/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -338,6 +503,22 @@ async function proxyChat(parsed, res, opts) {
       },
       body: JSON.stringify(payload)
     });
+  }
+
+  let upstream;
+  try {
+    upstream = await callUpstream();
+    /* some models reject reasoning_effort — retry here without it, so the
+       client never re-sends (which would count the message twice) */
+    if ((upstream.status === 400 || upstream.status === 422) && payload.reasoning_effort) {
+      const txt = await upstream.text();
+      if (/reasoning|effort/i.test(txt)) {
+        delete payload.reasoning_effort;
+        upstream = await callUpstream();
+      } else {
+        upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
+      }
+    }
   } catch (err) {
     if (res.headersSent) {
       res.write(sseStatus("upstream_error"));
@@ -382,5 +563,6 @@ module.exports = {
   getApiKey: getApiKey,
   sendJSON: sendJSON,
   readBody: readBody,
-  proxyChat: proxyChat
+  proxyChat: proxyChat,
+  usageReport: usageReport
 };

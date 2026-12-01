@@ -342,6 +342,14 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **Focus:** border switches to the accent; auth fields add a 3px accent halo at 22%.
 - **Global focus:** every focusable element gets a 2px accent outline at 2px offset.
 
+### Lumina switcher, model picker, account menu (Dec 2026)
+
+- **Lumina switcher** (top bar, `#space-btn`): the product name with a chevron opens a three-row menu (Lumina, Lumina Code, Lumina Bot), each an outlined 36px icon tile, a name and one line of description. Spaces the plan doesn't include carry an outlined plan badge ("Pro") instead of being hidden. This replaced the sidebar's Chat / Code / Bot rows.
+- **Model + effort picker** (`js/picker.js`, `css/picker.css`): one control, two views. Main view: effort label in the accent colour, the model name as a link to the model list, a four-stop pill slider (white knob, stop dots, brand-gradient fill at 22% opacity: this is the "thinking-level fill" moment of the Three Moments Rule), the level description, and a reset button that appears only off the default. In chat it sits in the composer beside send and shows the short name ("Aurora 1.0 Medium"); in Lumina Code it is the status-bar label, reskinned by `.mp-term`.
+- **Account menu** (sidebar footer): the footer row is a button (avatar, name, "· Plan", chevron) that opens an upward menu: email, Settings, Keyboard shortcuts, Usage, Upgrade plan, Install app, Log out. Only items that work are listed.
+- **Sheets** (`css/account.css`): Usage, Plans and Keyboard shortcuts open in a native `<dialog>` (22px radius, Pop shadow; bottom sheet under 560px). Plans is a four-card grid; Pro is marked with an accent-tinted border, the current plan with an elevated fill.
+- **Welcome line**: typed in once per empty chat, one line per time of day, characters already laid out so nothing reflows; zero-width accent caret that fades after typing. Reduced motion shows it whole.
+
 ## Do's and Don'ts
 
 ### Do:
