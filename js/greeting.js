@@ -26,11 +26,14 @@
     const h = (date || new Date()).getHours();
     let line = SLOTS[0][1];
     SLOTS.forEach(function (s) { if (h >= s[0]) line = s[1]; });
-    return line;
+    return LM.i18n.t(line);
   }
+
+  let lastEl = null;
 
   function play(el, force) {
     if (!el) return;
+    lastEl = el;
     const text = lineFor();
     if (!force && text === shown) return;
     shown = text;
@@ -47,11 +50,16 @@
 
     /* words stay unbreakable so wrapping matches the final line exactly */
     const chars = [];
-    el.innerHTML = '<span class="gt" aria-hidden="true">' + text.split(" ").map(function (w) {
-      return '<span class="gt-w">' + Array.from(w).map(function (c) {
+    /* words and characters come from Intl.Segmenter, so Thai, Chinese
+       and Japanese (no spaces between words) still wrap between words,
+       and Thai vowels / tone marks stay on their letter */
+    el.innerHTML = '<span class="gt" aria-hidden="true">' + LM.i18n.words(text).map(function (w) {
+      if (/^\s+$/.test(w)) return " ";
+      /* <wbr>: a break opportunity between words that have no space */
+      return '<span class="gt-w">' + LM.i18n.graphemes(w).map(function (c) {
         return '<span class="gt-c">' + LM.ui.escapeHtml(c) + "</span>";
-      }).join("") + "</span>";
-    }).join(" ") + '<span class="gt-caret"></span></span>';
+      }).join("") + "</span><wbr>";
+    }).join("") + '<span class="gt-caret"></span></span>';
     el.querySelectorAll(".gt-c").forEach(function (c) { chars.push(c); });
     const caret = el.querySelector(".gt-caret");
     chars[0].before(caret);
@@ -72,13 +80,18 @@
       /* human cadence: quick letters, a breath after punctuation and spaces */
       const prev = c.textContent;
       let d = 34 + Math.random() * 26;
-      if (/[.?!]/.test(prev)) d += 220;
+      if (/[.?!。？！]/.test(prev)) d += 220;
       else if (prev === ",") d += 120;
       else if (!c.nextSibling || c.nextSibling === caret) d += 40; /* end of a word */
       timer = setTimeout(step, d);
     }
     timer = setTimeout(step, 260);
   }
+
+  /* the language pack loads after the page: retype the line in it */
+  document.addEventListener("lumina:i18n", function () {
+    if (lastEl && lastEl.isConnected && lastEl.offsetParent !== null) play(lastEl, true);
+  });
 
   LM.greeting = { play: play, lineFor: lineFor };
 })();

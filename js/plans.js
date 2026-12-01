@@ -9,48 +9,72 @@
    ("free" | "pro" | "max" | "ultra"). app_metadata can only be written
    with the service-role key (dashboard, SQL, or a payment webhook), never
    by the user, so it is safe to trust. Missing or unknown = "free".
+
+   USAGE IS WEIGHTED BY MODEL. `daily` is a budget of usage units, and
+   every message spends COST[model] units: the bigger the model, the
+   faster the budget runs out. Budgets were set so each plan still gets
+   the same number of messages on its main model as before weighting
+   (Free: 20 Comet, Pro: 200 Aurora); smaller models stretch further,
+   Eclipse runs out faster.
    ========================================================================== */
 (function (root) {
   "use strict";
 
   const ALL = "*";
 
+  /* usage units per message. Lumina Code models cost the same as the
+     chat model they run on. Unknown ids cost the most, never the least. */
+  const COST = {
+    "lumina-flash": 1,
+    "lumina-comet": 2,
+    "lumina-code-fast": 2,
+    "lumina-aurora": 3,
+    "lumina-code": 3,
+    "lumina-eclipse": 5,
+    "lumina-guard": 5
+  };
+  const MAX_COST = 5;
+
+  function costOf(modelId) {
+    return Object.prototype.hasOwnProperty.call(COST, modelId) ? COST[modelId] : MAX_COST;
+  }
+
   const PLANS = {
     free: {
       label: "Free",
       price: 0,
       tagline: "Try Lumina",
-      daily: 20,
+      daily: 40,
       models: ["lumina-comet", "lumina-flash"],
       spaces: ["chat"],
-      perks: ["20 messages a day", "Lumina Comet 1.0 and Flash 1.0", "Web search, photos and PDFs"]
+      perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.0", "Web search, photos and PDFs"]
     },
     pro: {
       label: "Pro",
       price: 19,
       tagline: "Every model and space",
-      daily: 200,
+      daily: 600,
       models: ALL,
       spaces: ALL,
-      perks: ["200 messages a day", "Every model: Flash, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
+      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
     },
     max: {
       label: "Max",
       price: 100,
       tagline: "For daily heavy use",
-      daily: 1000,
+      daily: 3000,
       models: ALL,
       spaces: ALL,
-      perks: ["1,000 messages a day (5× Pro)", "Everything in Pro"]
+      perks: ["5× the usage of Pro", "Everything in Pro"]
     },
     ultra: {
       label: "Ultra",
       price: 250,
       tagline: "The highest limits",
-      daily: 3000,
+      daily: 9000,
       models: ALL,
       spaces: ALL,
-      perks: ["3,000 messages a day (15× Pro)", "Everything in Max"]
+      perks: ["15× the usage of Pro", "Everything in Max"]
     }
   };
 
@@ -87,6 +111,8 @@
   const api = {
     PLANS: PLANS,
     ORDER: ORDER,
+    COST: COST,
+    costOf: costOf,
     normalize: normalize,
     canUseModel: canUseModel,
     canUseSpace: canUseSpace,

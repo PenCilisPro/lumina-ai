@@ -131,7 +131,7 @@ const LUMINA_CONFIG = {
  *    for an OpenAI-compatible pass-through).
  * ------------------------------------------------------------------ */
 LUMINA_CONFIG.thinkingLevels = {
-  light:  { label: "Light",      effort: "low",    desc: "Fast responses with minimal reasoning" },
+  light:  { label: "Low",        effort: "low",    desc: "Fast responses with minimal reasoning" },
   medium: { label: "Medium",     effort: "medium", desc: "Balanced speed and reasoning" },
   high:   { label: "High",       effort: "high",   desc: "Deep reasoning for complex tasks" },
   xhigh:  { label: "Extra High", effort: "xhigh",  desc: "Maximum reasoning effort" }

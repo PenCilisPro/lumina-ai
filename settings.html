@@ -14,6 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Lumina">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="js/i18n.js"></script>
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/chat.css">
@@ -86,8 +87,18 @@
 
           <div class="setting-row">
             <div class="info">
+              <h3>Interface language</h3>
+              <p>Language of menus, buttons and settings. Changing it reloads the page.</p>
+            </div>
+            <div class="setting-control">
+              <div id="dd-ui-language" aria-label="Interface language"></div>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="info">
               <h3>Response language</h3>
-              <p>Language Lumina uses when replying (added as an instruction to the model).</p>
+              <p>Language Lumina replies in. “Same as my message” answers in whatever language you write.</p>
             </div>
             <div class="setting-control">
               <div id="dd-language" aria-label="Response language"></div>

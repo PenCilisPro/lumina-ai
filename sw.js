@@ -3,11 +3,12 @@
      offline. Everything is network first; the cache is the fallback.
    - Never touches /api/* (chat must always hit the server), non-GET
      requests, or other origins (Supabase auth, pdf.js CDN).
+   Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes.                         */
-const VERSION = "lumina-v5";
+const VERSION = "lumina-v6";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html",
-  "/manifest.webmanifest",
+  "/manifest.webmanifest", "/js/i18n.js",
   "/css/themes.css", "/css/main.css", "/css/chat.css", "/css/code.css", "/css/picker.css", "/css/account.css", "/css/bot.css",
   "/css/settings.css", "/css/auth.css", "/css/landing.css", "/css/motion.css",
   "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",

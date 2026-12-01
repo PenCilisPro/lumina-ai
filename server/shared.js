@@ -29,7 +29,8 @@ const PLANS = require("../js/plans.js");
    When Supabase is configured, every /api/chat call must carry the
    user's Supabase access token. The server asks Supabase who it is
    (so a forged token gets nowhere), reads the plan from app_metadata,
-   and counts the message with the lumina_usage_hit() SQL function
+   and spends the model's usage cost (js/plans.js COST) with the
+   lumina_usage_hit(cost) SQL function
    (supabase/migrations). The URL and anon key are public values; they
    come from env vars or, failing that, js/supabase-config.js.          */
 
@@ -70,26 +71,41 @@ async function supabaseUser(token) {
 }
 
 let usageMissingLogged = false;
-/* fn: "lumina_usage_hit" (count one message) | "lumina_usage_get" (read).
-   Returns today's count, or null when the SQL functions aren't installed
+let weightedMissingLogged = false;
+/* fn: "lumina_usage_hit" (spend `cost` units) | "lumina_usage_get" (read).
+   Returns today's total, or null when the SQL functions aren't installed
    yet — then usage is shown as untracked instead of blocking everyone. */
-async function usageRpc(fn, token) {
+async function usageRpc(fn, token, args) {
   try {
     const r = await fetch(SUPA.url + "/rest/v1/rpc/" + fn, {
       method: "POST",
       headers: { apikey: SUPA.anon, Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: "{}"
+      body: JSON.stringify(args || {})
     });
     if (!r.ok) {
       if (!usageMissingLogged) {
         usageMissingLogged = true;
-        console.warn("[lumina] usage tracking unavailable (" + r.status + "). Run supabase/migrations/*_lumina_usage.sql.");
+        console.warn("[lumina] usage tracking unavailable (" + r.status + "). Run supabase/migrations/*_lumina_usage*.sql.");
       }
       return null;
     }
     const n = await r.json();
     return typeof n === "number" ? n : null;
   } catch (e) { return null; }
+}
+
+/* Spend `cost` units. If the weighted migration hasn't been applied yet,
+   lumina_usage_hit(cost) doesn't exist: fall back to the old one-per-
+   message counter so limits keep being enforced instead of silently
+   switching off.                                                       */
+async function usageHit(token, cost) {
+  const n = await usageRpc("lumina_usage_hit", token, { cost: cost });
+  if (n !== null || cost === 1) return n;
+  if (!weightedMissingLogged) {
+    weightedMissingLogged = true;
+    console.warn("[lumina] lumina_usage_hit(cost) missing; counting 1 per message. Run supabase/migrations/*_lumina_usage_weighted.sql.");
+  }
+  return usageRpc("lumina_usage_hit", token);
 }
 
 function bearer(authHeader) {
@@ -426,12 +442,16 @@ async function proxyChat(parsed, res, opts) {
     return;
   }
   if (!account.local) {
-    const used = await usageRpc("lumina_usage_hit", account.token);
+    const cost = PLANS.costOf(parsed.model);
+    const used = await usageHit(account.token, cost);
     const limit = PLANS.PLANS[account.plan].daily;
-    if (used !== null && used > limit) {
+    /* A message is allowed while any budget was left before it, so the
+       last one of the day may overshoot a little instead of a Flash
+       message being refused for want of 4 units on an Eclipse total.  */
+    if (used !== null && used - cost >= limit) {
       sendJSON(res, 429, { error: {
-        message: "You've used all " + limit + " messages in your " + PLANS.PLANS[account.plan].label +
-          " plan for today. Your limit resets at 00:00 UTC.",
+        message: "You've used today's limit on your " + PLANS.PLANS[account.plan].label +
+          " plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.",
         code: "usage_limit", limit: limit, resetsAt: PLANS.nextReset(), plan: account.plan
       } }, cors);
       return;

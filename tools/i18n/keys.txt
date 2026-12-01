@@ -1,0 +1,367 @@
+New chat
+Local workspace
+Chat, search, photos and PDFs
+Terminal for building and debugging
+Characters you text like people
+What can I help with?
+Ask about a photo
+Summarize a PDF
+Explain something simply
+Make a study plan
+What's in this photo?
+Summarize this PDF in five bullet points.
+Explain quantum computing simply
+Create a study plan
+Drop photos or files to attach
+Editing an earlier message — sending will replace the conversation from this point.
+Cancel
+Search
+Deep Think
+Lumina can make mistakes. Check important info.
+Drop code, text, images or PDFs
+Enter to send · Shift+Enter for newline · / for commands
+Your bots
+New bot
+Your bots and chats live in this browser only.
+Drop photos or files to send
+No bot here yet
+Create a bot, tell it who it is, and start talking to it like you would with a person.
+Create your first bot
+Hey, I'm
+Talk to me like you'd text a friend — casual, quick, and when you want something done, I just do it.
+hey! what's up?
+give me your honest opinion on something
+help me plan my week, keep it chill
+tell me a fun fact about yourself
+Bots talk like people — casual, quick, no lectures.
+Create a new bot
+Name
+Who are they? How do they talk?
+Photo (optional)
+No photo
+Add photo
+Remove
+Avatar
+Create bot
+Conversations sidebar
+Close sidebar
+Close sidebar (Ctrl ⇧ S)
+Search conversations...
+Search conversations
+Conversation history
+Account
+Open menu
+Open sidebar
+Open sidebar (Ctrl ⇧ S)
+New chat (Ctrl ⇧ O)
+Settings
+Welcome
+Conversation messages
+Ask anything
+Message Lumina
+Search the web
+Deep Think — slower, more thorough reasoning
+Send message
+Clear session (/clear)
+Clear session
+Commands
+Ask Lumina Code to build, debug, or explain…
+Ask Lumina Code Fast for a quick fix or answer…
+Ask Lumina Guard to audit, harden, or explain…
+Ask Lumina Code…
+Ask Lumina Code Fast…
+Ask Lumina Guard…
+Send
+Send (Enter)
+Search bots
+Back to bot list
+Delete this bot
+New conversation
+Message your bot...
+Message bot
+e.g. Coach Sam, Aunt Mei, Code Buddy
+e.g. Your chill best friend — sarcastic, loves games, always keeps it real but has your back.
+Settings · Lumina AI
+General
+Appearance
+Chat
+About
+Back to chat
+Your signed-in Lumina account.
+Signed in as
+Sign out
+Not signed in
+Basic behavior of the application.
+Interface language
+Language of menus, buttons and settings. Changing it reloads the page.
+Auto (browser language)
+Response language
+Language Lumina replies in. “Same as my message” answers in whatever language you write.
+Same as my message
+Enter key behavior
+Choose how the Enter key behaves in the message composer.
+Enter sends message
+Ctrl+Enter sends (Enter = new line)
+Compact mode
+Tighter spacing across messages, composer and lists.
+Animations
+Enable transitions and motion effects.
+Reset settings
+Restore every setting to its default value. Conversations are not deleted.
+Reset all settings
+Reset all settings?
+Settings reset to defaults.
+Settings saved.
+Themes and visual style — changes apply instantly.
+Theme
+Base color palette for the whole interface.
+Light
+Dark
+Custom
+Custom base
+Base palette used by the Custom theme.
+Accent color
+Primary accent used across the interface.
+Blue
+Purple
+Indigo
+Violet
+Cyan
+Background style
+How the ambient background glow is rendered.
+Solid
+Subtle glow
+Gradient glow
+Message style
+Bubbles or full-width messages.
+Bubbles
+Full width
+Sidebar style
+Visual treatment of the sidebar panel.
+Glass
+Minimal
+Font size
+Base text size for the interface.
+Small
+Medium
+Large
+UI density
+Comfortable spacing or a compact layout.
+Comfortable
+Compact
+Border radius
+Roundness of cards, inputs and panels.
+Model and generation behavior.
+Default model
+Model used for new conversations.
+Default thinking level
+Reasoning effort for new chats. Unsupported settings fall back gracefully.
+Temperature
+Randomness of responses (0 = focused, 2 = creative). Sent when the backend supports it.
+Streaming
+Show responses progressively as they are generated.
+System prompt
+Optional instructions sent to the model at the start of every conversation.
+e.g. You are a concise, friendly assistant. Prefer examples over long explanations.
+Response length
+Guidance given to the model about how long replies should be.
+Concise
+Balanced
+Detailed
+Conversation and history behavior.
+Save conversation history
+Store conversations in this browser (localStorage).
+Automatically name conversations
+Generate a title from the first message you send.
+Show timestamps
+Display the time next to each message.
+Confirm before delete
+Ask for confirmation before permanently deleting a conversation.
+Delete all conversations
+Permanently removes every conversation stored in this browser.
+Delete all conversations?
+All conversations deleted.
+Backend URL
+Available models
+Lumina model
+Backend model ID
+Connection status
+Verify your backend is reachable from this page.
+Test Connection
+Application information.
+Powered by
+Settings sections
+English
+Thai
+Chinese
+Japanese
+Korean
+Vietnamese
+Indonesian
+Hindi
+Arabic
+Russian
+Spanish
+French
+German
+Italian
+Portuguese
+Turkish
+Welcome back
+Sign in to sync your workspace, or create a new account.
+Sign-in is unavailable right now. Please try again shortly.
+Sign in
+Create account
+Email
+Password
+Forgot password?
+Confirm password
+Enter the email on your account and we'll send you a link to reset your password.
+Send reset link
+← Back to sign in
+Choose a new password for your account.
+New password
+Confirm new password
+Update password
+Continue without signing in →
+Authentication powered by Supabase.
+Sign in or create an account
+Sign in or create account
+Your password
+Show password
+At least 8 characters
+Repeat your password
+Repeat your new password
+Keyboard shortcuts
+Usage
+Upgrade plan
+Plans
+Install app
+Log out
+Usage today
+Daily usage
+used today
+Usage isn't being tracked yet.
+Resets in {time} (00:00 UTC). Chat, Lumina Code and Lumina Bot share this limit.
+{h} h
+{m} min
+Usage per message
+{n}× usage
+Bigger models use your daily limit faster.
+Context window
+This chat
+This Lumina Code session
+used of {n} tokens
+The oldest message is no longer sent. Lumina reads the last {sent}.
+The {n} oldest messages are no longer sent. Lumina reads the last {sent}.
+Lumina sends up to the last {n} messages, plus attached files and the newest photo.
+Get a higher limit
+This is a private Lumina install without accounts, so messages are not metered.
+Your plan
+Upgrade to {plan}
+Checkout opens soon
+/ month
+forever
+Prices in USD, billed monthly. Daily limits reset at 00:00 UTC.
+Try Lumina
+Every model and space
+For daily heavy use
+The highest limits
+About 20 Comet or 40 Flash messages a day
+Lumina Comet 1.0 and Flash 1.0
+Web search, photos and PDFs
+About 200 Aurora or 120 Eclipse messages a day
+Every model: Flash, Comet, Aurora, Eclipse
+Lumina Code and Lumina Bot
+5× the usage of Pro
+Everything in Pro
+15× the usage of Pro
+Everything in Max
+Search chats
+Show or hide the sidebar
+Switch between Chat and Lumina Code
+Add photos and files
+New line
+Stop a response or close a menu
+Close
+Models
+More models
+Change model
+Effort
+Model and effort
+Reset effort
+Upgrade
+Extra High
+High
+Fast responses with minimal reasoning
+Balanced speed and reasoning
+Deep reasoning for complex tasks
+Maximum reasoning effort
+Fast everyday conversations
+Balanced intelligence, speed, and reasoning
+Thinks before it answers
+Small and fast, for quick answers
+Build, debug, refactor and explain code
+Quicker answers for small edits and questions
+Defensive security, code audits and CTFs
+Skill
+No skill
+Chat without a skill
+Witty, sarcastic answers that still get the job done
+Explain topics, build study plans, quiz you
+Senior-engineer review of any code you paste
+Drafting, editing, and improving text
+Structured, evidence-driven analysis
+Step-by-step solutions with verification
+Many distinct, concrete ideas on demand
+Switch model, or list them
+Clear this session
+Show commands and shortcuts
+Searching the web…
+Thinking…
+Daily limit reached
+Upgrade to use this model
+Please sign in
+Request timed out
+You've used today's limit on your {plan} plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.
+Copy
+Regenerate
+Edit
+Copy response
+Regenerate response
+Edit message
+Copied to clipboard.
+Copy failed.
+Stop generating
+Stop response
+Pinned
+Today
+Yesterday
+Previous 7 days
+Older
+Pin
+Unpin
+Rename
+Delete
+Save
+Confirm
+Are you sure?
+Options
+Delete conversation?
+Rename conversation
+Conversation deleted.
+Conversation renamed.
+Name can't be empty.
+Conversation name
+Conversation options
+Attachments
+Attached files
+Context window used
+Burning the midnight oil?
+Up early. What’s first?
+Good morning. What can I help with?
+Midday already. What do you need?
+Good afternoon. What are we working on?
+Good evening. What’s on your mind?
+Winding down? I’m still here.
+Low
