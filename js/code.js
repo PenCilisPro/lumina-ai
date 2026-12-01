@@ -23,11 +23,30 @@
 
   function settings() { return LM.storage.getSettings(); }
 
-  function activeModelId() {
-    return settings().code.model === "guard" ? "lumina-guard" : "lumina-code";
+  const COMMANDS = [
+    { cmd: "/model", args: "[name]", desc: "Switch model, or list them" },
+    { cmd: "/clear", args: "", desc: "Clear this session" },
+    { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
+  ];
+
+  function models() { return LM.config.codeModels; }
+  function activeKey() {
+    const k = settings().code.model;
+    return Object.prototype.hasOwnProperty.call(models(), k) ? k : Object.keys(models())[0];
   }
-  function activeModelName() {
-    return settings().code.model === "guard" ? "Lumina Guard" : "Lumina Code 1.0";
+  function activeModel() { return models()[activeKey()]; }
+  function activeModelId() { return activeModel().id; }
+  function activeModelName() { return activeModel().name; }
+
+  /* "guard", "Lumina Guard", "lumina-guard" all resolve to "guard" */
+  function resolveModel(q) {
+    q = String(q || "").toLowerCase().replace(/^lumina[\s-]*/, "").trim();
+    if (!q) return null;
+    return Object.keys(models()).find(function (k) {
+      const m = models()[k];
+      return k === q || m.id === "lumina-" + q ||
+        m.name.toLowerCase().replace(/^lumina\s*/, "").indexOf(q) === 0;
+    }) || null;
   }
 
   /* ---------------- session persistence ---------------- */
@@ -118,7 +137,7 @@
       if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     }
 
-    if (msg.stopped && !msg.streaming) {
+    if (msg.stopped && !msg.streaming && !msg.error) {
       html += '<div class="term-sys">✻ Interrupted by user</div>';
     }
 
@@ -152,23 +171,37 @@
       '<div class="term-welcome">' +
         '<div class="term-welcome-title">✻ Welcome to Lumina Code</div>' +
         '<div class="term-welcome-sub">Your agentic coding assistant — build, debug, refactor, explain.</div>' +
-        '<div class="term-welcome-sub">Type /help for commands. Switch models with the pills above.</div>' +
+        '<div class="term-welcome-sub">Type <b>/</b> for commands · switch models from the status bar below.</div>' +
       "</div>";
   }
 
-  function refreshModelPills() {
-    const active = settings().code.model;
-    els.pills.forEach(function (p) {
-      p.classList.toggle("active", p.dataset.codeModel === active);
-      p.setAttribute("aria-pressed", p.dataset.codeModel === active ? "true" : "false");
-    });
-    els.statusModel.textContent = activeModelName();
+  function refreshModel() {
+    const m = activeModel();
+    if (code.modelDD) code.modelDD.set(activeKey());
+    els.tagline.textContent = "v1.0 · " + m.tagline;
+    els.input.placeholder = narrow.matches ? (m.placeholderShort || m.placeholder) : m.placeholder;
+  }
+
+  /* textareas wrap placeholders, so phones get the short one */
+  const narrow = window.matchMedia("(max-width: 560px)");
+
+  function setModel(key, quiet) {
+    if (!key || code.generating) return;
+    if (key === settings().code.model) {
+      if (!quiet) sysLine("Already using " + activeModelName() + ".");
+      return;
+    }
+    LM.storage.updateSection("code", { model: key });
+    refreshModel();
+    sysLine("Switched to " + activeModelName() + ".");
   }
 
   /* ---------------- commands & sending ---------------- */
 
   function handleCommand(text) {
-    const cmd = text.trim().split(/\s+/)[0].toLowerCase();
+    const parts = text.trim().split(/\s+/);
+    const cmd = parts[0].toLowerCase();
+    const arg = parts.slice(1).join(" ");
     if (cmd === "/clear") {
       const ids = [];
       code.session.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { ids.push(a.id); }); });
@@ -179,9 +212,19 @@
       renderWelcome();
       sysLine("Session cleared.");
     } else if (cmd === "/help") {
-      sysLine("Commands: /clear — clear this session · /model — show the active model · /help — this help. Anything else is sent to the model.");
+      sysLine("Commands: " + COMMANDS.map(function (c) {
+        return c.cmd + (c.args ? " " + c.args : "") + " — " + c.desc.toLowerCase();
+      }).join(" · ") + ". Shift+Enter adds a newline, ↑ recalls earlier prompts, Esc stops a response.");
     } else if (cmd === "/model") {
-      sysLine("Active model: " + activeModelName() + ". Switch with the pills in the header.");
+      if (!arg) {
+        sysLine("Active: " + activeModelName() + ". Available: " + Object.keys(models()).map(function (k) {
+          return k + " (" + models()[k].name + ")";
+        }).join(", ") + ". Use /model <name>.");
+      } else {
+        const key = resolveModel(arg);
+        if (key) setModel(key);
+        else sysLine("No model called “" + arg + "”. Try: " + Object.keys(models()).join(", ") + ".");
+      }
     } else {
       sysLine("Unknown command " + cmd + " — try /help");
     }
@@ -260,7 +303,7 @@
       if (err.name === "AbortError") {
         msg.stopped = true;
         if (!msg.content && !msg.reasoning) {
-          msg.error = { title: "Interrupted.", detail: "You stopped this response before any output." };
+          msg.error = { title: "Interrupted", detail: "stopped before any output." };
         }
       } else {
         const d = err.luminaDescribe || LM.ai.describeError(err);
@@ -285,9 +328,91 @@
   function setGenerating(on) {
     code.generating = on;
     els.term.classList.toggle("generating", on);
-    els.hint.textContent = on ? "esc to interrupt" : "Enter to send · /help for commands";
-    els.pills.forEach(function (p) { p.disabled = on; });
+    els.hint.textContent = on ? "Esc to stop" : HINT;
+    if (code.modelDD) code.modelDD.disable(on);
+    els.clear.disabled = on;
     if (code.tray) code.tray.disable(on);
+    refreshSend();
+  }
+
+  const HINT = "Enter to send · Shift+Enter for newline · / for commands";
+
+  function canSend() {
+    return !!(els.input.value.trim() || (code.tray && code.tray.count()));
+  }
+
+  function refreshSend() {
+    const b = els.send;
+    b.classList.toggle("stop", code.generating);
+    b.disabled = !code.generating && !canSend();
+    b.setAttribute("aria-label", code.generating ? "Stop response" : "Send");
+    b.title = code.generating ? "Stop (Esc)" : "Send (Enter)";
+  }
+
+  function autosize() {
+    /* an empty box stays one row even when the placeholder would wrap */
+    els.input.style.height = "";
+    if (els.input.value) {
+      els.input.style.height = "auto";
+      els.input.style.height = Math.min(els.input.scrollHeight, 200) + "px";
+    }
+  }
+
+  function setInput(v) {
+    els.input.value = v;
+    autosize();
+    refreshSend();
+    updateCmds();
+    const n = v.length;
+    els.input.setSelectionRange(n, n);
+  }
+
+  function submit() {
+    const text = els.input.value.trim();
+    if ((!text && !code.tray.count()) || code.generating) return;
+    setInput("");
+    send(text);
+  }
+
+  /* ---------------- slash-command menu ---------------- */
+
+  let cmdMatches = [];
+  let cmdIdx = 0;
+
+  function updateCmds() {
+    const v = els.input.value;
+    const m = /^\/(\S*)$/.exec(v);
+    cmdMatches = m ? COMMANDS.filter(function (c) { return c.cmd.indexOf("/" + m[1].toLowerCase()) === 0; }) : [];
+    /* "/model " → offer model names */
+    const mm = /^\/model\s+(\S*)$/i.exec(v);
+    if (mm) {
+      cmdMatches = Object.keys(models()).filter(function (k) {
+        return k.indexOf(mm[1].toLowerCase()) === 0;
+      }).map(function (k) {
+        return { cmd: "/model " + k, args: "", desc: models()[k].name + (k === activeKey() ? " · current" : ""), run: true };
+      });
+    }
+    if (!cmdMatches.length) { els.cmds.hidden = true; els.cmds.innerHTML = ""; return; }
+    cmdIdx = Math.min(cmdIdx, cmdMatches.length - 1);
+    els.cmds.innerHTML = cmdMatches.map(function (c, i) {
+      return '<button type="button" role="option" tabindex="-1" class="term-cmd' + (i === cmdIdx ? " active" : "") +
+        '" aria-selected="' + (i === cmdIdx) + '" data-i="' + i + '">' +
+        '<span class="term-cmd-name">' + esc(c.cmd) + (c.args ? ' <i>' + esc(c.args) + "</i>" : "") + "</span>" +
+        '<span class="term-cmd-desc">' + esc(c.desc) + "</span></button>";
+    }).join("");
+    els.cmds.hidden = false;
+  }
+
+  function pickCmd(i) {
+    const c = cmdMatches[i];
+    if (!c) return;
+    if (c.run || !c.args) {
+      setInput("");
+      handleCommand(c.cmd);
+    } else {
+      setInput(c.cmd + " ");
+    }
+    els.input.focus();
   }
 
   /* ---------------- init ---------------- */
@@ -296,7 +421,7 @@
     code.visible = v;
     if (v) {
       renderWelcome();
-      refreshModelPills();
+      refreshModel();
       scrollBottom();
       setTimeout(function () { els.input.focus(); }, 50);
     }
@@ -312,15 +437,30 @@
       output: document.getElementById("code-output"),
       input: document.getElementById("code-input"),
       hint: document.getElementById("code-hint"),
-      statusModel: document.getElementById("code-status-model"),
-      pills: Array.prototype.slice.call(document.querySelectorAll("[data-code-model]"))
+      send: document.getElementById("code-send"),
+      clear: document.getElementById("code-clear"),
+      cmds: document.getElementById("code-cmds"),
+      tagline: document.getElementById("code-tagline"),
+      modelMount: document.getElementById("code-model")
     };
+
+    code.modelDD = ui.dropdown(els.modelMount, {
+      options: Object.keys(models()).map(function (k) {
+        return { value: k, label: models()[k].name, desc: models()[k].desc };
+      }),
+      value: activeKey(),
+      label: "Model",
+      className: "dd-term",
+      direction: "up",
+      onChange: function (k) { setModel(k, true); els.input.focus(); }
+    });
 
     code.tray = LM.attach.create({
       mount: document.getElementById("code-attach"),
       tray: document.getElementById("code-attach-tray"),
       input: els.input,
-      dropZone: document.getElementById("code-term")
+      dropZone: document.getElementById("code-term"),
+      onChange: function () { refreshSend(); }
     });
     els.output.addEventListener("click", function (e) {
       const b = e.target.closest("[data-att-open]");
@@ -331,7 +471,8 @@
 
     load();
     renderWelcome();
-    refreshModelPills();
+    refreshModel();
+    if (narrow.addEventListener) narrow.addEventListener("change", refreshModel);
 
     /* replay persisted session into the terminal */
     code.session.messages.forEach(function (m) {
@@ -340,38 +481,84 @@
     });
     scrollBottom();
 
-    els.pills.forEach(function (p) {
-      p.addEventListener("click", function () {
-        if (code.generating || settings().code.model === p.dataset.codeModel) return;
-        LM.storage.updateSection("code", { model: p.dataset.codeModel });
-        refreshModelPills();
-        sysLine("Switched to " + activeModelName() + ".");
-      });
+    els.send.addEventListener("click", function () {
+      if (code.generating) stop();
+      else submit();
     });
 
+    els.clear.addEventListener("click", function () { handleCommand("/clear"); els.input.focus(); });
+
+    els.input.addEventListener("input", function () {
+      code.histIdx = -1;
+      cmdIdx = 0;
+      autosize();
+      refreshSend();
+      updateCmds();
+    });
+
+    els.cmds.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    els.cmds.addEventListener("click", function (e) {
+      const b = e.target.closest(".term-cmd");
+      if (b) pickCmd(Number(b.dataset.i));
+    });
+
+    els.input.addEventListener("blur", function () {
+      setTimeout(function () { els.cmds.hidden = true; }, 120);
+    });
+    els.input.addEventListener("focus", updateCmds);
+
     els.input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.isComposing) {
+      const menuOpen = !els.cmds.hidden && cmdMatches.length;
+      if (menuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
         e.preventDefault();
-        const text = els.input.value.trim();
-        if ((!text && !code.tray.count()) || code.generating) return;
-        els.input.value = "";
-        send(text);
-      } else if (e.key === "ArrowUp" && !els.input.value && code.history.length) {
+        const n = cmdMatches.length;
+        cmdIdx = (cmdIdx + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+        updateCmds();
+        return;
+      }
+      if (menuOpen && e.key === "Tab") {
+        e.preventDefault();
+        const c = cmdMatches[cmdIdx];
+        setInput(c.cmd + (c.args || /^\/model$/.test(c.cmd) ? " " : ""));
+        return;
+      }
+      if (menuOpen && e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        els.cmds.hidden = true;
+        return;
+      }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        /* Enter on a partially typed command completes the highlighted one */
+        if (menuOpen && els.input.value.trim() !== cmdMatches[cmdIdx].cmd) {
+          pickCmd(cmdIdx);
+          return;
+        }
+        submit();
+        return;
+      }
+      /* history recall only when the caret is on the first / last line */
+      const v = els.input.value;
+      const pos = els.input.selectionStart;
+      if (e.key === "ArrowUp" && code.history.length && v.lastIndexOf("\n", pos - 1) === -1 &&
+          (code.histIdx >= 0 || !v)) {
         e.preventDefault();
         code.histIdx = code.histIdx < 0
           ? code.history.length - 1
           : Math.max(0, code.histIdx - 1);
-        els.input.value = code.history[code.histIdx];
-      } else if (e.key === "ArrowDown" && code.histIdx >= 0) {
+        setInput(code.history[code.histIdx]);
+      } else if (e.key === "ArrowDown" && code.histIdx >= 0 && v.indexOf("\n", pos) === -1) {
         e.preventDefault();
-        code.histIdx = Math.min(code.history.length, code.histIdx + 1);
-        els.input.value = code.histIdx >= code.history.length ? "" : code.history[code.histIdx];
+        const next = Math.min(code.history.length, code.histIdx + 1);
+        setInput(next >= code.history.length ? "" : code.history[next]);
+        code.histIdx = next >= code.history.length ? -1 : next;
       }
     });
 
     /* esc interrupts generation while the terminal is visible */
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && code.visible && code.generating) {
+      if (e.key === "Escape" && code.visible && code.generating && !e.defaultPrevented) {
         e.preventDefault();
         stop();
       }

@@ -249,7 +249,7 @@ Lumina/
 │   ├── ai.js               Payload building, friendly error mapping, connection test
 │   ├── attach.js           Attachments: image downscaling, PDF text extraction, tray, IndexedDB
 │   ├── chat.js             Chat UI: composer, streaming, stop, regenerate, edit, copy
-│   ├── code.js             Lumina Code tab: terminal session, slash commands, model pills
+│   ├── code.js             Lumina Code tab: terminal session, slash commands, status-bar model picker
 │   ├── app.js              App shell: sidebar, search, groups, context menu, drawer, view switching
 │   ├── themes.js           Theme engine (appearance settings → CSS variables)
 │   └── settings.js         Settings page logic

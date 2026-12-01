@@ -4,7 +4,7 @@
    - Never touches /api/* (chat must always hit the server), non-GET
      requests, or other origins (Supabase auth, pdf.js CDN).
    Bump VERSION whenever the shell list changes.                         */
-const VERSION = "lumina-v1";
+const VERSION = "lumina-v2";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html",
   "/manifest.webmanifest",

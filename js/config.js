@@ -156,5 +156,30 @@ LUMINA_CONFIG.skills = {
   }
 };
 
+/* --------------------------------------------------------------------
+ * 6) LUMINA CODE MODELS — the picker in the Lumina Code status bar.
+ *    key -> { name, id, desc, tagline, placeholder, placeholderShort }. `id` must exist in
+ *    server/shared.js → MODELS. The key is what settings.code.model
+ *    stores and what `/model <key>` accepts. Order here = menu order.
+ * ------------------------------------------------------------------ */
+LUMINA_CONFIG.codeModels = {
+  code: {
+    name: "Lumina Code 1.0",
+    id: "lumina-code",
+    desc: "Build, debug, refactor and explain code",
+    tagline: "agentic coding assistant",
+    placeholder: "Ask Lumina Code to build, debug, or explain…",
+    placeholderShort: "Ask Lumina Code…"
+  },
+  guard: {
+    name: "Lumina Guard",
+    id: "lumina-guard",
+    desc: "Defensive security, code audits and CTFs",
+    tagline: "cybersecurity assistant",
+    placeholder: "Ask Lumina Guard to audit, harden, or explain…",
+    placeholderShort: "Ask Lumina Guard…"
+  }
+};
+
 /* Expose as the single global config */
 LM.config = LUMINA_CONFIG;

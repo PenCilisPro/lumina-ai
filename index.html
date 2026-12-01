@@ -222,25 +222,29 @@
             <span>Drop code, text, images or PDFs</span>
           </div>
           <div class="term-head">
+            <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="term-brand">✦ Lumina Code</span>
-            <span class="term-ver">v1.0 · agentic coding assistant</span>
-            <span class="term-models" role="group" aria-label="Lumina Code model">
-              <button type="button" class="term-model-pill" data-code-model="code">Lumina Code</button>
-              <button type="button" class="term-model-pill" data-code-model="guard">Lumina Guard</button>
-            </span>
+            <span class="term-ver" id="code-tagline">v1.0 · agentic coding assistant</span>
+            <button type="button" class="term-head-btn" id="code-clear" title="Clear session (/clear)" aria-label="Clear session">
+              <svg class="icon"><use href="#i-trash"/></svg>
+            </button>
           </div>
           <div class="term-body" id="code-output" aria-live="polite" aria-label="Lumina Code session output"></div>
           <div id="code-attach-tray" class="term-tray" hidden></div>
+          <div class="term-cmds" id="code-cmds" role="listbox" aria-label="Commands" hidden></div>
           <div class="term-input-row">
             <div id="code-attach" class="term-attach"></div>
             <span class="term-prompt" aria-hidden="true">❯</span>
-            <input id="code-input" type="text" autocomplete="off" spellcheck="false"
-                   placeholder="Ask Lumina Code to build, debug, or explain…" aria-label="Lumina Code prompt">
-            <span class="term-hint" id="code-hint">Enter to send · /help for commands</span>
+            <textarea id="code-input" rows="1" autocomplete="off" spellcheck="false"
+                      placeholder="Ask Lumina Code to build, debug, or explain…" aria-label="Lumina Code prompt"></textarea>
+            <button type="button" class="term-send" id="code-send" aria-label="Send" title="Send (Enter)" disabled>
+              <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>
+              <svg class="icon icon-stop"><use href="#i-stop"/></svg>
+            </button>
           </div>
           <div class="term-status">
-            <span id="code-status-model">Lumina Code 1.0</span>
-            <span id="code-status-note"></span>
+            <div id="code-model" class="term-model"></div>
+            <span class="term-hint" id="code-hint">Enter to send · Shift+Enter for newline · / for commands</span>
           </div>
         </div>
       </div>
