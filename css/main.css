@@ -312,8 +312,8 @@ body[data-view="bot"] .conversation-list { display: none; }
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--accent-secondary);
-  color: #fff;
+  background: var(--bg-hover);
+  color: var(--text-primary);
   display: grid;
   place-items: center;
   font-weight: 600;
@@ -632,7 +632,51 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 .pop-panel.open { animation: ddInUp 0.16s cubic-bezier(0.2, 0.7, 0.3, 1); }
 
-.think-panel { width: 300px; max-width: calc(100vw - 56px); }
+.think-panel { width: 320px; max-width: calc(100vw - 56px); }
+
+.tool-head {
+  margin: 4px 4px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tool-head + .think-slider-wrap { padding: 0 4px; }
+.tool-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: min(260px, 40vh);
+  overflow-y: auto;
+  margin: 0 -6px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tool-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tool-opt:hover { background: var(--bg-hover); }
+.tool-opt:disabled { opacity: 0.5; cursor: default; }
+.tool-opt.selected { background: var(--bg-elevated); }
+.tool-opt-label { font-size: 13.5px; font-weight: 600; }
+.tool-opt-desc { font-size: 12px; color: var(--text-muted); }
+.pop-btn.has-skill { position: relative; }
+@media (max-width: 560px) {
+  .pop-btn.has-skill::after {
+    content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--accent-primary); border: 1.5px solid var(--composer-bg);
+  }
+}
 
 .think-slider-wrap { width: 100%; min-width: 0; }
 
@@ -1146,20 +1190,11 @@ body[data-view="bot"] .topbar-model { display: none; }
 /* phones: tools collapse to icon buttons so the composer stays two rows */
 @media (max-width: 560px) {
   .pill-toggle .pill-text,
-  #skills-dd .dd-label, #skills-dd .dd-value, #skills-dd .dd-chevron,
   #thinking-dd .pill-label, #thinking-dd .dd-chevron { display: none; }
-  .pill-toggle, #skills-dd .dd-btn, #thinking-dd .pop-btn {
+  .pill-toggle, #thinking-dd .pop-btn {
     width: 36px;
     padding: 0;
     justify-content: center;
-  }
-  #skills-dd .dd-btn::before {
-    content: "";
-    width: 17px;
-    height: 17px;
-    background: currentColor;
-    -webkit-mask: var(--icon-layers) center / contain no-repeat;
-    mask: var(--icon-layers) center / contain no-repeat;
   }
   .composer { border-radius: 24px; padding: 6px 8px 8px; }
   .suggestion { height: 38px; font-size: 13.5px; }

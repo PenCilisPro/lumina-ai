@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T10:33:05+00:00",
+  "title": "Design System: Lumina AI",
+  "extensions": {
+    "colorMeta": {
+      "accent-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "oklch(62.3% 0.188 259.8)",
+        "tonalRamp": [
+          "#030b1a",
+          "#00215d",
+          "#0e408e",
+          "#2561c2",
+          "#3e84f8",
+          "#6eadff",
+          "#96ceff",
+          "#dcf0ff"
+        ]
+      },
+      "accent-violet": {
+        "role": "secondary",
+        "displayName": "Dusk Violet",
+        "canonical": "oklch(60.6% 0.219 292.7)",
+        "tonalRamp": [
+          "#0c071c",
+          "#2d0862",
+          "#4c2794",
+          "#6e44c9",
+          "#9266fc",
+          "#b493ff",
+          "#d2b8ff",
+          "#efe8ff"
+        ]
+      },
+      "moon-blue": {
+        "role": "primary",
+        "displayName": "Moon Blue",
+        "canonical": "oklch(66.2% 0.179 264.6)",
+        "tonalRamp": [
+          "#050b18",
+          "#0c2157",
+          "#223f87",
+          "#3a60ba",
+          "#5482f0",
+          "#7aaaff",
+          "#a0ccff",
+          "#deefff"
+        ]
+      },
+      "graphite-app": {
+        "role": "neutral",
+        "displayName": "Graphite App",
+        "canonical": "oklch(20.5% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "graphite-surface": {
+        "role": "neutral",
+        "displayName": "Graphite Surface",
+        "canonical": "oklch(24.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "graphite-bubble": {
+        "role": "neutral",
+        "displayName": "Graphite Bubble",
+        "canonical": "oklch(30.5% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "graphite-composer": {
+        "role": "neutral",
+        "displayName": "Graphite Composer",
+        "canonical": "oklch(30.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "graphite-elevated": {
+        "role": "neutral",
+        "displayName": "Elevated Overlay"
+      },
+      "graphite-hover": {
+        "role": "neutral",
+        "displayName": "Hover Overlay"
+      },
+      "graphite-border": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "graphite-border-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline"
+      },
+      "graphite-code": {
+        "role": "neutral",
+        "displayName": "Code Black",
+        "canonical": "oklch(15.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Text Primary",
+        "canonical": "oklch(94.3% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "oklch(77.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Text Muted",
+        "canonical": "oklch(68.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "paper-app": {
+        "role": "neutral",
+        "displayName": "Paper App",
+        "canonical": "oklch(98.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "paper-bubble": {
+        "role": "neutral",
+        "displayName": "Paper Bubble",
+        "canonical": "oklch(95.5% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Ink Primary",
+        "canonical": "oklch(15.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "oklch(47.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(65.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#cecece",
+          "#eeeeee"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "oklch(71.1% 0.166 22.2)",
+        "tonalRamp": [
+          "#140707",
+          "#480f12",
+          "#742829",
+          "#a34243",
+          "#d55e5e",
+          "#ff807f",
+          "#ffa7a4",
+          "#ffe2e0"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "OK",
+        "canonical": "oklch(77.3% 0.153 163.2)",
+        "tonalRamp": [
+          "#040e09",
+          "#00301d",
+          "#005337",
+          "#037954",
+          "#1ba173",
+          "#30cb93",
+          "#68eab4",
+          "#d2fae5"
+        ]
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warn",
+        "canonical": "oklch(83.7% 0.164 84.4)",
+        "tonalRamp": [
+          "#0e0b04",
+          "#342300",
+          "#5a4000",
+          "#826000",
+          "#ad810a",
+          "#d9a519",
+          "#ffc431",
+          "#ffecc3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Landing hero headline only."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Empty-chat welcome heading; 24px under 760px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Top-bar model picker, page and modal titles."
+      },
+      "body-message": {
+        "displayName": "Message Body",
+        "purpose": "Assistant answers and user bubbles; scales with --font-scale."
+      },
+      "body": {
+        "displayName": "UI Body",
+        "purpose": "Sidebar rows, conversation titles, buttons, menus."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tool pills, chip names."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Metadata, disclaimers, attachment sizes (tabular)."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code, code blocks, Lumina Code terminal."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pop",
+        "value": "0 12px 36px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.18)",
+        "purpose": "Menus, popovers, context menu, modal, toast (light theme: 0.12 / 0.07)."
+      },
+      {
+        "name": "soft",
+        "value": "0 10px 34px rgba(0,0,0,0.35)",
+        "purpose": "Mobile off-canvas sidebar drawer."
+      },
+      {
+        "name": "composer-dark",
+        "value": "0 0 0 1px rgba(255,255,255,0.02)",
+        "purpose": "Composer edge in dark themes."
+      },
+      {
+        "name": "composer-light",
+        "value": "0 4px 16px -6px rgba(0,0,0,0.12)",
+        "purpose": "Composer lift in the light theme."
+      },
+      {
+        "name": "picture",
+        "value": "0 30px 80px -40px rgba(0,0,0,0.55), 0 2px 10px rgba(0,0,0,0.08)",
+        "purpose": "Landing product replica only."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px color-mix(in srgb, var(--accent-primary) 22%, transparent)",
+        "purpose": "Form field focus on auth pages."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.2, 0.7, 0.3, 1)",
+        "purpose": "Menus, drawer, modal, toast, message entry."
+      },
+      {
+        "name": "hover",
+        "value": "0.15s ease",
+        "purpose": "Background and colour changes on hover."
+      },
+      {
+        "name": "menu-in",
+        "value": "160ms, rise 6px + scale 0.97",
+        "purpose": "Dropdown and popover entry (upward from the composer)."
+      },
+      {
+        "name": "message-in",
+        "value": "300ms, rise 10px",
+        "purpose": "New message rows."
+      },
+      {
+        "name": "drawer",
+        "value": "260ms",
+        "purpose": "Mobile sidebar slide."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition collapse under prefers-reduced-motion or the animations setting."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "composer-icons",
+        "value": "560px"
+      },
+      {
+        "name": "welcome-compact",
+        "value": "760px"
+      },
+      {
+        "name": "drawer",
+        "value": "860px"
+      },
+      {
+        "name": "landing-stack",
+        "value": "700px"
+      },
+      {
+        "name": "auth-phone",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Composer",
+      "kind": "custom",
+      "refersTo": "composer",
+      "description": "The product's centre: auto-growing 16px input over a row of 36px tool pills and the gradient send button.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"1\" placeholder=\"Ask anything\" aria-label=\"Message\"></textarea><div class=\"ds-composer-row\"><button class=\"ds-pill ds-pill-icon\" aria-label=\"Attach\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-pill is-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg>Search</button><button class=\"ds-pill\">Deep Think</button><button class=\"ds-send\" aria-label=\"Send\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/></svg></button></div></div>",
+      "css": ".ds-composer { width:min(640px, 100%); background:var(--composer-bg, #303030); border:1px solid var(--composer-border, transparent); border-radius:28px; padding:8px 10px; box-shadow:var(--composer-shadow, 0 0 0 1px rgba(255,255,255,.02)); transition:border-color .18s ease; } .ds-composer:focus-within { border-color:var(--border-strong, rgba(255,255,255,.17)); } .ds-composer-input { display:block; width:100%; min-height:44px; padding:10px 10px 6px; border:none; background:transparent; resize:none; font:400 16px/1.5 var(--font-sans, system-ui); color:var(--text-primary, #ececec); } .ds-composer-input:focus { outline:none; } .ds-composer-input::placeholder { color:var(--text-muted, #9b9b9b); } .ds-composer-row { display:flex; align-items:center; gap:4px; padding-top:2px; } .ds-composer-row .ds-send { margin-left:auto; } .ds-pill { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border:1px solid var(--border, rgba(255,255,255,.09)); border-radius:999px; background:transparent; color:var(--text-primary, #ececec); font:600 13px/1 var(--font-sans, system-ui); cursor:pointer; transition:background .15s ease, border-color .15s ease, color .15s ease; } .ds-pill:hover { background:var(--bg-hover, rgba(255,255,255,.09)); } .ds-pill:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-pill.is-active { background:color-mix(in srgb, var(--accent-primary, #3b82f6) 14%, transparent); border-color:color-mix(in srgb, var(--accent-primary, #3b82f6) 45%, transparent); color:color-mix(in srgb, var(--accent-primary, #3b82f6) 70%, var(--text-primary, #ececec)); } .ds-pill-icon { width:36px; padding:0; justify-content:center; } .ds-send { width:36px; height:36px; display:grid; place-items:center; border:none; border-radius:50%; background:linear-gradient(135deg, var(--accent-primary, #3b82f6), var(--accent-secondary, #8b5cf6)); color:#fff; cursor:pointer; transition:filter .15s ease, transform .15s ease; } .ds-send:hover:not(:disabled) { filter:brightness(1.1); } .ds-send:active:not(:disabled) { transform:scale(.94); } .ds-send:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-send:disabled { background:var(--bg-hover, rgba(255,255,255,.09)); color:var(--text-muted, #9b9b9b); cursor:default; }"
+    },
+    {
+      "name": "Send Button",
+      "kind": "button",
+      "refersTo": "send-button",
+      "description": "36px circle, the one solid use of the brand gradient in the chrome.",
+      "html": "<button class=\"ds-send\" aria-label=\"Send\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/></svg></button> <button class=\"ds-send\" aria-label=\"Send\" disabled><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/></svg></button>",
+      "css": ".ds-send { width:36px; height:36px; display:grid; place-items:center; border:none; border-radius:50%; background:linear-gradient(135deg, var(--accent-primary, #3b82f6), var(--accent-secondary, #8b5cf6)); color:#fff; cursor:pointer; transition:filter .15s ease, transform .15s ease; } .ds-send:hover:not(:disabled) { filter:brightness(1.1); } .ds-send:active:not(:disabled) { transform:scale(.94); } .ds-send:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-send:disabled { background:var(--bg-hover, rgba(255,255,255,.09)); color:var(--text-muted, #9b9b9b); cursor:default; }"
+    },
+    {
+      "name": "Tool Pill",
+      "kind": "chip",
+      "refersTo": "tool-pill",
+      "description": "Composer tools; accent tint when toggled; icon-only 36px under 560px.",
+      "html": "<button class=\"ds-pill\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg>Search</button> <button class=\"ds-pill is-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20\"/><path d=\"M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/></svg>Search</button> <button class=\"ds-pill ds-pill-icon\" aria-label=\"Attach\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg></button>",
+      "css": ".ds-pill { display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border:1px solid var(--border, rgba(255,255,255,.09)); border-radius:999px; background:transparent; color:var(--text-primary, #ececec); font:600 13px/1 var(--font-sans, system-ui); cursor:pointer; transition:background .15s ease, border-color .15s ease, color .15s ease; } .ds-pill:hover { background:var(--bg-hover, rgba(255,255,255,.09)); } .ds-pill:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-pill.is-active { background:color-mix(in srgb, var(--accent-primary, #3b82f6) 14%, transparent); border-color:color-mix(in srgb, var(--accent-primary, #3b82f6) 45%, transparent); color:color-mix(in srgb, var(--accent-primary, #3b82f6) 70%, var(--text-primary, #ececec)); } .ds-pill-icon { width:36px; padding:0; justify-content:center; }"
+    },
+    {
+      "name": "Attachment Chip",
+      "kind": "custom",
+      "refersTo": "attachment-chip",
+      "description": "56px tray chip: thumbnail tile, name, size meta, inverted remove badge.",
+      "html": "<div class=\"ds-att\"><span class=\"ds-att-thumb\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/></svg></span><span class=\"ds-att-meta\"><span class=\"ds-att-name\">receipt-march.pdf</span><span class=\"ds-att-sub\">PDF · 3 pages · 412 KB</span></span><button class=\"ds-att-x\" aria-label=\"Remove\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></div>",
+      "css": ".ds-att { position:relative; display:inline-flex; align-items:center; gap:10px; max-width:240px; height:56px; padding:6px 30px 6px 6px; border-radius:14px; border:1px solid var(--border, rgba(255,255,255,.09)); background:var(--bg-primary, #212121); color:var(--text-primary, #ececec); font-family:var(--font-sans, system-ui); } .ds-att-thumb { width:42px; height:42px; flex-shrink:0; display:grid; place-items:center; border-radius:9px; background:color-mix(in srgb, var(--accent-primary, #3b82f6) 18%, var(--bg-primary, #212121)); color:var(--accent-primary, #3b82f6); } .ds-att-meta { display:flex; flex-direction:column; gap:1px; min-width:0; } .ds-att-name { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .ds-att-sub { font-size:12px; color:var(--text-muted, #9b9b9b); font-variant-numeric:tabular-nums; white-space:nowrap; } .ds-att-x { position:absolute; top:-6px; right:-6px; width:22px; height:22px; display:grid; place-items:center; border:2px solid var(--composer-bg, #303030); border-radius:50%; background:var(--text-primary, #ececec); color:var(--bg-primary, #212121); cursor:pointer; } .ds-att-x:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Inverted text-colour button for confirm actions; never the gradient.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Continue</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:9px 18px; border:1px solid var(--border, rgba(255,255,255,.09)); border-radius:var(--radius-sm, 8px); background:var(--bg-elevated, rgba(255,255,255,.055)); color:var(--text-primary, #ececec); font:600 14px/1.2 var(--font-sans, system-ui); cursor:pointer; transition:background .15s ease; } .ds-btn:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-btn-primary { border:none; background:var(--text-primary, #ececec); color:var(--bg-primary, #212121); } .ds-btn-primary:hover { background:color-mix(in srgb, var(--text-primary, #ececec) 86%, var(--bg-primary, #212121)); }"
+    },
+    {
+      "name": "Secondary and Ghost Buttons",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Elevated overlay with hairline; ghost is transparent secondary text.",
+      "html": "<button class=\"ds-btn\">Cancel</button> <button class=\"ds-btn ds-btn-ghost\">Log in</button>",
+      "css": ".ds-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:9px 18px; border:1px solid var(--border, rgba(255,255,255,.09)); border-radius:var(--radius-sm, 8px); background:var(--bg-elevated, rgba(255,255,255,.055)); color:var(--text-primary, #ececec); font:600 14px/1.2 var(--font-sans, system-ui); cursor:pointer; transition:background .15s ease, color .15s ease; } .ds-btn:hover { background:var(--bg-hover, rgba(255,255,255,.09)); } .ds-btn:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-btn-ghost { background:transparent; border-color:transparent; color:var(--text-secondary, #b4b4b4); } .ds-btn-ghost:hover { color:var(--text-primary, #ececec); background:var(--bg-hover, rgba(255,255,255,.09)); }"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "Chat / Lumina Code / Lumina Bot rows; active row gets the elevated overlay.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Spaces\"><a class=\"ds-nav-item is-active\" href=\"#\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/></svg>Chat</a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/></svg>Lumina Code</a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"8\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M12 8V4\"/><circle cx=\"9\" cy=\"14\" r=\"1\"/><circle cx=\"15\" cy=\"14\" r=\"1\"/></svg>Lumina Bot</a></nav>",
+      "css": ".ds-nav { display:flex; flex-direction:column; gap:1px; width:244px; padding:8px; background:var(--bg-secondary, #171717); } .ds-nav-item { display:flex; align-items:center; gap:10px; min-height:38px; padding:8px 10px; border-radius:10px; color:var(--text-secondary, #b4b4b4); font:500 14px/1.2 var(--font-sans, system-ui); text-decoration:none; transition:background .15s ease, color .15s ease; } .ds-nav-item:hover { background:var(--bg-hover, rgba(255,255,255,.09)); color:var(--text-primary, #ececec); } .ds-nav-item:focus-visible { outline:2px solid var(--accent-primary, #3b82f6); outline-offset:2px; } .ds-nav-item.is-active { background:var(--bg-elevated, rgba(255,255,255,.055)); color:var(--text-primary, #ececec); }"
+    },
+    {
+      "name": "User Bubble",
+      "kind": "card",
+      "refersTo": "user-bubble",
+      "description": "Right-aligned 22px-radius bubble; assistant replies have no bubble.",
+      "html": "<div class=\"ds-bubble-row\"><p class=\"ds-bubble\">Split this four ways. Dana didn't drink, so leave the wine off her share.</p></div>",
+      "css": ".ds-bubble-row { display:flex; justify-content:flex-end; width:min(560px, 100%); } .ds-bubble { margin:0; max-width:76%; padding:10px 18px; border-radius:22px; background:var(--bubble, #2f2f2f); color:var(--text-primary, #ececec); font:400 16px/1.55 var(--font-sans, system-ui); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Elevated fill, strong hairline, accent border and 3px halo on focus.",
+      "html": "<label class=\"ds-field\"><span>Email</span><input type=\"email\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field { display:flex; flex-direction:column; gap:6px; width:min(320px, 100%); font:600 12.5px/1.2 var(--font-sans, system-ui); color:var(--text-secondary, #b4b4b4); } .ds-field input { padding:11px 14px; border-radius:12px; border:1px solid var(--border-strong, rgba(255,255,255,.17)); background:var(--bg-elevated, rgba(255,255,255,.055)); color:var(--text-primary, #ececec); font:400 16px/1.3 var(--font-sans, system-ui); transition:border-color .15s ease, box-shadow .15s ease; } .ds-field input::placeholder { color:var(--text-muted, #9b9b9b); } .ds-field input:focus { outline:none; border-color:var(--accent-primary, #3b82f6); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent-primary, #3b82f6) 22%, transparent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Standard",
+    "overview": "**Creative North Star: \"The Quiet Standard\"**\n\nLumina is the category-standard chat app played straight, at the craft level of the tool people already know. The owner chose ChatGPT's layout and conventions on purpose (2026-12-01) and declined a themed alternative; the system's job is to be instantly legible as \"a chat app\" and then get out of the way. A neutral graphite shell (white in the light theme) carries all hierarchy through text weight and tone. There are no coloured panels, no decorative illustration, and no gradient type.\n\nThe brand lives in one pair: a blue (`accent-blue`) to violet (`accent-violet`) diagonal. It is spent on a handful of moments that mean something: the crescent-moon mark, the send button, and live or active state (the streaming dot, the thinking-level fill, focus rings, toggled tools). Everything else is graphite. Density is comfortable rather than tight; the composer is the centre of gravity and is built to work one-handed on a phone with the keyboard open.\n\nTheme choice is a user setting, not an identity: Lumina Dark (default), Midnight, Aurora, Deep Space and Light reskin the same neutral roles, and five accent palettes swap the pair. Every rule below is written against roles so it survives any of those settings.",
+    "keyCharacteristics": [
+      "ChatGPT-standard layout: sidebar left, model picker in the top bar, centred conversation column, composer below.",
+      "Graphite/white neutrals; hierarchy from text weight and tone, never from colour fields.",
+      "One blue-to-violet pair, solid on the moon mark and send button, accent tint for active and focus state.",
+      "System UI type stack; no web display font.",
+      "Pills and circles for controls; soft 8-28px radii for surfaces.",
+      "Mobile-first composer: 16px input, safe-area insets, tools collapse to 36px icons under 560px."
+    ],
+    "rules": [
+      {
+        "name": "The Three Moments Rule",
+        "body": "The brand gradient appears only on the moon mark, the send button, and live state (the streaming dot and the thinking-level fill). Focus and toggled state use the plain accent at tint strength. Every other surface, icon, and heading stays graphite.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Gradient Type Rule",
+        "body": "Text is always a flat colour. The `.grad-text` hook inherits colour on purpose; do not reintroduce `background-clip: text`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Roles Not Hexes Rule",
+        "body": "Components reference the role variables (`--bg-primary`, `--text-secondary`, `--accent-primary`), never the hexes above, so all five themes and five accent palettes keep working.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sixteen Floor Rule",
+        "body": "Any text field a phone user types into is at least 16px (`max(16px, 16px x scale)` on the composer, 16px on auth forms under 480px) so iOS never zooms on focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The User Scale Rule",
+        "body": "Reading sizes multiply by `--font-scale` (0.92 / 1 / 1.09) from the settings; chrome sizes stay fixed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float Only Rule",
+        "body": "A shadow means \"this is above the page and will go away\": menus, popovers, dialogs, toasts, drawers. Resting surfaces, chips, bubbles and cards stay flat with a hairline.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the ChatGPT-standard layout: sidebar left, model picker top-left, centred column, composer under the welcome heading on desktop and docked bottom on phones.",
+      "**Do** spend the blue-to-violet gradient only on the moon mark, the send button, and live state; use the plain accent at tint strength (14-22%) for active and focus.",
+      "**Do** build every new screen from the role variables in `css/themes.css` so all themes and accent palettes keep working.",
+      "**Do** make phone text fields at least 16px and pad every bezel-facing edge with `env(safe-area-inset-*)`.",
+      "**Do** collapse composer tools to 36px icon circles under 560px rather than letting the composer grow a third row.",
+      "**Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers)."
+    ],
+    "donts": [
+      "**Don't** put gradient fills on text, headings, icons or ordinary buttons; the primary button is inverted text colour, not the gradient.",
+      "**Don't** add glow halos or blurred colour orbs behind content.",
+      "**Don't** reintroduce a themed visual world in place of the standard layout without asking the owner.",
+      "**Don't** hard-code hex values in component CSS; the Lumina Code terminal's fixed dark palette is the one deliberate exception.",
+      "**Don't** load a web display font; the system UI stack is the identity."
+    ]
+  }
+}

@@ -99,8 +99,6 @@ body.landing-body {
   background: var(--bg-primary);
   box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  /* the one place the brand pair gets a field of its own */
-  background-image: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--accent-secondary) 10%, transparent), transparent 70%);
 }
 
 .demo-top { padding: 16px 20px 0; }
@@ -147,15 +145,23 @@ body.landing-body {
   background: var(--composer-bg);
   border: 1px solid var(--composer-border);
 }
-.demo-placeholder { color: var(--text-muted); font-size: 15px; }
-.demo-tools { display: flex; gap: 6px; align-items: center; }
-.demo-tools i { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); }
-.demo-tools .demo-plus { position: relative; }
-.demo-tools .demo-plus::before, .demo-tools .demo-plus::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 13px; height: 1.8px; margin: -1px 0 0 -6.5px; background: var(--text-primary); border-radius: 2px;
+.demo-placeholder { color: var(--text-primary); font-size: 15px; }
+.demo-tray { display: flex; flex-direction: column; gap: 8px; }
+.demo-chip {
+  display: inline-flex; align-items: center; gap: 10px; align-self: flex-start;
+  height: 56px; padding: 6px 14px 6px 6px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--bg-primary);
 }
-.demo-tools .demo-plus::after { transform: rotate(90deg); }
-.demo-send { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; background: var(--gradient-accent); }
+.demo-chip-doc { width: 42px; height: 42px; border-radius: 9px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-primary)); color: var(--accent-primary); }
+.demo-chip b { display: block; font-size: 13px; }
+.demo-chip small { display: block; font-size: 12px; color: var(--text-muted); }
+.demo-budget { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); }
+.demo-budget i { width: 72px; height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--text-secondary) 6%, var(--bg-hover) 6%); }
+.demo-tools { display: flex; gap: 4px; align-items: center; }
+.demo-tools svg, .demo-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; color: var(--text-primary); }
+.demo-send { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gradient-accent); color: #fff; }
 
 .hero-demo figcaption { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
 

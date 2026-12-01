@@ -259,3 +259,11 @@ body.auth-body { overflow: auto; }
 .auth-form input { font-size: 16px; min-height: 46px; }
 .auth-submit { height: 48px; border-radius: var(--radius-pill); font-size: 15px; }
 body.auth-body { background: var(--bg-primary); }
+
+.field-label a {
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+}
+.field-label a:hover { color: var(--text-primary); }

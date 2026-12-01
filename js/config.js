@@ -58,7 +58,7 @@ const LUMINA_CONFIG = {
   modelDescriptions: {
     "Lumina Comet 1.0": "Fast everyday conversations",
     "Lumina Aurora 2.0": "Balanced intelligence, speed, and reasoning",
-    "Lumina Eclipse 3.0": "Highest reasoning capability"
+    "Lumina Eclipse 3.0": "Compact reasoning model"
   },
 
   /* Old model names found in a user's localStorage are renamed

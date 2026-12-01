@@ -377,7 +377,9 @@
     els.thinkSlider.value = String(idx + 1);
     els.thinkSlider.setAttribute("aria-valuetext", lv.label || "");
     els.thinkSlider.style.setProperty("--fill", (idx / (order.length - 1)) * 100 + "%");
-    els.thinkingCurrent.textContent = lv.label || "";
+    const skill = (LM.config.skills || {})[currentSkill()];
+    els.thinkingCurrent.textContent = (skill ? skill.label + " · " : "") + (lv.label || "");
+    chat.thinkPop.btn.classList.toggle("has-skill", !!skill);
     els.thinkDesc.textContent = lv.desc || "";
     els.thinkTicks.forEach(function (t) {
       t.classList.toggle("active", t.dataset.level === level);
@@ -390,10 +392,16 @@
   }
 
   function updateSkillControl() {
-    if (!chat.skillDD) return;
-    chat.skillDD.setOptions(skillOptions());
-    chat.skillDD.set(currentSkill());
-    chat.skillDD.disable(chat.generating);
+    if (!els.skillList) return;
+    const cur = currentSkill();
+    els.skillList.innerHTML = skillOptions().map(function (o) {
+      const on = o.value === cur;
+      return '<button type="button" class="tool-opt' + (on ? " selected" : "") + '" role="menuitemradio" aria-checked="' + on +
+        '" data-skill="' + ui.escapeHtml(o.value) + '"' + (chat.generating ? " disabled" : "") + ">" +
+        '<span class="tool-opt-label">' + ui.escapeHtml(o.label) + "</span>" +
+        '<span class="tool-opt-desc">' + ui.escapeHtml(o.desc || "") + "</span></button>";
+    }).join("");
+    updateThinkingControl();
   }
 
   function setSkill(key) {
@@ -412,7 +420,7 @@
     els.composerArea.classList.toggle("generating", on);
     if (chat.modelDD) chat.modelDD.disable(on || !Object.keys(LM.config.models || {}).length);
     if (chat.thinkPop) chat.thinkPop.disable(on);
-    if (chat.skillDD) chat.skillDD.disable(on);
+    updateSkillControl();
     if (els.searchToggle) els.searchToggle.disabled = on;
     if (els.deepToggle) els.deepToggle.disabled = on;
     const ab = document.getElementById("attach-btn");
@@ -720,7 +728,6 @@
       thinkMount: document.getElementById("thinking-dd"),
       searchToggle: document.getElementById("websearch-toggle"),
       deepToggle: document.getElementById("deepthink-toggle"),
-      skillMount: document.getElementById("skills-dd"),
       editBanner: document.getElementById("edit-banner"),
       editCancel: document.getElementById("edit-cancel"),
       apiNote: document.getElementById("api-note")
@@ -740,14 +747,18 @@
       return '<button type="button" class="think-tick" data-level="' + k + '">' +
         ui.escapeHtml(LM.config.thinkingLevels[k].label) + "</button>";
     }).join("");
+    /* one Tools menu: skill + thinking level, current values in the button */
     chat.thinkPop = ui.popover(els.thinkMount, {
       className: "think-pill",
       direction: "up",
-      ariaLabel: "Thinking level",
+      ariaLabel: "Tools: skill and thinking level",
       buttonHtml: ICONS.sparkle +
-        '<span class="pill-label">Thinking: <b id="thinking-current" aria-live="polite">Medium</b></span>',
+        '<span class="pill-label">Tools <b id="thinking-current" aria-live="polite">Medium</b></span>',
       panelHtml:
         '<div class="think-panel">' +
+          '<p class="tool-head">Skill</p>' +
+          '<div class="tool-skills" role="menu" aria-label="Skill"></div>' +
+          '<p class="tool-head">Thinking</p>' +
           '<div class="think-slider-wrap">' +
             '<input type="range" id="thinking-slider" min="1" max="4" step="1" value="2" aria-label="Thinking level">' +
             '<div class="think-ticks" aria-hidden="true">' + tickBtns + "</div>" +
@@ -759,6 +770,11 @@
     els.thinkTicks = Array.prototype.slice.call(chat.thinkPop.panel.querySelectorAll(".think-tick"));
     els.thinkingCurrent = chat.thinkPop.btn.querySelector("#thinking-current");
     els.thinkDesc = chat.thinkPop.panel.querySelector("#thinking-desc");
+    els.skillList = chat.thinkPop.panel.querySelector(".tool-skills");
+    els.skillList.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-skill]");
+      if (b && !chat.generating) setSkill(b.dataset.skill);
+    });
 
     els.thinkSlider.addEventListener("input", function () {
       const order = LM.config.thinkingOrder;
@@ -783,17 +799,6 @@
       chat.deepThink = !chat.deepThink;
       els.deepToggle.classList.toggle("active", chat.deepThink);
       els.deepToggle.setAttribute("aria-pressed", chat.deepThink ? "true" : "false");
-    });
-
-    /* skill picker pill (persistent, like thinking level) */
-    chat.skillDD = ui.dropdown(els.skillMount, {
-      options: skillOptions(),
-      value: currentSkill(),
-      className: "dd-pill",
-      direction: "up",
-      ariaLabel: "Skill",
-      label: "Skill",
-      onChange: function (v) { setSkill(v); }
     });
 
     LM.attach.init({

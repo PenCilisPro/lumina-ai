@@ -134,6 +134,7 @@
 
 .msg-att-doc {
   display: flex;
+  height: 68px;
   align-items: center;
   gap: 10px;
   min-width: 200px;
@@ -230,9 +231,9 @@
 .msg-content blockquote {
   margin: 0.8em 0;
   padding: 0.35em 1em;
-  border-left: 3px solid var(--accent-primary);
+  border: 1px solid var(--border);
   background: var(--bg-elevated);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-sm);
   color: var(--text-secondary);
 }
 
