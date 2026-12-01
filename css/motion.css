@@ -185,3 +185,8 @@
 .js-reveal .reveal { opacity: 0; transform: translateY(16px); transition: opacity 600ms ease, transform 700ms var(--ease-out); }
 .js-reveal .reveal.is-in { opacity: 1; transform: none; }
 .feature-row { transition: background-color var(--dur) ease; }
+
+/* "+" menu */
+.attach-menu.open { animation: riseIn var(--dur) var(--ease-out); }
+.attach-menu-wrap.open .attach-btn .icon { transform: rotate(45deg); }
+.attach-btn .icon { transition: transform var(--dur) var(--ease-out); }

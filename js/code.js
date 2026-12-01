@@ -41,7 +41,8 @@
     }
     code.history = code.session.messages
       .filter(function (m) { return m.role === "user"; })
-      .map(function (m) { return m.content; });
+      .map(function (m) { return m.content; })
+      .filter(Boolean);
   }
 
   function save() {
@@ -68,14 +69,16 @@
     return div;
   }
 
-  function appendUser(text) {
+  function appendUser(text, msg) {
     const w = els.output.querySelector(".term-welcome");
     if (w) w.remove();
     const div = document.createElement("div");
     div.className = "term-user";
     div.innerHTML =
       '<span class="term-prompt">❯</span>' +
-      '<span class="term-user-text">' + esc(text) + "</span>";
+      '<span class="term-user-text">' + esc(text || "") +
+        (msg && msg.attachments ? LM.attach.renderInMessage(msg) : "") +
+      "</span>";
     els.output.appendChild(div);
     scrollBottom();
     return div;
@@ -167,6 +170,9 @@
   function handleCommand(text) {
     const cmd = text.trim().split(/\s+/)[0].toLowerCase();
     if (cmd === "/clear") {
+      const ids = [];
+      code.session.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { ids.push(a.id); }); });
+      LM.attach.removeStored(ids);
       code.session.messages = [];
       els.output.innerHTML = "";
       save();
@@ -183,23 +189,27 @@
 
   function buildPayload() {
     const cap = LM.config.contextMessages || 30;
-    return code.session.messages
+    return LM.attach.buildMessages(code.session.messages
       .filter(function (m) {
-        return !m.error && typeof m.content === "string" && m.content.trim() !== "";
+        return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
+          (m.attachments && m.attachments.length));
       })
-      .slice(-cap)
-      .map(function (m) { return { role: m.role, content: m.content }; });
+      .slice(-cap));
   }
 
   async function send(text) {
     if (code.generating) return;
 
     if (text.charAt(0) === "/") { handleCommand(text); return; }
+    if (code.tray.busy()) { sysLine("Still reading your files — one moment."); return; }
 
-    code.history.push(text);
+    if (text) code.history.push(text);
     code.histIdx = -1;
-    code.session.messages.push({ role: "user", content: text });
-    appendUser(text);
+    const userMsg = { id: ui.uid(), role: "user", content: text };
+    const atts = await code.tray.take();
+    if (atts.length) userMsg.attachments = atts;
+    code.session.messages.push(userMsg);
+    appendUser(text, userMsg);
     save();
 
     const msg = { role: "assistant", content: "", streaming: true };
@@ -209,8 +219,11 @@
 
     code.controller = new AbortController();
     try {
+      const payload = await buildPayload();
+      const via = LM.attach.describeReaders(userMsg, payload);
+      if (via) el.before(sysLine(via));
       await LM.ai.stream({
-        messages: buildPayload(),
+        messages: payload,
         model: activeModelId(),
         thinking: settings().ai.thinking,
         temperature: settings().ai.temperature,
@@ -274,6 +287,7 @@
     els.term.classList.toggle("generating", on);
     els.hint.textContent = on ? "esc to interrupt" : "Enter to send · /help for commands";
     els.pills.forEach(function (p) { p.disabled = on; });
+    if (code.tray) code.tray.disable(on);
   }
 
   /* ---------------- init ---------------- */
@@ -289,6 +303,7 @@
   }
 
   function focusInput() { els.input.focus(); }
+  code.openFiles = function () { if (code.tray) code.tray.open(); };
 
   function init() {
     els = {
@@ -301,13 +316,26 @@
       pills: Array.prototype.slice.call(document.querySelectorAll("[data-code-model]"))
     };
 
+    code.tray = LM.attach.create({
+      mount: document.getElementById("code-attach"),
+      tray: document.getElementById("code-attach-tray"),
+      input: els.input,
+      dropZone: document.getElementById("code-term")
+    });
+    els.output.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-att-open]");
+      if (!b) return;
+      const m = code.session.messages.find(function (x) { return x.id === b.dataset.msg; });
+      LM.attach.openViewer(m && (m.attachments || []).find(function (a) { return a.id === b.dataset.attOpen; }));
+    });
+
     load();
     renderWelcome();
     refreshModelPills();
 
     /* replay persisted session into the terminal */
     code.session.messages.forEach(function (m) {
-      if (m.role === "user") appendUser(m.content);
+      if (m.role === "user") appendUser(m.content, m);
       else if (m.role === "assistant") appendAssistant(m);
     });
     scrollBottom();
@@ -325,7 +353,7 @@
       if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
         const text = els.input.value.trim();
-        if (!text || code.generating) return;
+        if ((!text && !code.tray.count()) || code.generating) return;
         els.input.value = "";
         send(text);
       } else if (e.key === "ArrowUp" && !els.input.value && code.history.length) {

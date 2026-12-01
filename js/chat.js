@@ -161,51 +161,12 @@
     return wrap;
   }
 
-  function attachmentsHtml(msg) {
-    return '<div class="msg-atts" role="list" aria-label="Attachments">' +
-      msg.attachments.map(function (a) {
-        const label = ui.escapeHtml(a.name);
-        if (a.kind === "image") {
-          return '<button type="button" class="msg-att-img" role="listitem" data-att-open="' + a.id + '" data-msg="' + msg.id + '" aria-label="Open image ' + label + '">' +
-            (a.thumb ? '<img src="' + a.thumb + '" alt="" loading="lazy">' : "") +
-          "</button>";
-        }
-        return '<div class="msg-att-doc" role="listitem">' +
-          (a.thumb ? '<img src="' + a.thumb + '" alt="" loading="lazy">' : '<span class="msg-att-doc-icon"></span>') +
-          '<span class="att-meta"><span class="att-name">' + label + "</span>" +
-          '<span class="att-sub">PDF · ' + (a.pages || "?") + (a.pages === 1 ? " page" : " pages") + "</span></span>" +
-        "</div>";
-      }).join("") +
-    "</div>";
-  }
+  function attachmentsHtml(msg) { return LM.attach.renderInMessage(msg); }
 
   function openViewer(msgId, attId) {
     const conv = chat.conversation;
     const msg = conv && conv.messages.find(function (m) { return m.id === msgId; });
-    const att = msg && (msg.attachments || []).find(function (a) { return a.id === attId; });
-    if (!att) return;
-    const back = document.createElement("div");
-    back.className = "img-viewer";
-    back.setAttribute("role", "dialog");
-    back.setAttribute("aria-modal", "true");
-    back.setAttribute("aria-label", att.name);
-    back.innerHTML =
-      '<figure><img alt="' + ui.escapeHtml(att.name) + '" src="' + att.thumb + '">' +
-      "<figcaption>" + ui.escapeHtml(att.name) + (att.w ? " · " + att.w + "×" + att.h : "") + "</figcaption></figure>" +
-      '<button type="button" class="icon-btn img-viewer-close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>';
-    document.body.appendChild(back);
-    const img = back.querySelector("img");
-    LM.attach.getPayload(att.id).then(function (url) { if (url) img.src = url; });
-    const prev = document.activeElement;
-    function close() {
-      back.remove();
-      document.removeEventListener("keydown", onKey, true);
-      if (prev && prev.focus) prev.focus();
-    }
-    function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-    back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".img-viewer-close")) close(); });
-    document.addEventListener("keydown", onKey, true);
-    requestAnimationFrame(function () { back.classList.add("open"); back.querySelector(".img-viewer-close").focus(); });
+    LM.attach.openViewer(msg && (msg.attachments || []).find(function (a) { return a.id === attId; }));
   }
 
   function buildAssistantInner(msg) {
@@ -355,8 +316,8 @@
       btn.title = "Stop generating";
     } else {
       btn.classList.remove("is-stop");
-      const hasFiles = LM.attach && LM.attach.count() > 0;
-      btn.disabled = (els.input.value.trim() === "" && !hasFiles) || (LM.attach && LM.attach.busy());
+      const hasFiles = chat.tray && chat.tray.count() > 0;
+      btn.disabled = (els.input.value.trim() === "" && !hasFiles) || (chat.tray && chat.tray.busy());
       btn.setAttribute("aria-label", "Send message");
       btn.title = "Send message";
     }
@@ -430,8 +391,7 @@
     updateSkillControl();
     if (els.searchToggle) els.searchToggle.disabled = on;
     if (els.deepToggle) els.deepToggle.disabled = on;
-    const ab = document.getElementById("attach-btn");
-    if (ab) ab.disabled = on;
+    if (chat.tray) chat.tray.disable(on);
     refreshSendButton();
   }
 
@@ -488,13 +448,13 @@
   async function handleSend() {
     if (chat.generating) { stopGeneration(); return; }
     const text = els.input.value.trim();
-    if (LM.attach.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
-    if (!text && !LM.attach.count()) return;
+    if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
+    if (!text && !chat.tray.count()) return;
 
     if (chat.editingMessageId) { applyEdit(text); return; }
 
     const conv = ensureConversation();
-    const attachments = await LM.attach.take();
+    const attachments = await chat.tray.take();
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
     if (attachments.length) userMsg.attachments = attachments;
     conv.messages.push(userMsg);
@@ -599,25 +559,11 @@
     }
   }
 
-  /* "Read 2 images with Lumina Vision · menu.pdf (3 pages)" — only for
-     what the latest user turn attached, so the note stays honest. */
   function describeReaders(payload) {
-    const conv = chat.conversation;
+    const msgs = chat.conversation.messages;
     let lastUser = null;
-    for (let i = conv.messages.length - 1; i >= 0; i--) {
-      if (conv.messages[i].role === "user") { lastUser = conv.messages[i]; break; }
-    }
-    const atts = (lastUser && lastUser.attachments) || [];
-    if (!atts.length) return "";
-    const last = payload[payload.length - 1];
-    const sentImages = Array.isArray(last && last.content)
-      ? last.content.filter(function (p) { return p.type === "image_url"; }).length : 0;
-    const bits = [];
-    if (sentImages) bits.push("Read " + sentImages + (sentImages === 1 ? " image" : " images") + " with Lumina Vision");
-    atts.filter(function (a) { return a.kind === "pdf"; }).forEach(function (a) {
-      bits.push("Read " + a.name + " (" + a.pages + (a.pages === 1 ? " page" : " pages") + (a.truncated ? ", first part" : "") + ")");
-    });
-    return bits.join(" · ");
+    for (let i = msgs.length - 1; i >= 0; i--) { if (msgs[i].role === "user") { lastUser = msgs[i]; break; } }
+    return LM.attach.describeReaders(lastUser, payload);
   }
 
   function stopGeneration() {
@@ -808,22 +754,18 @@
       els.deepToggle.setAttribute("aria-pressed", chat.deepThink ? "true" : "false");
     });
 
-    LM.attach.init({
-      button: document.getElementById("attach-btn"),
-      fileInput: document.getElementById("attach-input"),
+    chat.tray = LM.attach.create({
+      mount: document.getElementById("chat-attach"),
+      tray: document.getElementById("attach-tray"),
       input: els.input,
       dropZone: document.getElementById("view-chat"),
-      wrap: document.getElementById("attach-tray"),
-      list: document.getElementById("attach-list"),
-      meter: document.getElementById("attach-meter"),
-      meterText: document.getElementById("attach-meter-text"),
       onChange: refreshSendButton
     });
     document.querySelectorAll("[data-attach-prompt]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         els.input.value = btn.dataset.attachPrompt;
         autoGrow();
-        document.getElementById("attach-input").click();
+        chat.tray.open();
       });
     });
 
@@ -855,6 +797,7 @@
     renderAll();
   }
 
+  chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
   chat.init = init;
   chat.newChat = newChat;
   chat.openConversation = openConversation;

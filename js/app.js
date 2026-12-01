@@ -254,6 +254,12 @@
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
         startNewChat();
+      } else if (mod && !e.shiftKey && e.key.toLowerCase() === "u") {
+        /* Ctrl/⌘+U: add photos & files to whichever space is open */
+        e.preventDefault();
+        const v = document.body.dataset.view || "chat";
+        const target = v === "code" ? LM.code : v === "bot" ? LM.bot : LM.chat;
+        if (target && target.openFiles) target.openFiles();
       } else if (mod && e.key.toLowerCase() === "j") {
         e.preventDefault();
         switchView(document.getElementById("view-code").hidden ? "code" : "chat");

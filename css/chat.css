@@ -20,8 +20,8 @@
 
 /* assistant: avatar + plain full text (ChatGPT style) */
 
-.msg-assistant .msg-avatar { display: none; }
-.msg-assistant .msg-meta:not(:has(.msg-time)) { display: none; }
+#messages .msg-assistant .msg-avatar { display: none; }
+#messages .msg-assistant .msg-meta:not(:has(.msg-time)) { display: none; }
 
 .msg-avatar {
   width: 30px;
@@ -144,6 +144,17 @@
   border-radius: 16px;
   text-align: left;
 }
+.msg-att-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-primary));
+  color: var(--accent-primary);
+}
+.msg-att-icon .icon { width: 22px; height: 22px; }
 .msg-att-doc img {
   width: 40px;
   height: 52px;

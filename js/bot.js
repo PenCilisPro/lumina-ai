@@ -105,12 +105,15 @@
     ].join("\n\n");
   }
 
-  function buildPayload(profile) {
-    const msgs = [{ role: "system", content: systemPromptFor(profile) }];
-    profile.messages
-      .filter(function (m) { return !m.error && typeof m.content === "string" && m.content.trim() !== ""; })
-      .slice(-HISTORY_CAP)
-      .forEach(function (m) { msgs.push({ role: m.role, content: m.content }); });
+  async function buildPayload(profile) {
+    const history = profile.messages
+      .filter(function (m) {
+        return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
+          (m.attachments && m.attachments.length));
+      })
+      .slice(-HISTORY_CAP);
+    const msgs = await LM.attach.buildMessages(history);
+    msgs.unshift({ role: "system", content: systemPromptFor(profile) });
     return msgs;
   }
 
@@ -278,10 +281,13 @@
 
     const content = wrap.querySelector(".msg-content");
     if (msg.role === "user") {
-      const div = document.createElement("div");
-      div.className = "user-text";
-      div.textContent = msg.content;
-      content.appendChild(div);
+      content.insertAdjacentHTML("beforeend", LM.attach.renderInMessage(msg));
+      if (msg.content) {
+        const div = document.createElement("div");
+        div.className = "user-text";
+        div.textContent = msg.content;
+        content.appendChild(div);
+      }
     } else {
       content.innerHTML = assistantInner(msg);
     }
@@ -310,7 +316,11 @@
 
   function refreshMsg(profile, msg) {
     const el = findMessageEl(msg.id);
-    if (el) el.replaceWith(buildMessageEl(profile, msg));
+    if (el) {
+      const fresh = buildMessageEl(profile, msg);
+      fresh.classList.add("is-settled");
+      el.replaceWith(fresh);
+    }
   }
 
   function appendMsg(profile, msg) {
@@ -352,6 +362,7 @@
       els.status.classList.toggle("typing", on);
     }
     refreshSendButton();
+    if (state.tray) state.tray.disable(on);
   }
 
   async function runAssistant(profile) {
@@ -370,7 +381,7 @@
 
     try {
       await LM.ai.stream({
-        messages: buildPayload(profile),
+        messages: await buildPayload(profile),
         model: LM.ai.resolveModelId(modelName()),
         thinking: settings().ai.thinking || LM.config.defaults.thinking,
         temperature: settings().ai.temperature,
@@ -413,9 +424,12 @@
     const profile = activeBot();
     if (!profile) return;
     const text = els.input.value.trim();
-    if (!text) return;
+    if (state.tray.busy()) { LM.ui.toast("Still reading your files — one moment.", "warn"); return; }
+    if (!text && !state.tray.count()) return;
 
     const userMsg = { id: LM.ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    const atts = await state.tray.take();
+    if (atts.length) userMsg.attachments = atts;
     profile.messages.push(userMsg);
     if (profile.messages.length > STORE_CAP) {
       profile.messages = profile.messages.slice(-STORE_CAP);
@@ -438,10 +452,13 @@
 
   function deleteBot() {
     const profile = activeBot();
+    const fileIds = [];
+    if (profile) profile.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { fileIds.push(a.id); }); });
     if (!profile) return;
     if (!window.confirm('Delete "' + profile.name + '" and the whole conversation?')) return;
     if (state.generating) stop();
     state.bots = state.bots.filter(function (b) { return b.id !== profile.id; });
+    LM.attach.removeStored(fileIds);
     state.activeId = state.bots.length ? state.bots[0].id : null;
     save();
     renderList();
@@ -535,7 +552,8 @@
       btn.title = "Stop generating";
     } else {
       btn.classList.remove("is-stop");
-      btn.disabled = els.input.value.trim() === "";
+      btn.disabled = (els.input.value.trim() === "" && !(state.tray && state.tray.count())) ||
+        !!(state.tray && state.tray.busy());
       btn.setAttribute("aria-label", "Send message");
       btn.title = "Send message";
     }
@@ -583,6 +601,21 @@
       modalCancel: document.getElementById("bot-modal-cancel")
     };
     if (!els.view) return;
+
+    state.tray = LM.attach.create({
+      mount: document.getElementById("bot-attach"),
+      tray: document.getElementById("bot-attach-tray"),
+      input: els.input,
+      dropZone: document.getElementById("bot-chat-pane"),
+      onChange: refreshSendButton
+    });
+    els.messages.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-att-open]");
+      const profile = activeBot();
+      if (!b || !profile) return;
+      const m = profile.messages.find(function (x) { return x.id === b.dataset.msg; });
+      LM.attach.openViewer(m && (m.attachments || []).find(function (a) { return a.id === b.dataset.attOpen; }));
+    });
 
     load();
     renderList();
@@ -673,6 +706,7 @@
   }
 
   bot.init = init;
+  bot.openFiles = function () { if (state.tray && activeBot()) state.tray.open(); };
   bot.onVisible = onVisible;
   bot.stop = stop;
 

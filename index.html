@@ -155,7 +155,7 @@
 
       <div class="drop-hint" aria-hidden="true">
         <svg class="icon"><use href="#i-paperclip"/></svg>
-        <span>Drop images or PDFs to attach</span>
+        <span>Drop photos or files to attach</span>
       </div>
 
       <!-- conversation -->
@@ -170,22 +170,13 @@
         </div>
 
         <div class="composer">
-          <div id="attach-tray" class="attach-tray" hidden>
-            <div id="attach-list" class="attach-list" role="list" aria-label="Attached files" aria-live="polite"></div>
-            <div class="attach-budget">
-              <span id="attach-meter" class="attach-meter" aria-hidden="true"></span>
-              <span id="attach-meter-text" class="attach-meter-text"></span>
-            </div>
-          </div>
+          <div id="attach-tray" hidden></div>
           <div class="composer-input-row">
             <textarea id="composer-input" rows="1" placeholder="Message Lumina" aria-label="Message Lumina" enterkeyhint="send"></textarea>
           </div>
           <div class="composer-bottom">
             <div class="composer-pills">
-              <button id="attach-btn" class="pill-toggle pill-icon" type="button" aria-label="Attach images or PDFs" title="Attach images or PDFs">
-                <svg class="icon"><use href="#i-plus"/></svg>
-              </button>
-              <input id="attach-input" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+              <div id="chat-attach"></div>
               <button id="websearch-toggle" class="pill-toggle" type="button" aria-pressed="false" aria-label="Search the web" title="Search the web">
                 <svg class="icon"><use href="#i-globe"/></svg><span class="pill-text">Search</span>
               </button>
@@ -211,7 +202,11 @@
 
       <!-- ============ lumina code view (terminal) ============ -->
       <div id="view-code" class="view-code" hidden>
-        <div class="term">
+        <div class="term" id="code-term">
+          <div class="drop-hint" aria-hidden="true">
+            <svg class="icon"><use href="#i-paperclip"/></svg>
+            <span>Drop code, text, images or PDFs</span>
+          </div>
           <div class="term-head">
             <span class="term-brand">✦ Lumina Code</span>
             <span class="term-ver">v1.0 · agentic coding assistant</span>
@@ -221,7 +216,9 @@
             </span>
           </div>
           <div class="term-body" id="code-output" aria-live="polite" aria-label="Lumina Code session output"></div>
+          <div id="code-attach-tray" class="term-tray" hidden></div>
           <div class="term-input-row">
+            <div id="code-attach" class="term-attach"></div>
             <span class="term-prompt" aria-hidden="true">❯</span>
             <input id="code-input" type="text" autocomplete="off" spellcheck="false"
                    placeholder="Ask Lumina Code to build, debug, or explain…" aria-label="Lumina Code prompt">
@@ -251,7 +248,11 @@
           <p class="bot-list-foot">Your bots and chats live in this browser only.</p>
         </aside>
 
-        <section class="bot-chat-pane">
+        <section class="bot-chat-pane" id="bot-chat-pane">
+          <div class="drop-hint" aria-hidden="true">
+            <svg class="icon"><use href="#i-paperclip"/></svg>
+            <span>Drop photos or files to send</span>
+          </div>
           <button id="bot-back" class="bot-back" type="button" aria-label="Back to bot list">
             <svg class="icon"><use href="#i-chevron-left"/></svg>
           </button>
@@ -289,10 +290,12 @@
 
           <div id="bot-composer-area" hidden>
             <div class="composer">
+              <div id="bot-attach-tray" hidden></div>
               <div class="composer-input-row">
                 <textarea id="bot-input" rows="1" placeholder="Message your bot..." aria-label="Message bot"></textarea>
               </div>
               <div class="composer-bottom">
+                <div id="bot-attach"></div>
                 <span class="bot-hint">Bots talk like people — casual, quick, no lectures.</span>
                 <button id="bot-send" class="send-btn" type="button" aria-label="Send message" disabled>
                   <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>

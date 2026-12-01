@@ -1359,9 +1359,79 @@ body[data-view="bot"] .topbar-model { display: none; }
   pointer-events: none;
 }
 .drop-hint .icon { width: 28px; height: 28px; color: var(--accent-primary); }
-.view-chat.is-dropping .drop-hint { display: flex; }
+.is-dropping > .drop-hint { display: flex; }
+#code-term, #bot-chat-pane { position: relative; }
 
 /* phones: no input below 16px, or iOS zooms the page on focus */
 @media (max-width: 860px) {
   input, textarea, select, .modal-input { font-size: max(16px, 1em); }
 }
+
+/* ================= "+" attach menu (ChatGPT-style) ================= */
+
+.attach-menu-wrap { position: relative; flex-shrink: 0; }
+.attach-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 85;
+  min-width: 248px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-pop);
+  transform-origin: bottom left;
+}
+.attach-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.attach-menu-item:hover, .attach-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
+.attach-menu-item .icon { width: 18px; height: 18px; color: var(--text-secondary); }
+.attach-menu-item span { flex: 1; }
+.attach-menu-item kbd { font: 500 12px/1 var(--font-sans); color: var(--text-muted); }
+.attach-menu-note { margin: 4px 10px 6px; font-size: 12px; color: var(--text-muted); }
+.attach-menu-wrap.open .attach-btn { background: var(--bg-hover); }
+
+/* bot composer: + on the left of the hint */
+#bot-composer-area .composer-bottom { justify-content: flex-start; }
+#bot-composer-area .bot-hint { flex: 1; min-width: 0; }
+@media (max-width: 560px) { #bot-composer-area .bot-hint { display: none; } #bot-send { margin-left: auto; } }
+
+/* ================= Lumina Code: tray + button in the terminal ================= */
+
+.term-attach { align-self: center; }
+.term-attach .attach-btn {
+  width: 30px;
+  height: 30px;
+  border-color: #3a3a42;
+  background: transparent;
+  color: #c9c9d1;
+}
+.term-attach .attach-btn .icon { width: 16px; height: 16px; color: inherit; }
+.term-attach .attach-btn:hover { background: #26262c; }
+.term-attach .attach-menu { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
+.term-attach .attach-menu-item { color: #e8e8ec; }
+.term-attach .attach-menu-item:hover, .term-attach .attach-menu-item:focus-visible { background: #2a2a31; }
+.term-tray { padding: 10px 14px 0; border-top: 1px solid #26262c; }
+.term-tray .att-chip { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
+.term-tray .att-remove { border-color: #141417; background: #e8e8ec; color: #141417; }
+.term-tray .attach-meter { background: #2a2a31; }
+.term-tray .attach-meter::before { background: #9a9aa3; }
+.term-tray .attach-meter-text, .term-tray .att-sub { color: #8a8a93; }
+.term-user .msg-atts { justify-content: flex-start; margin: 8px 0 0; }
+.term-user .msg-att-doc { border-color: #33333a; background: #1b1b20; color: #e8e8ec; }
+.term-user .att-sub { color: #8a8a93; }
