@@ -346,3 +346,8 @@
   .setting-control { justify-content: flex-start; }
   .option-group { justify-content: flex-start; }
 }
+
+/* Glass cards (css/glass.css) use backdrop-filter, which makes every
+   .setting-row its own stacking context: an open dropdown inside one row
+   was painted under the rows after it. Lift the row whose menu is open. */
+.setting-row:has(.dd-menu:not([hidden])) { position: relative; z-index: 30; }
