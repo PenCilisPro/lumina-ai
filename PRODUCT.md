@@ -27,7 +27,7 @@ Unconfirmed. Today's differentiators in code are: no API keys on the client, key
 ## Capabilities and Constraints
 
 - Stack: static HTML/CSS/vanilla JS, no build step; Node backend (`server/server.js` locally, `api/*.js` as Vercel functions) proxying to NVIDIA NIM. Supabase email/password auth.
-- Chat models: Lumina Comet 1.0, Lumina Aurora 1.0, Lumina Eclipse 1.0 (Eclipse is a reasoning model), plus Lumina Flash 1.0 (small, fast; listed under "More models"). Code-tab models: Lumina Code 1.0, Lumina Code Fast 1.0, Lumina Guard 1.0.
+- Chat models: Lumina Comet 1.0, Lumina Aurora 1.0, Lumina Eclipse 1.0 (Eclipse is a reasoning model), plus Lumina Flash 1.5 (small, fast, with a plan-then-check system prompt; listed under "More models"). Code-tab models: Lumina Code 1.0, Lumina Code Fast 1.0, Lumina Guard 1.0.
 - Plans: Free ($0, 20 messages/day, Comet and Flash, Chat only), Pro ($19), Max ($100), Ultra ($250); Pro and up include every model and space. Defined in js/plans.js and enforced server-side.
 - Attachments (confirmed): images and PDFs. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF text is extracted in the browser; scanned PDFs without a text layer cannot be read.
 - Vercel serverless request bodies cap at about 4.5 MB, so images must be downscaled client-side before upload.

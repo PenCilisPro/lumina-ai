@@ -23,7 +23,7 @@
       daily: 20,
       models: ["lumina-comet", "lumina-flash"],
       spaces: ["chat"],
-      perks: ["20 messages a day", "Lumina Comet 1.0 and Flash 1.0", "Web search, photos and PDFs"]
+      perks: ["20 messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]
     },
     pro: {
       label: "Pro",
@@ -32,7 +32,7 @@
       daily: 200,
       models: ALL,
       spaces: ALL,
-      perks: ["200 messages a day", "Every model: Flash, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
+      perks: ["200 messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
     },
     max: {
       label: "Max",

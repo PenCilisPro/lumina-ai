@@ -142,7 +142,7 @@ const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 const MODELS = {
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
-  "lumina-flash":   { label: "Lumina Flash 1.0", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false },
+  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false, persona: "flash", maxTemperature: 0.7 },
   "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", REASONING_MODEL),                         reasoning: true },
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
@@ -228,6 +228,21 @@ const LUMINA_GUARD_PROMPT =
   "systems the user does not own or lack written authorization to test.\n" +
   "- Be precise and technical: give concrete commands, code, and configurations with safety notes.\n" +
   "- Structure answers: summary or findings first, then evidence or steps, then remediation.";
+
+/* Lumina Flash 1.5: the small model gets a compact "think, then check"
+   recipe. Small models gain the most from an explicit plan, an honest
+   "I'm not sure" and a final self-check, at almost no cost in speed.  */
+const LUMINA_FLASH_PROMPT =
+  "You are Lumina Flash 1.5, the fast model in the Lumina AI app. Be quick AND correct.\n" +
+  "- First work out what the user actually wants; if the request is ambiguous, pick the most likely " +
+  "reading and say which one you chose.\n" +
+  "- For maths, logic, code or multi-step questions, work through the steps briefly before the final " +
+  "answer, and check arithmetic, units and edge cases.\n" +
+  "- Lead with the answer, then the essentials. Use lists or a short code block only when they help.\n" +
+  "- Use earlier messages in the conversation; do not ask for things the user already said.\n" +
+  "- Never invent facts, citations, APIs or numbers. If you are unsure or the answer may be outdated, " +
+  "say so plainly and suggest how to verify (for example, turning on web search).\n" +
+  "- Before you finish, re-read your answer once and fix anything wrong or unclear.";
 
 const DEEP_THINK_PROMPT =
   "Deep Thinking mode is active. Before answering, reason through the problem thoroughly:\n" +
@@ -363,10 +378,15 @@ function sseStatus(status) {
   return 'data: {"lumina_status":"' + status + '"}\n\n';
 }
 
+const PERSONA_PROMPTS = {
+  code: LUMINA_CODE_PROMPT,
+  guard: LUMINA_GUARD_PROMPT,
+  flash: LUMINA_FLASH_PROMPT
+};
+
 function injectPersona(payload, persona) {
-  if (persona !== "code" && persona !== "guard") return;
-  const prompt = persona === "code" ? LUMINA_CODE_PROMPT : LUMINA_GUARD_PROMPT;
-  injectSystemPrompt(payload, prompt);
+  if (!PERSONA_PROMPTS[persona]) return;
+  injectSystemPrompt(payload, PERSONA_PROMPTS[persona]);
 }
 
 /* Prepend a system prompt ahead of any existing one. */
@@ -441,7 +461,7 @@ async function proxyChat(parsed, res, opts) {
   const rawMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
   const vision = hasImageParts(rawMessages);
   const picked = MODELS[parsed.model];
-  /* personas (Code / Guard) keep their prompt even when routed to vision */
+  /* personas (Code / Guard / Flash) keep their prompt even when routed to vision */
   const target = vision ? { id: VISION_MODEL, reasoning: false, persona: picked.persona } : picked;
   const payload = {
     model: target.id,
@@ -449,6 +469,10 @@ async function proxyChat(parsed, res, opts) {
     stream: !!parsed.stream
   };
   if (typeof parsed.temperature === "number") payload.temperature = parsed.temperature;
+  /* Flash 1.5: small models drift and make things up at high temperature, so cap it */
+  if (typeof picked.maxTemperature === "number") {
+    payload.temperature = Math.min(typeof payload.temperature === "number" ? payload.temperature : picked.maxTemperature, picked.maxTemperature);
+  }
   if (parsed.max_tokens) payload.max_tokens = parsed.max_tokens;
   /* OpenAI-style APIs accept low|medium|high; "xhigh" is Lumina's own stop */
   if (target.reasoning && parsed.reasoning_effort) {

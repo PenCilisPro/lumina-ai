@@ -1,0 +1,235 @@
+/* ==========================================================================
+   Lumina AI — Liquid Glass (mobile)
+   Active only when js/mobile.js sets <html data-ui="glass"> (phones and
+   tablets). Desktop is untouched. Works with every theme: the glass tint
+   is mixed from the theme's own tokens.
+   Layers: a vivid ambient backdrop → translucent, blurred, saturated
+   surfaces with a bright top rim (specular edge) and a soft inner glow.
+   ========================================================================== */
+
+:root[data-ui="glass"] {
+  --glass-blur: 22px;
+  --glass-sat: 180%;
+  --glass-tint: color-mix(in srgb, var(--bg-primary) 52%, transparent);
+  --glass-tint-strong: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+  --glass-rim: color-mix(in srgb, var(--text-primary) 22%, transparent);
+  --glass-edge: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --glass-shine: linear-gradient(180deg,
+      color-mix(in srgb, #fff 16%, transparent) 0%,
+      color-mix(in srgb, #fff 4%, transparent) 38%,
+      transparent 60%);
+  --glass-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 0 color-mix(in srgb, #000 12%, transparent),
+    0 10px 30px color-mix(in srgb, #000 22%, transparent);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --radius-lg: 28px;
+
+  /* solid surfaces become see-through so the backdrop shows */
+  --composer-bg: var(--glass-tint);
+  --composer-border: var(--glass-edge);
+  --bubble: color-mix(in srgb, var(--accent-primary) 18%, var(--glass-tint));
+}
+
+/* ---------- ambient backdrop (what the glass refracts) ---------- */
+
+:root[data-ui="glass"] body { background: var(--bg-app); }
+:root[data-ui="glass"] body::before {
+  display: block !important;
+  opacity: 1 !important;
+  background:
+    radial-gradient(60vmax 50vmax at 0% 0%, color-mix(in srgb, var(--accent-primary) 38%, transparent), transparent 60%),
+    radial-gradient(55vmax 45vmax at 100% 18%, color-mix(in srgb, var(--accent-secondary) 34%, transparent), transparent 62%),
+    radial-gradient(70vmax 50vmax at 40% 110%, color-mix(in srgb, var(--accent-primary) 26%, transparent), transparent 64%);
+  animation: lgDrift 26s ease-in-out infinite alternate;
+}
+:root[data-ui="glass"][data-theme="light"] body::before { opacity: 0.75 !important; }
+
+@keyframes lgDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-4%, 3%, 0) scale(1.08); }
+}
+
+/* ---------- the glass material ---------- */
+
+:root[data-ui="glass"] .space-menu,
+:root[data-ui="glass"] .acct-menu,
+:root[data-ui="glass"] .mp-panel,
+:root[data-ui="glass"] .acct-sheet,
+:root[data-ui="glass"] .modal-card,
+:root[data-ui="glass"] .lumina-toast,
+:root[data-ui="glass"] .plan-card,
+:root[data-ui="glass"] .auth-card,
+:root[data-ui="glass"] .term,
+:root[data-ui="glass"] .settings-nav,
+:root[data-ui="glass"] .setting-row,
+:root[data-ui="glass"] .about-card,
+:root[data-ui="glass"] .lg-card {
+  background-color: var(--glass-tint);
+  background-image: var(--glass-shine);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Containers that hold position:fixed popovers (the composer's model
+   picker, the topbar's space menu, the sidebar's account menu) must not
+   get backdrop-filter themselves: it would become the containing block
+   for those popovers and break their layout. Their glass lives on a
+   ::before layer instead.                                              */
+:root[data-ui="glass"] .topbar,
+:root[data-ui="glass"] .composer,
+:root[data-ui="glass"] .sidebar {
+  background: transparent;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-ui="glass"] .topbar,
+:root[data-ui="glass"] .topbar { isolation: isolate; }
+/* the composer stays out of the stacking order so its picker (z-index 90)
+   still stacks above everything; its glass layer sits at the bottom of
+   the chat view instead                                               */
+:root[data-ui="glass"] .composer { position: relative; }
+/* the sidebar is a fixed drawer up to 860px (main.css); wider, it sits in the flow */
+@media (min-width: 861px) {
+  :root[data-ui="glass"] .sidebar { position: relative; }
+}
+:root[data-ui="glass"] .topbar::before,
+:root[data-ui="glass"] .composer::before,
+:root[data-ui="glass"] .sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--glass-tint);
+  background-image: var(--glass-shine);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+
+/* welcome chips: glass tint and rim without backdrop-filter, which would
+   lift them into their own stacking layer above the model picker      */
+:root[data-ui="glass"] .suggestion,
+:root[data-ui="glass"] .bot-suggestion {
+  background-color: color-mix(in srgb, var(--bg-primary) 40%, transparent);
+  background-image: var(--glass-shine);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 6px 18px color-mix(in srgb, #000 16%, transparent);
+}
+
+/* the main column lets the backdrop through; cards float above it */
+:root[data-ui="glass"] .main,
+:root[data-ui="glass"] .settings-main { background: transparent; }
+
+/* floating, pill-shaped top bar */
+:root[data-ui="glass"] .topbar {
+  position: relative;
+  z-index: 20;
+  margin: calc(6px + env(safe-area-inset-top)) 10px 0;
+  padding-top: 0;
+  height: 52px;
+  border-radius: var(--radius-pill);
+}
+
+/* the composer is a thick glass capsule */
+:root[data-ui="glass"] .composer {
+  border-radius: 30px;
+  --glass-tint: var(--glass-tint-strong);
+}
+:root[data-ui="glass"] .composer:focus-within {
+  border-color: color-mix(in srgb, var(--accent-primary) 45%, var(--glass-edge));
+  box-shadow: var(--glass-shadow), 0 0 0 4px color-mix(in srgb, var(--accent-primary) 16%, transparent);
+}
+
+/* sidebar drawer: a tall sheet of glass with rounded inner edge */
+:root[data-ui="glass"] .sidebar {
+  --glass-tint: var(--glass-tint-strong);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  border-left: 0;
+}
+
+/* popovers and sheets */
+:root[data-ui="glass"] .space-menu,
+:root[data-ui="glass"] .acct-menu,
+:root[data-ui="glass"] .mp-panel,
+:root[data-ui="glass"] .acct-sheet,
+:root[data-ui="glass"] .modal-card {
+  /* popovers float over text: keep them frosted enough to stay legible
+     even where the browser can't sample a blurred backdrop            */
+  --glass-tint: var(--bg-primary);
+  background-color: var(--glass-tint);
+  border-radius: var(--radius-lg);
+}
+/* popovers inside the composer/topbar sit under transformed ancestors,
+   where Chromium's backdrop sampling leaks unblurred text through; they
+   use frosted tint only */
+:root[data-ui="glass"] .space-menu,
+:root[data-ui="glass"] .acct-menu,
+:root[data-ui="glass"] .mp-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-ui="glass"] .modal-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* chat bubbles: tinted glass */
+:root[data-ui="glass"] .user-text {
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-rim);
+  border-radius: 22px;
+}
+
+/* buttons: round glass droplets */
+:root[data-ui="glass"] .icon-btn,
+:root[data-ui="glass"] .pill-toggle {
+  border-radius: var(--radius-pill);
+}
+:root[data-ui="glass"] .pill-toggle,
+:root[data-ui="glass"] .send-btn {
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  backdrop-filter: blur(10px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--glass-rim);
+}
+:root[data-ui="glass"] .icon-btn:active,
+:root[data-ui="glass"] .pill-toggle:active,
+:root[data-ui="glass"] .send-btn:active,
+:root[data-ui="glass"] .suggestion:active,
+:root[data-ui="glass"] .side-item:active {
+  transform: scale(0.96);
+  transition: transform 0.12s ease;
+}
+:root[data-ui="glass"] .side-item { border-radius: var(--radius-sm); }
+
+/* settings on mobile */
+:root[data-ui="glass"] .setting-row { border-radius: var(--radius); padding-inline: 14px; margin-bottom: 8px; }
+
+/* readability: text on glass needs a touch more weight */
+:root[data-ui="glass"] .composer-disclaimer,
+:root[data-ui="glass"] .msg-meta { color: var(--text-secondary); }
+
+/* honour accessibility settings */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="glass"] body::before { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ui="glass"] {
+    --glass-tint: var(--bg-primary);
+    --glass-tint-strong: var(--bg-primary);
+    --glass-blur: 0px;
+  }
+}
+/* no backdrop-filter support: fall back to near-opaque tints */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-ui="glass"] {
+    --glass-tint: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+    --glass-tint-strong: color-mix(in srgb, var(--bg-primary) 96%, transparent);
+  }
+}

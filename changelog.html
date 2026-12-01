@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/mobile.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="What's new in Lumina AI">
+  <meta name="theme-color" content="#212121">
+  <title>Changelog · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <style>
+    body { overflow: auto; }
+    .cl { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+    .cl-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); text-decoration: none; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+    .cl-back:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .cl h1 { font-size: 30px; letter-spacing: -0.02em; margin: 18px 0 4px; }
+    .cl-lead { color: var(--text-secondary); margin: 0 0 28px; }
+    .release { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 18px; }
+    .release-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+    .release h2 { font-size: 20px; margin: 0; }
+    .release time { color: var(--text-muted); font-size: 13px; }
+    .tag { font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent-primary) 18%, transparent); color: var(--text-primary); }
+    .release h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 18px 0 6px; }
+    .release ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+    .release li { margin: 4px 0; }
+    .release li strong { color: var(--text-primary); }
+    .release code { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: 6px; background: var(--bg-hover); }
+  </style>
+</head>
+<body>
+  <main class="cl">
+    <a class="cl-back lg-card" href="index.html">&larr; Back to Lumina</a>
+    <h1>Changelog</h1>
+    <p class="cl-lead">What's new in Lumina AI.</p>
+
+    <article class="release lg-card" id="v1-4-0">
+      <div class="release-head">
+        <h2>Lumina 1.4.0</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-01">December 1, 2026</time>
+      </div>
+
+      <h3>Liquid Glass on mobile</h3>
+      <ul>
+        <li><strong>Lumina detects phones and tablets</strong> (via Client Hints, the user agent, iPadOS touch detection and touch-first screens) before the page draws, so mobile users never see the desktop layout flash.</li>
+        <li><strong>On mobile, the whole UI switches to a Liquid Glass design:</strong> translucent, blurred surfaces with a bright rim over a softly moving colour backdrop. This covers the top bar, composer, sidebar, sheets, dialogs, toasts, chat bubbles, welcome suggestions, settings, sign-in and this page. Menus and the model picker use the same rounded glass styling on a solid fill, so their text stays easy to read.</li>
+        <li>Works with every theme and accent. It respects <em>Reduce motion</em> and <em>Reduce transparency</em>, and falls back to solid surfaces on browsers without backdrop blur.</li>
+        <li>Desktop keeps its current look. To preview either look, add <code>?ui=glass</code> or <code>?ui=classic</code> to the URL.</li>
+      </ul>
+
+      <h3>Lumina Flash 1.5</h3>
+      <ul>
+        <li><strong>Lumina Flash 1.0 is now Lumina Flash 1.5.</strong> If you had Flash 1.0 selected, you're moved to 1.5 automatically.</li>
+        <li><strong>Smarter answers:</strong> Flash now works out what you're asking, works through maths, logic and code step by step, uses the earlier conversation, says when it isn't sure instead of guessing, and checks its answer once before replying.</li>
+        <li><strong>Steadier output:</strong> Flash's temperature is capped at 0.7, which cuts down on rambling and made-up details.</li>
+        <li>Flash 1.5 is still included with the Free plan and stays just as fast.</li>
+      </ul>
+
+      <h3>Other</h3>
+      <ul>
+        <li>New changelog page, linked from Settings → About.</li>
+        <li>App version 1.4.0; the offline cache was refreshed so installed apps pick up the update.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-3-0">
+      <div class="release-head">
+        <h2>Lumina 1.3.0</h2>
+      </div>
+      <ul>
+        <li>Lumina Flash 1.0 added under a new "More models" box in the model picker.</li>
+        <li>Usage shown as a percentage, with context window meters.</li>
+        <li>Lumina switcher, plans and usage limits, and a combined model and effort picker.</li>
+      </ul>
+    </article>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/themes.js"></script>
+  <script>
+    try { LM.storage.init(); if (LM.themes && LM.themes.apply) LM.themes.apply(); } catch (e) { /* default theme */ }
+  </script>
+</body>
+</html>

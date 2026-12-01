@@ -60,11 +60,11 @@ const LUMINA_CONFIG = {
     "Lumina Comet 1.0": "lumina-comet",
     "Lumina Aurora 1.0": "lumina-aurora",
     "Lumina Eclipse 1.0": "lumina-eclipse",
-    "Lumina Flash 1.0": "lumina-flash"
+    "Lumina Flash 1.5": "lumina-flash"
   },
 
   /* Models listed under "More models" in the picker (collapsed by default) */
-  moreModels: ["Lumina Flash 1.0"],
+  moreModels: ["Lumina Flash 1.5"],
 
   /* Short descriptions shown in the model picker popup.
      Keys must match the model names above.
@@ -75,7 +75,7 @@ const LUMINA_CONFIG = {
     "Lumina Comet 1.0": "Fast everyday conversations",
     "Lumina Aurora 1.0": "Balanced intelligence, speed, and reasoning",
     "Lumina Eclipse 1.0": "Thinks before it answers",
-    "Lumina Flash 1.0": "Small and fast, for quick answers"
+    "Lumina Flash 1.5": "Fast and smarter: plans, checks, then answers"
   },
 
   /* Old model names found in a user's localStorage are renamed
@@ -85,7 +85,8 @@ const LUMINA_CONFIG = {
     "Lumina Ultra 3.0": "Lumina Eclipse 1.0",
     "Lumina Aurora 2.0": "Lumina Aurora 1.0",
     "Lumina Eclipse 3.0": "Lumina Eclipse 1.0",
-    "Lumina Code 1.0": "Lumina Aurora 1.0"
+    "Lumina Code 1.0": "Lumina Aurora 1.0",
+    "Lumina Flash 1.0": "Lumina Flash 1.5"
   },
 
   /* ------------------------------------------------------------------
@@ -121,7 +122,7 @@ const LUMINA_CONFIG = {
     default: 128000
   },
 
-  version: "1.3.0"
+  version: "1.4.0"
 };
 
 /* --------------------------------------------------------------------
