@@ -283,10 +283,19 @@
       if (on) t.setAttribute("aria-current", "page");
       else t.removeAttribute("aria-current");
     });
+    const prev = document.body.dataset.view || "chat";
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
     if (els.viewBot) els.viewBot.hidden = v !== "bot";
     document.body.dataset.view = v;
+    if (prev !== v) {
+      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : els.viewChat;
+      if (shown) {
+        shown.classList.remove("view-enter");
+        void shown.offsetWidth;
+        shown.classList.add("view-enter");
+      }
+    }
     const title = document.getElementById("topbar-title");
     if (title) {
       title.hidden = v === "chat";

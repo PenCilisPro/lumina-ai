@@ -287,8 +287,14 @@
 
     const frag = document.createDocumentFragment();
     chat.conversation.messages.forEach(function (msg) {
-      frag.appendChild(buildMessageEl(msg));
+      const el = buildMessageEl(msg);
+      el.classList.add("is-settled");
+      frag.appendChild(el);
     });
+    /* opening a chat: the whole log fades in once instead of every bubble */
+    els.messages.classList.remove("log-enter");
+    void els.messages.offsetWidth;
+    els.messages.classList.add("log-enter");
     els.messages.appendChild(frag);
     chat._stickBottom = true;
     scrollToBottom(true);
@@ -313,6 +319,7 @@
     const el = findMessageEl(msg.id);
     if (!el) return;
     const fresh = buildMessageEl(msg);
+    fresh.classList.add("is-settled"); /* already on screen: no second entrance */
     el.replaceWith(fresh);
   }
 

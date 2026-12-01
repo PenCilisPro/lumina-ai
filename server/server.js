@@ -50,6 +50,7 @@ const STATIC_ROUTES = [
   "/css/themes.css", "css/themes.css",
   "/css/code.css", "css/code.css",
   "/css/bot.css", "css/bot.css",
+  "/css/motion.css", "css/motion.css",
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
   "/js/config.js", "js/config.js",

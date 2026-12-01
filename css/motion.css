@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Lumina AI — motion.css
+   One motion language for every page: short exponential ease-outs from an
+   already-visible state. Durations 120–320ms; nothing loops except live
+   status. The global kill-switches in themes.css (Settings → Animations off,
+   and prefers-reduced-motion) silence all of it.
+   ========================================================================== */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 320ms;
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes zoomIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes iconSwap {
+  from { opacity: 0; transform: scale(0.6) rotate(-45deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------------- press feedback on every control ---------------- */
+
+.btn, .side-item, .conv-item, .pill-toggle, .dd-btn, .pop-btn, .suggestion,
+.icon-btn, .msg-action, .tool-opt, .dd-opt, .att-remove, .option-btn,
+.bot-new-btn, .bot-suggestion, .term-model-pill, .auth-tab, .code-copy {
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled), .side-item:active, .conv-item:active,
+.pill-toggle:active:not(:disabled), .dd-btn:active, .pop-btn:active,
+.suggestion:active, .icon-btn:active, .msg-action:active, .tool-opt:active:not(:disabled),
+.option-btn:active, .bot-new-btn:active, .bot-suggestion:active,
+.term-model-pill:active:not(:disabled), .auth-tab:active, .code-copy:active {
+  transform: scale(0.96);
+  transition-duration: 60ms;
+}
+
+/* toggles ease into their active tint; the icon gives a small nod */
+.pill-toggle.active .icon { animation: popIn var(--dur) var(--ease-out); }
+
+/* chevrons rotate smoothly when a menu opens */
+.dd-chevron { transition: transform var(--dur) var(--ease-out); }
+
+/* ---------------- chat: welcome ---------------- */
+
+#welcome .welcome-title { animation: riseIn var(--dur-slow) var(--ease-out) both; }
+#welcome .suggestion { animation: riseIn var(--dur-slow) var(--ease-out) both; }
+#welcome .suggestion:nth-child(1) { animation-delay: 60ms; }
+#welcome .suggestion:nth-child(2) { animation-delay: 100ms; }
+#welcome .suggestion:nth-child(3) { animation-delay: 140ms; }
+#welcome .suggestion:nth-child(4) { animation-delay: 180ms; }
+.view-chat.is-empty #composer-area { animation: riseIn var(--dur-slow) var(--ease-out) 30ms both; }
+
+/* ---------------- chat: messages ---------------- */
+
+.msg { animation: riseIn var(--dur-slow) var(--ease-out); }
+.msg.is-settled { animation: none; }
+.msg-user .msg-row { transform-origin: bottom right; }
+.msg-user:not(.is-settled) .user-text { animation: popIn var(--dur) var(--ease-out); transform-origin: bottom right; }
+#messages.log-enter { animation: fadeOnly var(--dur) ease; }
+
+/* attachments land in the bubble one after another */
+.msg:not(.is-settled) .msg-atts > * { animation: popIn var(--dur) var(--ease-out) both; }
+.msg:not(.is-settled) .msg-atts > :nth-child(2) { animation-delay: 50ms; }
+.msg:not(.is-settled) .msg-atts > :nth-child(3) { animation-delay: 100ms; }
+.msg:not(.is-settled) .msg-atts > :nth-child(4) { animation-delay: 150ms; }
+.msg-att-img img { transition: transform var(--dur-slow) var(--ease-out), filter var(--dur) ease; }
+.msg-att-img:hover img { transform: scale(1.03); filter: brightness(1.05); }
+
+/* the reader line ("Read 1 image with Lumina Vision") slides in first */
+.msg-via { animation: riseIn var(--dur) var(--ease-out); }
+.msg.is-settled .msg-via { animation: none; }
+
+/* "Thinking…" breathes gently while the model works */
+@keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.thinking-status, .tool-status { animation: breathe 1.6s var(--ease-in-out) infinite; }
+.thinking-status .thinking-dot, .tool-status .thinking-dot { background-color: var(--accent-primary); }
+
+/* message actions fade up once the reply is done */
+.msg-assistant.is-settled .msg-actions { animation: fadeOnly var(--dur) ease 80ms both; }
+
+/* deep-thinking block opens smoothly */
+.think-block[open] .think-body { animation: riseIn var(--dur) var(--ease-out); }
+
+/* ---------------- composer ---------------- */
+
+.composer { transition: border-color var(--dur) ease, box-shadow var(--dur) ease, transform var(--dur) var(--ease-out); }
+.attach-tray:not([hidden]) { animation: riseIn var(--dur) var(--ease-out); }
+.att-chip { animation: popIn var(--dur) var(--ease-out); }
+.att-chip.is-ready .att-thumb { animation: fadeOnly var(--dur) ease; }
+.att-remove { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) ease; }
+.att-remove:hover { transform: scale(1.12); }
+
+/* send ⇄ stop icon swap */
+.send-btn:not(.is-stop) .icon-send, .send-btn.is-stop .icon-stop { animation: iconSwap var(--dur) var(--ease-out); }
+.send-btn:not(:disabled):not(.is-stop):hover { transform: scale(1.06); }
+
+.drop-hint { animation: zoomIn var(--dur) var(--ease-out); }
+
+#edit-banner:not([hidden]) { animation: riseIn var(--dur) var(--ease-out); }
+
+/* ---------------- shell ---------------- */
+
+.view-enter { animation: fadeOnly var(--dur) ease; }
+.view-enter > * { animation: riseIn var(--dur-slow) var(--ease-out); }
+
+.sidebar { transition: transform var(--dur-slow) var(--ease-out), visibility 0s var(--dur-slow); }
+.sidebar.open { transition: transform var(--dur-slow) var(--ease-out), visibility 0s; }
+#sidebar-overlay { transition: opacity var(--dur-slow) ease; }
+.sidebar.open .side-nav, .sidebar.open .search-wrap, .sidebar.open .conversation-list {
+  animation: riseIn var(--dur-slow) var(--ease-out) 60ms both;
+}
+
+.conv-item .conv-menu-btn { transition: opacity var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+.side-nav .side-item.active { transition: background-color var(--dur) ease, color var(--dur) ease; }
+
+/* menus and popovers grow from the control that opened them */
+.dd-menu.open { animation: zoomIn var(--dur) var(--ease-out); }
+.dd.up .dd-menu.open, .pop-panel.open { animation: riseIn var(--dur) var(--ease-out); }
+.ctx-menu { animation: zoomIn var(--dur-fast) var(--ease-out); }
+
+/* modal, toast and image viewer */
+.modal-card { transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur) ease; }
+.modal-backdrop { transition: opacity var(--dur) ease; }
+.lumina-toast { transition: opacity var(--dur) ease, transform var(--dur-slow) var(--ease-out); }
+.img-viewer { transition: opacity var(--dur) ease; }
+.img-viewer img { transform: scale(0.94); transition: transform var(--dur-slow) var(--ease-out); }
+.img-viewer.open img { transform: none; }
+
+/* code blocks: copy feedback */
+.code-copy.ok { animation: popIn var(--dur) var(--ease-out); }
+
+/* ---------------- settings ---------------- */
+
+.settings-section, .settings-main > section { animation: riseIn var(--dur-slow) var(--ease-out) both; }
+.switch .track, .switch .track::after, .switch .track::before { transition: background-color var(--dur) ease, transform var(--dur) var(--ease-out), left var(--dur) var(--ease-out); }
+.swatch { transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) ease; }
+.swatch:hover { transform: scale(1.1); }
+
+/* ---------------- login ---------------- */
+
+.auth-brand { animation: riseIn var(--dur-slow) var(--ease-out) both; }
+.auth-card { animation: riseIn var(--dur-slow) var(--ease-out) 60ms both; }
+.auth-form:not([hidden]) { animation: fadeOnly var(--dur) ease; }
+.auth-msg:not([hidden]) { animation: riseIn var(--dur) var(--ease-out); }
+.auth-form input { transition: border-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
+
+/* ---------------- landing ---------------- */
+
+.hero > * { animation: riseIn 520ms var(--ease-out) both; }
+.hero > :nth-child(2) { animation-delay: 70ms; }
+.hero > :nth-child(3) { animation-delay: 140ms; }
+.hero > :nth-child(4) { animation-delay: 200ms; }
+.hero-demo { animation: riseIn 700ms var(--ease-out) 260ms both; }
+
+/* the demo conversation plays out once: photo, question, answer, composer */
+.demo-user .demo-photo { animation: popIn 420ms var(--ease-out) 700ms both; }
+.demo-user .demo-bubble { animation: popIn 420ms var(--ease-out) 900ms both; transform-origin: bottom right; }
+.demo-ai > * { animation: riseIn 420ms var(--ease-out) both; }
+.demo-ai > :nth-child(1) { animation-delay: 1250ms; }
+.demo-ai > :nth-child(2) { animation-delay: 1400ms; }
+.demo-ai > :nth-child(3) { animation-delay: 1550ms; }
+.demo-chip { animation: popIn 420ms var(--ease-out) 1800ms both; }
+
+/* scroll reveal: only armed by JS, so content is visible without it */
+.js-reveal .reveal { opacity: 0; transform: translateY(16px); transition: opacity 600ms ease, transform 700ms var(--ease-out); }
+.js-reveal .reveal.is-in { opacity: 1; transform: none; }
+.feature-row { transition: background-color var(--dur) ease; }
