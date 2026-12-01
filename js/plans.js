@@ -29,8 +29,10 @@
     "lumina-comet": 2,
     "lumina-code-fast": 2,
     "lumina-aurora": 3,
+    "lumina-aurora-2": 3,
     "lumina-code": 3,
     "lumina-eclipse": 5,
+    "lumina-eclipse-3": 5,
     "lumina-guard": 5
   };
   const MAX_COST = 5;

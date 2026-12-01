@@ -66,14 +66,20 @@
 
   function modelOptions() {
     const models = LM.config.models || {};
-    const names = Object.keys(models);
+    const legacy = LM.config.legacyModels || [];
+    const showLegacy = !!settings().ai.showLegacyModels;
+    const cur = currentModelName();
+    /* legacy models only when the setting is on, or the open chat uses one */
+    const names = Object.keys(models).filter(function (n) {
+      return legacy.indexOf(n) === -1 || showLegacy || n === cur;
+    });
     if (!names.length) return [{ value: "", label: "No models configured" }];
     const descs = LM.config.modelDescriptions || {};
     return names.map(function (n) {
       const locked = !!(LM.account && !LM.account.canModel(n));
       return {
         value: n, label: n, desc: descs[n] || "", locked: locked, cost: LM.plans.costOf(models[n]),
-        more: (LM.config.moreModels || []).indexOf(n) >= 0,
+        more: (LM.config.moreModels || []).indexOf(n) >= 0 || legacy.indexOf(n) >= 0,
         badge: locked ? LM.plans.PLANS[LM.plans.cheapestFor("model", models[n])].label : ""
       };
     });

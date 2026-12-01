@@ -8,13 +8,12 @@
 
   const DEFAULTS = {
     general: {
-      language: "auto",        // AI response language: auto|english|spanish|...
       enterToSend: true,
       compact: false,          // mirror of appearance.density === "compact"
       animations: true
     },
     appearance: {
-      theme: "lumina-dark",    // lumina-dark|midnight|aurora|deep-space|light|custom
+      theme: "lumina-dark",    // lumina-dark|midnight|aurora|deep-space|light
       customBase: "dark",      // used when theme === "custom"
       accent: "blue",          // blue|purple|indigo|violet|cyan
       background: "solid",     // solid|subtle|gradient
@@ -28,6 +27,7 @@
       defaultModel: LM.config.defaults.model,
       thinking: LM.config.defaults.thinking, // light|medium|high|xhigh
       skill: "",                // active skill key from LM.config.skills ("" = none)
+      showLegacyModels: false,  // list LM.config.legacyModels in the picker
       temperature: 0.7,
       streaming: true,
       systemPrompt: "",
@@ -45,6 +45,18 @@
     code: {
       model: "code"            // Lumina Code tab model: "code" | "guard"
     }
+  };
+
+  /* Settings that no longer have a control on the Settings page. They are
+     pinned to their defaults on every load so an old saved value can't
+     leave someone stuck with, say, history off and no switch to turn it
+     back on. The thinking level and model are still set from the picker. */
+  const PINNED = {
+    general: ["enterToSend", "compact", "animations"],
+    appearance: ["customBase", "background", "messageStyle", "sidebarStyle", "fontSize", "density", "radius"],
+    ai: ["temperature", "streaming"],
+    chat: ["saveHistory", "autoName", "showTimestamps", "confirmDelete"],
+    connection: ["backendUrl"]
   };
 
   let settings = null;
@@ -92,7 +104,11 @@
       } catch (e) {
         settings = clone(DEFAULTS);
       }
-      settings.general.compact = settings.appearance.density === "compact";
+      Object.keys(PINNED).forEach(function (sec) {
+        PINNED[sec].forEach(function (k) { settings[sec][k] = DEFAULTS[sec][k]; });
+      });
+      delete settings.general.language;   /* replies always follow the user's language */
+      if (settings.appearance.theme === "custom") settings.appearance.theme = "lumina-dark";
       try {
         conversations = JSON.parse(localStorage.getItem(K_CONV) || "[]");
       } catch (e) {

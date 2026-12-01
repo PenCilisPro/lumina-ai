@@ -365,5 +365,9 @@ LM.i18n.register("th", {
  "Good evening. What’s on your mind?": "สวัสดีตอนเย็น คิดอะไรอยู่?",
  "Winding down? I’m still here.": "ใกล้พักแล้วเหรอ? ฉันยังอยู่ตรงนี้นะ",
  "Low": "ต่ำ",
- "Fast and smarter: plans, checks, then answers": "เร็วและฉลาดขึ้น: วางแผน ตรวจสอบ แล้วจึงตอบ"
+ "Fast and smarter: plans, checks, then answers": "เร็วและฉลาดขึ้น: วางแผน ตรวจสอบ แล้วจึงตอบ",
+ "Show legacy models": "แสดงโมเดลรุ่นเก่า",
+ "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "แสดงโมเดล Lumina รุ่นเก่า (Aurora 2.0, Eclipse 3.0) ในส่วน “โมเดลเพิ่มเติม” ของตัวเลือกโมเดล",
+ "Legacy · the original Aurora": "รุ่นเก่า · Aurora รุ่นดั้งเดิม",
+ "Legacy · the original Eclipse, no thinking stream": "รุ่นเก่า · Eclipse รุ่นดั้งเดิม ไม่แสดงขั้นตอนการคิด"
 });

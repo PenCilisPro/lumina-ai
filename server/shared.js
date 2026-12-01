@@ -160,6 +160,13 @@ const MODELS = {
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
   "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false, persona: "flash", maxTemperature: 0.7 },
   "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", REASONING_MODEL),                         reasoning: true },
+  /* Legacy models (Settings → "Show legacy models"). Aurora 2.0 is the
+     upstream it last ran on. Eclipse 3.0 ran on openai/gpt-oss-20b, which
+     NVIDIA retired (HTTP 410), so it runs the current reasoning model the
+     way 3.0 did: no native reasoning_effort, effort by instruction. Point
+     either at other weights with LUMINA_MODEL_AURORA_2 / _ECLIPSE_3.   */
+  "lumina-aurora-2":  { label: "Lumina Aurora 2.0", id: upstreamId("AURORA_2",  "nvidia/nemotron-3-ultra-550b-a55b"), reasoning: false },
+  "lumina-eclipse-3": { label: "Lumina Eclipse 3.0", id: upstreamId("ECLIPSE_3", REASONING_MODEL),                     reasoning: false },
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
      each persona is an implementation detail the UI never shows.     */

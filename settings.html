@@ -52,7 +52,6 @@
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
         <a href="#sec-chat">Chat</a>
-        <a href="#sec-api">API</a>
         <a href="#sec-about">About</a>
       </nav>
 
@@ -97,57 +96,6 @@
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="info">
-              <h3>Response language</h3>
-              <p>Language Lumina replies in. “Same as my message” answers in whatever language you write.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-language" aria-label="Response language"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Enter key behavior</h3>
-              <p>Choose how the Enter key behaves in the message composer.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-enter" aria-label="Enter key behavior"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Compact mode</h3>
-              <p>Tighter spacing across messages, composer and lists.</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-compact" aria-label="Compact mode">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Animations</h3>
-              <p>Enable transitions and motion effects.</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-animations" aria-label="Animations">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="danger-zone">
-            <h3>Reset settings</h3>
-            <p>Restore every setting to its default value. Conversations are not deleted.</p>
-            <button type="button" id="btn-reset-settings" class="btn btn-danger">Reset all settings</button>
-          </div>
         </section>
 
         <!-- ================= APPEARANCE ================= -->
@@ -167,20 +115,6 @@
                 <button type="button" class="option-btn" data-theme="aurora">Aurora</button>
                 <button type="button" class="option-btn" data-theme="deep-space">Deep Space</button>
                 <button type="button" class="option-btn" data-theme="light">Light</button>
-                <button type="button" class="option-btn" data-theme="custom">Custom</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-row" id="row-custom-base" hidden>
-            <div class="info">
-              <h3>Custom base</h3>
-              <p>Base palette used by the Custom theme.</p>
-            </div>
-            <div class="setting-control">
-              <div class="option-group" id="custom-base-options" role="group" aria-label="Custom base">
-                <button type="button" class="option-btn" data-base="dark">Dark</button>
-                <button type="button" class="option-btn" data-base="light">Light</button>
               </div>
             </div>
           </div>
@@ -201,65 +135,6 @@
             </div>
           </div>
 
-          <div class="setting-row">
-            <div class="info">
-              <h3>Background style</h3>
-              <p>How the ambient background glow is rendered.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-background" aria-label="Background style"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Message style</h3>
-              <p>Bubbles or full-width messages.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-message-style" aria-label="Message style"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Sidebar style</h3>
-              <p>Visual treatment of the sidebar panel.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-sidebar-style" aria-label="Sidebar style"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Font size</h3>
-              <p>Base text size for the interface.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-font-size" aria-label="Font size"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>UI density</h3>
-              <p>Comfortable spacing or a compact layout.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-density" aria-label="UI density"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Border radius</h3>
-              <p>Roundness of cards, inputs and panels.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-radius" aria-label="Border radius"></div>
-            </div>
-          </div>
         </section>
 
         <!-- ================= AI ================= -->
@@ -269,45 +144,12 @@
 
           <div class="setting-row">
             <div class="info">
-              <h3>Default model</h3>
-              <p>Model used for new conversations.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-default-model" aria-label="Default model"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Default thinking level</h3>
-              <p>Reasoning effort for new chats. Unsupported settings fall back gracefully.</p>
-            </div>
-            <div class="setting-control">
-              <div id="dd-thinking" aria-label="Default thinking level"></div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Temperature</h3>
-              <p>Randomness of responses (0 = focused, 2 = creative). Sent when the backend supports it.</p>
-            </div>
-            <div class="setting-control">
-              <div class="range-wrap">
-                <input type="range" id="rng-temperature" min="0" max="2" step="0.1" aria-label="Temperature">
-                <span class="range-value" id="temp-value">0.7</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Streaming</h3>
-              <p>Show responses progressively as they are generated.</p>
+              <h3>Show legacy models</h3>
+              <p>List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.</p>
             </div>
             <div class="setting-control">
               <label class="switch">
-                <input type="checkbox" id="chk-streaming" aria-label="Streaming">
+                <input type="checkbox" id="chk-legacy-models" aria-label="Show legacy models">
                 <span class="track"></span>
               </label>
             </div>
@@ -337,108 +179,10 @@
           <h2>Chat</h2>
           <p class="section-desc">Conversation and history behavior.</p>
 
-          <div class="setting-row">
-            <div class="info">
-              <h3>Save conversation history</h3>
-              <p>Store conversations in this browser (localStorage).</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-save-history" aria-label="Save conversation history">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Automatically name conversations</h3>
-              <p>Generate a title from the first message you send.</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-autoname" aria-label="Automatically name conversations">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Show timestamps</h3>
-              <p>Display the time next to each message.</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-timestamps" aria-label="Show timestamps">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div class="info">
-              <h3>Confirm before delete</h3>
-              <p>Ask for confirmation before permanently deleting a conversation.</p>
-            </div>
-            <div class="setting-control">
-              <label class="switch">
-                <input type="checkbox" id="chk-confirm-delete" aria-label="Confirm before delete">
-                <span class="track"></span>
-              </label>
-            </div>
-          </div>
-
           <div class="danger-zone">
             <h3>Delete all conversations</h3>
             <p>Permanently removes every conversation stored in this browser.</p>
             <button type="button" id="btn-clear-chats" class="btn btn-danger">Delete all conversations</button>
-          </div>
-        </section>
-
-        <!-- ================= API ================= -->
-        <section id="sec-api" class="settings-section">
-          <h2>API</h2>
-          <p class="section-desc">
-            Lumina talks to <strong>your backend</strong>, which holds the provider credentials —
-            no API keys are stored or needed in the browser. The endpoint is defined in
-            <code>js/config.js → backend</code>; you can override it here.
-          </p>
-
-          <div class="setting-row column">
-            <div class="info">
-              <h3>Backend URL</h3>
-              <p>
-                The chat endpoint receives an OpenAI-compatible payload and streams the reply back
-                (see README for the full contract). Leave empty to use js/config.js.
-              </p>
-            </div>
-            <input type="text" id="inp-backend-url" placeholder="/api/chat" aria-label="Backend URL" autocomplete="off">
-            <p class="key-hint" id="api-key-hint"></p>
-          </div>
-
-          <div class="setting-row column">
-            <div class="info">
-              <h3>Available models</h3>
-              <p>Configured in the <code>models</code> section of <code>js/config.js</code>; your backend routes them to the real provider.</p>
-            </div>
-            <table class="models-table">
-              <thead>
-                <tr><th scope="col">Lumina model</th><th scope="col">Backend model ID</th></tr>
-              </thead>
-              <tbody id="api-models"></tbody>
-            </table>
-          </div>
-
-          <div class="setting-row column">
-            <div class="info">
-              <h3>Connection status</h3>
-              <p>Verify your backend is reachable from this page.</p>
-            </div>
-            <div class="setting-control" style="justify-content:flex-start">
-              <button type="button" id="btn-test-connection" class="btn btn-primary">Test Connection</button>
-            </div>
-            <div id="api-status" class="api-status" role="status" aria-live="polite" hidden></div>
           </div>
         </section>
 

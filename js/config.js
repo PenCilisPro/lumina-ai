@@ -60,11 +60,18 @@ const LUMINA_CONFIG = {
     "Lumina Comet 1.0": "lumina-comet",
     "Lumina Aurora 1.0": "lumina-aurora",
     "Lumina Eclipse 1.0": "lumina-eclipse",
-    "Lumina Flash 1.5": "lumina-flash"
+    "Lumina Flash 1.5": "lumina-flash",
+    "Lumina Aurora 2.0": "lumina-aurora-2",
+    "Lumina Eclipse 3.0": "lumina-eclipse-3"
   },
 
   /* Models listed under "More models" in the picker (collapsed by default) */
   moreModels: ["Lumina Flash 1.5"],
+
+  /* Older models. Hidden until the user turns on Settings → General →
+     "Show legacy models"; then listed under "More models". A chat that
+     already uses one keeps showing it either way.                     */
+  legacyModels: ["Lumina Aurora 2.0", "Lumina Eclipse 3.0"],
 
   /* Short descriptions shown in the model picker popup.
      Keys must match the model names above.
@@ -75,7 +82,9 @@ const LUMINA_CONFIG = {
     "Lumina Comet 1.0": "Fast everyday conversations",
     "Lumina Aurora 1.0": "Balanced intelligence, speed, and reasoning",
     "Lumina Eclipse 1.0": "Thinks before it answers",
-    "Lumina Flash 1.5": "Fast and smarter: plans, checks, then answers"
+    "Lumina Flash 1.5": "Fast and smarter: plans, checks, then answers",
+    "Lumina Aurora 2.0": "Legacy · the original Aurora",
+    "Lumina Eclipse 3.0": "Legacy · the original Eclipse, no thinking stream"
   },
 
   /* Old model names found in a user's localStorage are renamed
@@ -83,8 +92,6 @@ const LUMINA_CONFIG = {
   legacyModelNames: {
     "Lumina Pro 2.0": "Lumina Aurora 1.0",
     "Lumina Ultra 3.0": "Lumina Eclipse 1.0",
-    "Lumina Aurora 2.0": "Lumina Aurora 1.0",
-    "Lumina Eclipse 3.0": "Lumina Eclipse 1.0",
     "Lumina Code 1.0": "Lumina Aurora 1.0",
     "Lumina Flash 1.0": "Lumina Flash 1.5"
   },
@@ -116,6 +123,8 @@ const LUMINA_CONFIG = {
     "lumina-aurora": 128000,
     "lumina-eclipse": 128000,
     "lumina-flash": 128000,
+    "lumina-aurora-2": 128000,
+    "lumina-eclipse-3": 128000,
     "lumina-code": 128000,
     "lumina-code-fast": 128000,
     "lumina-guard": 128000,

@@ -1,15 +1,8 @@
 /* Lumina AI — AI orchestration: payload building, friendly error mapping,
-   and the connection test (Settings → API). */
+   and the backend connection test. */
 (function () {
   "use strict";
   window.LM = window.LM || {};
-
-  const LANG_NAMES = {
-    english: "English", thai: "Thai", chinese: "Chinese", japanese: "Japanese", korean: "Korean",
-    vietnamese: "Vietnamese", indonesian: "Indonesian", hindi: "Hindi", arabic: "Arabic",
-    russian: "Russian", spanish: "Spanish", french: "French", german: "German",
-    italian: "Italian", portuguese: "Portuguese", turkish: "Turkish"
-  };
 
   function buildSystemPrompt(settings) {
     const parts = [];
@@ -18,9 +11,7 @@
     }
     const skill = (LM.config.skills || {})[settings.ai.skill];
     if (skill && skill.prompt) parts.push(skill.prompt);
-    const lang = LANG_NAMES[settings.general.language];
-    if (lang) parts.push("Always respond in " + lang + ", whatever language the user writes in.");
-    else parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
+    parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");

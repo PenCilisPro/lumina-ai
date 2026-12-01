@@ -16,7 +16,7 @@ Think, create, and explore with Lumina.
    ```javascript
    backend: {
      chatUrl: "/api/chat",      // POST endpoint (OpenAI-compatible)
-     testUrl: "/api/health"     // optional GET endpoint for Test Connection
+     testUrl: "/api/health"     // optional GET health endpoint
    }
    ```
    Use an absolute URL (`https://api.example.com/api/chat`) if the backend runs on another origin.
@@ -33,7 +33,7 @@ Think, create, and explore with Lumina.
    python -m http.server 8080
    # then open http://localhost:8080
    ```
-4. Verify with **Settings → API → Test Connection**.
+4. Verify with `curl <your backend>/api/health` (expects `{ "ok": true }`).
 
 ---
 
@@ -116,7 +116,7 @@ data: [DONE]
 { "choices": [ { "message": { "content": "Hello!" } } ] }
 ```
 
-**Health check** (optional, used by Test Connection): `GET /api/health` → `200 { "ok": true }`.
+**Health check** (optional): `GET /api/health` → `200 { "ok": true }`.
 Without it, Lumina falls back to a tiny chat ping.
 
 The four thinking levels map to `reasoning_effort` strings defined in `js/config.js → thinkingLevels`. If your provider only supports `low|medium|high`, change `xhigh`'s `effort` to `"high"` there. If the backend rejects reasoning or temperature parameters, Lumina retries the request without them automatically.
@@ -215,7 +215,7 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 - Custom animated dropdowns for every selector (models, thinking, language, styles…)
 - Smooth animations throughout: message entrances, dropdown pop, drawer, modal, toast, theme transitions
 - Theme presets: Lumina Dark (default), Midnight, Aurora, Deep Space, Light, Custom + accent colors (Blue + Purple default)
-- Full settings page: General, Appearance, AI, Chat, API, About — everything persists
+- Settings page: interface language, theme, accent, custom instructions, response length, legacy models, delete all chats. Replies always follow the language you write in.
 - Responsive: desktop, tablet, mobile (sidebar becomes a drawer)
 - Accessible: custom dropdowns and slider are keyboard-navigable, ARIA roles, focus states, Escape closes everything
 
