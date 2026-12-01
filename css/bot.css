@@ -5,7 +5,7 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  background: #000;
+  background: var(--bg-primary);
 }
 
 /* ================= bot list (sidebar pane) ================= */
@@ -133,7 +133,7 @@
 
 .bot-item-time {
   flex-shrink: 0;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -147,7 +147,7 @@
 
 .bot-list-foot {
   padding: 8px 14px 12px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 

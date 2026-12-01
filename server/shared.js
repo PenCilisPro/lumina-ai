@@ -37,6 +37,49 @@ const MODELS = {
   "lumina-guard":   { id: "openai/gpt-oss-20b",                    reasoning: false, persona: "guard" }
 };
 
+/* Vision routing: the chat models above are text-only upstream. Any request
+   whose messages carry an image part is sent to this vision-language model
+   instead (override with LUMINA_VISION_MODEL). Text-only requests keep the
+   model the user picked.                                                  */
+const VISION_MODEL = process.env.LUMINA_VISION_MODEL || "nvidia/nemotron-3.5-super-vl-120b-a12b";
+const MAX_IMAGES = 4;
+
+function hasImageParts(messages) {
+  return messages.some(function (m) {
+    return Array.isArray(m && m.content) && m.content.some(function (p) {
+      return p && p.type === "image_url";
+    });
+  });
+}
+
+/* Keep only well-formed text / data-URL image parts; cap image count. */
+function sanitizeMessages(messages, allowImages) {
+  let images = 0;
+  return messages.map(function (m) {
+    const role = m && (m.role === "system" || m.role === "assistant") ? m.role : "user";
+    if (!Array.isArray(m && m.content)) return { role: role, content: String((m && m.content) || "") };
+    const parts = [];
+    const textBits = [];
+    m.content.forEach(function (p) {
+      if (!p) return;
+      if (p.type === "text" && typeof p.text === "string") {
+        parts.push({ type: "text", text: p.text });
+        textBits.push(p.text);
+      } else if (p.type === "image_url" && p.image_url && typeof p.image_url.url === "string") {
+        const url = p.image_url.url;
+        if (allowImages && images < MAX_IMAGES && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(url)) {
+          images++;
+          parts.push({ type: "image_url", image_url: { url: url } });
+        } else {
+          textBits.push("[image omitted]");
+        }
+      }
+    });
+    if (!allowImages || role !== "user") return { role: role, content: textBits.join("\n") };
+    return { role: role, content: parts };
+  });
+}
+
 const LUMINA_CODE_PROMPT =
   "You are Lumina Code, an expert agentic coding assistant inside the Lumina AI app.\n" +
   "- Think like a senior engineer: briefly restate the task, plan the approach, then implement.\n" +
@@ -212,7 +255,7 @@ function readBody(req) {
     let body = "";
     req.on("data", function (c) {
       body += c;
-      if (body.length > 5 * 1024 * 1024) { reject(new Error("body too large")); req.destroy(); }
+      if (body.length > 6 * 1024 * 1024) { reject(new Error("body too large")); req.destroy(); }
     });
     req.on("end", function () { resolve(body); });
     req.on("error", reject);
@@ -234,10 +277,14 @@ async function proxyChat(parsed, res, opts) {
     return;
   }
 
-  const target = MODELS[parsed.model] || { id: parsed.model, reasoning: false };
+  const rawMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
+  const vision = hasImageParts(rawMessages);
+  const picked = MODELS[parsed.model] || { id: parsed.model, reasoning: false };
+  /* personas (Code / Guard) keep their prompt even when routed to vision */
+  const target = vision ? { id: VISION_MODEL, reasoning: false, persona: picked.persona } : picked;
   const payload = {
     model: target.id,
-    messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+    messages: sanitizeMessages(rawMessages, vision),
     stream: !!parsed.stream
   };
   if (typeof parsed.temperature === "number") payload.temperature = parsed.temperature;
@@ -259,7 +306,11 @@ async function proxyChat(parsed, res, opts) {
     let lastUser = "";
     for (let i = payload.messages.length - 1; i >= 0; i--) {
       if (payload.messages[i].role === "user") {
-        lastUser = String(payload.messages[i].content || "").replace(/\s+/g, " ").trim().slice(0, 300);
+        const c = payload.messages[i].content;
+        const txt = Array.isArray(c)
+          ? c.filter(function (p) { return p.type === "text"; }).map(function (p) { return p.text; }).join(" ")
+          : String(c || "");
+        lastUser = txt.replace(/\s+/g, " ").trim().slice(0, 300);
         break;
       }
     }
@@ -299,6 +350,7 @@ async function proxyChat(parsed, res, opts) {
 
   if (!res.headersSent) {
     const headers = {
+      "X-Lumina-Route": vision ? "vision" : "text",
       "Content-Type": upstream.headers.get("content-type") || "application/json",
       "Cache-Control": "no-cache"
     };
@@ -326,6 +378,7 @@ async function proxyChat(parsed, res, opts) {
 
 module.exports = {
   MODELS: MODELS,
+  VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,
   readBody: readBody,

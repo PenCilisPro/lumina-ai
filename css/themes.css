@@ -6,7 +6,7 @@
    ========================================================================== */
 
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
 
   --font-scale: 1;
@@ -34,18 +34,21 @@
   --border-strong: rgba(255, 255, 255, 0.17);
   --text-primary: #ececec;
   --text-secondary: #b4b4b4;
-  --text-muted: #8e8e8e;
+  --text-muted: #9b9b9b;
   --code-bg: #0d0d0d;
   --danger: #f87171;
   --ok: #34d399;
   --warn: #fbbf24;
   --scrollbar: rgba(255, 255, 255, 0.14);
+  --composer-bg: #303030;
+  --composer-border: transparent;
+  --composer-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
   color-scheme: dark;
 }
 
 /* ---------------- theme palettes ---------------- */
 
-[data-theme="midnight"] {
+:root[data-theme="midnight"] {
   --bg-app: #0a0a0c;
   --bg-primary: #111114;
   --bg-secondary: #0a0a0c;
@@ -58,9 +61,10 @@
   --text-secondary: #9b9ba6;
   --text-muted: #6b6b77;
   --code-bg: #070709;
+  --composer-bg: #1d1d22;
 }
 
-[data-theme="aurora"] {
+:root[data-theme="aurora"] {
   --bg-app: #0c1517;
   --bg-primary: #101d20;
   --bg-secondary: #0c1517;
@@ -73,9 +77,10 @@
   --text-secondary: #9ab8b2;
   --text-muted: #62857f;
   --code-bg: #081012;
+  --composer-bg: #163036;
 }
 
-[data-theme="deep-space"] {
+:root[data-theme="deep-space"] {
   --bg-app: #0d0b16;
   --bg-primary: #14111f;
   --bg-secondary: #0d0b16;
@@ -88,9 +93,10 @@
   --text-secondary: #aaa2d4;
   --text-muted: #7670a3;
   --code-bg: #0a0813;
+  --composer-bg: #221c38;
 }
 
-[data-theme="light"] {
+:root[data-theme="light"] {
   --bg-app: #f9f9f9;
   --bg-primary: #ffffff;
   --bg-secondary: #f9f9f9;
@@ -107,6 +113,9 @@
   --shadow-pop: 0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.07);
   --glow: 0 0 20px color-mix(in srgb, var(--accent-primary) 20%, transparent);
   --scrollbar: rgba(0, 0, 0, 0.18);
+  --composer-bg: #ffffff;
+  --composer-border: rgba(13, 13, 13, 0.12);
+  --composer-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.12);
   color-scheme: light;
 }
 
@@ -146,7 +155,7 @@ body::before {
     radial-gradient(760px 520px at 50% 112%, color-mix(in srgb, var(--accent-secondary) 9%, transparent), transparent 62%);
 }
 
-[data-theme="light"] body::before { opacity: 0.4; }
+:root[data-theme="light"] body::before { opacity: 0.4; }
 [data-bg="subtle"] body::before { opacity: 0.4; }
 [data-bg="solid"] body::before { display: none; }
 

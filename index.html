@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#212121" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="description" content="Lumina AI — think, create, and explore.">
   <title>Lumina AI</title>
   <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
@@ -31,6 +33,12 @@
     <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5.5"/><circle cx="12" cy="4" r="1.5"/><path d="M9 13h.01"/><path d="M15 13h.01"/><path d="M9.5 16.5h5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-compose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
   </svg>
 
@@ -58,9 +66,22 @@
 
       <div class="side-actions">
         <button id="new-chat-btn" class="side-item side-new" type="button">
-          <svg class="icon"><use href="#i-plus"/></svg> New chat
+          <svg class="icon"><use href="#i-compose"/></svg> New chat
+          <kbd class="side-kbd" aria-hidden="true">Ctrl ⇧ O</kbd>
         </button>
       </div>
+
+      <nav class="side-nav" aria-label="Lumina spaces">
+        <button type="button" class="side-item view-link active" data-view="chat" aria-current="page">
+          <svg class="icon"><use href="#i-chat"/></svg> Chat
+        </button>
+        <button type="button" class="side-item view-link" data-view="code">
+          <svg class="icon"><use href="#i-terminal"/></svg> Lumina Code
+        </button>
+        <button type="button" class="side-item view-link" data-view="bot">
+          <svg class="icon"><use href="#i-bot"/></svg> Lumina Bot
+        </button>
+      </nav>
 
       <div class="search-wrap">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
@@ -96,20 +117,14 @@
           <button id="menu-btn" class="icon-btn mobile-only" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
             <svg class="icon"><use href="#i-menu"/></svg>
           </button>
-        </div>
-        <div class="topbar-tabs" role="tablist" aria-label="Lumina views">
-          <button type="button" class="top-tab active" data-view="chat" role="tab" aria-selected="true">
-            <svg class="icon" style="width:14px;height:14px"><use href="#i-sparkle"/></svg> Chat
-          </button>
-          <button type="button" class="top-tab" data-view="code" role="tab" aria-selected="false">
-            <svg class="icon" style="width:14px;height:14px"><use href="#i-terminal"/></svg> Lumina Code
-          </button>
-          <button type="button" class="top-tab" data-view="bot" role="tab" aria-selected="false">
-            <svg class="icon" style="width:14px;height:14px"><use href="#i-bot"/></svg> Lumina Bot
-          </button>
+          <div id="model-dd" class="topbar-model" aria-label="Model"></div>
+          <span class="topbar-title" id="topbar-title" hidden></span>
         </div>
         <div class="topbar-right">
-          <a class="icon-btn" href="settings.html" aria-label="Settings" title="Settings">
+          <button id="topbar-new" class="icon-btn mobile-only" type="button" aria-label="New chat" title="New chat">
+            <svg class="icon"><use href="#i-compose"/></svg>
+          </button>
+          <a class="icon-btn desktop-only" href="settings.html" aria-label="Settings" title="Settings">
             <svg class="icon"><use href="#i-gear"/></svg>
           </a>
         </div>
@@ -120,34 +135,27 @@
 
       <!-- welcome screen -->
       <section id="welcome" aria-label="Welcome">
-        <div class="welcome-logo">
-          <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id="lumina-g-c" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#5b8cff"/><stop offset="100%" stop-color="#8b5cf6"/>
-              </linearGradient>
-            </defs>
-            <mask id="lumina-m-c"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
-            <circle cx="24" cy="26" r="16" fill="url(#lumina-g-c)" mask="url(#lumina-m-c)"/>
-          </svg>
-        </div>
-        <h1 class="welcome-title">Welcome to <span class="grad-text">Lumina AI</span></h1>
-        <p class="welcome-sub">Think, create, and explore with Lumina.</p>
+        <h1 class="welcome-title">What can I help with?</h1>
         <div class="suggestions">
+          <button type="button" class="suggestion" data-attach-prompt="What's in this photo?">
+            <svg class="icon"><use href="#i-image"/></svg>Ask about a photo
+          </button>
+          <button type="button" class="suggestion" data-attach-prompt="Summarize this PDF in five bullet points.">
+            <svg class="icon"><use href="#i-file"/></svg>Summarize a PDF
+          </button>
           <button type="button" class="suggestion" data-prompt="Explain quantum computing simply">
-            <svg class="icon"><use href="#i-sparkle"/></svg>Explain quantum computing simply
-          </button>
-          <button type="button" class="suggestion" data-prompt="Help me write a website">
-            <svg class="icon"><use href="#i-sparkle"/></svg>Help me write a website
-          </button>
-          <button type="button" class="suggestion" data-prompt="Analyze this idea">
-            <svg class="icon"><use href="#i-sparkle"/></svg>Analyze this idea
+            <svg class="icon"><use href="#i-bulb"/></svg>Explain something simply
           </button>
           <button type="button" class="suggestion" data-prompt="Create a study plan">
-            <svg class="icon"><use href="#i-sparkle"/></svg>Create a study plan
+            <svg class="icon"><use href="#i-book"/></svg>Make a study plan
           </button>
         </div>
       </section>
+
+      <div class="drop-hint" aria-hidden="true">
+        <svg class="icon"><use href="#i-paperclip"/></svg>
+        <span>Drop images or PDFs to attach</span>
+      </div>
 
       <!-- conversation -->
       <div id="messages" role="log" aria-live="polite" aria-label="Conversation messages"></div>
@@ -161,19 +169,29 @@
         </div>
 
         <div class="composer">
+          <div id="attach-tray" class="attach-tray" hidden>
+            <div id="attach-list" class="attach-list" role="list" aria-label="Attached files" aria-live="polite"></div>
+            <div class="attach-budget">
+              <span id="attach-meter" class="attach-meter" aria-hidden="true"></span>
+              <span id="attach-meter-text" class="attach-meter-text"></span>
+            </div>
+          </div>
           <div class="composer-input-row">
-            <textarea id="composer-input" rows="1" placeholder="Message Lumina..." aria-label="Message Lumina"></textarea>
+            <textarea id="composer-input" rows="1" placeholder="Message Lumina" aria-label="Message Lumina" enterkeyhint="send"></textarea>
           </div>
           <div class="composer-bottom">
             <div class="composer-pills">
-              <button id="websearch-toggle" class="pill-toggle" type="button" aria-pressed="false" title="Search the web">
-                <svg class="icon"><use href="#i-globe"/></svg> Search
+              <button id="attach-btn" class="pill-toggle pill-icon" type="button" aria-label="Attach images or PDFs" title="Attach images or PDFs">
+                <svg class="icon"><use href="#i-plus"/></svg>
               </button>
-              <button id="deepthink-toggle" class="pill-toggle" type="button" aria-pressed="false" title="Deep Think — slower, more thorough reasoning">
-                <svg class="icon"><use href="#i-bulb"/></svg> Deep Think
+              <input id="attach-input" type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+              <button id="websearch-toggle" class="pill-toggle" type="button" aria-pressed="false" aria-label="Search the web" title="Search the web">
+                <svg class="icon"><use href="#i-globe"/></svg><span class="pill-text">Search</span>
+              </button>
+              <button id="deepthink-toggle" class="pill-toggle" type="button" aria-pressed="false" aria-label="Deep Think" title="Deep Think — slower, more thorough reasoning">
+                <svg class="icon"><use href="#i-bulb"/></svg><span class="pill-text">Deep Think</span>
               </button>
               <div id="skills-dd" aria-label="Skill"></div>
-              <div id="model-dd" aria-label="Model"></div>
               <div id="thinking-dd" aria-label="Thinking level"></div>
             </div>
             <button id="composer-send" class="send-btn" type="button" aria-label="Send message" disabled>
@@ -184,7 +202,7 @@
         </div>
 
         <p class="composer-disclaimer">
-          Lumina can make mistakes — verify important information.
+          Lumina can make mistakes. Check important info.
           <span id="api-note"></span>
         </p>
       </div>
@@ -336,6 +354,7 @@
   <script src="js/themes.js"></script>
   <script src="js/markdown.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/attach.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/code.js"></script>

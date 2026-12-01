@@ -1,0 +1,56 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Members of the public who sign up through the landing page and use Lumina as a general-purpose AI assistant, on whatever device they have: desktop browsers, tablets, and phones (including low-end Android on mobile data). They ask questions, write, study, code, and increasingly hand Lumina a photo, a screenshot, or a PDF and ask about it.
+
+## Product Purpose
+
+Lumina is a free-to-use AI chat web app: a conversation surface over NVIDIA-hosted open models, plus two specialist spaces (Lumina Code, a terminal-style coding/security session; Lumina Bot, persona chats you talk to like people). Success is a stranger signing up, getting a good answer on their first message, and coming back.
+
+## Positioning
+
+Unconfirmed. Today's differentiators in code are: no API keys on the client, keyless web search with cited sources, user-created persona bots, and a terminal-style coding tab. None has been stated by the owner as the product's position.
+
+## Operating Context
+
+- Sessions are short and frequent; phone use happens one-handed, often with the on-screen keyboard open over half the screen.
+- Users attach material from the device: camera photos, screenshots, gallery images, downloaded PDFs.
+- Conversations, bots, and settings are stored in the browser's localStorage only. They do not follow a user between devices even when signed in.
+
+## Capabilities and Constraints
+
+- Stack: static HTML/CSS/vanilla JS, no build step; Node backend (`server/server.js` locally, `api/*.js` as Vercel functions) proxying to NVIDIA NIM. Supabase email/password auth.
+- Chat models: Lumina Comet 1.0, Lumina Aurora 2.0, Lumina Eclipse 3.0 (all text-only upstream). Code-tab models: Lumina Code, Lumina Guard.
+- Attachments (confirmed): images and PDFs. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF text is extracted in the browser; scanned PDFs without a text layer cannot be read.
+- Vercel serverless request bodies cap at about 4.5 MB, so images must be downscaled client-side before upload.
+- Open product-truth issue: "Lumina Eclipse 3.0 — highest reasoning capability" is currently backed by a smaller model than Aurora. The public description should not claim more than the model delivers.
+- Tools: web search (DuckDuckGo, server-side), Deep Think, skills (prompt presets), thinking-level selector.
+
+## Brand Commitments
+
+- Name: Lumina AI. Model family names: Comet, Aurora, Eclipse; Lumina Code, Lumina Guard, Lumina Bot.
+- Logo: quarter/crescent-moon mark (`assets/lumina-logo.svg`).
+- Tagline in use: "Think, create, and explore with Lumina."
+- Visual direction (owner's choice, 2026-12-01): ChatGPT-style layout and conventions, keeping Lumina's blue + purple accent pair. A themed alternative was offered and declined; future redesigns should not reintroduce a themed world without asking.
+
+## Evidence on Hand
+
+No testimonials, user counts, benchmarks, or press. Future work must not invent any of them.
+
+## Product Principles
+
+1. The first message must work on any device: the composer is the product.
+2. Honest about capability: never claim more than the model behind a name delivers; say plainly when an attachment cannot be read.
+3. Material in, answer out: attaching a photo or PDF should be as fast as typing.
+4. Private by default: keys stay server-side; chat history stays in the user's browser unless that changes deliberately.
+
+## Accessibility & Inclusion
+
+Must work on touch screens with the on-screen keyboard open, with keyboard-only navigation, and with screen readers (existing ARIA roles preserved). Respect reduced motion. No specific standard has been mandated beyond that.

@@ -26,17 +26,73 @@
     return parts.join("\n\n");
   }
 
-  function buildPayload(conversation, settings) {
+  /* Build the OpenAI-style message list. Attachments:
+     - PDF text is included as text for every message that carries a PDF,
+       newest first, until LM.attach.LIMITS.maxPdfChars is spent.
+     - Images are sent only from the most recent user message that has
+       images (keeps the request under the size cap); older images become
+       a short text note so the model knows they existed.               */
+  async function buildPayload(conversation, settings) {
     const sys = buildSystemPrompt(settings);
     const msgs = [];
     if (sys) msgs.push({ role: "system", content: sys });
     const history = conversation.messages.filter(function (m) {
-      return !m.error && typeof m.content === "string" && m.content.trim() !== "";
+      if (m.error) return false;
+      const hasText = typeof m.content === "string" && m.content.trim() !== "";
+      return hasText || (m.attachments && m.attachments.length);
     });
     const cap = LM.config.contextMessages || 30;
-    history.slice(-cap).forEach(function (m) {
-      msgs.push({ role: m.role === "assistant" ? "assistant" : "user", content: m.content });
-    });
+    const recent = history.slice(-cap);
+
+    let lastImageMsg = null;
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const a = recent[i].attachments;
+      if (recent[i].role === "user" && a && a.some(function (x) { return x.kind === "image"; })) {
+        lastImageMsg = recent[i];
+        break;
+      }
+    }
+
+    let pdfBudget = (LM.attach && LM.attach.LIMITS.maxPdfChars) || 60000;
+    const pdfText = {};
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const atts = recent[i].attachments || [];
+      for (const a of atts) {
+        if (a.kind !== "pdf" || pdfBudget <= 0) continue;
+        const t = LM.attach ? await LM.attach.getPayload(a.id) : null;
+        if (t) { pdfText[a.id] = t.slice(0, pdfBudget); pdfBudget -= pdfText[a.id].length; }
+      }
+    }
+
+    for (const m of recent) {
+      const role = m.role === "assistant" ? "assistant" : "user";
+      const atts = m.attachments || [];
+      if (role !== "user" || !atts.length) {
+        msgs.push({ role: role, content: m.content });
+        continue;
+      }
+      const notes = [];
+      const images = [];
+      for (const a of atts) {
+        if (a.kind === "pdf") {
+          notes.push(pdfText[a.id]
+            ? "[Attached PDF: " + a.name + ", " + a.pages + (a.pages === 1 ? " page" : " pages") + (a.truncated ? ", text truncated" : "") + "]\n" + pdfText[a.id]
+            : "[Attached PDF: " + a.name + " — its text is no longer available in this browser]");
+        } else if (m === lastImageMsg) {
+          const url = LM.attach ? await LM.attach.getPayload(a.id) : null;
+          if (url) images.push({ type: "image_url", image_url: { url: url } });
+          else notes.push("[Image " + a.name + " is no longer available in this browser]");
+        } else {
+          notes.push("[Earlier image: " + a.name + "]");
+        }
+      }
+      const text = (notes.length ? notes.join("\n\n") + "\n\n" : "") +
+        (m.content && m.content.trim() ? m.content : (images.length ? "Take a look at this." : "Take a look at the attached file."));
+      msgs.push({
+        role: "user",
+        content: images.length ? [{ type: "text", text: text }].concat(images) : text
+      });
+    }
     return msgs;
   }
 

@@ -176,7 +176,7 @@
   transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.3, 1), background 0.18s ease;
 }
 
-.switch input:checked + .track { background: var(--gradient-accent); border-color: transparent; }
+.switch input:checked + .track { background: var(--accent-primary); border-color: transparent; }
 .switch input:checked + .track::before { transform: translateX(18px); background: #fff; }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 
@@ -200,10 +200,9 @@
 .option-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
 
 .option-btn.selected {
-  border-color: transparent;
-  background: var(--gradient-accent);
-  color: #fff;
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent-primary) 35%, transparent);
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--bg-primary);
 }
 
 .swatch {

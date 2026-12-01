@@ -177,6 +177,11 @@
       });
       if (!ok) return;
     }
+    const fileIds = [];
+    (conv.messages || []).forEach(function (m) {
+      (m.attachments || []).forEach(function (a) { fileIds.push(a.id); });
+    });
+    if (LM.attach) LM.attach.removeStored(fileIds);
     LM.storage.deleteConversation(conv.id);
     if (LM.chat.isActive(conv.id)) LM.chat.newChat();
     refreshSidebar();
@@ -212,7 +217,10 @@
       list: document.getElementById("conversation-list")
     };
 
-    els.newChat.addEventListener("click", function () { LM.chat.newChat(); });
+    function startNewChat() { switchView("chat"); LM.chat.newChat(); }
+    els.newChat.addEventListener("click", startNewChat);
+    const topNew = document.getElementById("topbar-new");
+    if (topNew) topNew.addEventListener("click", startNewChat);
     els.menuBtn.addEventListener("click", toggleDrawer);
     els.overlay.addEventListener("click", closeDrawer);
 
@@ -245,7 +253,7 @@
         els.search.select();
       } else if (mod && e.shiftKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
-        LM.chat.newChat();
+        startNewChat();
       } else if (mod && e.key.toLowerCase() === "j") {
         e.preventDefault();
         switchView(document.getElementById("view-code").hidden ? "code" : "chat");
@@ -256,12 +264,12 @@
     });
 
     /* view switching: Chat <-> Lumina Code terminal <-> Lumina Bot */
-    els.tabs = Array.prototype.slice.call(document.querySelectorAll(".top-tab"));
+    els.tabs = Array.prototype.slice.call(document.querySelectorAll(".view-link[data-view]"));
     els.viewChat = document.getElementById("view-chat");
     els.viewCode = document.getElementById("view-code");
     els.viewBot = document.getElementById("view-bot");
     els.tabs.forEach(function (t) {
-      t.addEventListener("click", function () { switchView(t.dataset.view); });
+      t.addEventListener("click", function () { switchView(t.dataset.view); closeDrawer(); });
     });
 
     refreshSidebar();
@@ -272,12 +280,18 @@
     els.tabs.forEach(function (t) {
       const on = t.dataset.view === v;
       t.classList.toggle("active", on);
-      t.setAttribute("aria-selected", on ? "true" : "false");
+      if (on) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
     });
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
     if (els.viewBot) els.viewBot.hidden = v !== "bot";
     document.body.dataset.view = v;
+    const title = document.getElementById("topbar-title");
+    if (title) {
+      title.hidden = v === "chat";
+      title.textContent = v === "code" ? "Lumina Code" : v === "bot" ? "Lumina Bot" : "";
+    }
     if (v === "code") {
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {

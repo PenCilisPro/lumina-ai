@@ -20,6 +20,9 @@
 
 /* assistant: avatar + plain full text (ChatGPT style) */
 
+.msg-assistant .msg-avatar { display: none; }
+.msg-assistant .msg-meta:not(:has(.msg-time)) { display: none; }
+
 .msg-avatar {
   width: 30px;
   height: 30px;
@@ -52,15 +55,15 @@
 /* user: right-aligned soft bubble, no avatar */
 
 .msg-user .msg-row { justify-content: flex-end; }
-.msg-user .msg-body { max-width: 76%; display: flex; flex-direction: column; align-items: flex-end; }
+.msg-user .msg-body { max-width: min(76%, 560px); display: flex; flex-direction: column; align-items: flex-end; }
 
 .user-text {
   background: var(--bubble);
-  border-radius: 24px;
-  padding: 11px 20px;
+  border-radius: 22px;
+  padding: 10px 18px;
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: calc(15.5px * var(--font-scale));
+  font-size: calc(16px * var(--font-scale));
   line-height: 1.55;
   color: var(--text-primary);
   text-align: left;
@@ -78,14 +81,17 @@
 
 .msg:hover .msg-actions,
 .msg-actions:focus-within { opacity: 1; }
+/* assistant actions stay visible (ChatGPT); touch screens have no hover */
+.msg-assistant .msg-actions { opacity: 1; margin-left: -6px; }
+@media (hover: none) { .msg-actions { opacity: 1; } }
 
 .msg-user .msg-actions { justify-content: flex-end; }
 
 .msg-action {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -95,12 +101,99 @@
 }
 
 .msg-action:hover { background: var(--bg-hover); color: var(--text-primary); }
-.msg-action .icon { width: 15px; height: 15px; }
+.msg-action .icon { width: 16px; height: 16px; }
+
+/* ================= attachments inside messages ================= */
+
+.msg-atts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.msg-att-img {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  cursor: zoom-in;
+}
+.msg-att-img img {
+  display: block;
+  width: auto;
+  height: 168px;
+  max-width: 240px;
+  object-fit: cover;
+}
+.msg-atts:has(.msg-att-img + .msg-att-img) .msg-att-img img { height: 120px; max-width: 160px; }
+
+.msg-att-doc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+  max-width: 280px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: left;
+}
+.msg-att-doc img {
+  width: 40px;
+  height: 52px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.msg-via {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.msg-via::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* full-size image viewer */
+.img-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: max(56px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.86);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.img-viewer.open { opacity: 1; }
+.img-viewer figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
+.img-viewer img { max-width: 100%; max-height: calc(100dvh - 120px); border-radius: 8px; object-fit: contain; }
+.img-viewer figcaption { color: #cfcfcf; font-size: 13px; }
+.img-viewer-close { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; color: #fff; }
+.img-viewer-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
 
 /* ================= markdown content ================= */
 
 .msg-content {
-  font-size: calc(15.5px * var(--font-scale));
+  font-size: calc(16px * var(--font-scale));
   line-height: 1.7;
   color: var(--text-primary);
   word-break: break-word;

@@ -9,7 +9,8 @@ body.auth-body { overflow: auto; }
 
 /* ---------------- backdrop ---------------- */
 
-.auth-bg {
+.auth-bg { display: none !important;
+
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -70,9 +71,9 @@ body.auth-body { overflow: auto; }
   box-sizing: border-box;
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-  padding: 30px 28px 26px;
+  border-radius: 24px;
+  box-shadow: none;
+  padding: 32px 28px 28px;
 }
 
 .auth-foot {
@@ -83,7 +84,7 @@ body.auth-body { overflow: auto; }
 
 /* ---------------- card header + tabs ---------------- */
 
-.auth-title { margin: 0 0 4px; font-size: 19px; }
+.auth-title { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
 .auth-sub {
   margin: 0 0 20px;
   color: var(--text-secondary);
@@ -253,3 +254,8 @@ body.auth-body { overflow: auto; }
 @media (max-width: 480px) {
   .auth-card { padding: 24px 20px 22px; }
 }
+
+/* inputs: 16px so iOS doesn't zoom on focus; 44px touch height */
+.auth-form input { font-size: 16px; min-height: 46px; }
+.auth-submit { height: 48px; border-radius: var(--radius-pill); font-size: 15px; }
+body.auth-body { background: var(--bg-primary); }

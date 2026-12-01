@@ -182,6 +182,13 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 - Markdown: headings, lists, tables, quotes, links, images, inline code, code fences
 - Friendly error handling with expandable technical details
 
+**Attachments (images & PDFs)**
+- Attach with the **+** button, paste a screenshot, or drag files onto the chat (up to 6 files, 4 images per message)
+- Images are downscaled in the browser (long side ≤ 1536px, JPEG) and sent as OpenAI-style `image_url` parts; the backend routes any request containing an image to a vision model (`LUMINA_VISION_MODEL`, default `nvidia/nemotron-3.5-super-vl-120b-a12b`). Text-only chats keep the picked model
+- PDF text is extracted in the browser with pdf.js (loaded from cdnjs on first use); scanned PDFs with no text layer are rejected with a clear message
+- A meter shows the per-message upload budget (3.6 MB, under Vercel's ~4.5 MB request cap)
+- Full image data and PDF text are kept in IndexedDB; conversations in localStorage only store small thumbnails
+
 **Conversations**
 - New chat, rename, delete (with confirmation), pin
 - Search across titles and message contents (debounced, live)
@@ -240,6 +247,7 @@ Lumina/
 │   ├── markdown.js         Self-contained markdown renderer + syntax highlighter
 │   ├── api.js              Backend adapter: OpenAI-compatible request building + SSE parsing
 │   ├── ai.js               Payload building, friendly error mapping, connection test
+│   ├── attach.js           Attachments: image downscaling, PDF text extraction, tray, IndexedDB
 │   ├── chat.js             Chat UI: composer, streaming, stop, regenerate, edit, copy
 │   ├── code.js             Lumina Code tab: terminal session, slash commands, model pills
 │   ├── app.js              App shell: sidebar, search, groups, context menu, drawer, view switching
