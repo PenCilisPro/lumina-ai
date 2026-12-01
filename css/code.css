@@ -385,3 +385,13 @@
 @media (max-width: 480px) {
   .term-ver { display: none; }
 }
+
+.term-ctx {
+  margin-left: auto;
+  padding-right: 12px;
+  font-size: 11px;
+  color: #8a8a94;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.term-ctx:empty { display: none; }

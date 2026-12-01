@@ -4,14 +4,14 @@
    - Never touches /api/* (chat must always hit the server), non-GET
      requests, or other origins (Supabase auth, pdf.js CDN).
    Bump VERSION whenever the shell list changes.                         */
-const VERSION = "lumina-v3";
+const VERSION = "lumina-v4";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html",
   "/manifest.webmanifest",
   "/css/themes.css", "/css/main.css", "/css/chat.css", "/css/code.css", "/css/picker.css", "/css/account.css", "/css/bot.css",
   "/css/settings.css", "/css/auth.css", "/css/landing.css", "/css/motion.css",
   "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",
-  "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
+  "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/context.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
   "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/code.js", "/js/bot.js", "/js/app.js",
   "/js/settings.js", "/js/pwa.js",
   "/assets/lumina-logo.svg", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png",

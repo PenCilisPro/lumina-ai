@@ -102,6 +102,20 @@ const LUMINA_CONFIG = {
   /* How many recent conversation messages are sent as context          */
   contextMessages: 30,
 
+  /* Context window per backend model id, in tokens. Shown in the model
+     picker, the Usage sheet and the Lumina Code status bar. These are the
+     limits Lumina plans around; set them to what your NVIDIA endpoint
+     actually accepts if it differs.                                     */
+  contextWindows: {
+    "lumina-comet": 128000,
+    "lumina-aurora": 128000,
+    "lumina-eclipse": 128000,
+    "lumina-code": 128000,
+    "lumina-code-fast": 128000,
+    "lumina-guard": 128000,
+    default: 128000
+  },
+
   version: "1.3.0"
 };
 

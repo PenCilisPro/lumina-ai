@@ -69,6 +69,7 @@
       const trimmed = code.session.messages.slice(-60);
       localStorage.setItem(K_SESSION, JSON.stringify({ messages: trimmed }));
     } catch (e) { /* storage full — session stays in memory */ }
+    refreshContext();
   }
 
   /* ---------------- rendering ---------------- */
@@ -175,7 +176,23 @@
       "</div>";
   }
 
+  code.contextEstimate = function () {
+    return LM.context.estimate(code.session.messages, activeModelId());
+  };
+
+  /* status bar: "≈3% context", the way a terminal agent shows it */
+  function refreshContext() {
+    if (!els.ctx) return;
+    const c = code.contextEstimate();
+    els.ctx.textContent = c.tokens ? "≈" + LM.context.fmtPct(c.pct) + " context" : "";
+    els.ctx.title = c.tokens
+      ? "About " + LM.context.fmtTokens(c.tokens) + " of " + LM.context.fmtTokens(c.window) + " tokens" +
+        (c.dropped ? " · oldest " + c.dropped + " messages no longer sent" : "")
+      : "";
+  }
+
   function refreshModel() {
+    refreshContext();
     const m = activeModel();
     if (code.modelDD) code.modelDD.refresh();
     els.tagline.textContent = "v1.0 · " + m.tagline;
@@ -442,7 +459,8 @@
       clear: document.getElementById("code-clear"),
       cmds: document.getElementById("code-cmds"),
       tagline: document.getElementById("code-tagline"),
-      modelMount: document.getElementById("code-model")
+      modelMount: document.getElementById("code-model"),
+      ctx: document.getElementById("code-ctx")
     };
 
     code.modelDD = ui.modelPicker(els.modelMount, {
@@ -454,6 +472,7 @@
         });
       },
       getModel: activeKey,
+      context: function () { return code.contextEstimate(); },
       onModel: function (k) { setModel(k, true); },
       getEffort: function () { return settings().ai.thinking || LM.config.defaults.thinking; },
       onEffort: function (k) { LM.storage.updateSection("ai", { thinking: k }); }

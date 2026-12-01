@@ -700,6 +700,7 @@
       direction: "up",
       models: modelOptions,
       short: function (l) { return l.replace(/^Lumina\s+/, ""); },
+      context: function () { return chat.contextEstimate(); },
       getModel: function () { return currentModelName() || modelOptions()[0].value; },
       onModel: function (v) { setModel(v); },
       onLocked: function (v) {
@@ -800,6 +801,10 @@
     renderAll();
   }
 
+  chat.contextEstimate = function () {
+    return LM.context.estimate(chat.conversation ? chat.conversation.messages : [],
+      (LM.config.models || {})[currentModelName()]);
+  };
   chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
   chat.init = init;
   chat.newChat = newChat;

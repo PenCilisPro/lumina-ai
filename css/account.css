@@ -349,3 +349,34 @@
 @media (pointer: coarse) {
   .acct-kbd { display: none; }
 }
+
+/* usage sheet: percentage blocks */
+.usage-block + .usage-block { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+.usage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.usage-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.usage-head > span:not(.plan-chip) { font-size: 12.5px; color: var(--text-muted); }
+.usage-big { margin: 0 0 10px; font-size: 14px; color: var(--text-secondary); }
+.usage-big b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.usage-bar.ctx span { background: var(--text-secondary); }
+
+/* account menu: today's usage */
+.acct-usage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: calc(100% - 8px);
+  margin: 0 4px 4px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.acct-usage:hover, .acct-usage:focus-visible { background: var(--bg-hover); outline: none; }
+.acct-usage b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.usage-bar.mini { grid-column: 1 / -1; height: 4px; }

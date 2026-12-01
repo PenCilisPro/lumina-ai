@@ -8,6 +8,7 @@
      models()      -> [{ value, label, desc, locked?, badge? }],
      onLocked(value)   a locked model was picked (open the upgrade sheet)
      short(label)      optional: shorter label for the trigger button
+     context()         optional: -> LM.context.estimate() result for the open chat
      getModel()    -> value,      onModel(value),
      getEffort()   -> level key,  onEffort(key)
    }) -> { refresh(), disable(bool), setOpen(bool), isOpen }            */
@@ -71,6 +72,7 @@
               "</div>" +
             "</div>" +
             '<p class="mp-desc"></p>' +
+            '<div class="mp-ctx" hidden></div>' +
           "</section>" +
           '<section class="mp-view mp-models" aria-label="Models">' +
             '<button type="button" class="mp-back">' + I.left + "<span>Models</span></button>" +
@@ -110,6 +112,7 @@
       q(".mp-model-name").textContent = currentLabel();
       q(".mp-desc").textContent = levels[lv].desc || "";
       q(".mp-reset").classList.toggle("shown", lv !== defLevel);
+      renderContext();
       slider.style.setProperty("--pos", pos);
       slider.setAttribute("aria-valuenow", String(idx + 1));
       slider.setAttribute("aria-valuetext", levels[lv].label);
@@ -125,6 +128,23 @@
           (m.desc ? '<span class="mp-opt-desc">' + esc(m.desc) + "</span>" : "") + "</span>" +
           (m.locked ? '<span class="mp-badge">' + esc(m.badge || "Upgrade") + "</span>" : I.check) + "</button>";
       }).join("");
+    }
+
+    function renderContext() {
+      const box = q(".mp-ctx");
+      const c = opts.context && opts.context();
+      if (!c) { box.hidden = true; return; }
+      const C = LM.context;
+      box.hidden = false;
+      box.innerHTML =
+        '<div class="mp-ctx-row"><span>Context window</span><b>' +
+          (c.tokens ? "≈" + C.fmtPct(c.pct) + " of " : "") + C.fmtTokens(c.window) + "</b></div>" +
+        '<div class="mp-ctx-bar" role="meter" aria-label="Context window used" aria-valuemin="0" aria-valuemax="100" ' +
+          'aria-valuenow="' + Math.round(c.pct) + '"><span style="width:' + Math.max(c.tokens ? 1.5 : 0, c.pct) + '%"></span></div>' +
+        (c.dropped
+          ? '<p class="mp-ctx-note">The ' + c.dropped + " oldest message" + (c.dropped === 1 ? " is" : "s are") +
+            " no longer sent; Lumina sees the last " + c.sent + ".</p>"
+          : "");
     }
 
     function fitHeight() {

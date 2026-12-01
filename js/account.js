@@ -151,23 +151,55 @@
     return h ? h + " h" + (m ? " " + m + " min" : "") : m + " min";
   }
 
+  function usedPct() {
+    if (typeof state.used !== "number" || typeof state.limit !== "number" || !state.limit) return null;
+    return Math.min(100, Math.round((state.used / state.limit) * 100));
+  }
+
+  function meter(label, pct, cls) {
+    return '<div class="usage-bar' + (cls ? " " + cls : "") + (pct >= 90 ? " warn" : "") + '" role="meter" aria-label="' + esc(label) +
+      '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><span style="width:' + pct + '%"></span></div>';
+  }
+
+  /* context window of whatever is open: the chat, or the Lumina Code session */
+  function contextHtml() {
+    const view = document.body.dataset.view || "chat";
+    const src = view === "code" ? LM.code : view === "chat" ? LM.chat : null;
+    if (!src || !src.contextEstimate || !LM.context) return "";
+    const c = src.contextEstimate();
+    const C = LM.context;
+    return (
+      '<section class="usage-block">' +
+        '<div class="usage-head"><h3>Context window</h3><span>' + (view === "code" ? "This Lumina Code session" : "This chat") + "</span></div>" +
+        '<p class="usage-big"><b>' + (c.tokens ? "≈" + esc(C.fmtPct(c.pct)) : "0%") + "</b> used of " +
+          esc(C.fmtTokens(c.window)) + " tokens</p>" +
+        meter("Context window used", c.tokens ? Math.max(1.5, c.pct) : 0, "ctx") +
+        '<p class="usage-reset">' +
+          (c.dropped
+            ? "The " + c.dropped + " oldest message" + (c.dropped === 1 ? " is" : "s are") + " no longer sent. Lumina reads the last " + c.sent + "."
+            : "Lumina sends up to the last " + (LM.config.contextMessages || 30) + " messages, plus attached files and the newest photo.") +
+        "</p>" +
+      "</section>"
+    );
+  }
+
   function usageHtml() {
     const plan = P.PLANS[state.plan];
     if (state.local) {
-      return '<p class="sheet-lead">This is a private Lumina install without accounts, so nothing is metered.</p>';
+      return '<p class="sheet-lead">This is a private Lumina install without accounts, so messages are not metered.</p>' + contextHtml();
     }
-    const known = typeof state.used === "number" && typeof state.limit === "number";
-    const pct = known ? Math.min(100, Math.round((state.used / state.limit) * 100)) : 0;
+    const pct = usedPct();
     return (
-      '<div class="usage-plan"><span class="plan-chip plan-' + state.plan + '">' + esc(plan.label) + "</span>" +
-        '<span class="usage-plan-note">' + esc(plan.daily.toLocaleString()) + " messages a day</span></div>" +
-      '<div class="usage-row"><span>Messages today</span><b>' +
-        (known ? esc(state.used.toLocaleString()) + " / " + esc(state.limit.toLocaleString()) : "Not tracked yet") + "</b></div>" +
-      '<div class="usage-bar' + (pct >= 90 ? " warn" : "") + '" role="progressbar" aria-label="Messages used today" ' +
-        'aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
-      '<p class="usage-reset">Resets in ' + esc(resetText()) + " (00:00 UTC). Every message in Chat, Lumina Code and Lumina Bot counts once.</p>" +
+      '<section class="usage-block">' +
+        '<div class="usage-head"><h3>Daily messages</h3><span class="plan-chip plan-' + state.plan + '">' + esc(plan.label) + "</span></div>" +
+        '<p class="usage-big"><b>' + (pct === null ? "–" : pct + "%") + "</b> used today</p>" +
+        meter("Daily messages used", pct || 0) +
+        '<p class="usage-reset">' + (pct === null ? "Usage isn't being tracked yet. " : "") +
+          "Resets in " + esc(resetText()) + " (00:00 UTC). Chat, Lumina Code and Lumina Bot share this limit.</p>" +
+      "</section>" +
+      contextHtml() +
       (state.plan !== "ultra"
-        ? '<button type="button" class="btn btn-primary sheet-cta" data-open-plans>Get more messages</button>'
+        ? '<button type="button" class="btn btn-primary sheet-cta" data-open-plans>Get a higher limit</button>'
         : "")
     );
   }
@@ -250,6 +282,10 @@
     const signedIn = !!state.email;
     menu.innerHTML =
       '<p class="acct-email">' + esc(state.email || (state.local ? "Local workspace" : "Lumina")) + "</p>" +
+      (usedPct() !== null
+        ? '<button type="button" class="acct-usage" data-act="usage"><span>Usage today</span><b>' + usedPct() + "%</b>" +
+          meter("Daily messages used", usedPct(), "mini") + "</button>"
+        : "") +
       item("settings", ICON.gear, "Settings", MOD + "+,") +
       item("shortcuts", ICON.keys, "Keyboard shortcuts", MOD + "+/") +
       item("usage", ICON.gauge, "Usage") +
@@ -269,7 +305,7 @@
     if (open) {
       menu.hidden = false;
       requestAnimationFrame(function () { menu.classList.add("in"); });
-      const first = menu.querySelector(".acct-item:not([hidden])");
+      const first = menu.querySelector(".acct-usage, .acct-item:not([hidden])");
       if (first) first.focus({ preventScroll: true });
     } else {
       menu.classList.remove("in");
@@ -309,7 +345,7 @@
       else if (b) setMenu(false);
     });
     menu.addEventListener("keydown", function (e) {
-      const items = Array.prototype.slice.call(menu.querySelectorAll(".acct-item:not([hidden])"));
+      const items = Array.prototype.slice.call(menu.querySelectorAll(".acct-usage, .acct-item:not([hidden])"));
       const i = items.indexOf(document.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
