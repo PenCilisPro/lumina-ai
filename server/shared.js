@@ -142,6 +142,7 @@ const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 const MODELS = {
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
+  "lumina-flash":   { label: "Lumina Flash 1.0", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false },
   "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", REASONING_MODEL),                         reasoning: true },
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind

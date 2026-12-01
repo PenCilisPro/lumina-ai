@@ -269,7 +269,7 @@ server load, so the UI and the backend always agree:
 
 | Plan  | Price     | Messages / day | Models          | Spaces             |
 |-------|-----------|----------------|-----------------|--------------------|
-| Free  | $0        | 20             | Lumina Comet    | Chat               |
+| Free  | $0        | 20             | Comet, Flash    | Chat               |
 | Pro   | $19 / mo  | 200            | all             | Chat, Code, Bot    |
 | Max   | $100 / mo | 1,000          | all             | Chat, Code, Bot    |
 | Ultra | $250 / mo | 3,000          | all             | Chat, Code, Bot    |
@@ -290,6 +290,6 @@ How it is enforced:
   payment webhook (not included) or a manual update has to set `app_metadata.plan`.
 
 Retired upstream models (HTTP 410) can be swapped without a code change by
-setting `LUMINA_MODEL_<KEY>` env vars (`COMET`, `AURORA`, `ECLIPSE`, `CODE`,
+setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `CODE`,
 `CODE_FAST`, `GUARD`) on the host.
 

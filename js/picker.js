@@ -5,7 +5,8 @@
 
    LM.ui.modelPicker(mount, {
      className, direction ("down"|"up"),
-     models()      -> [{ value, label, desc, locked?, badge? }],
+     models()      -> [{ value, label, desc, locked?, badge?, more? }]
+                      more: listed inside the collapsible "More models" box
      onLocked(value)   a locked model was picked (open the upgrade sheet)
      short(label)      optional: shorter label for the trigger button
      context()         optional: -> LM.context.estimate() result for the open chat
@@ -41,6 +42,7 @@
     let open = false;
     let disabled = false;
     let view = "main";
+    let moreOpen = false;
 
     mount.classList.add("mp");
     if (opts.className) mount.classList.add(opts.className);
@@ -119,7 +121,8 @@
       mount.querySelectorAll(".mp-stop").forEach(function (s, i) { s.classList.toggle("on", i <= idx); });
 
       const cur = opts.getModel();
-      list.innerHTML = opts.models().map(function (m) {
+      const all = opts.models();
+      const optHtml = function (m) {
         const sel = m.value === cur;
         return '<button type="button" role="option" class="mp-opt' + (sel ? " selected" : "") + (m.locked ? " locked" : "") +
           '" aria-selected="' + sel + '" data-value="' + esc(m.value) + '"' +
@@ -127,7 +130,19 @@
           '<span class="mp-opt-body"><span class="mp-opt-label">' + esc(m.label) + "</span>" +
           (m.desc ? '<span class="mp-opt-desc">' + esc(m.desc) + "</span>" : "") + "</span>" +
           (m.locked ? '<span class="mp-badge">' + esc(m.badge || "Upgrade") + "</span>" : I.check) + "</button>";
-      }).join("");
+      };
+      const mainOpts = all.filter(function (m) { return !m.more; });
+      const more = all.filter(function (m) { return m.more; });
+      if (more.some(function (m) { return m.value === cur; })) moreOpen = true;
+      list.innerHTML = mainOpts.map(optHtml).join("") +
+        (more.length
+          ? '<div class="mp-more' + (moreOpen ? " open" : "") + '">' +
+              '<button type="button" class="mp-more-btn" aria-expanded="' + moreOpen + '">' +
+                "<span>More models</span>" + I.down + "</button>" +
+              '<div class="mp-more-list"><div class="mp-more-inner">' + more.map(optHtml).join("") + "</div></div>" +
+            "</div>"
+          : "");
+      if (!moreOpen) list.querySelectorAll(".mp-more-list .mp-opt").forEach(function (o) { o.tabIndex = -1; });
     }
 
     function renderContext() {
@@ -234,6 +249,16 @@
     q(".mp-back").addEventListener("click", function () { showView("main", true); });
 
     list.addEventListener("click", function (e) {
+      const mb = e.target.closest(".mp-more-btn");
+      if (mb) {
+        moreOpen = !moreOpen;
+        mb.parentNode.classList.toggle("open", moreOpen);
+        mb.setAttribute("aria-expanded", String(moreOpen));
+        mb.parentNode.querySelectorAll(".mp-more-list .mp-opt").forEach(function (o) { o.tabIndex = moreOpen ? 0 : -1; });
+        setTimeout(fitHeight, 0);
+        setTimeout(fitHeight, 280);
+        return;
+      }
       const o = e.target.closest(".mp-opt");
       if (!o) return;
       if (o.dataset.locked) {
@@ -246,7 +271,8 @@
       showView("main", true);
     });
     list.addEventListener("keydown", function (e) {
-      const items = Array.prototype.slice.call(list.querySelectorAll(".mp-opt"));
+      const items = Array.prototype.slice.call(list.querySelectorAll(".mp-opt, .mp-more-btn"))
+        .filter(function (x) { return moreOpen || !x.closest(".mp-more-list"); });
       const i = items.indexOf(document.activeElement);
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();

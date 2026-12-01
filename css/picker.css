@@ -31,7 +31,7 @@
 .mp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mp-effort { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
 .mp-chev { width: 15px; height: 15px; flex-shrink: 0; color: var(--text-muted); transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1); }
-.mp.open .mp-chev { transform: rotate(180deg); }
+.mp.open > .mp-btn .mp-chev { transform: rotate(180deg); }
 .mp.disabled .mp-btn { opacity: 0.5; cursor: not-allowed; }
 .mp.disabled .mp-btn:hover { background: transparent; }
 
@@ -273,3 +273,40 @@
 .mp-ctx-bar span { display: block; height: 100%; border-radius: inherit; background: var(--text-secondary); transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .mp-ctx-note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .mp-ctx-bar span { transition: none; } }
+
+/* "More models" box (models view) */
+.mp-more {
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.mp-more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.mp-more-btn:hover, .mp-more-btn:focus-visible { background: var(--bg-hover); color: var(--text-primary); outline: none; }
+.mp-more-btn .mp-chev { transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.mp-more.open .mp-more-btn .mp-chev { transform: rotate(180deg); }
+.mp-more-list {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mp-more.open .mp-more-list { grid-template-rows: 1fr; }
+.mp-more-inner { min-height: 0; overflow: hidden; padding: 0 4px; }
+.mp-more.open .mp-more-inner { padding-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .mp-more-list, .mp-more-btn .mp-chev { transition: none; }
+}
