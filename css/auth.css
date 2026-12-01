@@ -9,7 +9,7 @@ body.auth-body { overflow: auto; }
 
 /* ---------------- backdrop ---------------- */
 
-.auth-bg { display: none !important;
+.auth-bg { display: none;
 
   position: fixed;
   inset: 0;

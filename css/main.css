@@ -1360,3 +1360,8 @@ body[data-view="bot"] .topbar-model { display: none; }
 }
 .drop-hint .icon { width: 28px; height: 28px; color: var(--accent-primary); }
 .view-chat.is-dropping .drop-hint { display: flex; }
+
+/* phones: no input below 16px, or iOS zooms the page on focus */
+@media (max-width: 860px) {
+  input, textarea, select, .modal-input { font-size: max(16px, 1em); }
+}
