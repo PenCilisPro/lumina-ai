@@ -1211,7 +1211,16 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 /* ================= attachments: composer tray ================= */
 
-.attach-tray { padding: 4px 4px 6px; }
+/* the tray grows/shrinks instead of popping the composer taller in one frame */
+.attach-tray {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur, 220ms) var(--ease-out, ease), opacity var(--dur-fast, 140ms) ease;
+}
+.attach-tray.is-open { grid-template-rows: 1fr; opacity: 1; }
+.attach-tray[hidden] { display: none; }
+.attach-tray-inner { min-height: 0; overflow: hidden; padding: 4px 4px 6px; }
 
 .attach-list {
   display: flex;
@@ -1234,7 +1243,21 @@ body[data-view="bot"] .topbar-model { display: none; }
   border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg-primary);
-  animation: msgIn 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: width 200ms var(--ease-out, ease), padding 200ms var(--ease-out, ease), margin 200ms var(--ease-out, ease),
+    opacity 140ms ease, transform 200ms var(--ease-out, ease);
+}
+/* removal: collapse the slot so neighbours slide over, not jump */
+.att-chip.is-leaving {
+  width: 0 !important;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  margin-right: -8px; /* swallow the flex gap */
+  border-width: 0;
+  opacity: 0;
+  transform: scale(0.85);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .att-chip.kind-image { padding-right: 6px; width: 56px; }

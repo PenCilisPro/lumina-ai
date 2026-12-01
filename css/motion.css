@@ -104,9 +104,9 @@
 /* ---------------- composer ---------------- */
 
 .composer { transition: border-color var(--dur) ease, box-shadow var(--dur) ease, transform var(--dur) var(--ease-out); }
-.attach-tray:not([hidden]) { animation: riseIn var(--dur) var(--ease-out); }
-.att-chip { animation: popIn var(--dur) var(--ease-out); }
-.att-chip.is-ready .att-thumb { animation: fadeOnly var(--dur) ease; }
+/* chips pop in once on arrival; .no-enter marks in-place updates */
+.att-chip:not(.no-enter) { animation: popIn var(--dur) var(--ease-out) both; }
+.att-chip.no-enter.is-ready .att-thumb { animation: fadeOnly var(--dur) ease; }
 .att-remove { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) ease; }
 .att-remove:hover { transform: scale(1.12); }
 
@@ -187,7 +187,19 @@
 .feature-row { transition: background-color var(--dur) ease; }
 
 /* "+" menu */
-.attach-menu.open { animation: riseIn var(--dur) var(--ease-out); }
+/* transitions, not a keyframe: no first-frame flash on open, and it
+   animates out on close too */
+.attach-menu {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition: opacity 140ms ease, transform 140ms var(--ease-in-out);
+  will-change: transform, opacity;
+}
+.attach-menu.open {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-fast) ease, transform var(--dur) var(--ease-out);
+}
 .attach-menu-wrap.open .attach-btn .icon { transform: rotate(45deg); }
 .attach-btn .icon { transition: transform var(--dur) var(--ease-out); }
 

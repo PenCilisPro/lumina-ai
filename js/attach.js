@@ -415,6 +415,11 @@
   const ACCEPT = "image/*,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
   const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  function reducedMotion() {
+    const d = document.documentElement;
+    return d.classList.contains("no-animations") || document.body.classList.contains("no-animations") ||
+      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
 
   /**
    * LM.attach.create({ mount, tray, input, dropZone, onChange, theme })
@@ -430,8 +435,10 @@
     opts.tray.classList.add("attach-tray");
     opts.tray.hidden = true;
     opts.tray.innerHTML =
-      '<div class="attach-list" role="list" aria-label="Attached files" aria-live="polite"></div>' +
-      '<div class="attach-budget"><span class="attach-meter" aria-hidden="true"></span><span class="attach-meter-text"></span></div>';
+      '<div class="attach-tray-inner">' +
+        '<div class="attach-list" role="list" aria-label="Attached files" aria-live="polite"></div>' +
+        '<div class="attach-budget"><span class="attach-meter" aria-hidden="true"></span><span class="attach-meter-text"></span></div>' +
+      "</div>";
     const list = opts.tray.querySelector(".attach-list");
     const meter = opts.tray.querySelector(".attach-meter");
     const meterText = opts.tray.querySelector(".attach-meter-text");
@@ -462,22 +469,32 @@
     opts.mount.appendChild(imgInput);
 
     function items() { return Array.prototype.slice.call(menu.querySelectorAll(".attach-menu-item")); }
+    /* open: unhide in the closed pose, commit it, then transition to .open.
+       close: transition out, then hide. Avoids the one-frame flash of the
+       fully drawn menu that a keyframe added a frame late produces. */
+    let menuTimer = 0;
     function setMenu(open) {
       if (open && t.disabled) return;
-      menu.hidden = !open;
+      if (open === !menu.hidden && open === menu.classList.contains("open")) return;
+      clearTimeout(menuTimer);
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       opts.mount.classList.toggle("open", open);
       if (open) {
-        requestAnimationFrame(function () { menu.classList.add("open"); items()[0].focus(); });
+        menu.hidden = false;
+        void menu.offsetWidth;
+        menu.classList.add("open");
+        /* no focus jump on touch: it can pull up the keyboard mid-animation */
+        if (!touch) items()[0].focus({ preventScroll: true });
         document.addEventListener("pointerdown", onOutside, true);
       } else {
         menu.classList.remove("open");
         document.removeEventListener("pointerdown", onOutside, true);
+        menuTimer = setTimeout(function () { if (!menu.classList.contains("open")) menu.hidden = true; }, reducedMotion() ? 0 : 160);
       }
     }
     function onOutside(e) { if (!opts.mount.contains(e.target)) setMenu(false); }
 
-    btn.addEventListener("click", function () { setMenu(menu.hidden); });
+    btn.addEventListener("click", function () { setMenu(!menu.classList.contains("open")); });
     menu.addEventListener("click", function (e) {
       const it = e.target.closest("[data-act]");
       if (!it) return;
@@ -496,7 +513,9 @@
       inp.addEventListener("change", function () {
         addFiles(inp.files);
         inp.value = "";
-        if (opts.input) opts.input.focus();
+        /* on phones, refocusing opens the keyboard and resizes the viewport
+           while the chips are animating in: the main source of the jank */
+        if (opts.input && !touch) opts.input.focus();
       });
     });
 
@@ -506,15 +525,97 @@
     }
     function readyItems() { return t.items.filter(function (it) { return it.status === "ready"; }); }
 
+    /* keyed patching: chips are created once and updated in place, so a
+       PDF's progress ticks don't rebuild (and re-animate) every chip */
+    let trayTimer = 0;
+    function setTray(open) {
+      clearTimeout(trayTimer);
+      if (open) {
+        if (!opts.tray.hidden && opts.tray.classList.contains("is-open")) return;
+        opts.tray.hidden = false;
+        void opts.tray.offsetHeight;
+        opts.tray.classList.add("is-open");
+      } else if (!opts.tray.hidden) {
+        opts.tray.classList.remove("is-open");
+        trayTimer = setTimeout(function () {
+          if (!t.items.length) { opts.tray.hidden = true; list.textContent = ""; }
+        }, reducedMotion() ? 0 : 240);
+      }
+    }
+
+    function chipKey(it) {
+      return it.status + "|" + (it.thumb ? 1 : 0) + "|" + (it.status === "reading" ? Math.round((it.progress || 0) * 100) : "") + "|" + (it.error || "");
+    }
+
+    function patchChip(el, it) {
+      const fresh = document.createElement("div");
+      fresh.innerHTML = chipHtml(it);
+      const next = fresh.firstChild;
+      const oldThumb = el.querySelector(".att-thumb");
+      const newThumb = next.querySelector(".att-thumb");
+      /* same image: keep the decoded <img>, just swap the rest */
+      if (oldThumb && newThumb && oldThumb.tagName === "IMG" && newThumb.tagName === "IMG" && oldThumb.src === newThumb.src) {
+        newThumb.replaceWith(oldThumb);
+      }
+      el.className = next.className + " no-enter";
+      el.title = next.title || "";
+      if (!el.title) el.removeAttribute("title");
+      while (el.firstChild) el.removeChild(el.firstChild);
+      while (next.firstChild) el.appendChild(next.firstChild);
+      el._key = chipKey(it);
+    }
+
     function render() {
+      const want = {};
+      t.items.forEach(function (it) { want[it.id] = it; });
+
+      /* outgoing chips shrink away, then leave the DOM */
+      Array.prototype.forEach.call(list.querySelectorAll(".att-chip:not(.is-leaving)"), function (el) {
+        if (want[el.dataset.att]) return;
+        if (reducedMotion()) { el.remove(); return; }
+        if (!t.items.length) return; /* the whole tray is collapsing: leave it in place */
+        el.style.width = el.offsetWidth + "px";
+        void el.offsetWidth;
+        el.classList.add("is-leaving");
+        el.addEventListener("transitionend", function done(e) {
+          if (e.propertyName !== "width") return;
+          el.removeEventListener("transitionend", done);
+          el.remove();
+        });
+        setTimeout(function () { el.remove(); }, 400);
+      });
+
+      let prev = null;
+      t.items.forEach(function (it) {
+        let el = list.querySelector('.att-chip[data-att="' + it.id + '"]:not(.is-leaving)');
+        if (!el) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = chipHtml(it);
+          el = tmp.firstChild;
+          el._key = chipKey(it);
+        } else if (el._key !== chipKey(it)) {
+          if (it.status === "reading" && el.classList.contains("is-reading")) {
+            /* progress only: touch one text node */
+            const sub = el.querySelector(".att-sub");
+            const tmp = document.createElement("div");
+            tmp.innerHTML = chipHtml(it);
+            sub.textContent = tmp.querySelector(".att-sub").textContent;
+            el._key = chipKey(it);
+          } else {
+            patchChip(el, it);
+          }
+        }
+        const after = prev ? prev.nextSibling : list.firstChild;
+        if (el !== after) list.insertBefore(el, after);
+        prev = el;
+      });
+
       if (!t.items.length) {
-        opts.tray.hidden = true;
-        list.innerHTML = "";
+        setTray(false);
         if (t.onChange) t.onChange();
         return;
       }
-      opts.tray.hidden = false;
-      list.innerHTML = t.items.map(chipHtml).join("");
+      setTray(true);
       const pct = Math.min(100, (usedBytes() / LIMITS.budget) * 100);
       meter.style.setProperty("--used", pct + "%");
       meter.classList.toggle("is-high", pct > 85);
@@ -527,7 +628,7 @@
       if (!rm) return;
       t.items = t.items.filter(function (it) { return it.id !== rm.dataset.attRemove; });
       render();
-      if (opts.input) opts.input.focus();
+      if (opts.input && !touch) opts.input.focus();
     });
 
     function addFiles(fileList) {
