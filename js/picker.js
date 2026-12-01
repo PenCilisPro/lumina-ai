@@ -127,7 +127,9 @@
         return '<button type="button" role="option" class="mp-opt' + (sel ? " selected" : "") + (m.locked ? " locked" : "") +
           '" aria-selected="' + sel + '" data-value="' + esc(m.value) + '"' +
           (m.locked ? ' data-locked="1" aria-label="' + esc(m.label + " — needs " + (m.badge || "an upgrade")) + '"' : "") + ">" +
-          '<span class="mp-opt-body"><span class="mp-opt-label">' + esc(m.label) + "</span>" +
+          '<span class="mp-opt-body"><span class="mp-opt-label">' + esc(m.label) +
+            (m.cost ? ' <span class="mp-cost" title="' + esc(LM.i18n.t("Bigger models use your daily limit faster.")) + '">' +
+              esc(LM.i18n.t("{n}× usage", { n: m.cost })) + "</span>" : "") + "</span>" +
           (m.desc ? '<span class="mp-opt-desc">' + esc(m.desc) + "</span>" : "") + "</span>" +
           (m.locked ? '<span class="mp-badge">' + esc(m.badge || "Upgrade") + "</span>" : I.check) + "</button>";
       };
@@ -157,8 +159,7 @@
         '<div class="mp-ctx-bar" role="meter" aria-label="Context window used" aria-valuemin="0" aria-valuemax="100" ' +
           'aria-valuenow="' + Math.round(c.pct) + '"><span style="width:' + Math.max(c.tokens ? 1.5 : 0, c.pct) + '%"></span></div>' +
         (c.dropped
-          ? '<p class="mp-ctx-note">The ' + c.dropped + " oldest message" + (c.dropped === 1 ? " is" : "s are") +
-            " no longer sent; Lumina sees the last " + c.sent + ".</p>"
+          ? '<p class="mp-ctx-note">' + esc((c.dropped === 1 ? LM.i18n.t("The oldest message is no longer sent. Lumina reads the last {sent}.", { sent: c.sent }) : LM.i18n.t("The {n} oldest messages are no longer sent. Lumina reads the last {sent}.", { n: c.dropped, sent: c.sent }))) + "</p>"
           : "");
     }
 

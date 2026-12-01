@@ -72,7 +72,7 @@
     return names.map(function (n) {
       const locked = !!(LM.account && !LM.account.canModel(n));
       return {
-        value: n, label: n, desc: descs[n] || "", locked: locked,
+        value: n, label: n, desc: descs[n] || "", locked: locked, cost: LM.plans.costOf(models[n]),
         more: (LM.config.moreModels || []).indexOf(n) >= 0,
         badge: locked ? LM.plans.PLANS[LM.plans.cheapestFor("model", models[n])].label : ""
       };
@@ -528,7 +528,7 @@
         }
       });
       aiMsg.streaming = false;
-      if (LM.account) LM.account.noteMessage();
+      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(conv.model || currentModelName()));
       if (!aiMsg.content && aiMsg.upstreamError && !aiMsg.error) {
         aiMsg.error = {
           title: "The backend reported an error mid-request.",

@@ -251,6 +251,10 @@
   transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .usage-bar.warn span { background: var(--warn); }
+.usage-costs { list-style: none; margin: 4px 0 0; padding: 0; }
+.usage-costs li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 13px; }
+.usage-costs li + li { border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
+.usage-costs b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .usage-reset { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .sheet-cta { margin-top: 18px; width: 100%; justify-content: center; }
 

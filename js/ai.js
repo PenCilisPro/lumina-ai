@@ -5,8 +5,10 @@
   window.LM = window.LM || {};
 
   const LANG_NAMES = {
-    auto: "", english: "English", spanish: "Spanish", french: "French",
-    german: "German", portuguese: "Portuguese", chinese: "Chinese", japanese: "Japanese"
+    english: "English", thai: "Thai", chinese: "Chinese", japanese: "Japanese", korean: "Korean",
+    vietnamese: "Vietnamese", indonesian: "Indonesian", hindi: "Hindi", arabic: "Arabic",
+    russian: "Russian", spanish: "Spanish", french: "French", german: "German",
+    italian: "Italian", portuguese: "Portuguese", turkish: "Turkish"
   };
 
   function buildSystemPrompt(settings) {
@@ -17,7 +19,9 @@
     const skill = (LM.config.skills || {})[settings.ai.skill];
     if (skill && skill.prompt) parts.push(skill.prompt);
     const lang = LANG_NAMES[settings.general.language];
-    if (lang) parts.push("Always respond in " + lang + ".");
+    if (lang) parts.push("Always respond in " + lang + ", whatever language the user writes in.");
+    else parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
+      "Keep code, commands and proper names as they are.");
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");
     } else if (settings.ai.responseLength === "detailed") {
@@ -98,7 +102,10 @@
         friendly: {
           title: lumina.code === "usage_limit" ? "Daily limit reached"
             : lumina.code === "plan_required" ? "Upgrade to use this model" : "Please sign in",
-          detail: lumina.message,
+          detail: lumina.code === "usage_limit"
+            ? LM.i18n.t("You've used today's limit on your {plan} plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.",
+                { plan: (LM.plans && LM.plans.PLANS[LM.plans.normalize(lumina.plan)] || { label: "" }).label })
+            : lumina.message,
           action: lumina.code === "sign_in" ? null : "upgrade"
         },
         tech: "HTTP " + status + " — " + lumina.code

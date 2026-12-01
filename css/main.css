@@ -9,6 +9,17 @@
 
 html, body { height: 100%; }
 
+/* js/i18n.js: hidden for at most 2 s while a language pack loads */
+html.i18n-pending body { visibility: hidden; }
+
+/* Thai stacks vowels and tone marks above and below the letter, which
+   tight line-heights clip. Give it room everywhere; CJK reads better
+   without letter-spacing and with a little more leading too. */
+html:lang(th) body { line-height: 1.6; }
+html:lang(th) :is(h1, h2, h3, .welcome-title) { line-height: 1.45; }
+html:lang(zh-CN) body, html:lang(ja) body, html:lang(ko) body { line-height: 1.6; }
+html:lang(ko) body { word-break: keep-all; }
+
 body {
   margin: 0;
   font-family: var(--font-sans);

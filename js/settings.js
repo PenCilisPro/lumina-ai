@@ -49,15 +49,36 @@
   /* ---------------- creation ---------------- */
 
   function buildDropdowns() {
+    /* interface language: lives in localStorage "lumina.lang" (js/i18n.js),
+       not in settings, so the login page can read it too */
+    const L = LM.i18n.LANGS;
+    DD["dd-ui-language"] = ui.dropdown($("dd-ui-language"), {
+      options: [{ value: "auto", label: "Auto (browser language)" }].concat(Object.keys(L).map(function (c) {
+        return { value: c, label: L[c][0], desc: c === "en" ? "" : L[c][1] };
+      })),
+      value: LM.i18n.saved(),
+      align: "right",
+      onChange: function (v) { LM.i18n.setLanguage(v); }
+    });
+
     createDropdown("dd-language", [
-      { value: "auto", label: "Auto (model default)" },
+      { value: "auto", label: "Same as my message" },
       { value: "english", label: "English" },
+      { value: "thai", label: "Thai" },
+      { value: "chinese", label: "Chinese" },
+      { value: "japanese", label: "Japanese" },
+      { value: "korean", label: "Korean" },
+      { value: "vietnamese", label: "Vietnamese" },
+      { value: "indonesian", label: "Indonesian" },
+      { value: "hindi", label: "Hindi" },
+      { value: "arabic", label: "Arabic" },
+      { value: "russian", label: "Russian" },
       { value: "spanish", label: "Spanish" },
       { value: "french", label: "French" },
       { value: "german", label: "German" },
+      { value: "italian", label: "Italian" },
       { value: "portuguese", label: "Portuguese" },
-      { value: "chinese", label: "Chinese" },
-      { value: "japanese", label: "Japanese" }
+      { value: "turkish", label: "Turkish" }
     ], "general", "language");
 
     DD["dd-enter"] = ui.dropdown($("dd-enter"), {

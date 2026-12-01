@@ -306,7 +306,7 @@
           if (s === "upstream_error") msg.upstreamError = true;
         }
       });
-      if (LM.account) LM.account.noteMessage();
+      if (LM.account) LM.account.noteMessage(activeModelId());
       msg.streaming = false;
       if (!msg.content && msg.upstreamError) {
         msg.error = {
@@ -468,7 +468,7 @@
       direction: "up",
       models: function () {
         return Object.keys(models()).map(function (k) {
-          return { value: k, label: models()[k].name, desc: models()[k].desc };
+          return { value: k, label: models()[k].name, desc: models()[k].desc, cost: LM.plans.costOf(models()[k].id) };
         });
       },
       getModel: activeKey,

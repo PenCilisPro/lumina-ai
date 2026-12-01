@@ -16,6 +16,7 @@
 
   const P = LM.plans;
   const esc = function (s) { return LM.ui.escapeHtml(s); };
+  const t = function (k, v) { return LM.i18n.t(k, v); };
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const MOD = isMac ? "⌘" : "Ctrl";
 
@@ -114,9 +115,9 @@
     emit();
   }
 
-  /* count a sent message locally so the meter moves without a round trip */
-  function noteMessage() {
-    if (typeof state.used === "number") { state.used++; renderMenu(); }
+  /* spend a sent message's cost locally so the meter moves without a round trip */
+  function noteMessage(modelId) {
+    if (typeof state.used === "number") { state.used += P.costOf(modelId); renderMenu(); }
   }
 
   /* ---------------- sheets (native <dialog>) ---------------- */
@@ -148,7 +149,7 @@
     const total = Math.max(1, Math.ceil((state.resetsAt - Date.now()) / 60000));
     const h = Math.floor(total / 60);
     const m = total % 60;
-    return h ? h + " h" + (m ? " " + m + " min" : "") : m + " min";
+    return h ? t("{h} h", { h: h }) + (m ? " " + t("{m} min", { m: m }) : "") : t("{m} min", { m: m });
   }
 
   function usedPct() {
@@ -171,14 +172,34 @@
     return (
       '<section class="usage-block">' +
         '<div class="usage-head"><h3>Context window</h3><span>' + (view === "code" ? "This Lumina Code session" : "This chat") + "</span></div>" +
-        '<p class="usage-big"><b>' + (c.tokens ? "≈" + esc(C.fmtPct(c.pct)) : "0%") + "</b> used of " +
-          esc(C.fmtTokens(c.window)) + " tokens</p>" +
+        '<p class="usage-big"><b>' + (c.tokens ? "≈" + esc(C.fmtPct(c.pct)) : "0%") + "</b> " +
+          esc(t("used of {n} tokens", { n: C.fmtTokens(c.window) })) + "</p>" +
         meter("Context window used", c.tokens ? Math.max(1.5, c.pct) : 0, "ctx") +
         '<p class="usage-reset">' +
           (c.dropped
-            ? "The " + c.dropped + " oldest message" + (c.dropped === 1 ? " is" : "s are") + " no longer sent. Lumina reads the last " + c.sent + "."
-            : "Lumina sends up to the last " + (LM.config.contextMessages || 30) + " messages, plus attached files and the newest photo.") +
+            ? esc((c.dropped === 1 ? t("The oldest message is no longer sent. Lumina reads the last {sent}.", { sent: c.sent }) : t("The {n} oldest messages are no longer sent. Lumina reads the last {sent}.", { n: c.dropped, sent: c.sent })))
+            : esc(t("Lumina sends up to the last {n} messages, plus attached files and the newest photo.", { n: LM.config.contextMessages || 30 }))) +
         "</p>" +
+      "</section>"
+    );
+  }
+
+  /* what each model costs, cheapest first — chat models, then Lumina Code */
+  function costHtml() {
+    const rows = [];
+    const add = function (name, id) { rows.push([name, P.costOf(id)]); };
+    const chat = LM.config.models || {};
+    Object.keys(chat).forEach(function (n) { add(n, chat[n]); });
+    const code = LM.config.codeModels || {};
+    Object.keys(code).forEach(function (k) { add(code[k].name, code[k].id); });
+    rows.sort(function (a, b) { return a[1] - b[1]; });
+    return (
+      '<section class="usage-block">' +
+        '<div class="usage-head"><h3>' + esc(t("Usage per message")) + "</h3></div>" +
+        '<ul class="usage-costs">' + rows.map(function (r) {
+          return "<li><span>" + esc(r[0]) + "</span><b>" + esc(t("{n}× usage", { n: r[1] })) + "</b></li>";
+        }).join("") + "</ul>" +
+        '<p class="usage-reset">' + esc(t("Bigger models use your daily limit faster.")) + "</p>" +
       "</section>"
     );
   }
@@ -191,12 +212,13 @@
     const pct = usedPct();
     return (
       '<section class="usage-block">' +
-        '<div class="usage-head"><h3>Daily messages</h3><span class="plan-chip plan-' + state.plan + '">' + esc(plan.label) + "</span></div>" +
+        '<div class="usage-head"><h3>' + esc(t("Daily usage")) + '</h3><span class="plan-chip plan-' + state.plan + '">' + esc(plan.label) + "</span></div>" +
         '<p class="usage-big"><b>' + (pct === null ? "–" : pct + "%") + "</b> used today</p>" +
-        meter("Daily messages used", pct || 0) +
-        '<p class="usage-reset">' + (pct === null ? "Usage isn't being tracked yet. " : "") +
-          "Resets in " + esc(resetText()) + " (00:00 UTC). Chat, Lumina Code and Lumina Bot share this limit.</p>" +
+        meter("Daily usage", pct || 0) +
+        '<p class="usage-reset">' + (pct === null ? esc(t("Usage isn't being tracked yet.")) + " " : "") +
+          esc(t("Resets in {time} (00:00 UTC). Chat, Lumina Code and Lumina Bot share this limit.", { time: resetText() })) + "</p>" +
       "</section>" +
+      costHtml() +
       contextHtml() +
       (state.plan !== "ultra"
         ? '<button type="button" class="btn btn-primary sheet-cta" data-open-plans>Get a higher limit</button>'
@@ -224,8 +246,8 @@
     if (idx < cur || key === "free") return "";
     const url = ((LM.config.billing || {}).checkout || {})[key];
     if (url) {
-      return '<a class="btn btn-primary plan-cta" href="' + esc(url) + '" target="_blank" rel="noopener">Upgrade to ' +
-        esc(P.PLANS[key].label) + "</a>";
+      return '<a class="btn btn-primary plan-cta" href="' + esc(url) + '" target="_blank" rel="noopener">' +
+        esc(t("Upgrade to {plan}", { plan: P.PLANS[key].label })) + "</a>";
     }
     return '<button type="button" class="btn plan-cta" disabled>Checkout opens soon</button>';
   }
@@ -284,7 +306,7 @@
       '<p class="acct-email">' + esc(state.email || (state.local ? "Local workspace" : "Lumina")) + "</p>" +
       (usedPct() !== null
         ? '<button type="button" class="acct-usage" data-act="usage"><span>Usage today</span><b>' + usedPct() + "%</b>" +
-          meter("Daily messages used", usedPct(), "mini") + "</button>"
+          meter("Daily usage", usedPct(), "mini") + "</button>"
         : "") +
       item("settings", ICON.gear, "Settings", MOD + "+,") +
       item("shortcuts", ICON.keys, "Keyboard shortcuts", MOD + "+/") +

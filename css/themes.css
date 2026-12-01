@@ -6,7 +6,12 @@
    ========================================================================== */
 
 :root {
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Latin first; the browser falls back per character to the script fonts
+     after it (Thai, Chinese, Japanese, Korean) that ship with each OS. */
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans Thai", "Leelawadee UI", "Thonburi", "Sukhumvit Set",
+    "PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic",
+    "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR", sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
 
   --font-scale: 1;
