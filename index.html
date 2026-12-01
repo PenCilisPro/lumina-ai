@@ -8,6 +8,13 @@
   <meta name="description" content="Lumina AI — think, create, and explore.">
   <title>Lumina AI</title>
   <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lumina">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/chat.css">
@@ -90,6 +97,13 @@
       </div>
 
       <nav id="conversation-list" class="conversation-list" aria-label="Conversation history"></nav>
+
+      <div class="side-install">
+        <button type="button" class="side-item" data-install-app hidden>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Install app
+        </button>
+      </div>
 
       <div class="sidebar-footer">
         <div class="profile">
@@ -349,6 +363,7 @@
     <p style="padding:24px;font-family:sans-serif">Lumina AI requires JavaScript to run.</p>
   </noscript>
 
+  <script src="js/pwa.js"></script>
   <script src="js/config.js"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>

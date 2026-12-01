@@ -28,7 +28,8 @@ const MIME = {
   ".ico": "image/x-icon",
   ".json": "application/json",
   ".md": "text/markdown; charset=utf-8",
-  ".woff2": "font/woff2"
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json"
 };
 
 /* Static file serving via an explicit allowlist: every servable route is
@@ -44,6 +45,14 @@ const STATIC_ROUTES = [
   "/README.md", "README.md",
   "/package.json", "package.json",
   "/assets/lumina-logo.svg", "assets/lumina-logo.svg",
+  "/assets/icons/icon-192.png", "assets/icons/icon-192.png",
+  "/assets/icons/icon-512.png", "assets/icons/icon-512.png",
+  "/assets/icons/icon-maskable-512.png", "assets/icons/icon-maskable-512.png",
+  "/assets/icons/apple-touch-icon.png", "assets/icons/apple-touch-icon.png",
+  "/assets/icons/favicon-32.png", "assets/icons/favicon-32.png",
+  "/manifest.webmanifest", "manifest.webmanifest",
+  "/sw.js", "sw.js",
+  "/js/pwa.js", "js/pwa.js",
   "/css/main.css", "css/main.css",
   "/css/chat.css", "css/chat.css",
   "/css/settings.css", "css/settings.css",

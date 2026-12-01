@@ -1435,3 +1435,15 @@ body[data-view="bot"] .topbar-model { display: none; }
 .term-user .msg-atts { justify-content: flex-start; margin: 8px 0 0; }
 .term-user .msg-att-doc { border-color: #33333a; background: #1b1b20; color: #e8e8ec; }
 .term-user .att-sub { color: #8a8a93; }
+
+/* ================= installable app ================= */
+
+.side-install { padding: 0 8px 6px; }
+.side-install .side-item { color: var(--text-secondary); }
+.side-install .side-item .icon { width: 17px; height: 17px; }
+
+/* installed (standalone) on desktop: the title bar area can be ours */
+@media (display-mode: window-controls-overlay) {
+  .topbar { padding-left: max(10px, env(titlebar-area-x, 0px)); -webkit-app-region: drag; app-region: drag; }
+  .topbar button, .topbar a, .topbar .dd { -webkit-app-region: no-drag; app-region: no-drag; }
+}
