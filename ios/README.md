@@ -1,15 +1,16 @@
 # Lumina for iOS
 
-The iPhone/iPad app (iOS 17+) shows the Lumina web app full screen, so
-it looks and works exactly like the mobile website: Chat, Lumina Code,
-Lumina Bot, all 17 languages, themes, settings. Every website update
-reaches the app without rebuilding it.
+A native SwiftUI app (iPhone and iPad, iOS 17+), designed to look like the
+mobile website: the glass top bar with the chat's name and today's usage,
+the blue/purple ambient background, the typed greeting and suggestion
+chips, the glass message box, the Chat · Code · Bot · Schedule tab bar and
+the sidebar that slides in from the left. The design values live in
+`Lumina/Views/Theme.swift`.
 
-The address it opens is `WebApp.start` in `Lumina/LuminaApp.swift`
-(https://lumina-ai-sooty-nine.vercel.app). Sign-in, chats and settings
-are kept between launches. Links to other sites open in Safari. To debug
-the page, enable Web Inspector on the iPhone and use Safari › Develop on
-the Mac.
+It talks to the same backend as the website: `/api/chat`, `/api/usage`,
+`/api/account/delete` on https://lumina-ai-sooty-nine.vercel.app, and the
+same Supabase project for sign-in. Change the addresses in
+`Lumina/Core/Config.swift`.
 
 ## Install on your own iPhone (free Apple ID)
 
@@ -27,6 +28,24 @@ the Mac.
 
 With a free Apple ID the install stops opening after **7 days**. Plug in
 and press Run again to renew it. Chats are kept.
+
+## What's in it
+
+- Email + password sign-in, sign-up, password reset (Supabase Auth)
+- Streaming chat with Comet, Aurora, Eclipse and Flash, thinking effort,
+  the Eclipse thought process, and web search
+- Photo attachments (sent to the vision model)
+- Chat history on the device in the sidebar: grouped by day, search,
+  rename and delete (long-press a chat)
+- Markdown replies with copyable code blocks, copy, share and regenerate
+- Settings (tap your name at the bottom of the sidebar): plan and
+  today's usage, language, sign out, delete account
+- 17 languages, following the iPhone's language (Settings › Lumina ›
+  Language picks another one just for Lumina)
+
+Not in the app yet (website only): Lumina Code, Lumina Bot and Scheduled
+(their tabs link to the website), PDFs, plan upgrades, themes. The
+sign-in screen still has the older look.
 
 ## Server requirement
 
