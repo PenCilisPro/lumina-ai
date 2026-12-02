@@ -117,7 +117,11 @@
 
   /* spend a sent message's cost locally so the meter moves without a round trip */
   function noteMessage(modelId) {
-    if (typeof state.used === "number") { state.used += P.costOf(modelId); renderMenu(); }
+    if (typeof state.used === "number") {
+      state.used += P.costOf(modelId);
+      renderMenu();
+      document.dispatchEvent(new CustomEvent("lumina:usage", { detail: state }));
+    }
   }
 
   /* ---------------- sheets (native <dialog>) ---------------- */
@@ -411,6 +415,7 @@
     canModel: canModel,
     canSpace: canSpace,
     noteMessage: noteMessage,
+    usedPct: usedPct,
     upgrade: openPlans,
     openUsage: openUsage,
     openShortcuts: openShortcuts

@@ -1642,6 +1642,12 @@ body[data-view="bot"] .topbar-model { display: none; }
   /* the topbar switcher is redundant next to the tab bar */
   .space-btn .space-chev { display: none; }
   .space-btn { pointer-events: none; }
+
+  /* in Chat and Code the bar shows what's open instead: "Title · 23%" */
+  .space-switch { flex: 1 1 auto; }
+  .space-btn.titled { max-width: 100%; }
+  .space-btn.titled #space-name { display: none; }
+  .space-btn.titled .top-title { display: inline-flex; }
 }
 
 :root[data-ui="glass"] .tabbar {

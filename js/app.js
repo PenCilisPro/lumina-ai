@@ -91,6 +91,7 @@
     const query = els.search.value.trim();
     const src = source();
     const convs = src.list();
+    renderTopTitle();
     if (els.newLabel) els.newLabel.textContent = tr(src.newLabel);
     if (els.search.placeholder !== tr(src.search)) {
       els.search.placeholder = tr(src.search);
@@ -407,6 +408,28 @@
 
   const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot", tasks: "Scheduled" };
 
+  /* phones: the top bar names the open chat or Code session and shows
+     today's usage, e.g. "Trip to Japan · 23%". Bot and Scheduled keep
+     the space name. Usage isn't shown where it isn't tracked.          */
+  function renderTopTitle() {
+    const btn = document.getElementById("space-btn");
+    if (!btn) return;
+    const v = document.body.dataset.view || "chat";
+    let title = null;
+    if (v === "chat" && LM.chat) {
+      const c = LM.chat.conversation;
+      title = c && c.messages && c.messages.length ? c.title : tr("New chat");
+    } else if (v === "code" && LM.code && LM.code.session) {
+      const s = LM.code.session;
+      title = s.messages.length ? s.title : tr("New session");
+    }
+    btn.classList.toggle("titled", title !== null);
+    if (title === null) return;
+    const pct = LM.account && LM.account.usedPct && !LM.account.state.local ? LM.account.usedPct() : null;
+    btn.querySelector(".top-title-name").textContent = title || "Untitled";
+    btn.querySelector(".top-title-pct").textContent = pct === null ? "" : "· " + pct + "%";
+  }
+
   function renderSpaceMenu() {
     const cur = document.body.dataset.view || "chat";
     document.getElementById("space-name").textContent = SPACE_NAMES[cur];
@@ -683,8 +706,10 @@
     initTabbar();
 
     /* plan loaded or changed: drop out of a space the plan doesn't include */
+    document.addEventListener("lumina:usage", renderTopTitle);
     document.addEventListener("lumina:plan", function () {
       renderSpaceMenu();
+      renderTopTitle();
       const v = document.body.dataset.view || "chat";
       if (v !== "chat" && !LM.account.canSpace(v)) switchView("chat");
     });
@@ -715,6 +740,7 @@
       }
     }
     if (els.spaceOpts) renderSpaceMenu(); else renderTabbar();
+    renderTopTitle();
     /* the sidebar follows the space: Code has its own history */
     if ((prev === "code") !== (v === "code")) { els.search.value = ""; refreshSidebar(); }
     if (v === "code") {
