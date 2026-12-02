@@ -82,7 +82,7 @@ const LUMINA_CONFIG = {
   modelDescriptions: {
     "Lumina Comet 1.0": "Fast everyday conversations",
     "Lumina Aurora 1.0": "Balanced intelligence, speed, and reasoning",
-    "Lumina Eclipse 1.0": "Thinks before it answers",
+    "Lumina Eclipse 1.0": "Our smartest model · thinks it through and checks its work",
     "Lumina Flash 1.5": "Fast and smarter: plans, checks, then answers",
     "Lumina Aurora 2.0": "Legacy · the original Aurora",
     "Lumina Eclipse 3.0": "Legacy · the original Eclipse, no thinking stream"
@@ -132,7 +132,7 @@ const LUMINA_CONFIG = {
     default: 128000
   },
 
-  version: "1.7"   /* shown as "Beta 1.7": small update +.05, big update next .0 */
+  version: "1.8"   /* shown as "Beta 1.8": small update +.05, big update next .0 */
 };
 
 /* --------------------------------------------------------------------

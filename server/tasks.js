@@ -353,7 +353,8 @@ async function complete(task) {
       { role: "user", content: task.prompt }
     ], false),
     stream: false,
-    max_tokens: MAX_OUTPUT_TOKENS
+    /* reasoning models think before answering: leave room for the answer */
+    max_tokens: picked.minTokens ? Math.max(MAX_OUTPUT_TOKENS, 6000) : MAX_OUTPUT_TOKENS
   };
   if (typeof picked.maxTemperature === "number") payload.temperature = picked.maxTemperature;
   if (picked.reasoning) payload.reasoning_effort = "medium";
@@ -373,6 +374,11 @@ async function complete(task) {
     let r = await call();
     if ((r.status === 400 || r.status === 422) && payload.reasoning_effort) {
       delete payload.reasoning_effort;
+      r = await call();
+    }
+    /* same fallback as chat: the primary upstream is unavailable */
+    if (!r.ok && picked.fallbackId && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(r.status) >= 0) {
+      payload.model = picked.fallbackId;
       r = await call();
     }
     const data = await r.json().catch(function () { return null; });

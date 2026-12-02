@@ -63,7 +63,7 @@
     $("txt-system-prompt").value = s.ai.systemPrompt;
     DD["dd-response-length"].set(s.ai.responseLength);
 
-    $("about-version").textContent = "Beta " + (LM.config.version || "1.7");
+    $("about-version").textContent = "Beta " + (LM.config.version || "1.8");
   }
 
   function markOptionGroup(groupId, attr, value) {

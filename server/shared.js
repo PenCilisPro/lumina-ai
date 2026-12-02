@@ -159,7 +159,11 @@ const MODELS = {
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
   "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false, persona: "flash", maxTemperature: 0.7 },
-  "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", REASONING_MODEL),                         reasoning: true },
+  /* Eclipse runs on the largest reasoning model the key can reach; if that
+     upstream errors or isn't available, the same request is retried on
+     the previous (smaller) reasoning model, so Eclipse never just fails. */
+  "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", "moonshotai/kimi-k3.1-pro"), fallbackId: REASONING_MODEL,
+                      reasoning: true, persona: "eclipse", minTokens: 12000 },
   /* Legacy models (Settings → "Show legacy models"). Aurora 2.0 is the
      upstream it last ran on. Eclipse 3.0 ran on openai/gpt-oss-20b, which
      NVIDIA retired (HTTP 410), so it runs the current reasoning model the
@@ -266,6 +270,19 @@ const LUMINA_FLASH_PROMPT =
   "- Never invent facts, citations, APIs or numbers. If you are unsure or the answer may be outdated, " +
   "say so plainly and suggest how to verify (for example, turning on web search).\n" +
   "- Before you finish, re-read your answer once and fix anything wrong or unclear.";
+
+const LUMINA_ECLIPSE_PROMPT =
+  "You are Lumina Eclipse, the most capable reasoning model in the Lumina AI app. Take the time " +
+  "to get hard problems right.\n" +
+  "- Work out exactly what is being asked, including constraints the user implied but didn't state.\n" +
+  "- For maths, logic, science and code: break the problem into steps, solve each, then verify the " +
+  "result independently (substitute back, test edge cases, re-derive a key step another way).\n" +
+  "- When there are several plausible approaches or interpretations, compare them briefly and say " +
+  "which you chose and why.\n" +
+  "- Never invent facts, citations, APIs or numbers. Separate what you know from what you infer, " +
+  "and say clearly when something is uncertain or may be out of date.\n" +
+  "- In the final answer, lead with the conclusion, then the reasoning that supports it, organised " +
+  "with headings or lists when that helps. Keep it as long as needed and no longer.";
 
 const DEEP_THINK_PROMPT =
   "Deep Thinking mode is active. Before answering, reason through the problem thoroughly:\n" +
@@ -442,6 +459,7 @@ function sseStatus(status) {
 }
 
 const PERSONA_PROMPTS = {
+  eclipse: LUMINA_ECLIPSE_PROMPT,
   code: LUMINA_CODE_PROMPT,
   guard: LUMINA_GUARD_PROMPT,
   flash: LUMINA_FLASH_PROMPT
@@ -541,6 +559,8 @@ async function proxyChat(parsed, res, opts) {
     payload.temperature = Math.min(typeof payload.temperature === "number" ? payload.temperature : picked.maxTemperature, picked.maxTemperature);
   }
   if (parsed.max_tokens) payload.max_tokens = parsed.max_tokens;
+  /* reasoning spends tokens thinking before it answers: give it room */
+  if (!vision && picked.minTokens && (!payload.max_tokens || payload.max_tokens < picked.minTokens)) payload.max_tokens = picked.minTokens;
   /* OpenAI-style APIs accept low|medium|high; "xhigh" is Lumina's own stop */
   if (target.reasoning && parsed.reasoning_effort) {
     payload.reasoning_effort = parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
@@ -599,7 +619,14 @@ async function proxyChat(parsed, res, opts) {
 
   let upstream;
   try {
-    upstream = await callUpstream();
+    try {
+      upstream = await callUpstream();
+    } catch (netErr) {
+      if (vision || !picked.fallbackId) throw netErr;
+      console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
+      payload.model = picked.fallbackId;
+      upstream = await callUpstream();
+    }
     /* some models reject reasoning_effort — retry here without it, so the
        client never re-sends (which would count the message twice) */
     if ((upstream.status === 400 || upstream.status === 422) && payload.reasoning_effort) {
@@ -610,6 +637,14 @@ async function proxyChat(parsed, res, opts) {
       } else {
         upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
       }
+    }
+    /* the primary upstream is unavailable (retired, unknown, overloaded):
+       run the same request on the model's fallback instead of failing */
+    if (!vision && picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
+      const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
+      console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
+      payload.model = picked.fallbackId;
+      upstream = await callUpstream();
     }
   } catch (err) {
     if (res.headersSent) {
