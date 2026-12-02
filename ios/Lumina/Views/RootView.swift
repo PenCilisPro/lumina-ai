@@ -1,22 +1,97 @@
 import SwiftUI
 import Combine
 
+/// The four Luminas, like the website's space switcher and tab bar.
+enum AppTab: String, CaseIterable, Identifiable {
+    case chat, code, bot, tasks
+    var id: Self { self }
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .chat: return "Chat"
+        case .code: return "Code"
+        case .bot: return "Bot"
+        case .tasks: return "Schedule"
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .chat: return "Lumina"
+        case .code: return "Lumina Code"
+        case .bot: return "Lumina Bot"
+        case .tasks: return String(localized: "Scheduled")
+        }
+    }
+
+    var summary: LocalizedStringKey {
+        switch self {
+        case .chat: return "Chat, search, photos and PDFs"
+        case .code: return "Terminal for building and debugging"
+        case .bot: return "Characters you text like people"
+        case .tasks: return "Tasks that run on their own"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .chat: return "bubble.left"
+        case .code: return "apple.terminal"
+        case .bot: return "face.smiling"
+        case .tasks: return "clock"
+        }
+    }
+}
+
+/// Sheets opened from anywhere (account menu, upgrade prompts, links).
+enum AppSheet: Identifiable {
+    case settings
+    case usage
+    case plans(String?)
+    case changelog
+    case taskRun(String)
+
+    var id: String {
+        switch self {
+        case .settings: return "settings"
+        case .usage: return "usage"
+        case .plans(let r): return "plans" + (r ?? "")
+        case .changelog: return "changelog"
+        case .taskRun(let id): return "run" + id
+        }
+    }
+}
+
+/// Shared navigation: any view can switch spaces or open a sheet.
+@MainActor
+@Observable
+final class AppRouter {
+    var tab: AppTab = .chat
+    var sheet: AppSheet? = nil
+    var drawerOpen = false
+    /// Open chat (nil = new chat).
+    var chatID: String? = nil
+
+    func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
+}
+
 /// Signed-in shell, laid out like the mobile website: a glass top bar,
 /// the open space, a glass tab bar, and the sidebar that slides in from
 /// the left (tap ☰ or swipe right).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @Environment(AccountState.self) private var account
+    @Environment(CodeStore.self) private var code
+    @Environment(BotStore.self) private var bots
+    @Environment(TasksService.self) private var tasks
+    @Environment(SyncService.self) private var sync
+    @Environment(\.scenePhase) private var scenePhase
 
-    @State private var currentID: UUID?
-    @State private var tab: AppTab = .chat
-    @State private var drawerOpen = false
+    @State private var router = AppRouter()
     @State private var drag: CGFloat = 0
-    @State private var showSettings = false
     @State private var keyboardUp = false
-    @State private var plan: String?
-    /// Today's usage, 0–100, or nil when it isn't tracked (shown in the top bar).
-    @State private var usagePercent: Int?
 
     var body: some View {
         GeometryReader { geo in
@@ -29,55 +104,68 @@ struct RootView: View {
 
                 content
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        TopBar(title: title, usagePercent: tab == .chat ? usagePercent : nil,
-                               onMenu: { setDrawer(true) },
-                               onNew: newChat)
+                        TopBar(title: title, usagePercent: showsUsage ? account.usedPercent : nil,
+                               onMenu: { setDrawer(true) }, onNew: newItem)
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         if !keyboardUp {
-                            TabBar(selection: $tab)
+                            TabBar()
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
 
                 Color.black.opacity(0.5 * progress)
                     .ignoresSafeArea()
-                    .allowsHitTesting(drawerOpen)
+                    .allowsHitTesting(router.drawerOpen)
                     .onTapGesture { setDrawer(false) }
 
-                DrawerView(selection: $currentID,
-                           onSelect: { id in
-                               currentID = id
-                               tab = .chat
-                               setDrawer(false)
-                           },
-                           onNew: { newChat(); setDrawer(false) },
-                           onScheduled: { tab = .schedule; setDrawer(false) },
-                           onSettings: { setDrawer(false); showSettings = true },
-                           onClose: { setDrawer(false) })
+                DrawerView(onClose: { setDrawer(false) })
                     .frame(width: width)
                     .offset(x: offset)
-                    .accessibilityHidden(!drawerOpen)
+                    .accessibilityHidden(!router.drawerOpen)
             }
             .simultaneousGesture(drawerSwipe(width: width))
         }
-        .preferredColorScheme(.dark)
+        .id(settings.theme + settings.accent)
+        .environment(router)
         .animation(.easeOut(duration: 0.2), value: keyboardUp)
-        .sheet(isPresented: $showSettings) {
-            NavigationStack {
-                SettingsView()
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Done") { showSettings = false }
-                        }
-                    }
-            }
-            .environment(auth)
-            .environment(store)
+        .sheet(item: $router.sheet) { sheet in
+            sheetView(sheet)
+                .environment(auth)
+                .environment(store)
+                .environment(settings)
+                .environment(account)
+                .environment(code)
+                .environment(bots)
+                .environment(tasks)
+                .environment(sync)
+                .environment(router)
+                .preferredColorScheme(Theme.scheme)
         }
-        .task { await refreshPlan() }
+        .task {
+            await account.refresh(auth: auth)
+            await sync.start(store: store, auth: auth)
+            await tasks.load(auth: auth)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task {
+                    await account.refresh(auth: auth)
+                    await sync.sync()
+                    await tasks.load(auth: auth)
+                }
+            } else if phase == .background {
+                sync.flush()
+            }
+        }
         .onChange(of: store.isStreaming) { _, streaming in
-            if !streaming { Task { await refreshPlan() } }
+            if !streaming { Task { await account.refresh(auth: auth) } }
+        }
+        .onChange(of: code.generating) { _, on in
+            if !on { Task { await account.refresh(auth: auth) } }
+        }
+        .onChange(of: router.tab) { _, tab in
+            if tab == .tasks { Task { await tasks.load(auth: auth) } }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
@@ -85,45 +173,80 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             keyboardUp = false
         }
+        .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openRun)) { note in
+            if let id = note.object as? String {
+                router.tab = .tasks
+                router.sheet = .taskRun(id)
+            }
+        }
+        // iPad / hardware keyboard shortcuts, as on the website.
+        .background {
+            Group {
+                Button("") { newItem() }.keyboardShortcut("o", modifiers: [.command, .shift])
+                Button("") { router.sheet = .settings }.keyboardShortcut(",", modifiers: .command)
+                Button("") { setDrawer(!router.drawerOpen) }.keyboardShortcut("s", modifiers: [.command, .shift])
+                Button("") { router.tab = router.tab == .code ? .chat : .code }.keyboardShortcut("j", modifiers: .command)
+            }
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder private var content: some View {
-        switch tab {
-        case .chat:
-            ChatView(conversationID: $currentID, plan: plan)
-        case .code, .bot, .schedule:
-            WebOnlyView(tab: tab)
+        switch router.tab {
+        case .chat: ChatView()
+        case .code: CodeView()
+        case .bot: BotView()
+        case .tasks: TasksView()
         }
     }
+
+    @ViewBuilder private func sheetView(_ sheet: AppSheet) -> some View {
+        switch sheet {
+        case .settings: SettingsView()
+        case .usage: UsageSheet()
+        case .plans(let reason): PlansSheet(reason: reason)
+        case .changelog: NavigationStack { ChangelogView() }
+        case .taskRun(let id): TaskRunSheet(runID: id)
+        }
+    }
+
+    private var showsUsage: Bool { router.tab == .chat || router.tab == .code }
 
     private var title: String {
-        switch tab {
+        switch router.tab {
         case .chat:
-            if let c = store.conversation(currentID), !c.messages.isEmpty {
-                return c.title.isEmpty ? String(localized: "Untitled") : c.title
-            }
+            if let c = store.conversation(router.chatID), !c.messages.isEmpty { return c.displayTitle }
             return String(localized: "New chat")
-        case .code: return "Lumina Code"
-        case .bot: return "Lumina Bot"
-        case .schedule: return String(localized: "Scheduled")
+        case .code:
+            return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
+        case .bot, .tasks:
+            return router.tab.name
         }
     }
 
-    private func newChat() {
-        tab = .chat
-        currentID = nil
+    /// ✎ in the top bar: a new chat, a new Code session, a new bot or task.
+    private func newItem() {
+        switch router.tab {
+        case .chat, .bot, .tasks:
+            if router.tab != .chat { router.tab = .chat }
+            router.chatID = nil
+        case .code:
+            code.newSession()
+        }
+        setDrawer(false)
     }
 
     // MARK: drawer
 
     private func drawerOffset(width: CGFloat) -> CGFloat {
-        drawerOpen ? min(0, max(-width, drag)) : -width + max(0, min(width, drag))
+        router.drawerOpen ? min(0, max(-width, drag)) : -width + max(0, min(width, drag))
     }
 
     private func setDrawer(_ open: Bool) {
-        if open { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        if open { hideKeyboard() }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
-            drawerOpen = open
+            router.drawerOpen = open
             drag = 0
         }
     }
@@ -133,64 +256,37 @@ struct RootView: View {
         DragGesture(minimumDistance: 18)
             .onChanged { v in
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
-                if drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
+                if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
                     drag = v.translation.width
                 }
             }
             .onEnded { v in
                 guard drag != 0 else { return }
                 let projected = v.predictedEndTranslation.width
-                if drawerOpen {
+                if router.drawerOpen {
                     setDrawer(!(projected < -width / 2))
                 } else {
                     setDrawer(projected > width / 2)
                 }
             }
     }
-
-    /// The plan decides which models are unlocked (js/plans.js on the web).
-    private func refreshPlan() async {
-        guard let token = try? await auth.validAccessToken(),
-              let usage = try? await LuminaAPI.usage(token: token) else { return }
-        plan = usage.plan
-        usagePercent = usage.local == true ? nil : usage.fraction.map { Int(($0 * 100).rounded()) }
-    }
-}
-
-enum AppTab: CaseIterable, Identifiable {
-    case chat, code, bot, schedule
-    var id: Self { self }
-
-    var label: LocalizedStringKey {
-        switch self {
-        case .chat: return "Chat"
-        case .code: return "Code"
-        case .bot: return "Bot"
-        case .schedule: return "Schedule"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .chat: return "bubble.left"
-        case .code: return "apple.terminal"
-        case .bot: return "face.smiling"
-        case .schedule: return "clock"
-        }
-    }
 }
 
 // MARK: - Top bar
 
-/// The glass capsule at the top: ☰, the chat's name and today's usage, ✎.
+/// The glass capsule at the top: ☰, the space switcher (the open chat's
+/// name and today's usage, with ⌄), ✎.
 struct TopBar: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(AccountState.self) private var account
+    @Environment(TasksService.self) private var tasks
     let title: String
     let usagePercent: Int?
     let onMenu: () -> Void
     let onNew: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Button(action: onMenu) {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 19, weight: .regular))
@@ -198,6 +294,41 @@ struct TopBar: View {
             }
             .accessibilityLabel("Open menu")
 
+            spaceMenu
+
+            Spacer(minLength: 4)
+
+            Button(action: onNew) {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: 19, weight: .regular))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, 6)
+        .frame(height: 54)
+        .glass(Capsule())
+        .padding(.horizontal, 10)
+        .padding(.top, 2)
+        .padding(.bottom, 4)
+    }
+
+    /// "Trip to Japan · 23% ⌄" — opens the Lumina / Code / Bot / Scheduled menu.
+    private var spaceMenu: some View {
+        Menu {
+            ForEach(AppTab.allCases) { t in
+                Button {
+                    open(t)
+                } label: {
+                    Label {
+                        Text(verbatim: t.name + (account.canUse(space: space(t)) ? "" : " 🔒"))
+                    } icon: {
+                        Image(systemName: router.tab == t ? "checkmark" : t.icon)
+                    }
+                }
+            }
+        } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: title)
                     .font(.system(size: 17, weight: .semibold))
@@ -210,45 +341,77 @@ struct TopBar: View {
                         .monospacedDigit()
                         .layoutPriority(1)
                 }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
             }
-
-            Spacer(minLength: 4)
-
-            Button(action: onNew) {
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 19, weight: .regular))
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("New chat")
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 6)
+            .frame(height: 44)
+            .contentShape(Rectangle())
         }
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, 6)
-        .frame(height: 54)
-        .glass(Capsule())
-        .padding(.horizontal, 10)
-        .padding(.top, 2)
-        .padding(.bottom, 4)
+        .accessibilityLabel("Switch Lumina")
+    }
+
+    private func open(_ t: AppTab) {
+        if account.canUse(space: space(t)) {
+            router.tab = t
+        } else {
+            router.upgrade(String(localized: "\(t.name) is included with Pro and above."))
+        }
+    }
+}
+
+func space(_ t: AppTab) -> String {
+    switch t {
+    case .chat: return "chat"
+    case .code: return "code"
+    case .bot: return "bot"
+    case .tasks: return "tasks"
     }
 }
 
 // MARK: - Tab bar
 
-/// Chat · Code · Bot · Schedule, a glass capsule with a sliding highlight.
+/// Chat · Code · Bot · Schedule, a glass capsule with a sliding highlight,
+/// lock marks on spaces the plan doesn't include, and the Scheduled badge.
 struct TabBar: View {
-    @Binding var selection: AppTab
+    @Environment(AppRouter.self) private var router
+    @Environment(AccountState.self) private var account
+    @Environment(TasksService.self) private var tasks
     @Namespace private var pill
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(AppTab.allCases) { t in
-                let on = selection == t
+                let on = router.tab == t
+                let locked = !account.canUse(space: space(t))
                 Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = t }
+                    if locked {
+                        router.upgrade(String(localized: "\(t.name) is included with Pro and above."))
+                    } else {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { router.tab = t }
+                    }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon)
                             .font(.system(size: 19, weight: .regular))
                             .scaleEffect(on ? 1.08 : 1)
+                            .overlay(alignment: .topTrailing) {
+                                if locked {
+                                    Image(systemName: "lock.fill")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .offset(x: 9, y: -3)
+                                } else if t == .tasks && tasks.unseen > 0 {
+                                    Text(verbatim: tasks.unseen > 9 ? "9+" : "\(tasks.unseen)")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 4)
+                                        .frame(minWidth: 16, minHeight: 16)
+                                        .background(Capsule().fill(Theme.accent))
+                                        .offset(x: 11, y: -5)
+                                }
+                            }
                         Text(t.label)
                             .font(.system(size: 12, weight: on ? .semibold : .medium))
                     }
@@ -258,7 +421,7 @@ struct TabBar: View {
                     .background {
                         if on {
                             Capsule()
-                                .fill(Color.white.opacity(0.10))
+                                .fill(Theme.hover)
                                 .matchedGeometryEffect(id: "pill", in: pill)
                         }
                     }
@@ -272,47 +435,10 @@ struct TabBar: View {
         .glass(Capsule(), tint: 0.82)
         .padding(.horizontal, 12)
         .padding(.bottom, 2)
-        .sensoryFeedback(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: router.tab)
     }
 }
 
-// MARK: - Spaces that are on the website only (for now)
-
-struct WebOnlyView: View {
-    let tab: AppTab
-
-    private var name: String {
-        switch tab {
-        case .code: return "Lumina Code"
-        case .bot: return "Lumina Bot"
-        default: return String(localized: "Scheduled")
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image(systemName: tab.icon)
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(Theme.gradient)
-            Text(verbatim: name)
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Theme.text)
-            Text("Not in the app yet. Open it on the Lumina website.")
-                .font(.system(size: 15))
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-            Link(destination: LuminaConfig.backendURL) {
-                Text("Open Lumina on the web")
-                    .font(.system(size: 15, weight: .semibold))
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 11)
-                    .foregroundStyle(Theme.text)
-                    .glass(Capsule())
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity)
-    }
+func hideKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }

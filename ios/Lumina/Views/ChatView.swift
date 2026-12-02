@@ -1,69 +1,60 @@
 import SwiftUI
 import UIKit
-import Combine
 
 /// The chat space: the conversation (or the welcome screen) above the
 /// glass composer. The top bar and tab bar live in RootView.
 struct ChatView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
-
-    @Binding var conversationID: UUID?
-    let plan: String?
-
-    @AppStorage("model") private var modelID = "lumina-comet"
-    @AppStorage("effort") private var effort: Effort = .medium
-    @AppStorage("webSearch") private var webSearch = false
-    @AppStorage("deepThink") private var deepThink = false
+    @Environment(AppSettings.self) private var settings
+    @Environment(AccountState.self) private var account
+    @Environment(AppRouter.self) private var router
 
     @State private var draft = ""
-    @State private var images: [Data] = []
-    @State private var pickPhotos = false
+    @State private var attachments: [Attachment] = []
+    @State private var attachTrigger: AttachSource?
+    /// Per session, like the website's pills.
+    @State private var webSearch = false
+    @State private var deepThink = false
+    @State private var editingID: String?
     @State private var sendCount = 0
-    @State private var lockedModel: LuminaModel?
 
-    private var conversation: Conversation? { store.conversation(conversationID) }
-    private var isStreamingHere: Bool {
-        guard let id = conversationID else { return false }
-        return store.streamingID == id
-    }
+    private var conversation: Conversation? { store.conversation(router.chatID) }
+    private var isStreamingHere: Bool { router.chatID != nil && store.streamingID == router.chatID }
+    private var model: String { LuminaModel.named(conversation?.model ?? settings.defaultModel).name }
 
     var body: some View {
         Group {
             if let conversation, !conversation.messages.isEmpty {
                 messageList(conversation)
             } else {
-                WelcomeView(onPrompt: { prompt, photo in
+                WelcomeView(onPrompt: { prompt, source in
                     draft = prompt
-                    if photo { pickPhotos = true }
+                    if let source { attachTrigger = source }
                 })
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ComposerView(draft: $draft, images: $images, webSearch: $webSearch, deepThink: $deepThink,
-                         modelID: $modelID, effort: $effort, pickPhotos: $pickPhotos, plan: plan,
-                         isStreaming: store.isStreaming, onSend: send, onStop: { store.stop() })
+            ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger,
+                         webSearch: $webSearch, deepThink: $deepThink,
+                         model: model, onModel: setModel,
+                         context: conversation.map { ContextEstimate($0.messages) },
+                         isStreaming: store.isStreaming, editing: editingID != nil,
+                         onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() })
         }
         .sensoryFeedback(.impact(weight: .light), trigger: sendCount)
-        .onChange(of: modelID) { old, new in
-            let m = LuminaModel.named(new)
-            if !m.isAvailable(on: plan) {
-                lockedModel = m
-                modelID = old
+        .onChange(of: account.plan) { _, _ in
+            // A plan without the chosen model falls back to one it has.
+            if !account.canUse(model: LuminaModel.named(settings.defaultModel).id),
+               let ok = LuminaModel.all.first(where: { !$0.legacy && account.canUse(model: $0.id) }) {
+                settings.defaultModel = ok.name
             }
         }
-        .onChange(of: plan) { _, newPlan in
-            if !LuminaModel.named(modelID).isAvailable(on: newPlan) { modelID = "lumina-comet" }
-        }
-        .onChange(of: conversationID) {
-            draft = ""
-            images = []
-        }
-        .alert(item: $lockedModel) { m in
-            Alert(title: Text(m.name),
-                  message: Text("\(m.name) is included with Pro and higher plans. Plans can be changed on the Lumina website."),
-                  dismissButton: .default(Text("OK")))
+        .onChange(of: router.chatID) {
+            if editingID != nil { cancelEdit() }
+            AttachmentStore.remove(attachments.map(\.id))
+            attachments = []
         }
     }
 
@@ -74,16 +65,15 @@ struct ChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26) {
                     ForEach(conv.messages) { m in
-                        let isLast = m.id == conv.messages.last?.id
                         MessageView(message: m,
-                                    isStreaming: isStreamingHere && isLast,
-                                    onRetry: (isLast && m.role == .assistant && !store.isStreaming) ? retry : nil)
+                                    isStreaming: isStreamingHere && m.id == store.streamingMessageID,
+                                    statusText: store.statusText,
+                                    thinkingNote: settings.effort.label + (deepThink ? " · Deep Think" : ""),
+                                    onEdit: m.role == .user && !store.isStreaming ? { startEdit(m) } : nil,
+                                    onRegenerate: m.role == .assistant && !store.isStreaming ? { regenerate(m.id) } : nil,
+                                    onUpgrade: { router.upgrade() })
                             .id(m.id)
-                    }
-                    if isStreamingHere, let status = store.statusText {
-                        Label(status, systemImage: "globe")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Theme.muted)
+                            .opacity(editingID != nil && isAfterEdit(m, in: conv) ? 0.45 : 1)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -99,34 +89,63 @@ struct ChatView: View {
             .onChange(of: conv.messages.count) {
                 withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
             }
-            .onChange(of: conv.messages.last?.text) {
+            .onChange(of: conv.messages.last?.content) {
                 if isStreamingHere { proxy.scrollTo("bottom", anchor: .bottom) }
             }
         }
     }
 
+    private func isAfterEdit(_ m: ChatMessage, in conv: Conversation) -> Bool {
+        guard let e = conv.messages.firstIndex(where: { $0.id == editingID }),
+              let i = conv.messages.firstIndex(where: { $0.id == m.id }) else { return false }
+        return i >= e
+    }
+
     // MARK: - Actions
 
-    /// Deep Think asks for at least high effort, like the web's 💡 button.
-    private var sendEffort: Effort {
-        guard deepThink else { return effort }
-        return effort == .xhigh ? .xhigh : .high
+    private var options: ConversationStore.Options {
+        ConversationStore.Options(model: model, effort: settings.effort, webSearch: webSearch,
+                                  deepThink: deepThink, systemPrompt: settings.systemPromptText)
+    }
+
+    private func setModel(_ name: String) {
+        settings.defaultModel = name
+        store.setModel(name, for: router.chatID)
     }
 
     private func send() {
-        var text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty || !images.isEmpty, !store.isStreaming else { return }
-        if text.isEmpty { text = "What's in this photo?" }
-        conversationID = store.send(text: text, images: images, to: conversationID, model: modelID,
-                                    effort: sendEffort, webSearch: webSearch, auth: auth)
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty || !attachments.isEmpty, !store.isStreaming else { return }
+        let m = LuminaModel.named(model)
+        guard account.canUse(model: m.id) else {
+            router.upgrade(String(localized: "\(m.name) is included with \(Plans.cheapest(forModel: m.id).label) and above."))
+            return
+        }
+        if let editingID, let id = router.chatID {
+            store.edit(editingID, in: id, text: text, options: options, auth: auth, account: account)
+            self.editingID = nil
+        } else {
+            router.chatID = store.send(text: text, attachments: attachments, to: router.chatID,
+                                       options: options, auth: auth, account: account)
+        }
         draft = ""
-        images = []
+        attachments = []
         sendCount += 1
     }
 
-    private func retry() {
-        guard let id = conversationID else { return }
-        store.retry(in: id, model: modelID, effort: sendEffort, webSearch: webSearch, auth: auth)
+    private func startEdit(_ m: ChatMessage) {
+        editingID = m.id
+        draft = m.content
+    }
+
+    private func cancelEdit() {
+        editingID = nil
+        draft = ""
+    }
+
+    private func regenerate(_ messageID: String) {
+        guard let id = router.chatID else { return }
+        store.regenerate(messageID, in: id, options: options, auth: auth, account: account)
     }
 }
 
@@ -134,18 +153,19 @@ struct ChatView: View {
 
 /// The empty chat: the typed time-of-day greeting and suggestion chips.
 struct WelcomeView: View {
-    let onPrompt: (_ prompt: String, _ photo: Bool) -> Void
+    let onPrompt: (_ prompt: String, _ source: AttachSource?) -> Void
 
     private struct Chip: Identifiable {
         let title: LocalizedStringKey
         let icon: String
         let prompt: String
-        var photo = false
+        var source: AttachSource?
         var id: String { icon }
     }
 
     private let chips: [Chip] = [
-        Chip(title: "Ask about a photo", icon: "photo", prompt: "What's in this photo?", photo: true),
+        Chip(title: "Ask about a photo", icon: "photo", prompt: "What's in this photo?", source: .photos),
+        Chip(title: "Summarize a PDF", icon: "doc.text", prompt: "Summarize this PDF in five bullet points.", source: .files),
         Chip(title: "Explain something simply", icon: "lightbulb", prompt: "Explain quantum computing simply"),
         Chip(title: "Make a study plan", icon: "book.closed", prompt: "Create a study plan")
     ]
@@ -157,7 +177,7 @@ struct WelcomeView: View {
                 .padding(.horizontal, 20)
             FlowLayout(spacing: 10) {
                 ForEach(chips) { chip in
-                    Button { onPrompt(chip.prompt, chip.photo) } label: {
+                    Button { onPrompt(chip.prompt, chip.source) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: chip.icon)
                                 .font(.system(size: 16))
@@ -283,8 +303,4 @@ struct FlowLayout: Layout {
         if !row.indices.isEmpty { rows.append(row) }
         return rows
     }
-}
-
-func hideKeyboard() {
-    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }

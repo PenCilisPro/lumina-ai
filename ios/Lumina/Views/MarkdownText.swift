@@ -17,6 +17,10 @@ struct MarkdownText: View {
                         .fixedSize(horizontal: false, vertical: true)
                 case .code(let language, let code):
                     CodeBlockView(language: language, code: code)
+                case .table(let rows):
+                    TableBlock(rows: rows)
+                case .rule:
+                    Rectangle().fill(Theme.edge).frame(height: 1).padding(.vertical, 4)
                 }
             }
         }
@@ -25,6 +29,19 @@ struct MarkdownText: View {
     enum Block {
         case text(String)
         case code(String, String)
+        case table([[String]])
+        case rule
+    }
+
+    private static func cells(_ line: String) -> [String] {
+        var t = line.trimmingCharacters(in: .whitespaces)
+        if t.hasPrefix("|") { t.removeFirst() }
+        if t.hasSuffix("|") { t.removeLast() }
+        return t.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private static func isTableSeparator(_ line: String) -> Bool {
+        line.range(of: #"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$"#, options: .regularExpression) != nil
     }
 
     static func blocks(_ s: String) -> [Block] {
@@ -39,8 +56,29 @@ struct MarkdownText: View {
             text = []
         }
 
-        for line in s.components(separatedBy: "\n") {
+        let lines = s.components(separatedBy: "\n")
+        var i = 0
+        while i < lines.count {
+            let line = lines[i]
             let trimmed = line.trimmingCharacters(in: .whitespaces)
+            defer { i += 1 }
+            if code == nil, trimmed.contains("|"), i + 1 < lines.count, isTableSeparator(lines[i + 1]) {
+                flushText()
+                var rows = [cells(line)]
+                i += 2
+                while i < lines.count, lines[i].contains("|"), !lines[i].trimmingCharacters(in: .whitespaces).isEmpty {
+                    rows.append(cells(lines[i]))
+                    i += 1
+                }
+                i -= 1
+                out.append(.table(rows))
+                continue
+            }
+            if code == nil, trimmed.range(of: #"^(-{3,}|\*{3,}|_{3,})$"#, options: .regularExpression) != nil {
+                flushText()
+                out.append(.rule)
+                continue
+            }
             if trimmed.hasPrefix("```") {
                 if let c = code {
                     out.append(.code(language, c.joined(separator: "\n")))
@@ -66,6 +104,9 @@ struct MarkdownText: View {
         let lines = t.components(separatedBy: "\n").map { line -> String in
             if let r = line.range(of: #"^#{1,6}\s+"#, options: .regularExpression) {
                 return "**" + String(line[r.upperBound...]) + "**"
+            }
+            if let r = line.range(of: #"^\s*>\s?"#, options: .regularExpression) {
+                return "▎ _" + String(line[r.upperBound...]) + "_"
             }
             if let r = line.range(of: #"^\s*[-*+]\s+"#, options: .regularExpression) {
                 let indent = String(line.prefix { $0 == " " })
@@ -118,9 +159,39 @@ struct CodeBlockView: View {
             }
             .background(Theme.codeBackground)
         }
-        .background(Color(hex: 0x171717), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.edge, lineWidth: 1))
         .sensoryFeedback(.success, trigger: copied)
+    }
+}
+
+/// A Markdown table, scrollable sideways on narrow screens.
+struct TableBlock: View {
+    let rows: [[String]]
+
+    var body: some View {
+        let columns = rows.map(\.count).max() ?? 0
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
+                    GridRow {
+                        ForEach(0..<columns, id: \.self) { c in
+                            Text(MarkdownText.attributed(c < row.count ? row[c] : ""))
+                                .font(.system(size: 14, weight: r == 0 ? .semibold : .regular))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .frame(minWidth: 70, alignment: .leading)
+                                .background(r == 0 ? Theme.elevated : Color.clear)
+                        }
+                    }
+                    if r < rows.count - 1 {
+                        Rectangle().fill(Theme.edge).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                    }
+                }
+            }
+        }
+        .card(radius: 12)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

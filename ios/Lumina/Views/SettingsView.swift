@@ -1,118 +1,142 @@
 import SwiftUI
 import UIKit
 
+/// Settings, laid out like the website's phone settings (settings.html):
+/// Account, General, Appearance, AI, Data controls, What's new, About.
 struct SettingsView: View {
     @Environment(AuthService.self) private var auth
-    @Environment(ConversationStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @Environment(AccountState.self) private var account
+    @Environment(SyncService.self) private var sync
+    @Environment(\.dismiss) private var dismiss
 
-    @State private var usage: UsageInfo?
-    @State private var usageError: String?
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    NavigationLink { AccountSettings() } label: {
+                        HStack(spacing: 12) {
+                            Text(verbatim: String(auth.displayName.prefix(1)).uppercased())
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 34, height: 34)
+                                .background(Circle().fill(Theme.gradient))
+                            Text("Account")
+                            Spacer()
+                            Text(verbatim: auth.email).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }
+                Section {
+                    NavigationLink { GeneralSettings() } label: {
+                        row("General", icon: "gearshape", value: Self.languageName)
+                    }
+                    NavigationLink { AppearanceSettings() } label: {
+                        row("Appearance", icon: "paintpalette", value: Theme.themes.first { $0.id == settings.theme }?.name ?? "")
+                    }
+                    NavigationLink { AISettings() } label: {
+                        row("AI", icon: "sparkles", value: responseLabel(settings.responseLength))
+                    }
+                }
+                Section {
+                    NavigationLink { DataSettings() } label: { row("Data controls", icon: "externaldrive", value: nil) }
+                    NavigationLink { ChangelogView() } label: { row("What's new", icon: "doc.text", value: nil) }
+                    NavigationLink { AboutView() } label: { row("About", icon: "info.circle", value: "Beta \(Self.version)") }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { AboutView() } label: { Image(systemName: "info.circle") }.accessibilityLabel("About")
+                }
+            }
+        }
+        .tint(Theme.accent)
+    }
+
+    private func row(_ title: LocalizedStringKey, icon: String, value: String?) -> some View {
+        HStack {
+            Label(title, systemImage: icon)
+            Spacer()
+            if let value { Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1) }
+        }
+    }
+
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
+    /// The language the app is shown in, named in that language ("Deutsch").
+    static var languageName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: code).localizedString(forIdentifier: code)?.localizedCapitalized ?? code
+    }
+}
+
+func responseLabel(_ v: String) -> String {
+    switch v {
+    case "concise": return String(localized: "Concise")
+    case "detailed": return String(localized: "Detailed")
+    default: return String(localized: "Balanced")
+    }
+}
+
+// MARK: - Account
+
+struct AccountSettings: View {
+    @Environment(AuthService.self) private var auth
+    @Environment(ConversationStore.self) private var store
+    @Environment(CodeStore.self) private var code
+    @Environment(BotStore.self) private var bots
+    @Environment(AccountState.self) private var account
+    @Environment(SyncService.self) private var sync
+
     @State private var confirmSignOut = false
-    @State private var confirmClear = false
     @State private var confirmDelete = false
     @State private var busy = false
     @State private var error: String?
 
-    private var appVersion: String {
-        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "\(v) (\(b))"
-    }
-
-    /// The language the app is actually shown in, named in that language ("Deutsch").
-    private static var currentLanguageName: String {
-        let code = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale(identifier: code).localizedString(forIdentifier: code)?.localizedCapitalized ?? code
-    }
-
     var body: some View {
-        Form {
-            Section("Account") {
-                LabeledContent("Email", value: auth.email)
-                LabeledContent("Plan", value: usage?.planLabel ?? "…")
-            }
-
+        List {
             Section {
-                if let usage, let fraction = usage.fraction {
-                    ProgressView(value: fraction) {
-                        Text("Today's usage")
-                    } currentValueLabel: {
-                        Text("\(Int((fraction * 100).rounded()))% used · resets at 00:00 UTC")
-                    }
-                    .tint(fraction >= 0.9 ? Color.orange : Color.accentColor)
-                } else if let usageError {
-                    Text(usageError).foregroundStyle(.secondary)
-                } else if usage != nil {
-                    Text("Usage isn't tracked for this account.").foregroundStyle(.secondary)
-                } else {
-                    ProgressView()
-                }
-            } header: {
-                Text("Usage")
-            } footer: {
-                Text("Bigger models use your daily limit faster. Plans are managed on the Lumina website.")
-            }
-
-            Section {
-                Button("Delete all chats", role: .destructive) { confirmClear = true }
-                    .disabled(store.conversations.isEmpty)
-            } header: {
-                Text("Chats")
-            } footer: {
-                Text("Chats are stored on this device only.")
-            }
-
-            Section {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                } label: {
-                    LabeledContent("Language", value: Self.currentLanguageName)
-                }
-                .foregroundStyle(.primary)
-            } footer: {
-                Text("Lumina follows your iPhone's language. To use a different one just for Lumina, pick it in Settings › Lumina › Language.")
-            }
-
-            Section("About") {
-                Link("Lumina on the web", destination: LuminaConfig.backendURL)
-                LabeledContent("Version", value: appVersion)
-            }
-
-            Section {
+                LabeledContent("Signed in as", value: auth.email)
+                LabeledContent("Plan", value: account.loaded ? account.planInfo.label : "…")
                 Button("Sign out") { confirmSignOut = true }
+            } footer: {
+                Text(LocalizedStringKey(sync.isOn
+                     ? "Your chats are saved to your Lumina account and appear on all your devices."
+                     : "Your chats are saved on this device."))
+            }
+            Section {
                 Button("Delete account", role: .destructive) { confirmDelete = true }
             } footer: {
-                if let error {
-                    Text(error).foregroundStyle(.red)
+                VStack(alignment: .leading) {
+                    Text("Permanently deletes your account, your saved chats and usage history. This can't be undone.")
+                    if let error { Text(verbatim: error).foregroundStyle(.red) }
                 }
             }
         }
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Account")
         .disabled(busy)
         .overlay { if busy { ProgressView().controlSize(.large) } }
-        .task { await loadUsage() }
-        .refreshable { await loadUsage() }
         .confirmationDialog("Sign out of Lumina?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) { Task { await auth.signOut() } }
-        }
-        .confirmationDialog("Delete all chats on this device?", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Delete all chats", role: .destructive) { store.eraseAll() }
+            Button("Sign out", role: .destructive) {
+                Task {
+                    sync.flush()
+                    await auth.signOut()
+                    sync.stop()
+                    account.clear()
+                }
+            }
         }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
         } message: {
-            Text("Your Lumina account and usage history will be permanently deleted, and chats on this device will be erased. This can't be undone.")
-        }
-    }
-
-    private func loadUsage() async {
-        do {
-            let token = try await auth.validAccessToken()
-            usage = try await LuminaAPI.usage(token: token)
-            usageError = nil
-        } catch {
-            usageError = APIError.describe(error)
+            Text("Your Lumina account, saved chats and usage history will be permanently deleted. This can't be undone.")
         }
     }
 
@@ -122,9 +146,191 @@ struct SettingsView: View {
         defer { busy = false }
         do {
             try await auth.deleteAccount()
-            store.eraseAll()
+            sync.stop()
+            store.eraseLocal()
+            code.deleteAll()
+            bots.deleteAll()
+            AttachmentStore.removeAll()
+            account.clear()
         } catch {
             self.error = APIError.describe(error)
         }
+    }
+}
+
+// MARK: - General
+
+struct GeneralSettings: View {
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    LabeledContent("Interface language", value: SettingsView.languageName)
+                }
+                .foregroundStyle(.primary)
+            } footer: {
+                Text("Lumina follows your iPhone's language. To use a different one just for Lumina, pick it in Settings › Lumina › Language.")
+            }
+        }
+        .navigationTitle("General")
+    }
+}
+
+// MARK: - Appearance
+
+struct AppearanceSettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(Theme.themes, id: \.id) { t in
+                    Button {
+                        settings.theme = t.id
+                    } label: {
+                        HStack {
+                            Text(LocalizedStringKey(t.name)).foregroundStyle(.primary)
+                            Spacer()
+                            if settings.theme == t.id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                        }
+                    }
+                }
+            } header: {
+                Text("Theme")
+            } footer: {
+                Text("Base color palette for the whole interface.")
+            }
+            Section {
+                HStack(spacing: 14) {
+                    ForEach(Theme.accents, id: \.id) { a in
+                        Button { settings.accent = a.id } label: {
+                            Circle()
+                                .fill(LinearGradient(colors: [Color(hex: a.a), Color(hex: a.b)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 38, height: 38)
+                                .overlay {
+                                    if settings.accent == a.id {
+                                        Circle().strokeBorder(Color.primary, lineWidth: 2.5).padding(-4)
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(LocalizedStringKey(a.name))
+                        .accessibilityAddTraits(settings.accent == a.id ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 8)
+            } header: {
+                Text("Accent color")
+            } footer: {
+                Text("Primary accent used across the interface.")
+            }
+        }
+        .navigationTitle("Appearance")
+    }
+}
+
+// MARK: - AI
+
+struct AISettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var s = settings
+        List {
+            Section {
+                Toggle("Show legacy models", isOn: $s.showLegacyModels)
+            } footer: {
+                Text("List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.")
+            }
+            Section {
+                TextField("e.g. You are a concise, friendly assistant. Prefer examples over long explanations.",
+                          text: $s.systemPrompt, axis: .vertical)
+                    .lineLimit(4...12)
+            } header: {
+                Text("System prompt")
+            } footer: {
+                Text("Optional instructions sent to the model at the start of every conversation.")
+            }
+            Section {
+                Picker("Response length", selection: $s.responseLength) {
+                    Text("Concise").tag("concise")
+                    Text("Balanced").tag("balanced")
+                    Text("Detailed").tag("detailed")
+                }
+            } footer: {
+                Text("Guidance given to the model about how long replies should be.")
+            }
+        }
+        .navigationTitle("AI")
+    }
+}
+
+// MARK: - Data controls
+
+struct DataSettings: View {
+    @Environment(ConversationStore.self) private var store
+    @Environment(CodeStore.self) private var code
+    @Environment(BotStore.self) private var bots
+    @Environment(SyncService.self) private var sync
+    @State private var confirm = false
+    @State private var confirmBots = false
+
+    var body: some View {
+        List {
+            Section {
+                Button("Delete all conversations", role: .destructive) { confirm = true }
+                    .disabled(store.conversations.isEmpty && code.sessions.isEmpty)
+            } footer: {
+                Text(LocalizedStringKey(sync.isOn
+                     ? "Permanently removes every conversation and Lumina Code session, on this device and in your account."
+                     : "Permanently removes every conversation stored on this device."))
+            }
+            Section {
+                Button("Delete all bots", role: .destructive) { confirmBots = true }
+                    .disabled(bots.bots.isEmpty)
+            } footer: {
+                Text("Your bots and their chats live on this device only.")
+            }
+        }
+        .navigationTitle("Data controls")
+        .confirmationDialog("Delete all conversations?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Delete all conversations", role: .destructive) {
+                store.deleteAll()
+                code.deleteAll()
+            }
+        }
+        .confirmationDialog("Delete all bots?", isPresented: $confirmBots, titleVisibility: .visible) {
+            Button("Delete all bots", role: .destructive) { bots.deleteAll() }
+        }
+    }
+}
+
+// MARK: - About
+
+struct AboutView: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                LuminaLogo(size: 64)
+                Text(verbatim: "Lumina AI").font(.system(size: 24, weight: .bold))
+                Text(verbatim: "Beta \(SettingsView.version)").foregroundStyle(.secondary)
+                NavigationLink { ChangelogView() } label: { Text("What's new: changelog") }
+                Link("Lumina on the web", destination: LuminaConfig.backendURL)
+                Text("All AI requests go through Lumina's backend, which owns the provider credentials — no keys are stored in the app. Conversations are saved on this device and, while you're signed in, to your Lumina account so they appear on all your devices. Lumina Code sessions and bots stay on this device.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .card()
+            .padding(18)
+        }
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

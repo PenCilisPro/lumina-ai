@@ -1,9 +1,18 @@
 import SwiftUI
+import UIKit
+import UserNotifications
 
 @main
 struct LuminaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var auth = AuthService()
     @State private var store = ConversationStore()
+    @State private var settings = AppSettings()
+    @State private var account = AccountState()
+    @State private var code = CodeStore()
+    @State private var bots = BotStore()
+    @State private var tasks = TasksService()
+    @State private var sync = SyncService()
 
     var body: some Scene {
         WindowGroup {
@@ -16,8 +25,41 @@ struct LuminaApp: App {
             }
             .environment(auth)
             .environment(store)
-            .preferredColorScheme(.dark)
+            .environment(settings)
+            .environment(account)
+            .environment(code)
+            .environment(bots)
+            .environment(tasks)
+            .environment(sync)
+            .preferredColorScheme(settings.theme == "light" ? .light : .dark)
             .animation(.default, value: auth.isSignedIn)
         }
+    }
+}
+
+/// Shows task notifications while the app is open, and opens the result
+/// when one is tapped.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    static let openRun = Notification.Name("lumina.openTaskRun")
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let run = response.notification.request.content.userInfo["run"] as? String {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: AppDelegate.openRun, object: run)
+            }
+        }
+        completionHandler()
     }
 }

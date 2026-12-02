@@ -6,6 +6,8 @@ struct AuthSession: Codable {
     var refreshToken: String
     var expiresAt: Date
     var email: String
+    /// user_metadata.full_name / name, when the account has one.
+    var name: String? = nil
 }
 
 /// Email + password sign-in against Supabase Auth's REST API (the same
@@ -13,12 +15,23 @@ struct AuthSession: Codable {
 @MainActor
 @Observable
 final class AuthService {
-    private(set) var session: AuthSession?
-    private var refreshTask: Task<AuthSession, Error>?
+    private(set) var session: AuthSession? = nil
+    private var refreshTask: Task<AuthSession, Error>? = nil
     private static let keychainKey = "session"
 
     var isSignedIn: Bool { session != nil }
     var email: String { session?.email ?? "" }
+
+    /// Supabase user id (the access token's `sub`), for chat sync.
+    var userID: String? { session.flatMap { Self.subject(of: $0.accessToken) } }
+
+    /// "Ada" from the account's name, else the part of the email before @.
+    var displayName: String {
+        if let n = session?.name, !n.isEmpty { return n }
+        let e = email
+        if let at = e.firstIndex(of: "@") { return String(e[..<at]) }
+        return e.isEmpty ? "Lumina" : e
+    }
 
     init() {
         if let data = Keychain.get(Self.keychainKey),
@@ -133,8 +146,22 @@ final class AuthService {
         guard let access = json["access_token"] as? String,
               let refresh = json["refresh_token"] as? String else { return nil }
         let expiresIn = (json["expires_in"] as? NSNumber)?.doubleValue ?? 3600
-        let email = (json["user"] as? [String: Any])?["email"] as? String ?? ""
+        let user = json["user"] as? [String: Any]
+        let email = user?["email"] as? String ?? ""
+        let meta = user?["user_metadata"] as? [String: Any]
+        let name = (meta?["full_name"] as? String) ?? (meta?["name"] as? String)
         return AuthSession(accessToken: access, refreshToken: refresh,
-                           expiresAt: Date().addingTimeInterval(expiresIn), email: email)
+                           expiresAt: Date().addingTimeInterval(expiresIn), email: email, name: name)
+    }
+
+    /// The `sub` claim of a JWT (no signature check: it's our own token).
+    static func subject(of jwt: String) -> String? {
+        let parts = jwt.split(separator: ".")
+        guard parts.count >= 2 else { return nil }
+        var b64 = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b64.count % 4 != 0 { b64 += "=" }
+        guard let data = Data(base64Encoded: b64),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        return json["sub"] as? String
     }
 }

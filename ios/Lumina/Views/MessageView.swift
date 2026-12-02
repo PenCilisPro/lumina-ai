@@ -1,13 +1,21 @@
 import SwiftUI
 import UIKit
 
+/// One chat message, drawn like js/chat.js: the user's bubble with its
+/// photos and files and ✎ edit; the reply with "Read …", the thinking
+/// block, the web-search status, the answer, stop / error notes, and
+/// copy · share · regenerate.
 struct MessageView: View {
     let message: ChatMessage
     let isStreaming: Bool
-    var onRetry: (() -> Void)?
+    var statusText: String? = nil
+    /// "Medium · Deep Think" under the thinking pulse.
+    var thinkingNote: String = ""
+    var onEdit: (() -> Void)? = nil
+    var onRegenerate: (() -> Void)? = nil
+    var onUpgrade: (() -> Void)? = nil
 
     @State private var copied = 0
-    @State private var showReasoning = false
 
     var body: some View {
         if message.role == .user {
@@ -21,31 +29,31 @@ struct MessageView: View {
         HStack {
             Spacer(minLength: 56)
             VStack(alignment: .trailing, spacing: 8) {
-                if !message.images.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(Array(message.images.enumerated()), id: \.offset) { _, data in
-                            if let ui = UIImage(data: data) {
-                                Image(uiImage: ui)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 96, height: 96)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                            }
-                        }
-                    }
-                }
-                if !message.text.isEmpty {
-                    Text(message.text)
+                MessageAttachments(message: message)
+                if !message.content.isEmpty {
+                    Text(message.content)
                         .font(.system(size: 16))
                         .lineSpacing(5)
                         .foregroundStyle(Theme.text)
+                        .textSelection(.enabled)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 12)
                         .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.edge, lineWidth: 1))
                         .contextMenu {
-                            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.text }
+                            Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.content }
+                            if let onEdit { Button("Edit", systemImage: "pencil", action: onEdit) }
                         }
+                }
+                if let onEdit {
+                    Button(action: onEdit) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 15))
+                            .foregroundStyle(Theme.muted)
+                            .frame(width: 32, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Edit message")
                 }
             }
         }
@@ -53,70 +61,66 @@ struct MessageView: View {
 
     private var assistantReply: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !message.reasoning.isEmpty {
-                DisclosureGroup(isExpanded: $showReasoning) {
-                    Text(message.reasoning)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .padding(.top, 6)
-                } label: {
-                    Label(isStreaming && message.text.isEmpty ? LocalizedStringKey("Thinking…") : LocalizedStringKey("Thought process"),
-                          systemImage: "sparkles")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .tint(.secondary)
+            if let via = message.via {
+                Text(verbatim: via)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
             }
 
-            if message.isError {
-                Label(message.text, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-                if let onRetry {
-                    Button("Try again", systemImage: "arrow.clockwise", action: onRetry)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .glass(Capsule(), tint: 0.4)
-                        .buttonStyle(.plain)
+            if let reasoning = message.reasoning, !reasoning.isEmpty {
+                ThinkBlock(reasoning: reasoning,
+                           label: message.content.isEmpty && isStreaming
+                               ? String(localized: "Thinking…")
+                               : String(localized: "Thought for \(max(1, Int(((Double(message.thinkMs ?? 0)) / 1000).rounded())))s"),
+                           startOpen: isStreaming && message.content.isEmpty)
+            }
+
+            if isStreaming && message.content.isEmpty && (message.reasoning ?? "").isEmpty {
+                if let statusText {
+                    StatusPulse(text: statusText, note: nil)
+                } else {
+                    StatusPulse(text: String(localized: "Thinking"), note: thinkingNote)
                 }
-            } else if message.text.isEmpty && isStreaming {
-                if message.reasoning.isEmpty {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.gradient)
-                        .symbolEffect(.pulse)
-                        .padding(.vertical, 6)
-                }
-            } else {
-                MarkdownText(message.text)
+            }
+
+            if !message.content.isEmpty {
+                MarkdownText(message.content)
                     .font(.system(size: 16))
                     .lineSpacing(8)
                     .foregroundStyle(Theme.text)
-                if !isStreaming { actions }
             }
+
+            if message.stopped == true && !isStreaming && message.error == nil {
+                Text("Generation stopped.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
+
+            if let error = message.error {
+                ErrorCard(error: error, onUpgrade: onUpgrade, onRetry: onRegenerate)
+            }
+
+            if !isStreaming && !message.content.isEmpty { actions }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Copy and regenerate under a reply, as on the web (plus Share).
     private var actions: some View {
         HStack(spacing: 22) {
             Button {
-                UIPasteboard.general.string = message.text
+                UIPasteboard.general.string = message.content
                 copied += 1
             } label: {
                 Image(systemName: copied > 0 ? "checkmark" : "doc.on.doc")
             }
-            .accessibilityLabel("Copy")
-            ShareLink(item: message.text) {
+            .accessibilityLabel("Copy response")
+            ShareLink(item: message.content) {
                 Image(systemName: "square.and.arrow.up")
             }
             .accessibilityLabel("Share")
-            if let onRetry {
-                Button(action: onRetry) { Image(systemName: "arrow.clockwise") }
-                    .accessibilityLabel("Regenerate")
+            if let onRegenerate {
+                Button(action: onRegenerate) { Image(systemName: "arrow.clockwise") }
+                    .accessibilityLabel("Regenerate response")
             }
         }
         .font(.system(size: 16))
@@ -124,5 +128,101 @@ struct MessageView: View {
         .buttonStyle(.plain)
         .padding(.leading, 2)
         .sensoryFeedback(.success, trigger: copied)
+    }
+}
+
+/// "Thought for 4s" — the model's reasoning, open while it streams.
+struct ThinkBlock: View {
+    let reasoning: String
+    let label: String
+    let startOpen: Bool
+    var mono = false
+    @State private var open: Bool?
+
+    var body: some View {
+        let isOpen = open ?? startOpen
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.easeOut(duration: 0.15)) { open = !isOpen }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                    Text(verbatim: label)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .rotationEffect(.degrees(isOpen ? 90 : 0))
+                }
+                .font(.system(size: 14, weight: .medium, design: mono ? .monospaced : .default))
+                .foregroundStyle(Theme.muted)
+            }
+            .buttonStyle(.plain)
+            if isOpen {
+                Text(verbatim: reasoning)
+                    .font(.system(size: 14, design: mono ? .monospaced : .default))
+                    .foregroundStyle(Theme.textSecondary)
+                    .textSelection(.enabled)
+                    .padding(.leading, 12)
+                    .overlay(alignment: .leading) { Rectangle().fill(Theme.edge).frame(width: 2) }
+            }
+        }
+    }
+}
+
+/// The pulsing dot with "Thinking…" or "Searching the web…".
+struct StatusPulse: View {
+    let text: String
+    let note: String?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(Theme.gradient)
+                .frame(width: 9, height: 9)
+                .phaseAnimator([0.4, 1.0]) { v, phase in v.opacity(phase) } animation: { _ in .easeInOut(duration: 0.7) }
+            Text(verbatim: text + "…")
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.textSecondary)
+            if let note, !note.isEmpty {
+                Text(verbatim: note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A failed reply: title, what happened, and See plans / Try again.
+struct ErrorCard: View {
+    let error: ReplyError
+    var onUpgrade: (() -> Void)?
+    var onRetry: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text(verbatim: error.title).font(.system(size: 15, weight: .semibold))
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .foregroundStyle(Color(hex: 0xf8a5a5))
+            Text(verbatim: error.detail)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                if error.action == "upgrade", let onUpgrade {
+                    Button("See plans", action: onUpgrade).buttonStyle(PrimaryButtonStyle())
+                }
+                if let onRetry {
+                    Button("Try again", systemImage: "arrow.clockwise", action: onRetry).buttonStyle(GhostButtonStyle())
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: 0xf87171).opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0xf87171).opacity(0.25), lineWidth: 1))
     }
 }

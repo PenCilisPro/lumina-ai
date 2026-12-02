@@ -1,28 +1,39 @@
 import SwiftUI
 
 /// The sidebar from the mobile website: brand, New chat, Scheduled,
-/// search, chats grouped by day, and the account row at the bottom.
+/// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
+/// Older), and the account button at the bottom. While Lumina Code is
+/// open it lists Code sessions instead, as on the website.
 struct DrawerView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
+    @Environment(CodeStore.self) private var code
+    @Environment(AccountState.self) private var account
+    @Environment(TasksService.self) private var tasks
+    @Environment(AppRouter.self) private var router
 
-    @Binding var selection: UUID?
-    let onSelect: (UUID) -> Void
-    let onNew: () -> Void
-    let onScheduled: () -> Void
-    let onSettings: () -> Void
     let onClose: () -> Void
 
     @State private var query = ""
     @State private var renaming: Conversation?
     @State private var newTitle = ""
-    @FocusState private var searching: Bool
+    @State private var confirmLogout = false
+
+    private var isCode: Bool { router.tab == .code }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            actionRow("New chat", icon: "square.and.pencil", action: onNew)
-            actionRow("Scheduled", icon: "clock", action: onScheduled)
+            actionRow(LocalizedStringKey(isCode ? "New session" : "New chat"), icon: "square.and.pencil") {
+                if isCode { code.newSession() } else { router.tab = .chat; router.chatID = nil }
+                onClose()
+            }
+            actionRow("Scheduled", icon: "clock", badge: tasks.unseen) {
+                if account.canUse(space: "tasks") { router.tab = .tasks } else {
+                    router.upgrade(String(localized: "Scheduled is included with Pro and above."))
+                }
+                onClose()
+            }
             searchField
             list
             footer
@@ -31,7 +42,7 @@ struct DrawerView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background {
             UnevenRoundedRectangle(bottomTrailingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex: 0x3a3a3a), Color(hex: 0x262626), Color(hex: 0x212121)],
+                .fill(LinearGradient(colors: [Theme.surface, Theme.background, Theme.background],
                                      startPoint: .top, endPoint: .init(x: 0.5, y: 0.45)))
                 .overlay {
                     UnevenRoundedRectangle(bottomTrailingRadius: 28, topTrailingRadius: 28, style: .continuous)
@@ -40,23 +51,28 @@ struct DrawerView: View {
                 .shadow(color: .black.opacity(0.45), radius: 24, x: 8)
                 .ignoresSafeArea()
         }
-        .alert("Rename chat", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+        .alert(LocalizedStringKey(isCode ? "Rename session" : "Rename chat"),
+               isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Title", text: $newTitle)
             Button("Save") {
-                if let r = renaming { store.rename(r.id, to: newTitle) }
+                if let r = renaming {
+                    if isCode { code.rename(r.id, to: newTitle) } else { store.rename(r.id, to: newTitle) }
+                }
                 renaming = nil
             }
             Button("Cancel", role: .cancel) { renaming = nil }
         }
+        .confirmationDialog("Log out of Lumina?", isPresented: $confirmLogout, titleVisibility: .visible) {
+            Button("Log out", role: .destructive) { Task { await auth.signOut() } }
+        }
+        .onChange(of: router.tab) { query = "" }
     }
 
     // MARK: pieces
 
     private var header: some View {
         HStack(spacing: 12) {
-            Image("Logo")
-                .resizable()
-                .frame(width: 28, height: 28)
+            LuminaLogo(size: 28)
             Text(verbatim: "Lumina AI")
                 .font(.system(size: 19, weight: .semibold))
             Spacer()
@@ -74,7 +90,8 @@ struct DrawerView: View {
         .padding(.bottom, 12)
     }
 
-    private func actionRow(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
+    private func actionRow(_ title: LocalizedStringKey, icon: String, badge: Int = 0,
+                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
@@ -83,6 +100,15 @@ struct DrawerView: View {
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
                 Spacer()
+                if badge > 0 {
+                    Text(verbatim: badge > 9 ? "9+" : "\(badge)")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .frame(minHeight: 20)
+                        .background(Capsule().fill(Theme.accent))
+                        .accessibilityLabel("new results")
+                }
             }
             .padding(.horizontal, 18)
             .frame(height: 44)
@@ -97,9 +123,8 @@ struct DrawerView: View {
                 .font(.system(size: 17))
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 24)
-            TextField("Search conversations...", text: $query)
+            TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
                 .font(.system(size: 16))
-                .focused($searching)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !query.isEmpty {
@@ -113,11 +138,13 @@ struct DrawerView: View {
         .padding(.bottom, 8)
     }
 
+    private var source: [Conversation] { isCode ? code.sorted : store.sorted }
+
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 2) {
-                if store.conversations.isEmpty {
-                    Text("No chats yet")
+                if source.isEmpty {
+                    Text(LocalizedStringKey(isCode ? "No Lumina Code sessions yet." : "No chats yet"))
                         .font(.system(size: 14))
                         .foregroundStyle(Theme.muted)
                         .padding(.horizontal, 18)
@@ -125,7 +152,8 @@ struct DrawerView: View {
                 } else if !query.isEmpty {
                     let matches = filtered
                     if matches.isEmpty {
-                        Text(verbatim: "—")
+                        Text("No matches")
+                            .font(.system(size: 14))
                             .foregroundStyle(Theme.muted)
                             .padding(.horizontal, 18)
                     } else {
@@ -148,79 +176,120 @@ struct DrawerView: View {
         .scrollDismissesKeyboard(.immediately)
     }
 
+    private func isActive(_ c: Conversation) -> Bool {
+        isCode ? c.id == code.current.id : c.id == router.chatID
+    }
+
     private func row(_ conv: Conversation) -> some View {
-        let active = conv.id == selection
-        return Button { onSelect(conv.id) } label: {
-            Text(verbatim: conv.title.isEmpty ? String(localized: "Untitled") : conv.title)
-                .font(.system(size: 16))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .frame(height: 42)
-                .background(active ? Theme.elevated : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .contentShape(Rectangle())
+        Button {
+            if isCode { code.open(conv.id) } else { router.chatID = conv.id; router.tab = .chat }
+            onClose()
+        } label: {
+            HStack(spacing: 8) {
+                if conv.pinned {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.muted)
+                }
+                Text(verbatim: isCode ? conv.title : conv.displayTitle)
+                    .font(.system(size: 16))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .frame(height: 42)
+            .background(isActive(conv) ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
         .contextMenu {
+            Button(LocalizedStringKey(conv.pinned ? "Unpin" : "Pin"), systemImage: conv.pinned ? "pin.slash" : "pin") {
+                if isCode { code.togglePin(conv.id) } else { store.togglePin(conv.id) }
+            }
             Button("Rename", systemImage: "pencil") {
-                newTitle = conv.title
+                newTitle = isCode ? conv.title : conv.displayTitle
                 renaming = conv
             }
             Button("Delete", systemImage: "trash", role: .destructive) {
-                store.delete(conv.id)
-                if selection == conv.id { selection = nil }
+                if isCode {
+                    code.delete(conv.id)
+                } else {
+                    store.delete(conv.id)
+                    if router.chatID == conv.id { router.chatID = nil }
+                }
             }
         }
     }
 
+    /// The account button opens the website's account menu.
     private var footer: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.edge).frame(height: 1)
-            Button(action: onSettings) {
+            Menu {
+                Section(auth.email) {
+                    if let pct = account.usedPercent {
+                        Button { open(.usage) } label: {
+                            Label(String(localized: "Usage today") + " · \(pct)%", systemImage: "gauge.with.dots.needle.33percent")
+                        }
+                    }
+                }
+                Button { open(.settings) } label: { Label("Settings", systemImage: "gearshape") }
+                Button { open(.usage) } label: { Label("Usage", systemImage: "gauge.with.dots.needle.50percent") }
+                Button { open(.plans(nil)) } label: {
+                    Label(LocalizedStringKey(account.plan == "ultra" ? "Plans" : "Upgrade plan"), systemImage: "arrow.up.circle")
+                }
+                Button { open(.changelog) } label: { Label("What's new", systemImage: "doc.text") }
+                Divider()
+                Button(role: .destructive) { confirmLogout = true } label: {
+                    Label("Log out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+            } label: {
                 HStack(spacing: 12) {
-                    Text(verbatim: initial)
+                    Text(verbatim: String(auth.displayName.prefix(1)).uppercased())
                         .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(Color.white.opacity(0.12)))
-                    Text(verbatim: accountName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .lineLimit(1)
+                        .background(Circle().fill(Theme.gradient))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: auth.displayName)
+                            .font(.system(size: 16, weight: .semibold))
+                            .lineLimit(1)
+                        if account.loaded && !account.local {
+                            Text(verbatim: account.planInfo.label)
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.muted)
+                        }
+                    }
                     Spacer()
                     Image(systemName: "chevron.up")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textSecondary)
                 }
+                .foregroundStyle(Theme.text)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
+            .accessibilityLabel("Account")
         }
+    }
+
+    private func open(_ sheet: AppSheet) {
+        onClose()
+        router.sheet = sheet
     }
 
     // MARK: data
 
-    private var accountName: String {
-        let email = auth.email
-        guard let at = email.firstIndex(of: "@") else { return email.isEmpty ? "Lumina" : email }
-        return String(email[..<at])
-    }
-
-    private var initial: String {
-        accountName.first.map { String($0).uppercased() } ?? "L"
-    }
-
     private var filtered: [Conversation] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        return store.conversations.filter { conv in
+        return source.filter { conv in
             conv.title.localizedCaseInsensitiveContains(q)
-                || conv.messages.contains { $0.text.localizedCaseInsensitiveContains(q) }
+                || conv.messages.contains { $0.content.localizedCaseInsensitiveContains(q) }
         }
     }
 
-    /// Today / Yesterday / Previous 7 days / Older, newest first (as on the web).
     struct DayGroup: Identifiable {
         let label: String
         let items: [Conversation]
@@ -232,14 +301,15 @@ struct DrawerView: View {
         let startToday = cal.startOfDay(for: Date())
         let startYesterday = cal.date(byAdding: .day, value: -1, to: startToday) ?? startToday
         let startWeek = cal.date(byAdding: .day, value: -6, to: startToday) ?? startToday
-        let sorted = store.conversations.sorted { $0.updatedAt > $1.updatedAt }
-        let order = ["Today", "Yesterday", "Previous 7 days", "Older"]
+        let order = ["Pinned", "Today", "Yesterday", "Previous 7 days", "Older"]
         var buckets: [String: [Conversation]] = [:]
-        for c in sorted {
+        for c in source {
+            let d = c.updatedDate
             let key: String
-            if c.updatedAt >= startToday { key = "Today" }
-            else if c.updatedAt >= startYesterday { key = "Yesterday" }
-            else if c.updatedAt >= startWeek { key = "Previous 7 days" }
+            if c.pinned { key = "Pinned" }
+            else if d >= startToday { key = "Today" }
+            else if d >= startYesterday { key = "Yesterday" }
+            else if d >= startWeek { key = "Previous 7 days" }
             else { key = "Older" }
             buckets[key, default: []].append(c)
         }
