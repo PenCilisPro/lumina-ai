@@ -24,6 +24,7 @@
         patch[key] = v;
         LM.storage.updateSection(section, patch);
         if (onChange) onChange(v);
+        updateSummaries();
         savedToast();
       }
     });
@@ -63,7 +64,7 @@
     $("txt-system-prompt").value = s.ai.systemPrompt;
     DD["dd-response-length"].set(s.ai.responseLength);
 
-    $("about-version").textContent = "Beta " + (LM.config.version || "1.8");
+    $("about-version").textContent = "Beta " + (LM.config.version || "");
   }
 
   function markOptionGroup(groupId, attr, value) {
@@ -83,6 +84,7 @@
       if (!btn) return;
       LM.themes.set({ theme: btn.dataset.theme });
       markOptionGroup("theme-options", "data-theme", btn.dataset.theme);
+      updateSummaries();
       savedToast();
     });
     $("accent-options").addEventListener("click", function (e) {
@@ -125,6 +127,73 @@
     });
   }
 
+  /* ---------------- phone pages ----------------
+     On phones the page is a grouped list; each row opens one section as
+     its own page. The hash is the route ("" = list, "#sec-ai" = AI), so
+     the browser back button and the iOS back swipe work as expected.  */
+
+  const phone = window.matchMedia("(max-width: 860px)");
+  const ROOT_TITLE = "Settings";
+  let pushed = false;   // did we navigate inside this page (so back = history.back)?
+
+  function route() {
+    const id = location.hash.slice(1);
+    const sec = id && document.getElementById(id);
+    const valid = sec && sec.classList.contains("settings-section") && !sec.hidden;
+    document.querySelectorAll(".settings-section").forEach(function (x) { x.classList.toggle("is-current", x === sec && valid); });
+    document.body.dataset.page = valid ? id : "root";
+
+    const left = $("set-left"), right = $("set-right"), title = $("set-title");
+    if (valid) {
+      const h2 = sec.querySelector("h2");
+      title.textContent = h2 ? h2.textContent : ROOT_TITLE;
+      left.href = "#";
+      left.setAttribute("aria-label", "Back");
+      left.querySelector("use").setAttribute("href", "#i-chev-l");
+      right.hidden = true;
+    } else {
+      title.textContent = ROOT_TITLE;
+      left.href = "index.html";
+      left.setAttribute("aria-label", "Close");
+      left.querySelector("use").setAttribute("href", "#i-close");
+      right.hidden = false;
+    }
+    if (phone.matches) window.scrollTo(0, 0);
+  }
+
+  function bindPages() {
+    $("set-left").addEventListener("click", function (e) {
+      if (document.body.dataset.page === "root") return;   // Close: follow the link
+      e.preventDefault();
+      if (pushed) history.back();
+      else { history.replaceState(null, "", location.pathname + location.search); route(); }
+    });
+    document.addEventListener("click", function (e) {
+      const a = e.target.closest('a[href^="#sec-"]');
+      if (a) pushed = true;
+    });
+    window.addEventListener("hashchange", route);
+    route();
+    /* the account section un-hides once the session loads */
+    const acct = $("sec-account");
+    if (acct && window.MutationObserver) {
+      new MutationObserver(route).observe(acct, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  }
+
+  /* the grey value on the right of each list row */
+  function updateSummaries() {
+    const s = settings();
+    const L = LM.i18n.LANGS, lang = LM.i18n.saved();
+    const t = function (x) { return LM.i18n.t ? LM.i18n.t(x) : x; };
+    $("val-general").textContent = lang === "auto" || !L[lang] ? t("Auto") : L[lang][0];
+    const th = (LM.themes.THEMES || []).find(function (x) { return x.id === s.appearance.theme; });
+    $("val-appearance").textContent = th ? t(th.name) : "";
+    const len = s.ai.responseLength || "balanced";
+    $("val-ai").textContent = t(len.charAt(0).toUpperCase() + len.slice(1));
+    $("val-about").textContent = "Beta " + (LM.config.version || "");
+  }
+
   function bindNav() {
     document.querySelectorAll(".settings-nav a").forEach(function (a) {
       a.addEventListener("click", function () {
@@ -141,6 +210,8 @@
     bindChat();
     bindNav();
     populate();
+    updateSummaries();
+    bindPages();
     LM.themes.apply();
   }
 

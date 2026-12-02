@@ -27,6 +27,15 @@
 
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></symbol>
+    <symbol id="i-data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></symbol>
   </svg>
 
   <div class="settings-app">
@@ -51,7 +60,7 @@
         <a href="#sec-general" class="active">General</a>
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
-        <a href="#sec-chat">Chat</a>
+        <a href="#sec-chat">Data controls</a>
         <a href="#sec-about">About</a>
       </nav>
 
@@ -65,11 +74,74 @@
     <main class="settings-main">
       <div class="settings-content">
 
+        <!-- ============ phone: top bar + grouped list (js/settings.js routes) ============ -->
+        <header class="set-top">
+          <a class="set-circle" id="set-left" href="index.html" aria-label="Close">
+            <svg class="icon"><use href="#i-close"/></svg>
+          </a>
+          <h1 id="set-title">Settings</h1>
+          <a class="set-circle" id="set-right" href="#sec-about" aria-label="About">
+            <svg class="icon"><use href="#i-info"/></svg>
+          </a>
+        </header>
+
+        <div class="set-root">
+          <div class="set-group" data-auth-signedin-only hidden>
+            <a class="set-item" href="#sec-account">
+              <span class="set-avatar" data-auth-avatar data-no-i18n>L</span>
+              <span class="set-label">Account</span>
+              <span class="set-val" data-auth-email data-no-i18n></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+          </div>
+
+          <div class="set-group">
+            <a class="set-item" href="#sec-general">
+              <svg class="icon set-ico"><use href="#i-gear"/></svg>
+              <span class="set-label">General</span>
+              <span class="set-val" id="val-general"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-appearance">
+              <svg class="icon set-ico"><use href="#i-palette"/></svg>
+              <span class="set-label">Appearance</span>
+              <span class="set-val" id="val-appearance"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-ai">
+              <svg class="icon set-ico"><use href="#i-spark"/></svg>
+              <span class="set-label">AI</span>
+              <span class="set-val" id="val-ai"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+          </div>
+
+          <div class="set-group">
+            <a class="set-item" href="#sec-chat">
+              <svg class="icon set-ico"><use href="#i-data"/></svg>
+              <span class="set-label">Data controls</span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="changelog.html">
+              <svg class="icon set-ico"><use href="#i-doc"/></svg>
+              <span class="set-label">What's new</span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-about">
+              <svg class="icon set-ico"><use href="#i-info"/></svg>
+              <span class="set-label">About</span>
+              <span class="set-val" id="val-about"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+          </div>
+        </div>
+
         <!-- ================= ACCOUNT ================= -->
         <section id="sec-account" class="settings-section" data-auth-signedin-only hidden>
           <h2>Account</h2>
           <p class="section-desc">Your signed-in Lumina account.</p>
 
+          <div class="set-group">
           <div class="setting-row">
             <div class="info">
               <h3>Signed in as</h3>
@@ -89,6 +161,7 @@
               <button type="button" class="btn btn-danger" id="btn-delete-account">Delete account</button>
             </div>
           </div>
+          </div>
         </section>
 
         <!-- ================= GENERAL ================= -->
@@ -96,6 +169,7 @@
           <h2>General</h2>
           <p class="section-desc">Basic behavior of the application.</p>
 
+          <div class="set-group">
           <div class="setting-row">
             <div class="info">
               <h3>Interface language</h3>
@@ -105,7 +179,7 @@
               <div id="dd-ui-language" aria-label="Interface language"></div>
             </div>
           </div>
-
+          </div>
         </section>
 
         <!-- ================= APPEARANCE ================= -->
@@ -113,6 +187,7 @@
           <h2>Appearance</h2>
           <p class="section-desc">Themes and visual style — changes apply instantly.</p>
 
+          <div class="set-group">
           <div class="setting-row">
             <div class="info">
               <h3>Theme</h3>
@@ -144,7 +219,7 @@
               </div>
             </div>
           </div>
-
+          </div>
         </section>
 
         <!-- ================= AI ================= -->
@@ -152,6 +227,7 @@
           <h2>AI</h2>
           <p class="section-desc">Model and generation behavior.</p>
 
+          <div class="set-group">
           <div class="setting-row">
             <div class="info">
               <h3>Show legacy models</h3>
@@ -182,12 +258,13 @@
               <div id="dd-response-length" aria-label="Response length"></div>
             </div>
           </div>
+          </div>
         </section>
 
         <!-- ================= CHAT ================= -->
         <section id="sec-chat" class="settings-section">
-          <h2>Chat</h2>
-          <p class="section-desc">Conversation and history behavior.</p>
+          <h2>Data controls</h2>
+          <p class="section-desc">Your saved conversations.</p>
 
           <div class="danger-zone">
             <h3>Delete all conversations</h3>
@@ -212,7 +289,7 @@
               <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s2)" mask="url(#lumina-m-s2)"/>
             </svg>
             <h3>Lumina AI</h3>
-            <p class="version" id="about-version">Beta 1.85</p>
+            <p class="version" id="about-version">Beta 1.9</p>
             <p class="version"><a href="changelog.html">What's new: changelog</a></p>
             <p class="powered">Powered by <span id="about-provider">your backend</span></p>
             <p class="security-note">

@@ -105,6 +105,19 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* ---------------- grouped cards (iOS-style inset groups) ---------------- */
+
+.set-group {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--bg-secondary);
+}
+.set-group > .setting-row { padding: 15px 18px; }
+.set-group > .setting-row:last-child { border-bottom: none; }
+
+/* phone-only chrome; shown in the media query below */
+.set-top, .set-root { display: none; }
+
 .setting-row.column { flex-direction: column; align-items: stretch; gap: 10px; }
 .setting-row:last-of-type { border-bottom: none; }
 
@@ -357,4 +370,94 @@
    and sections (their riseIn animation keeps a transform, motion.css).
    Lift the row and the section whose menu is open. */
 .setting-row:has(.dd-menu:not([hidden])),
+.set-group:has(.dd-menu:not([hidden])),
 .settings-section:has(.dd-menu:not([hidden])) { position: relative; z-index: 30; }
+
+/* ---------------- phones: grouped list that drills into pages ----------------
+   js/settings.js sets body[data-page] to "root" or a section id from the
+   URL hash, so the iOS back swipe and the browser back button both work. */
+
+@media (max-width: 860px) {
+  .settings-nav { display: none; }
+  .settings-app { height: auto; min-height: 100dvh; }
+  .settings-main { overflow: visible; }
+  .settings-content { padding: 0 16px calc(40px + env(safe-area-inset-bottom)); }
+
+  .set-top {
+    display: grid;
+    grid-template-columns: 46px 1fr 46px;
+    align-items: center;
+    position: sticky; top: 0; z-index: 40;
+    margin: 0 -16px 14px;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+    background: linear-gradient(var(--bg-primary) 70%, transparent);
+  }
+  .set-top h1 {
+    margin: 0; text-align: center;
+    font-size: 17px; font-weight: 650; letter-spacing: -0.01em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .set-circle {
+    display: grid; place-items: center;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.12s ease;
+  }
+  .set-circle:active { transform: scale(0.92); }
+  .set-circle .icon { width: 22px; height: 22px; }
+  .set-circle[hidden] { display: grid; visibility: hidden; }
+
+  .set-group { border-radius: 26px; }
+  .set-root .set-group { margin-bottom: 26px; overflow: hidden; }
+  .set-root .set-group[hidden] { display: none; }
+
+  .set-item {
+    position: relative;
+    display: flex; align-items: center; gap: 14px;
+    min-height: 58px; padding: 0 18px;
+    color: var(--text-primary); text-decoration: none;
+    font-size: 17px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .set-item:active { background: var(--bg-hover); }
+  /* inset separator, starting under the label like iOS */
+  .set-item + .set-item::before {
+    content: ""; position: absolute; top: 0; left: 54px; right: 0;
+    height: 1px; background: var(--border);
+  }
+  .set-ico { width: 22px; height: 22px; flex-shrink: 0; }
+  .set-label { flex-shrink: 0; }
+  .set-val {
+    flex: 1; min-width: 0; text-align: right;
+    color: var(--text-muted); font-size: 16px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .set-chev { width: 18px; height: 18px; flex-shrink: 0; margin-left: auto; color: var(--text-muted); }
+  .set-val + .set-chev { margin-left: 0; }
+  .set-avatar {
+    display: grid; place-items: center; flex-shrink: 0;
+    width: 26px; height: 26px; margin-left: -2px; border-radius: 50%;
+    background: var(--accent-primary); color: #fff;
+    font-size: 12px; font-weight: 700;
+  }
+
+  /* pages: the list, or exactly one section */
+  .settings-section { display: none; margin-bottom: 0; }
+  body[data-page="root"] .set-root { display: block; animation: setBack 0.28s ease both; }
+  .settings-section.is-current:not([hidden]) { display: block; animation: setPush 0.34s cubic-bezier(0.32, 0.72, 0, 1) both; }
+  .settings-section > h2 { display: none; }          /* the title is in the top bar */
+  .settings-section .section-desc { margin: 0 4px 12px; }
+
+  .set-group > .setting-row { padding: 16px 18px; }
+  /* a toggle stays on the right of its row, like iOS */
+  .set-group > .setting-row:has(.switch) { flex-direction: row; align-items: center; gap: 16px; }
+}
+
+@keyframes setPush { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes setBack { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="root"] .set-root, .settings-section.is-current { animation: none; }
+}
