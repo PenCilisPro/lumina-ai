@@ -15,6 +15,9 @@ on:
       - "tools/build.js"
       - ".github/workflows/desktop.yml"
 
+permissions:
+  contents: write   # to publish the installer as a GitHub Release
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -38,3 +41,24 @@ jobs:
             desktop/out/*.exe
             desktop/out/*.zip
           if-no-files-found: error
+      # A Release gives a plain download link: github.com/<repo>/releases
+      - name: Read version
+        id: ver
+        shell: bash
+        run: echo "v=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ steps.ver.outputs.v }}
+          name: Lumina Desktop ${{ steps.ver.outputs.v }} (Windows)
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Download **Lumina-${{ steps.ver.outputs.v }}-win-x64.exe** and run it to install Lumina.
+            Or download the **.zip**, unzip it anywhere and run **Lumina.exe** (no install).
+
+            Windows may show "Windows protected your PC" because the app isn't code-signed yet:
+            click **More info → Run anyway**.
+          files: |
+            desktop/out/*.exe
+            desktop/out/*.zip
