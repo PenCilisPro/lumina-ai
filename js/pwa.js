@@ -9,7 +9,6 @@
 
   const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true ||
-    /LuminaApp\//.test(navigator.userAgent) ||   /* the iPhone app (ios/) shows the site full screen */
     !!window.luminaDesktop;                       /* the desktop app (desktop/) */
   const ua = navigator.userAgent || "";
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
