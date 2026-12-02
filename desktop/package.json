@@ -21,10 +21,22 @@
     "appId": "ai.lumina.desktop",
     "productName": "Lumina",
     "artifactName": "Lumina-${version}-${os}-${arch}.${ext}",
-    "directories": { "output": "out", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "lib/**", "web/**", "package.json"],
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "web/**",
+      "package.json"
+    ],
     "win": {
-      "target": ["nsis", "zip"],
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
@@ -32,7 +44,28 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Lumina"
     },
-    "mac": { "target": ["dmg"], "category": "public.app-category.developer-tools", "icon": "build/icon.png" },
-    "linux": { "target": ["AppImage"], "category": "Development", "icon": "build/icon.png" }
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Development",
+      "icon": "build/icon.png"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/PenCilisPro/lumina-ai/releases/latest/download"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
