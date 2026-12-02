@@ -64,7 +64,7 @@ final class ConversationStore {
         if let id, index(of: id) != nil {
             convID = id
         } else {
-            let fallback = images.isEmpty ? "New chat" : "Photo"
+            let fallback = images.isEmpty ? String(localized: "New chat") : String(localized: "Photo")
             let conv = Conversation(title: Self.makeTitle(from: text, fallback: fallback))
             conversations.insert(conv, at: 0)
             convID = conv.id
@@ -121,7 +121,7 @@ final class ConversationStore {
                 }
                 self?.update(reply.id, in: convID, text: text, reasoning: reasoning)
                 if text.isEmpty && !Task.isCancelled {
-                    self?.update(reply.id, in: convID, text: "The model returned an empty reply. Please try again.",
+                    self?.update(reply.id, in: convID, text: String(localized: "The model returned an empty reply. Please try again."),
                                  reasoning: reasoning, isError: true)
                 }
             } catch is CancellationError {
@@ -178,7 +178,7 @@ final class ConversationStore {
 
     private static func describe(status: String) -> String? {
         switch status {
-        case "searching_web": return "Searching the web…"
+        case "searching_web": return String(localized: "Searching the web…")
         case "search_done": return nil
         default: return nil
         }

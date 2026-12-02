@@ -7,6 +7,7 @@ struct ChatView: View {
 
     @Binding var conversationID: UUID?
     let plan: String?
+    let usagePercent: Int?
     let onShowHistory: () -> Void
 
     @AppStorage("model") private var modelID = "lumina-comet"
@@ -41,7 +42,7 @@ struct ChatView: View {
                 Button(action: onShowHistory) { Image(systemName: "line.3.horizontal") }
                     .accessibilityLabel("Chats")
             }
-            ToolbarItem(placement: .principal) { modelMenu }
+            ToolbarItem(placement: .principal) { titleBar }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     conversationID = nil
@@ -122,6 +123,32 @@ struct ChatView: View {
         .onTapGesture { hideKeyboard() }
     }
 
+    /// "Trip to Japan · 23%" over the model picker, like the website's
+    /// phone top bar. A new chat shows "New chat"; no % where usage isn't tracked.
+    private var titleBar: some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 5) {
+                if let conversation, !conversation.messages.isEmpty {
+                    Text(verbatim: conversation.title.isEmpty ? String(localized: "Untitled") : conversation.title)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                } else {
+                    Text("New chat")
+                }
+                if let usagePercent {
+                    Text(verbatim: "· \(usagePercent)%")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .layoutPriority(1)
+                }
+            }
+            .font(.headline)
+            modelMenu
+        }
+        .frame(maxWidth: 260)
+        .accessibilityElement(children: .contain)
+    }
+
     private var modelMenu: some View {
         Menu {
             Picker("Model", selection: $modelID) {
@@ -144,9 +171,10 @@ struct ChatView: View {
         } label: {
             HStack(spacing: 4) {
                 Text(LuminaModel.named(modelID).name.replacingOccurrences(of: "Lumina ", with: ""))
-                    .font(.headline)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                 Image(systemName: "chevron.down")
-                    .font(.caption.weight(.bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
             .foregroundStyle(.primary)

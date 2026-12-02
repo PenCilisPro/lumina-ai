@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @Environment(AuthService.self) private var auth
@@ -16,6 +17,12 @@ struct SettingsView: View {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
         return "\(v) (\(b))"
+    }
+
+    /// The language the app is actually shown in, named in that language ("Deutsch").
+    private static var currentLanguageName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: code).localizedString(forIdentifier: code)?.localizedCapitalized ?? code
     }
 
     var body: some View {
@@ -53,6 +60,17 @@ struct SettingsView: View {
                 Text("Chats")
             } footer: {
                 Text("Chats are stored on this device only.")
+            }
+
+            Section {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    LabeledContent("Language", value: Self.currentLanguageName)
+                }
+                .foregroundStyle(.primary)
+            } footer: {
+                Text("Lumina follows your iPhone's language. To use a different one just for Lumina, pick it in Settings › Lumina › Language.")
             }
 
             Section("About") {

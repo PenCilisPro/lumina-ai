@@ -44,7 +44,7 @@ struct ComposerView: View {
                         .background(webSearch ? Color.accentColor.opacity(0.2) : .clear, in: Capsule())
                 }
                 .foregroundStyle(webSearch ? Color.accentColor : .secondary)
-                .accessibilityValue(webSearch ? "On" : "Off")
+                .accessibilityValue(webSearch ? LocalizedStringKey("On") : LocalizedStringKey("Off"))
 
                 Spacer()
 

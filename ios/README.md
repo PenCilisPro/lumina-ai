@@ -32,8 +32,15 @@ and press Run again to renew it. Chats are kept.
 - Markdown replies with copyable code blocks, copy and share buttons
 - Settings: plan and today's usage, sign out, delete account
 
-Not in the app (website only): Lumina Code, Lumina Bot, PDFs, plan
-upgrades, themes, the Thai interface.
+- The top bar names the open chat and shows today's usage ("Trip to Japan · 23%")
+- 17 languages (Bengali, Chinese (Simplified), English, French, German,
+  Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese,
+  Russian, Spanish, Thai, Turkish, Vietnamese). The app follows the
+  iPhone's language; Settings › Lumina › Language picks another one just
+  for Lumina. Strings live in `Lumina/Localizable.xcstrings`.
+
+Not in the app (website only): Lumina Code (and its session history),
+Lumina Bot, PDFs, plan upgrades, themes.
 
 ## Server requirement
 

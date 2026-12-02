@@ -95,7 +95,7 @@ struct CodeBlockView: View {
                     UIPasteboard.general.string = code
                     copied += 1
                 } label: {
-                    Label(copied > 0 ? "Copied" : "Copy", systemImage: copied > 0 ? "checkmark" : "doc.on.doc")
+                    Label(copied > 0 ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy"), systemImage: copied > 0 ? "checkmark" : "doc.on.doc")
                         .font(.caption)
                 }
                 .foregroundStyle(.secondary)

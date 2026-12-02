@@ -81,7 +81,7 @@ enum LuminaAPI {
 
                         if let s = json["lumina_status"] as? String {
                             if s == "upstream_error" && !gotText {
-                                throw APIError.message("The model didn't respond. Please try again, or pick another model.")
+                                throw APIError.message(String(localized: "The model didn't respond. Please try again, or pick another model."))
                             }
                             continuation.yield(.status(s))
                         }

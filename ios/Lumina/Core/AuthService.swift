@@ -32,7 +32,7 @@ final class AuthService {
     func signIn(email: String, password: String) async throws {
         let json = try await supabase("auth/v1/token", query: ["grant_type": "password"],
                                       body: ["email": email, "password": password])
-        guard let s = Self.parseSession(json) else { throw APIError.message("Sign-in failed. Please try again.") }
+        guard let s = Self.parseSession(json) else { throw APIError.message(String(localized: "Sign-in failed. Please try again.")) }
         store(s)
     }
 
@@ -82,14 +82,14 @@ final class AuthService {
     /// An access token that is valid for at least another minute,
     /// refreshing it first when needed. Concurrent callers share one refresh.
     func validAccessToken() async throws -> String {
-        guard let current = session else { throw APIError(status: 401, message: "Please sign in.", code: "sign_in") }
+        guard let current = session else { throw APIError(status: 401, message: String(localized: "Please sign in."), code: "sign_in") }
         if current.expiresAt.timeIntervalSinceNow > 60 { return current.accessToken }
 
         if let running = refreshTask { return try await running.value.accessToken }
         let task = Task { () throws -> AuthSession in
             let json = try await self.supabase("auth/v1/token", query: ["grant_type": "refresh_token"],
                                                body: ["refresh_token": current.refreshToken])
-            guard let s = Self.parseSession(json) else { throw APIError(status: 401, message: "Please sign in again.", code: "sign_in") }
+            guard let s = Self.parseSession(json) else { throw APIError(status: 401, message: String(localized: "Please sign in again."), code: "sign_in") }
             return s
         }
         refreshTask = task
@@ -101,7 +101,7 @@ final class AuthService {
         } catch let e as APIError where e.status == 400 || e.status == 401 {
             // Refresh token revoked or expired: the user must sign in again.
             clear()
-            throw APIError(status: 401, message: "Your session expired. Please sign in again.", code: "sign_in")
+            throw APIError(status: 401, message: String(localized: "Your session expired. Please sign in again."), code: "sign_in")
         }
     }
 

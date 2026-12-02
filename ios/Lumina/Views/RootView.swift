@@ -8,10 +8,13 @@ struct RootView: View {
     @State private var currentID: UUID?
     @State private var showHistory = false
     @State private var plan: String?
+    /// Today's usage, 0–100, or nil when it isn't tracked (shown in the top bar).
+    @State private var usagePercent: Int?
 
     var body: some View {
         NavigationStack {
-            ChatView(conversationID: $currentID, plan: plan, onShowHistory: { showHistory = true })
+            ChatView(conversationID: $currentID, plan: plan, usagePercent: usagePercent,
+                     onShowHistory: { showHistory = true })
         }
         .sheet(isPresented: $showHistory) {
             HistoryView(selection: $currentID)
@@ -27,5 +30,6 @@ struct RootView: View {
         guard let token = try? await auth.validAccessToken(),
               let usage = try? await LuminaAPI.usage(token: token) else { return }
         plan = usage.plan
+        usagePercent = usage.local == true ? nil : usage.fraction.map { Int(($0 * 100).rounded()) }
     }
 }

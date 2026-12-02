@@ -30,10 +30,10 @@ struct APIError: LocalizedError {
 
     private static func fallback(for status: Int) -> String {
         switch status {
-        case 401: return "Your session expired. Please sign in again."
-        case 429: return "Too many requests. Please wait a moment and try again."
-        case 500...599: return "Lumina's server had a problem (\(status)). Please try again."
-        default: return "Something went wrong (\(status))."
+        case 401: return String(localized: "Your session expired. Please sign in again.")
+        case 429: return String(localized: "Too many requests. Please wait a moment and try again.")
+        case 500...599: return String(localized: "Lumina's server had a problem (\(status)). Please try again.")
+        default: return String(localized: "Something went wrong (\(status)).")
         }
     }
 
@@ -43,11 +43,11 @@ struct APIError: LocalizedError {
         if let e = error as? URLError {
             switch e.code {
             case .notConnectedToInternet, .networkConnectionLost:
-                return "You're offline. Check your connection and try again."
+                return String(localized: "You're offline. Check your connection and try again.")
             case .timedOut:
-                return "Lumina took too long to respond. Please try again."
+                return String(localized: "Lumina took too long to respond. Please try again.")
             default:
-                return "Couldn't reach Lumina. Please try again."
+                return String(localized: "Couldn't reach Lumina. Please try again.")
             }
         }
         return error.localizedDescription

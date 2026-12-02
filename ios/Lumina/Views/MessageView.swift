@@ -57,7 +57,7 @@ struct MessageView: View {
                         .textSelection(.enabled)
                         .padding(.top, 6)
                 } label: {
-                    Label(isStreaming && message.text.isEmpty ? "Thinking…" : "Thought process",
+                    Label(isStreaming && message.text.isEmpty ? LocalizedStringKey("Thinking…") : LocalizedStringKey("Thought process"),
                           systemImage: "sparkles")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

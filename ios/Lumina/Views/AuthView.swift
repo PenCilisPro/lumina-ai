@@ -29,7 +29,7 @@ struct AuthView: View {
                 .padding(.top, 56)
 
                 Picker("", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
+                    ForEach(Mode.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)) }
                 }
                 .pickerStyle(.segmented)
 
@@ -69,7 +69,7 @@ struct AuthView: View {
                     Task { await submit() }
                 } label: {
                     Group {
-                        if busy { ProgressView().tint(.black) } else { Text(mode.rawValue).fontWeight(.semibold) }
+                        if busy { ProgressView().tint(.black) } else { Text(LocalizedStringKey(mode.rawValue)).fontWeight(.semibold) }
                     }
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -106,12 +106,12 @@ struct AuthView: View {
                 try await auth.signIn(email: mail, password: password)
             case .signUp:
                 guard password.count >= 6 else {
-                    error = "Use at least 6 characters for your password."
+                    error = String(localized: "Use at least 6 characters for your password.")
                     return
                 }
                 let signedIn = try await auth.signUp(email: mail, password: password)
                 if !signedIn {
-                    info = "Check your email and tap the confirmation link, then sign in here."
+                    info = String(localized: "Check your email and tap the confirmation link, then sign in here.")
                     mode = .signIn
                 }
             }
@@ -123,7 +123,7 @@ struct AuthView: View {
     private func forgot() async {
         let mail = email.trimmingCharacters(in: .whitespaces)
         guard !mail.isEmpty else {
-            error = "Enter your email first."
+            error = String(localized: "Enter your email first.")
             focus = .email
             return
         }
@@ -132,7 +132,7 @@ struct AuthView: View {
         defer { busy = false }
         do {
             try await auth.sendPasswordReset(email: mail)
-            info = "We sent a reset link to \(mail). Set a new password there, then sign in here."
+            info = String(localized: "We sent a reset link to \(mail). Set a new password there, then sign in here.")
         } catch {
             self.error = APIError.describe(error)
         }
