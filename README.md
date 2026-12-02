@@ -293,3 +293,28 @@ Retired upstream models (HTTP 410) can be swapped without a code change by
 setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `CODE`,
 `CODE_FAST`, `GUARD`) on the host.
 
+
+---
+
+## iOS app (Capacitor)
+
+The `ios/` folder is a native Xcode project that bundles the frontend (`www/`, built from the repo) inside the app. The backend stays on your server.
+
+**One-time setup**
+1. `js/config.js` → `backend.nativeOrigin`: your deployed site, e.g. `"https://lumina.example.com"`. The build refuses to run without it.
+2. Vercel → Project → Environment Variables: set `SUPABASE_SERVICE_ROLE_KEY` (server only). Without it, **Settings → Delete account** returns 503, and Apple will reject the app.
+3. `capacitor.config.json` → `appId`: change `com.lumina.ai` to a bundle ID you own in your Apple Developer account.
+
+**Build (on a Mac with Xcode)**
+```
+npm install
+npm run ios:sync     # copies the frontend into www/ and into the Xcode project
+npm run ios:open     # opens Xcode: pick your Team under Signing, then Run / Archive
+```
+The Capacitor 9 CLI needs Node 24; the scripts run it through `npx node@24`.
+
+**Behavior inside the app**
+- API calls go to `nativeOrigin` and must be allowed by CORS (`capacitor://localhost` always is).
+- No service worker or install prompt.
+- Upgrade/checkout buttons are hidden (App Store Guideline 3.1.1). Selling plans in the app requires In-App Purchase.
+- Password-reset emails open the website, not the app (Universal Links are not set up yet).

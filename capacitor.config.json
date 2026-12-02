@@ -1,0 +1,13 @@
+{
+  "appId": "com.lumina.ai",
+  "appName": "Lumina",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#212121",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "server": {
+    "iosScheme": "capacitor"
+  }
+}
