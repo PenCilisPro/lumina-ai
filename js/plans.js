@@ -43,7 +43,7 @@
 
   const PLANS = {
     free: {
-      tasks: 3,
+      tasks: 0,
       label: "Free",
       price: 0,
       tagline: "Try Lumina",
@@ -60,7 +60,7 @@
       daily: 600,
       models: ALL,
       spaces: ALL,
-      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
+      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot and 10 scheduled tasks"]
     },
     max: {
       tasks: 25,
@@ -95,7 +95,7 @@
     return list === ALL || list.indexOf(item) >= 0;
   }
 
-  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" */
+  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" | "tasks" */
   function canUseModel(plan, modelId) { return allows(PLANS[normalize(plan)].models, modelId); }
   function canUseSpace(plan, space) { return allows(PLANS[normalize(plan)].spaces, space); }
 

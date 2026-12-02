@@ -153,6 +153,11 @@
                 <span class="space-text"><b>Lumina Bot</b><small>Characters you text like people</small></span>
                 <span class="space-badge" hidden></span>
               </button>
+              <button type="button" role="menuitemradio" class="space-opt" data-view="tasks" aria-checked="false">
+                <span class="space-ico"><svg class="icon"><use href="#i-clock"/></svg></span>
+                <span class="space-text"><b>Scheduled</b><small>Tasks that run on their own</small></span>
+                <span class="space-badge" hidden></span>
+              </button>
             </div>
           </div>
         </div>
@@ -385,6 +390,23 @@
 
       <!-- ============ scheduled tasks (js/tasks.js) ============ -->
       <div id="view-tasks" class="view-tasks" hidden></div>
+
+      <!-- ============ bottom tab bar (phones) ============ -->
+      <nav id="tabbar" class="tabbar" aria-label="Switch Lumina">
+        <span class="tab-pill" aria-hidden="true"></span>
+        <button type="button" class="tab" data-view="chat" aria-current="page">
+          <svg class="icon"><use href="#i-chat"/></svg><span>Chat</span>
+        </button>
+        <button type="button" class="tab" data-view="code">
+          <svg class="icon"><use href="#i-terminal"/></svg><span>Code</span><i class="tab-lock" hidden></i>
+        </button>
+        <button type="button" class="tab" data-view="bot">
+          <svg class="icon"><use href="#i-bot"/></svg><span>Bot</span><i class="tab-lock" hidden></i>
+        </button>
+        <button type="button" class="tab" data-view="tasks">
+          <svg class="icon"><use href="#i-clock"/></svg><span>Schedule</span><i class="tab-lock" hidden></i><b class="tab-badge" id="tab-tasks-badge" hidden></b>
+        </button>
+      </nav>
 
     </main>
   </div>

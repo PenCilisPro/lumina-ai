@@ -240,6 +240,10 @@ async function tasksApi(method, query, body, authHeader) {
       if (!c.ok) return fail(400, c.message, "invalid");
       const count = await db("lumina_tasks?user_id=eq." + uid + "&select=id");
       const limit = PLANS.taskLimit(me.plan);
+      if (!limit) {
+        return fail(403, "Scheduled tasks are included with " + PLANS.PLANS[PLANS.cheapestFor("space", "tasks")].label +
+          " and above. Upgrade to schedule tasks.", "plan_required");
+      }
       if (count.length >= limit) {
         return fail(403, "Your " + PLANS.PLANS[me.plan].label + " plan includes " + limit +
           " scheduled tasks. Delete one or upgrade to add more.", "plan_required");
@@ -439,9 +443,15 @@ async function runTask(task, siteUrl) {
   const run = runs[0];
   let output = null;
   let error = null;
+  let pause = false;
   try {
     const plan = await userPlan(task.user_id);
     if (!plan) throw new Error("Couldn't look up your account.");
+    if (!PLANS.canUseSpace(plan, "tasks")) {
+      /* plan no longer includes tasks: say so once and pause, don't fail every run */
+      pause = true;
+      throw new Error("Scheduled tasks are included with " + PLANS.PLANS[PLANS.cheapestFor("space", "tasks")].label + " and above, so this task was paused.");
+    }
     if (!PLANS.canUseModel(plan, task.model)) {
       throw new Error(shared.MODELS[task.model].label + " isn't included with your " + PLANS.PLANS[plan].label + " plan. Edit the task to pick another model.");
     }
@@ -459,6 +469,9 @@ async function runTask(task, siteUrl) {
     method: "PATCH", prefer: "return=minimal",
     body: { status: error ? "error" : "ok", output: output, error: error, finished_at: new Date().toISOString() }
   });
+  if (pause) {
+    await db("lumina_tasks?id=eq." + enc(task.id), { method: "PATCH", body: { enabled: false }, prefer: "return=minimal" }).catch(function () {});
+  }
   await notify(task.user_id, {
     title: error ? task.title + " didn't run" : task.title,
     body: error ? snippet(error, 140) : snippet(output, 160),

@@ -441,7 +441,8 @@
       renderWelcome();
       refreshModel();
       scrollBottom();
-      setTimeout(function () { els.input.focus(); }, 50);
+      /* phones: no keyboard until the user taps the prompt */
+      if (!(LM.device && LM.device.mobile)) setTimeout(function () { els.input.focus(); }, 50);
     }
   }
 

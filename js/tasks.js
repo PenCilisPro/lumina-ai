@@ -138,11 +138,13 @@
   /* ---------------- sidebar badge ---------------- */
 
   function updateBadge() {
-    const b = document.getElementById("tasks-badge");
-    if (!b) return;
     const n = unseen();
-    b.hidden = !n;
-    b.textContent = n > 9 ? "9+" : String(n);
+    ["tasks-badge", "tab-tasks-badge"].forEach(function (id) {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.hidden = !n;
+      b.textContent = n > 9 ? "9+" : String(n);
+    });
   }
 
   /* ---------------- page ---------------- */

@@ -374,6 +374,66 @@
       badge.textContent = locked ? LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label : "";
       o.classList.toggle("locked", !!locked);
     });
+    renderTabbar();
+  }
+
+  /* ---------------- bottom tab bar (phones) ---------------- */
+
+  const TAB_ORDER = ["chat", "code", "bot", "tasks"];
+
+  function renderTabbar() {
+    const bar = document.getElementById("tabbar");
+    if (!bar) return;
+    const cur = document.body.dataset.view || "chat";
+    bar.style.setProperty("--tab-i", String(Math.max(0, TAB_ORDER.indexOf(cur))));
+    bar.querySelectorAll(".tab").forEach(function (t) {
+      const v = t.dataset.view;
+      if (v === cur) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+      const lock = t.querySelector(".tab-lock");
+      const locked = v !== "chat" && LM.account && !LM.account.canSpace(v);
+      if (lock) lock.hidden = !locked;
+      t.classList.toggle("locked", !!locked);
+      t.setAttribute("aria-label", t.textContent.trim() + (locked ? " (" + LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label + ")" : ""));
+    });
+  }
+
+  function initTabbar() {
+    const bar = document.getElementById("tabbar");
+    if (!bar) return;
+    bar.addEventListener("click", function (e) {
+      const t = e.target.closest(".tab");
+      if (!t) return;
+      const v = t.dataset.view;
+      if (v === (document.body.dataset.view || "chat")) {
+        /* tapping the current tab scrolls it back to the top, like iOS */
+        const view = document.getElementById("view-" + v);
+        const sc = view && (view.querySelector("#messages, .bot-list, .term-log") || view);
+        if (sc && sc.scrollTo) sc.scrollTo({ top: v === "chat" ? sc.scrollHeight : 0, behavior: "smooth" });
+        return;
+      }
+      if (navigator.vibrate) { try { navigator.vibrate(5); } catch (err) { /* ignore */ } }
+      switchView(v);
+    });
+    /* the keyboard needs the room: tuck the bar away while it's on screen.
+       Focus alone isn't enough (iOS doesn't open the keyboard for focus
+       that didn't come from a tap), so also require the visible area to
+       have shrunk the way it does when a keyboard is up.               */
+    const typing = function (el) { return !!(el && el.matches && el.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable='true']") && !el.closest("dialog")); };
+    const vv = window.visualViewport;
+    let tallest = 0;
+    const update = function () {
+      const h = vv ? vv.height : window.innerHeight;
+      tallest = Math.max(tallest, h, window.innerHeight);
+      const shrunk = tallest - h > 150 || tallest - window.innerHeight > 150;
+      document.body.classList.toggle("kb-open", typing(document.activeElement) && shrunk);
+    };
+    document.addEventListener("focusin", function () { setTimeout(update, 50); setTimeout(update, 400); });
+    document.addEventListener("focusout", function () { setTimeout(update, 60); });
+    if (vv) vv.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", function () { tallest = 0; setTimeout(update, 400); });
+    update();
+    renderTabbar();
   }
 
   function setSpaceMenu(open) {
@@ -511,6 +571,7 @@
     els.viewBot = document.getElementById("view-bot");
     els.viewTasks = document.getElementById("view-tasks");
     initSpaceMenu();
+    initTabbar();
 
     /* plan loaded or changed: drop out of a space the plan doesn't include */
     document.addEventListener("lumina:plan", function () {
@@ -524,7 +585,7 @@
 
   function switchView(v) {
     if (!els.viewChat || !els.viewCode) return;
-    if (v !== "chat" && v !== "tasks" && LM.account && !LM.account.canSpace(v)) {
+    if (v !== "chat" && LM.account && !LM.account.canSpace(v)) {
       const need = LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label;
       LM.account.upgrade(SPACE_NAMES[v] + " is included with " + need + " and above.");
       return;
@@ -544,7 +605,7 @@
         shown.classList.add("view-enter");
       }
     }
-    if (els.spaceOpts) renderSpaceMenu();
+    if (els.spaceOpts) renderSpaceMenu(); else renderTabbar();
     if (v === "code") {
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {

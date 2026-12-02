@@ -1531,3 +1531,117 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar.open .side-actions, .sidebar.open .side-nav, .sidebar.open #conversation-list { animation: none; }
 }
+
+/* ================= bottom tab bar (phones) =================
+   Chat · Code · Bot · Schedule. A floating pill above the home
+   indicator; the highlight slides to the active tab. Hidden on wider
+   screens (the top-bar switcher covers them) and while typing.       */
+
+.tabbar { display: none; }
+
+@media (max-width: 860px) {
+  .tabbar {
+    --tab-i: 0;
+    --tab-h: 60px;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: var(--tab-h);
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
+    box-shadow: 0 10px 30px color-mix(in srgb, #000 28%, transparent);
+    transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+  }
+  .tab-pill {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 4);
+    border-radius: 999px;
+    background: var(--bg-hover);
+    transform: translateX(calc(var(--tab-i) * 100%));
+    transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    pointer-events: none;
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: 600 11px/1.1 var(--font-sans);
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tab .icon { width: 22px; height: 22px; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .tab[aria-current="page"] { color: var(--text-primary); }
+  .tab[aria-current="page"] .icon { transform: scale(1.08); }
+  .tab:active { transform: scale(0.92); transition-duration: 60ms; }
+  .tab.locked { color: color-mix(in srgb, var(--text-muted) 70%, transparent); }
+  /* a small padlock on spaces the plan doesn't include */
+  .tab-lock {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 8px);
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2' fill='black'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .tab-lock[hidden], .tab-badge[hidden] { display: none; }
+  .tab-badge {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 6px);
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--accent-primary);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+
+  /* make room for the bar; it already sits above the home indicator */
+  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  #composer-area { padding-bottom: 6px; }
+
+  /* typing: the keyboard needs the space */
+  body.kb-open .tabbar { transform: translateY(calc(100% + 30px)); opacity: 0; pointer-events: none; }
+  body.kb-open .main { padding-bottom: 0; }
+  body.kb-open #composer-area { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+
+  /* the topbar switcher is redundant next to the tab bar */
+  .space-btn .space-chev { display: none; }
+  .space-btn { pointer-events: none; }
+}
+
+:root[data-ui="glass"] .tabbar {
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 12px 34px color-mix(in srgb, #000 30%, transparent);
+}
+:root[data-ui="glass"] .tab-pill { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill, .tabbar, .tab .icon { transition: none; }
+}
