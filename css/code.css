@@ -120,18 +120,18 @@
 .term-welcome-tips-h { color: #c8c8d0; margin-bottom: 2px; }
 .term-welcome-tips b, .term-welcome-cwd b { color: #e0e0e6; font-weight: 600; }
 
-/* ---------------- Lumi, the mascot ---------------- */
-.lumi { width: 60px; height: 54px; flex-shrink: 0; overflow: visible; }
-.lumi-sm { width: 18px; height: 16px; }
-.lumi-body, .lumi-stem { fill: var(--accent-primary); }
-.lumi-spark { fill: var(--accent-secondary, #fde68a); animation: lumiSpark 2.4s ease-in-out infinite; transform-origin: 5px 0.5px; }
-.lumi-eye { fill: #131316; animation: lumiBlink 4.5s infinite; transform-origin: center 4.25px; transform-box: view-box; }
+/* ---------------- Lumi, the mascot (a pixel crescent moon) ---------------- */
+.lumi { width: 60px; height: 60px; flex-shrink: 0; overflow: visible; }
+.term-lumi { display: inline-flex; }
+.lumi-sm { width: 18px; height: 18px; }
+.lumi-star { fill: #e9e5ff; animation: lumiSpark 2.4s ease-in-out infinite; }
+.lumi-eye { fill: #131316; animation: lumiBlink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
 .term.generating .lumi-sm { animation: lumiHop 0.9s ease-in-out infinite; }
 @keyframes lumiBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes lumiSpark { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes lumiHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  .lumi-eye, .lumi-spark, .term.generating .lumi-sm { animation: none; }
+  .lumi-eye, .lumi-star, .term.generating .lumi-sm { animation: none; }
 }
 
 /* ---------------- tool calls (desktop agent) ---------------- */

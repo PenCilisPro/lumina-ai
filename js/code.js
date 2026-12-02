@@ -300,23 +300,58 @@
     requestAnimationFrame(render);
   }
 
-  /* Lumi, Lumina Code's mascot: a little pixel block with a spark on top
-     (assets/lumina-mascot.svg is the same drawing). 10×9 grid. */
-  const MASCOT =
-    '<svg class="lumi" viewBox="0 0 10 9" aria-hidden="true" shape-rendering="crispEdges">' +
-      '<rect class="lumi-spark" x="4" y="0" width="2" height="1"/>' +
-      '<rect class="lumi-stem" x="4.5" y="1" width="1" height="1"/>' +
-      '<rect class="lumi-body" x="1" y="2" width="8" height="5"/>' +
-      '<rect class="lumi-body" x="0" y="4" width="1" height="2"/>' +
-      '<rect class="lumi-body" x="9" y="4" width="1" height="2"/>' +
-      '<rect class="lumi-eye" x="3" y="3.5" width="1" height="1.5"/>' +
-      '<rect class="lumi-eye" x="6" y="3.5" width="1" height="1.5"/>' +
-      '<rect class="lumi-body" x="2" y="7" width="1" height="2"/>' +
-      '<rect class="lumi-body" x="4" y="7" width="1" height="2"/>' +
-      '<rect class="lumi-body" x="5" y="7" width="1" height="2"/>' +
-      '<rect class="lumi-body" x="7" y="7" width="1" height="2"/>' +
+  /* Lumi, Lumina Code's mascot: the Lumina logo's crescent moon as a little
+     pixel character, with a star. # body, o eye, * star.
+     assets/lumina-mascot.svg is the same drawing.                     */
+  const LUMI_MAP = [
+    "...............",
+    "....###.....*..",
+    "...###.....***.",
+    "..####......*..",
+    ".######........",
+    ".######........",
+    "#######........",
+    "########.......",
+    "##o##o#####....",
+    ".#o##o#######..",
+    ".############..",
+    "..##########...",
+    "...########....",
+    "....######.....",
+    "....#....#....."
+  ];
+  let lumiN = 0;
+  function lumi(cls) {
+    const id = "lumi-g" + (++lumiN);
+    const rects = { "#": "", o: "", "*": "" };
+    LUMI_MAP.forEach(function (row, y) {
+      let x = 0;
+      while (x < row.length) {
+        const c = row[x];
+        if (c === ".") { x++; continue; }
+        const body = c === "o" ? "#" : c;
+        let n = 0;
+        while (x + n < row.length && (row[x + n] === c)) n++;
+        const r = '<rect x="' + x + '" y="' + y + '" width="' + n + '" height="1"/>';
+        rects[c] += r;
+        if (body !== c) rects[body] += r;   /* eyes sit on the body */
+        x += n;
+      }
+    });
+    return '<svg class="lumi' + (cls ? " " + cls : "") + '" viewBox="0 0 ' + LUMI_MAP[0].length + " " + LUMI_MAP.length +
+      '" aria-hidden="true" shape-rendering="crispEdges">' +
+      /* userSpaceOnUse: one gradient across the whole moon, not one per row */
+      '<defs><linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + LUMI_MAP[0].length + '" y2="' + LUMI_MAP.length + '">' +
+        '<stop offset="0" style="stop-color:var(--accent-primary)"/><stop offset="1" style="stop-color:var(--accent-secondary)"/>' +
+      "</linearGradient></defs>" +
+      '<g fill="url(#' + id + ')">' + rects["#"] + "</g>" +
+      '<g class="lumi-star">' + rects["*"] + "</g>" +
+      '<g class="lumi-eye">' + rects.o + "</g>" +
     "</svg>";
+  }
+  const MASCOT = lumi("");
   code.mascot = MASCOT;
+  code.lumi = lumi;
 
   function renderWelcome() {
     if (code.session.messages.length) return;
@@ -826,6 +861,8 @@
       ctx: document.getElementById("code-ctx"),
       mode: document.getElementById("code-mode")
     };
+    const brandMark = document.getElementById("code-lumi");
+    if (brandMark) brandMark.innerHTML = lumi("lumi-sm");
 
     code.modelDD = ui.modelPicker(els.modelMount, {
       className: "mp-term",
