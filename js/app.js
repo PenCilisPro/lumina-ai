@@ -196,13 +196,142 @@
     els.menuBtn.setAttribute("aria-expanded", "true");
   }
   function closeDrawer() {
-    els.sidebar.classList.remove("open");
+    els.sidebar.classList.remove("open", "swiped");
     els.overlay.classList.remove("show");
     els.menuBtn.setAttribute("aria-expanded", "false");
   }
   function toggleDrawer() {
     if (els.sidebar.classList.contains("open")) closeDrawer();
     else openDrawer();
+  }
+
+  /* ---------------- drawer swipe (mobile) ----------------
+     Swipe right anywhere on the chat to pull the sidebar out; swipe left
+     on the open sidebar or the dimmed backdrop to push it away. The
+     drawer follows the finger, then snaps open or shut from wherever it
+     was let go, based on distance and flick speed.                      */
+
+  const SWIPE = { lock: 10, coast: 250 };
+
+  function isDrawerMode() { return window.innerWidth <= 860; }
+
+  /* a touch inside something that scrolls sideways (code blocks, tables,
+     the attachment tray) belongs to that element, not to the drawer */
+  function scrollsSideways(el, stop) {
+    for (; el && el !== stop && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        const ox = getComputedStyle(el).overflowX;
+        if (ox === "auto" || ox === "scroll") return true;
+      }
+    }
+    return false;
+  }
+
+  function initDrawerSwipe() {
+    const sb = els.sidebar;
+    const ov = els.overlay;
+    let g = null;
+
+    function width() { return sb.getBoundingClientRect().width || 300; }
+
+    function blocked(target) {
+      if (!isDrawerMode()) return true;
+      if (document.querySelector(".modal-backdrop:not([hidden]), dialog[open]")) return true;
+      if (target.closest("input, textarea, select, [contenteditable='true'], .dd-menu, .pop-panel, .mp-panel, .attach-menu, .space-menu, .acct-menu")) return true;
+      return false;
+    }
+
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || g) return;
+      const t = e.touches[0];
+      const open = sb.classList.contains("open");
+      const target = e.target;
+      if (blocked(target)) return;
+      if (open) {
+        if (!sb.contains(target) && target !== ov) return;
+      } else {
+        if (!target.closest(".main")) return;
+        if (scrollsSideways(target, document.querySelector(".main"))) return;
+      }
+      g = { x0: t.clientX, y0: t.clientY, open: open, w: width(), active: false, dx: 0, samples: [] };
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function (e) {
+      if (!g) return;
+      const t = e.touches[0];
+      const dx = t.clientX - g.x0;
+      const dy = t.clientY - g.y0;
+      if (!g.active) {
+        if (Math.abs(dx) < SWIPE.lock && Math.abs(dy) < SWIPE.lock) return;
+        /* mostly vertical, or the wrong way: let the page scroll */
+        if (Math.abs(dy) > Math.abs(dx) * 0.8 || (g.open ? dx > 0 : dx < 0)) { g = null; return; }
+        g.active = true;
+        g.x0 = t.clientX; /* start tracking from here: no jump */
+        sb.classList.add("dragging");
+        ov.classList.add("dragging");
+        const ae = document.activeElement;
+        if (ae && ae.blur && ae !== document.body) ae.blur();
+      }
+      if (e.cancelable) e.preventDefault();
+      const d = t.clientX - g.x0;
+      /* position of the drawer's right edge, 0 (shut) … w (open) */
+      let pos = g.open ? g.w + d : d;
+      if (pos > g.w) pos = g.w + (pos - g.w) * 0.15; /* rubber band past full */
+      if (pos < 0) pos = 0;
+      g.pos = pos;
+      g.samples.push({ x: t.clientX, t: performance.now() });
+      if (g.samples.length > 6) g.samples.shift();
+      if (!g.raf) {
+        g.raf = requestAnimationFrame(function () {
+          if (!g) return;
+          g.raf = 0;
+          sb.style.transform = "translate3d(" + (g.pos - g.w) + "px,0,0)";
+          ov.style.opacity = String(Math.min(1, g.pos / g.w));
+        });
+      }
+    }, { passive: false });
+
+    function end() {
+      if (!g) return;
+      const s = g;
+      g = null;
+      if (!s.active) return;
+      if (s.raf) cancelAnimationFrame(s.raf);
+      let v = 0;
+      if (s.samples.length > 1) {
+        const a = s.samples[0];
+        const b = s.samples[s.samples.length - 1];
+        /* a finger that stopped before lifting isn't a flick */
+        if (b.t - a.t > 0 && performance.now() - b.t < 90) v = (b.x - a.x) / (b.t - a.t);
+      }
+      /* where the drawer would coast to at this speed decides it, so a
+         gentle flick works as well as a long drag */
+      const projected = (s.pos || 0) + v * SWIPE.coast;
+      const shouldOpen = projected > s.w / 2;
+      /* drop the inline position and the no-transition class in the
+         same frame, so the CSS transition runs from where the finger left */
+      /* rows were already on screen under the finger: no fade-in replay */
+      if (shouldOpen) sb.classList.add("swiped");
+      sb.classList.remove("dragging");
+      ov.classList.remove("dragging");
+      sb.style.transform = "";
+      ov.style.opacity = "";
+      if (shouldOpen) openDrawer(); else closeDrawer();
+      /* the finger lifted over the backdrop: don't let that count as a tap */
+      if (s.active) {
+        const swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+        document.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(function () { document.removeEventListener("click", swallow, true); }, 350);
+      }
+      if (navigator.vibrate && shouldOpen !== s.open) { try { navigator.vibrate(6); } catch (e) { /* ignore */ } }
+    }
+    document.addEventListener("touchend", end, { passive: true });
+    document.addEventListener("touchcancel", end, { passive: true });
+
+    /* leaving drawer mode (rotate, resize) with the drawer open */
+    window.addEventListener("resize", ui.debounce(function () {
+      if (!isDrawerMode() && sb.classList.contains("open")) closeDrawer();
+    }, 150));
   }
 
   /* ---------------- sidebar collapse (desktop) ---------------- */
@@ -323,6 +452,7 @@
       els.sidebar.inert = document.querySelector(".app").classList.contains("side-collapsed") && window.innerWidth > 860;
     }, 150));
     els.overlay.addEventListener("click", closeDrawer);
+    initDrawerSwipe();
 
     els.search.addEventListener("input", ui.debounce(refreshSidebar, 200));
     els.search.addEventListener("keydown", function (e) {
@@ -415,7 +545,7 @@
       LM.bot.onVisible();
     } else {
       const composerInput = document.getElementById("composer-input");
-      if (composerInput) composerInput.focus();
+      if (composerInput && !(LM.device && LM.device.mobile)) composerInput.focus();
     }
   }
 
@@ -424,7 +554,6 @@
     refreshSidebar: refreshSidebar,
     setActiveConversation: function () { refreshSidebar(); },
     openDrawer: openDrawer,
-    closeDrawer: closeDrawer,
     closeDrawer: closeDrawer,
     switchView: switchView
   };

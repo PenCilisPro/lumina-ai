@@ -5,7 +5,7 @@
      requests, or other origins (Supabase auth, pdf.js CDN).
    Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes.                         */
-const VERSION = "lumina-v7";
+const VERSION = "lumina-v8";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/changelog.html",
   "/manifest.webmanifest", "/js/i18n.js",

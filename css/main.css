@@ -1482,3 +1482,52 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .app.side-collapsed .side-reopen { transition: none; animation: none; }
 }
+
+/* ================= mobile: drawer motion + touch ================= */
+
+@media (max-width: 860px) {
+  /* iOS-sheet curve: fast out of the gate, long soft landing */
+  .sidebar {
+    transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.4s;
+    will-change: transform;
+    overscroll-behavior: contain;
+  }
+  .sidebar.open { transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0s; }
+  /* while the finger drives it, the drawer follows 1:1 */
+  .sidebar.dragging { transition: none; visibility: visible; }
+  #sidebar-overlay { transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+  #sidebar-overlay.dragging { transition: none; }
+
+  /* the drawer's rows ease in a beat behind the panel */
+  .sidebar.open .side-actions,
+  .sidebar.open .side-nav,
+  .sidebar.open #conversation-list {
+    animation: drawerRowsIn 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  .sidebar.open .side-nav { animation-delay: 30ms; }
+  .sidebar.open #conversation-list { animation-delay: 60ms; }
+  .sidebar.dragging .side-actions,
+  .sidebar.dragging .side-nav,
+  .sidebar.dragging #conversation-list,
+  .sidebar.swiped .side-actions,
+  .sidebar.swiped .side-nav,
+  .sidebar.swiped #conversation-list { animation: none; }
+
+  #conversation-list { overscroll-behavior: contain; }
+  #messages { overscroll-behavior-y: contain; }
+
+  /* taps: no grey flash, no double-tap-zoom delay */
+  html { -webkit-tap-highlight-color: transparent; }
+  button, a, [role="button"], .conv-item, .side-item, .suggestion, label { touch-action: manipulation; }
+  /* long-press on controls shouldn't select their labels */
+  button, .side-item, .conv-item, .icon-btn, .pill-toggle { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
+@keyframes drawerRowsIn {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar.open .side-actions, .sidebar.open .side-nav, .sidebar.open #conversation-list { animation: none; }
+}

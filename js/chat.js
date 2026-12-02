@@ -424,7 +424,8 @@
     els.input.value = "";
     autoGrow();
     refreshSendButton();
-    els.input.focus();
+    /* phones: don't throw the keyboard up while the drawer slides away */
+    if (!(LM.device && LM.device.mobile)) els.input.focus();
     if (LM.app) { LM.app.setActiveConversation(null); LM.app.closeDrawer(); }
   }
 

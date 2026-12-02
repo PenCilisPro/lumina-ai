@@ -233,3 +233,29 @@
     --glass-tint-strong: color-mix(in srgb, var(--bg-primary) 96%, transparent);
   }
 }
+
+/* ---------- performance on phones ----------
+   Every backdrop-filter re-samples what is behind it whenever that
+   changes. An endlessly drifting backdrop made every glass surface
+   re-blur every frame (battery, dropped frames while scrolling), so the
+   backdrop holds still. Surfaces that move (the drawer) or repeat (chat
+   bubbles) or nest inside glass (composer buttons) use tint only.      */
+:root[data-ui="glass"] body::before { animation: none; will-change: auto; }
+
+:root[data-ui="glass"] .user-text,
+:root[data-ui="glass"] .pill-toggle,
+:root[data-ui="glass"] .send-btn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (max-width: 860px) {
+  /* the drawer sits over a dimmed page: a blur there costs a lot per
+     frame of the slide and is barely visible, so it's a solid sheet */
+  :root[data-ui="glass"] .sidebar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--bg-primary);
+  }
+  :root[data-ui="glass"] .sidebar { box-shadow: 8px 0 40px color-mix(in srgb, #000 35%, transparent); }
+}
