@@ -43,7 +43,7 @@ const LUMINA_CONFIG = {
     /* iOS app only: the bundled app has no server of its own, so relative
        URLs above are resolved against this origin. Your deployed site,
        e.g. "https://lumina.example.com" (no trailing slash).            */
-    nativeOrigin: ""
+    nativeOrigin: "https://lumina-ai-sooty-nine.vercel.app"
   },
 
   /* ------------------------------------------------------------------
