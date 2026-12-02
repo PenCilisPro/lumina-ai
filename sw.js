@@ -1,10 +1,13 @@
 /* Lumina AI — service worker.
    - App shell (HTML/CSS/JS/icons) is cached so the app still opens
-     offline. Everything is network first; the cache is the fallback.
+     offline. Pages are network first. Content-hashed bundles are cache
+     first; icons, vendor and language files are served from cache and
+     refreshed in the background; other files are network first.
    - Never touches /api/* (chat must always hit the server), non-GET
      requests, or other origins (Supabase auth, pdf.js CDN).
    Language packs (js/i18n/*.js) are cached the first time they load.
-   Bump VERSION whenever the shell list changes.                         */
+   Bump VERSION whenever the shell list changes (the production build
+   in tools/build.js sets it from the bundle hashes automatically).                                            */
 const VERSION = "lumina-v8";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/changelog.html",
@@ -63,8 +66,39 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* static files: always fresh when online (so new HTML never runs old JS
-     after a deploy); the cached copy is only the offline fallback */
+  /* content-hashed bundles (production build) never change: cache first */
+  if (/^\/(js|css)\/b-[0-9a-f]{10}\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.match(url.pathname).then(function (hit) {
+        return hit || fetch(req).then(function (res) {
+          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(url.pathname, copy); }); }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  /* icons, the Supabase library and language packs change rarely: serve
+     the cached copy at once and refresh it in the background */
+  if (/^\/(assets\/|js\/vendor\/|js\/i18n\/)/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(VERSION).then(function (c) {
+        return c.match(url.pathname).then(function (hit) {
+          const fresh = fetch(req).then(function (res) {
+            if (res.ok && res.type === "basic") c.put(url.pathname, res.clone());
+            return res;
+          });
+          if (hit) { event.waitUntil(fresh.catch(function () {})); return hit; }
+          return fresh;
+        });
+      })
+    );
+    return;
+  }
+
+  /* other static files (unbundled source in local dev): always fresh when
+     online, so new HTML never runs old JS; the cache is the offline fallback */
   event.respondWith(
     fetch(req)
       .then(function (res) {

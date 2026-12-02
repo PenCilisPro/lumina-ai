@@ -2,8 +2,12 @@
   "name": "lumina-ai",
   "private": true,
   "version": "1.4.0",
-  "description": "Lumina AI — chat frontend + bundled NVIDIA NIM backend",
+  "description": "Lumina AI \u2014 chat frontend + bundled NVIDIA NIM backend",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "build": "node tools/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
