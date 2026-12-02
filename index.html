@@ -251,7 +251,7 @@
           </div>
           <div class="term-head">
             <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="term-brand">✦ Lumina Code</span>
+            <span class="term-brand"><svg class="lumi lumi-sm" viewBox="0 0 10 9" aria-hidden="true" shape-rendering="crispEdges"><rect class="lumi-spark" x="4" y="0" width="2" height="1"/><rect class="lumi-stem" x="4.5" y="1" width="1" height="1"/><rect class="lumi-body" x="1" y="2" width="8" height="5"/><rect class="lumi-body" x="0" y="4" width="1" height="2"/><rect class="lumi-body" x="9" y="4" width="1" height="2"/><rect class="lumi-eye" x="3" y="3.5" width="1" height="1.5"/><rect class="lumi-eye" x="6" y="3.5" width="1" height="1.5"/><rect class="lumi-body" x="2" y="7" width="1" height="2"/><rect class="lumi-body" x="4" y="7" width="1" height="2"/><rect class="lumi-body" x="5" y="7" width="1" height="2"/><rect class="lumi-body" x="7" y="7" width="1" height="2"/></svg> Lumina Code</span>
             <span class="term-ver" id="code-tagline">v1.0 · agentic coding assistant</span>
             <button type="button" class="term-head-btn" id="code-clear" title="New session (/clear)" aria-label="New session">
               <svg class="icon"><use href="#i-compose"/></svg>
@@ -273,6 +273,7 @@
           <div class="term-status">
             <div id="code-model" class="term-model"></div>
             <span class="term-ctx" id="code-ctx"></span>
+            <span class="term-mode" id="code-mode" hidden></span>
             <span class="term-hint" id="code-hint">Enter to send · Shift+Enter for newline · / for commands</span>
           </div>
         </div>
@@ -434,6 +435,7 @@
   <script src="js/attach.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/agent.js"></script>
   <script src="js/code.js"></script>
   <script src="js/bot.js"></script>
   <script src="js/tasks.js"></script>

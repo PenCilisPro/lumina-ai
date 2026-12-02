@@ -15,7 +15,9 @@
   const K_ACTIVE = "lumina.code.active.v1";
   const K_LEGACY = "lumina.code.session.v1";
   const MAX_SESSIONS = 100;   // oldest unpinned ones go first
-  const MAX_MESSAGES = 60;    // per session, as before
+  /* per session; agent sessions in the desktop app hold tool steps too */
+  const DESKTOP = !!(LM.agent && LM.agent.available());
+  const MAX_MESSAGES = DESKTOP ? 400 : 60;
 
   const code = {
     visible: false,
@@ -35,7 +37,14 @@
     { cmd: "/model", args: "[name]", desc: "Switch model, or list them" },
     { cmd: "/clear", args: "", desc: "Start a new session" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
-  ];
+  ].concat(DESKTOP ? [
+    { cmd: "/folder", args: "", desc: "Choose the project folder" },
+    { cmd: "/cd", args: "<path>", desc: "Change the project folder" },
+    { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
+    { cmd: "/github", args: "[login|logout|status]", desc: "Connect GitHub" },
+    { cmd: "/google", args: "[setup|login|logout|status]", desc: "Connect Google Workspace" },
+    { cmd: "/open", args: "[path]", desc: "Open the folder or a file" }
+  ] : []);
 
   function models() { return LM.config.codeModels; }
   function activeKey() {
@@ -68,7 +77,10 @@
 
   function persistAll() {
     try {
-      localStorage.setItem(K_SESSIONS, JSON.stringify(sessions));
+      const list = DESKTOP ? sessions.map(function (x) {
+        return Object.assign({}, x, { messages: LM.agent.stripForStorage(x.messages) });
+      }) : sessions;
+      localStorage.setItem(K_SESSIONS, JSON.stringify(list));
       localStorage.setItem(K_ACTIVE, code.session ? code.session.id : "");
     } catch (e) { /* storage full — sessions stay in memory */ }
   }
@@ -104,7 +116,7 @@
 
   function rememberPrompts() {
     code.history = code.session.messages
-      .filter(function (m) { return m.role === "user"; })
+      .filter(function (m) { return m.role === "user" && !m.toolResult; })
       .map(function (m) { return m.content; })
       .filter(Boolean);
   }
@@ -139,6 +151,7 @@
   function replay() {
     els.output.innerHTML = "";
     code.session.messages.forEach(function (m) {
+      if (m.toolResult) return;
       if (m.role === "user") appendUser(m.content, m);
       else if (m.role === "assistant") appendAssistant(m);
     });
@@ -254,6 +267,11 @@
       if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     }
 
+    if (msg.tools && msg.tools.length) html += LM.agent.renderTools(msg.tools);
+    if (msg.agent && msg.streaming && msg.content && /<tool_call>/.test(msg.raw || "")) {
+      html += '<div class="term-thinking">✻ Preparing tool call<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
+    }
+
     if (msg.stopped && !msg.streaming && !msg.error) {
       html += '<div class="term-sys">✻ Interrupted by user</div>';
     }
@@ -282,13 +300,50 @@
     requestAnimationFrame(render);
   }
 
+  /* Lumi, Lumina Code's mascot: a little pixel block with a spark on top
+     (assets/lumina-mascot.svg is the same drawing). 10×9 grid. */
+  const MASCOT =
+    '<svg class="lumi" viewBox="0 0 10 9" aria-hidden="true" shape-rendering="crispEdges">' +
+      '<rect class="lumi-spark" x="4" y="0" width="2" height="1"/>' +
+      '<rect class="lumi-stem" x="4.5" y="1" width="1" height="1"/>' +
+      '<rect class="lumi-body" x="1" y="2" width="8" height="5"/>' +
+      '<rect class="lumi-body" x="0" y="4" width="1" height="2"/>' +
+      '<rect class="lumi-body" x="9" y="4" width="1" height="2"/>' +
+      '<rect class="lumi-eye" x="3" y="3.5" width="1" height="1.5"/>' +
+      '<rect class="lumi-eye" x="6" y="3.5" width="1" height="1.5"/>' +
+      '<rect class="lumi-body" x="2" y="7" width="1" height="2"/>' +
+      '<rect class="lumi-body" x="4" y="7" width="1" height="2"/>' +
+      '<rect class="lumi-body" x="5" y="7" width="1" height="2"/>' +
+      '<rect class="lumi-body" x="7" y="7" width="1" height="2"/>' +
+    "</svg>";
+  code.mascot = MASCOT;
+
   function renderWelcome() {
     if (code.session.messages.length) return;
+    const info = DESKTOP ? (LM.agent.info || {}) : null;
+    const where = DESKTOP
+      ? (info.cwd ? "cwd: " + esc(info.cwd) : 'No folder yet. Type <b>/folder</b> to choose one.')
+      : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
+    const tips = DESKTOP
+      ? ["Ask Lumina Code to build, fix or explain something in this folder",
+         "<b>/github login</b> and <b>/google login</b> connect your accounts",
+         "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
+      : ["Ask Lumina Code to build, debug, refactor or explain",
+         "Type <b>/</b> for commands",
+         "Switch models from the status bar below"];
     els.output.innerHTML =
       '<div class="term-welcome">' +
-        '<div class="term-welcome-title">✻ Welcome to Lumina Code</div>' +
-        '<div class="term-welcome-sub">Your agentic coding assistant — build, debug, refactor, explain.</div>' +
-        '<div class="term-welcome-sub">Type <b>/</b> for commands · switch models from the status bar below.</div>' +
+        '<div class="term-welcome-box">' +
+          MASCOT +
+          '<div class="term-welcome-text">' +
+            '<div class="term-welcome-title"><span>✻</span> Welcome to <b>Lumina Code</b></div>' +
+            '<div class="term-welcome-sub">' + esc(activeModelName()) + (DESKTOP ? " · " + esc(LM.agent.modeLabel()) : "") + "</div>" +
+            '<div class="term-welcome-sub term-welcome-cwd">' + where + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="term-welcome-tips"><div class="term-welcome-tips-h">Tips for getting started</div>' +
+          tips.map(function (t, i) { return "<div>" + (i + 1) + ". " + t + "</div>"; }).join("") +
+        "</div>" +
       "</div>";
   }
 
@@ -307,8 +362,17 @@
       : "";
   }
 
+  function refreshMode() {
+    if (!els.mode) return;
+    els.mode.hidden = !DESKTOP;
+    if (!DESKTOP) return;
+    els.mode.textContent = "⏵⏵ " + LM.agent.modeLabel().toLowerCase() + " (shift+tab)";
+    els.mode.dataset.mode = LM.agent.mode;
+  }
+
   function refreshModel() {
     refreshContext();
+    refreshMode();
     const m = activeModel();
     if (code.modelDD) code.modelDD.refresh();
     els.tagline.textContent = "v1.0 · " + m.tagline;
@@ -354,9 +418,140 @@
         if (key) setModel(key);
         else sysLine("No model called “" + arg + "”. Try: " + Object.keys(models()).join(", ") + ".");
       }
+    } else if (DESKTOP && desktopCommand(cmd, arg, parts)) {
+      /* handled */
     } else {
       sysLine("Unknown command " + cmd + " — try /help");
     }
+  }
+
+  /* ---------------- desktop-only commands ---------------- */
+
+  function desktopCommand(cmd, arg, parts) {
+    const b = LM.agent.bridge;
+    const sub = (parts[1] || "").toLowerCase();
+    if (cmd === "/folder") { pickFolder(); return true; }
+    if (cmd === "/cd") {
+      if (!arg) { pickFolder(); return true; }
+      b.setCwd(arg).then(function (d) { folderChanged(d); }).catch(function (e) { sysLine(cleanErr(e)); });
+      return true;
+    }
+    if (cmd === "/open") {
+      b.openPath(arg || ".").then(function (err) { if (err) sysLine(err); });
+      return true;
+    }
+    if (cmd === "/permissions") {
+      const m = { ask: "ask", default: "ask", edits: "edits", "accept-edits": "edits", auto: "auto", bypass: "auto" }[sub];
+      if (m) LM.agent.setMode(m);
+      else if (sub) { sysLine("Modes: ask, edits, auto."); return true; }
+      refreshMode();
+      sysLine("Permission mode: " + LM.agent.modeLabel() + ". " + ({
+        ask: "Lumina asks before edits, commands, GitHub/Google changes and screen control.",
+        edits: "File edits in the project folder run without asking; commands and the rest still ask.",
+        auto: "Nothing asks. Lumina can run any command and edit any file — use it only in folders you can afford to lose."
+      })[LM.agent.mode]);
+      return true;
+    }
+    if (cmd === "/github") {
+      if (sub === "logout") { b.secretSet("github_token", "").then(function () { sysLine("GitHub disconnected."); }); return true; }
+      if (sub === "login") {
+        secretPrompt({
+          title: "Connect GitHub",
+          body: "Paste a GitHub personal access token. Create one at github.com → Settings → Developer settings → Personal access tokens (fine-grained: pick the repos and allow Contents, Pull requests and Issues). It is stored encrypted on this computer and never sent to Lumina or the model.",
+          fields: [{ key: "github_token", label: "Token", type: "password", placeholder: "github_pat_…" }],
+          link: "https://github.com/settings/personal-access-tokens/new"
+        }).then(function (ok) { if (ok) githubStatus(); });
+        return true;
+      }
+      githubStatus();
+      return true;
+    }
+    if (cmd === "/google") {
+      if (sub === "setup") { googleSetup(); return true; }
+      if (sub === "logout") { b.googleDisconnect().then(function () { sysLine("Google disconnected."); }); return true; }
+      if (sub === "login") { googleLogin(); return true; }
+      LM.agent.refreshInfo().then(function (i) {
+        const g = i.google || {};
+        sysLine(g.connected ? "Google Workspace connected" + (g.email ? " as " + g.email : "") + ". /google logout to disconnect."
+          : g.configured ? "Google is set up but not signed in. Run /google login."
+          : "Google isn't set up. Run /google setup (you need your own Google Cloud OAuth client — the dialog explains).");
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function cleanErr(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""); }
+
+  function pickFolder() {
+    LM.agent.bridge.pickFolder().then(function (d) { if (d) folderChanged(d); });
+  }
+
+  function folderChanged(d) {
+    LM.agent.refreshInfo().then(function () {
+      LM.agent.granted = {};
+      if (!code.session.messages.length) renderWelcome();
+      sysLine("Project folder: " + d);
+    });
+  }
+
+  function githubStatus() {
+    LM.agent.bridge.githubCheck().then(function (r) {
+      sysLine(r.ok ? "GitHub connected" + (r.login ? " as @" + r.login : "") + ". git and gh commands get the token too. /github logout to disconnect."
+        : "GitHub isn't connected. Run /github login. git still works with the credentials already on this computer.");
+    });
+  }
+
+  function googleSetup() {
+    secretPrompt({
+      title: "Set up Google Workspace",
+      body: "Lumina signs in with your own Google Cloud OAuth client. In console.cloud.google.com: create a project, enable the Gmail, Drive, Docs, Sheets and Calendar APIs, set up the OAuth consent screen (add yourself as a test user), then Credentials → Create OAuth client ID → Desktop app. Paste its ID and secret here. They stay encrypted on this computer.",
+      fields: [
+        { key: "google_client_id", label: "Client ID", type: "text", placeholder: "….apps.googleusercontent.com" },
+        { key: "google_client_secret", label: "Client secret", type: "password", placeholder: "GOCSPX-…" }
+      ],
+      link: "https://console.cloud.google.com/apis/credentials"
+    }).then(function (ok) { if (ok) googleLogin(); });
+  }
+
+  function googleLogin() {
+    sysLine("Opening Google sign-in in your browser…");
+    LM.agent.bridge.googleConnect().then(function (r) {
+      sysLine(r.ok ? "Google Workspace connected" + (r.email ? " as " + r.email : "") + "." : "Google sign-in failed: " + r.error);
+      LM.agent.refreshInfo();
+    });
+  }
+
+  /* a small dialog for tokens: what's typed here never enters the session */
+  function secretPrompt(o) {
+    return new Promise(function (resolve) {
+      const wrap = document.createElement("div");
+      wrap.className = "term-secret";
+      wrap.innerHTML =
+        '<form class="term-secret-card" autocomplete="off">' +
+          "<h3>" + esc(o.title) + "</h3>" +
+          "<p>" + esc(o.body) + "</p>" +
+          (o.link ? '<p><a href="' + esc(o.link) + '" target="_blank" rel="noopener">' + esc(o.link.replace(/^https:\/\//, "")) + "</a></p>" : "") +
+          o.fields.map(function (f) {
+            return '<label>' + esc(f.label) + '<input name="' + esc(f.key) + '" type="' + f.type + '" placeholder="' + esc(f.placeholder || "") + '" spellcheck="false"></label>';
+          }).join("") +
+          '<div class="term-secret-actions"><button type="button" data-x>Cancel</button><button type="submit">Save</button></div>' +
+        "</form>";
+      els.term.appendChild(wrap);
+      const form = wrap.querySelector("form");
+      form.querySelector("input").focus();
+      function close(v) { wrap.remove(); resolve(v); els.input.focus(); }
+      wrap.querySelector("[data-x]").addEventListener("click", function () { close(false); });
+      wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); close(false); } });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const vals = o.fields.map(function (f) { return [f.key, form.elements[f.key].value.trim()]; });
+        if (!vals[0][1]) { form.elements[vals[0][0]].focus(); return; }
+        Promise.all(vals.map(function (kv) { return LM.agent.bridge.secretSet(kv[0], kv[1]); }))
+          .then(function () { close(true); })
+          .catch(function (err) { sysLine(cleanErr(err)); close(false); });
+      });
+    });
   }
 
   function buildPayload(sess) {
@@ -384,6 +579,8 @@
     sess.messages.push(userMsg);
     appendUser(text, userMsg);
     save(sess);
+
+    if (DESKTOP) { await agentSend(sess); return; }
 
     const msg = { role: "assistant", content: "", streaming: true };
     sess.messages.push(msg);
@@ -452,7 +649,57 @@
     }
   }
 
+  /* desktop: the model works in steps, using tools (js/agent.js) */
+  async function agentSend(sess) {
+    if (!(LM.agent.info && LM.agent.info.cwd)) await LM.agent.refreshInfo();
+    if (!LM.agent.info.cwd) {
+      sysLine("Choose a project folder first — Lumina Code works inside it.");
+      const d = await LM.agent.bridge.pickFolder();
+      if (!d) { sysLine("No folder chosen. Type /folder when you're ready."); return; }
+      await LM.agent.refreshInfo();
+      sysLine("Project folder: " + d);
+    }
+    code.userStopped = false;
+    setGenerating(true);
+    try {
+      await LM.agent.turn({
+        sess: sess,
+        output: els.output,
+        input: els.input,
+        appendAssistant: appendAssistant,
+        schedule: schedule,
+        renderInto: renderInto,
+        save: save,
+        model: activeModelId,
+        settings: settings,
+        setController: function (c) { code.controller = c; },
+        stopped: function () { return code.userStopped; }
+      });
+    } catch (err) {
+      const msg = err.agentMsg;
+      if (msg) {
+        if (err.name === "AbortError") {
+          msg.stopped = true;
+          msg.content = LM.agent.visible(msg.raw || "");
+          if (!msg.content && !msg.reasoning) msg.error = { title: "Interrupted", detail: "stopped before any output." };
+        } else {
+          msg.error = (err.luminaDescribe || LM.ai.describeError(err)).friendly;
+        }
+        renderInto(err.agentEl, msg);
+      } else {
+        sysLine(cleanErr(err));
+      }
+    } finally {
+      code.controller = null;
+      setGenerating(false);
+      save(sess);
+      if (code.session === sess) scrollBottom();
+      if (!(LM.device && LM.device.mobile)) els.input.focus();
+    }
+  }
+
   function stop() {
+    code.userStopped = true;
     if (code.controller) code.controller.abort();
   }
 
@@ -552,6 +799,7 @@
     code.visible = v;
     if (v) {
       renderWelcome();
+      if (DESKTOP) LM.agent.refreshInfo().then(function () { if (!code.session.messages.length) renderWelcome(); });
       refreshModel();
       scrollBottom();
       /* phones: no keyboard until the user taps the prompt */
@@ -575,7 +823,8 @@
       cmds: document.getElementById("code-cmds"),
       tagline: document.getElementById("code-tagline"),
       modelMount: document.getElementById("code-model"),
-      ctx: document.getElementById("code-ctx")
+      ctx: document.getElementById("code-ctx"),
+      mode: document.getElementById("code-mode")
     };
 
     code.modelDD = ui.modelPicker(els.modelMount, {
@@ -609,6 +858,7 @@
 
     rememberPrompts();
     refreshModel();
+    if (DESKTOP) LM.agent.refreshInfo().then(function () { if (!code.session.messages.length) renderWelcome(); });
     if (narrow.addEventListener) narrow.addEventListener("change", refreshModel);
     replay();
 
@@ -639,6 +889,12 @@
     els.input.addEventListener("focus", updateCmds);
 
     els.input.addEventListener("keydown", function (e) {
+      if (DESKTOP && e.key === "Tab" && e.shiftKey) {
+        e.preventDefault();
+        LM.agent.cycleMode();
+        refreshMode();
+        return;
+      }
       const menuOpen = !els.cmds.hidden && cmdMatches.length;
       if (menuOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
         e.preventDefault();

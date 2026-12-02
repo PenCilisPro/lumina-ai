@@ -1,0 +1,38 @@
+{
+  "name": "lumina-desktop",
+  "productName": "Lumina",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Lumina AI for the desktop, with Lumina Code: an agent that edits files, runs commands and works with GitHub, Google Workspace and your screen.",
+  "author": "Lumina",
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node scripts/prepare-web.js",
+    "start": "npm run prepare-web && electron .",
+    "dist:win": "npm run prepare-web && electron-builder --win --x64",
+    "dist:mac": "npm run prepare-web && electron-builder --mac",
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^39.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ai.lumina.desktop",
+    "productName": "Lumina",
+    "artifactName": "Lumina-${version}-${os}-${arch}.${ext}",
+    "directories": { "output": "out", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "lib/**", "web/**", "package.json"],
+    "win": {
+      "target": ["nsis", "zip"],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Lumina"
+    },
+    "mac": { "target": ["dmg"], "category": "public.app-category.developer-tools", "icon": "build/icon.png" },
+    "linux": { "target": ["AppImage"], "category": "Development", "icon": "build/icon.png" }
+  }
+}

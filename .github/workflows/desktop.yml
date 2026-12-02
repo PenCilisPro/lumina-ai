@@ -1,0 +1,40 @@
+# Builds the Lumina desktop app (desktop/) for Windows on every push that
+# touches it, and on demand (Actions → "Desktop app" → Run workflow).
+# Download the installer from the run's "Lumina-Windows" artifact.
+name: Desktop app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "js/**"
+      - "css/**"
+      - "assets/**"
+      - "*.html"
+      - "tools/build.js"
+      - ".github/workflows/desktop.yml"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install build tools
+        run: |
+          npm ci --no-audit --no-fund
+          cd desktop
+          npm ci --no-audit --no-fund
+      - name: Build installer
+        working-directory: desktop
+        run: npm run dist:win -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumina-Windows
+          path: |
+            desktop/out/*.exe
+            desktop/out/*.zip
+          if-no-files-found: error

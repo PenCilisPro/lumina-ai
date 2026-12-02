@@ -38,10 +38,39 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v2-0">
+      <div class="release-head">
+        <h2>Lumina Beta 2.0</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>Lumina for the desktop</h3>
+      <ul>
+        <li><strong>Lumina is now a desktop app.</strong> Chat, Lumina Code, Lumina Bot, Scheduled and Settings all ship inside the app and run from your computer; only your messages go to Lumina's servers, as on the web.</li>
+        <li>Sign in with the same account. Your chats sync as before.</li>
+      </ul>
+
+      <h3>Lumina Code works on your computer</h3>
+      <ul>
+        <li><strong>In the desktop app, Lumina Code is an agent.</strong> Pick a project folder and ask: it reads and searches your files, edits them, runs commands (tests, builds, git) and checks its own work, step by step, right in the terminal.</li>
+        <li>Every step shows as a line like <code>⏺ Update(src/app.js)</code> with its result and a diff of what changed.</li>
+        <li><strong>You stay in control.</strong> Before an edit, a command, a GitHub or Google change, or touching the screen, Lumina Code asks: Yes, Yes for the rest of the session, or No. <b>Shift+Tab</b> (or <code>/permissions</code>) switches between Ask before edits, Accept edits and Bypass permissions.</li>
+        <li><strong>GitHub</strong>: <code>/github login</code> with a personal access token. Lumina Code can then use the GitHub API and the <code>gh</code> command, and git works with your existing setup.</li>
+        <li><strong>Google Workspace</strong>: <code>/google setup</code> and <code>/google login</code> connect Gmail, Drive, Docs, Sheets and Calendar through your own Google Cloud app.</li>
+        <li><strong>Computer use</strong>: Lumina Code can take screenshots and use the mouse and keyboard when a task needs an app on your screen. It always asks first unless you bypass permissions.</li>
+        <li>New commands: <code>/folder</code>, <code>/cd</code>, <code>/open</code>, <code>/permissions</code>, <code>/github</code>, <code>/google</code>. Tokens are stored encrypted on your computer and never sent to Lumina or the model.</li>
+      </ul>
+
+      <h3>Meet Lumi</h3>
+      <ul>
+        <li>Lumina Code has a mascot: Lumi, a little pixel block with a spark on top. It greets you in a new welcome box (on the web too) and bounces in the terminal header while Lumina Code works.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v1-95">
       <div class="release-head">
         <h2>Lumina Beta 1.95</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-02">December 2, 2026</time>
       </div>
 

@@ -1,0 +1,452 @@
+/* Lumina AI — Lumina Code agent (desktop app only).
+   In the Lumina desktop app (desktop/), window.luminaDesktop reaches the
+   computer: files, a shell, GitHub, Google Workspace and the screen. Here
+   the model works in a loop: it writes <tool_call> blocks, the app asks
+   the user where needed (permission modes, like a terminal agent), runs
+   them, and sends the results back until the model answers with no tool
+   call. The backend only proxies text, so tool calls are plain text in a
+   fixed format rather than API function calling.
+   On the website window.luminaDesktop doesn't exist and this stays off. */
+(function () {
+  "use strict";
+  window.LM = window.LM || {};
+
+  const bridge = window.luminaDesktop || null;
+  const MAX_STEPS = 40;
+  const KEEP_FULL_RESULTS = 6;     /* older tool results are shortened in the context */
+  const STORE_RESULT_CHARS = 12000;
+  const K_PERM = "lumina.code.permissions.v1";
+
+  const agent = {
+    available: function () { return !!bridge; },
+    info: null,
+    mode: "ask",
+    granted: {}
+  };
+
+  /* ---------------- permission modes ----------------
+     ask   — reads run freely; edits, commands, network writes and the
+             screen ask first
+     edits — file edits inside the project folder run without asking
+     auto  — nothing asks (the user's choice; shown in red)           */
+  const MODES = ["ask", "edits", "auto"];
+  const MODE_LABEL = { ask: "Ask before edits", edits: "Accept edits", auto: "Bypass permissions" };
+  try { const m = localStorage.getItem(K_PERM); if (MODES.indexOf(m) >= 0) agent.mode = m; } catch (e) { /* ignore */ }
+
+  agent.modeLabel = function () { return MODE_LABEL[agent.mode]; };
+  agent.setMode = function (m) {
+    if (MODES.indexOf(m) < 0) return;
+    agent.mode = m;
+    try { localStorage.setItem(K_PERM, m); } catch (e) { /* ignore */ }
+  };
+  agent.cycleMode = function () { agent.setMode(MODES[(MODES.indexOf(agent.mode) + 1) % MODES.length]); return agent.mode; };
+
+  function needsAsk(risk) {
+    if (agent.mode === "auto") return false;
+    if (risk === "read" || risk === "net-read" || risk === "unknown") return false;
+    if (risk === "edit" && agent.mode === "edits") return false;
+    return !agent.granted[risk];
+  }
+
+  agent.refreshInfo = async function () {
+    if (!bridge) return null;
+    try { agent.info = await bridge.info(); } catch (e) { agent.info = agent.info || {}; }
+    return agent.info;
+  };
+
+  /* ---------------- the instructions the model gets ---------------- */
+
+  function systemPrompt(info) {
+    const os = { win32: "Windows", darwin: "macOS", linux: "Linux" }[info.platform] || info.platform;
+    return [
+      "You are Lumina Code running in the Lumina desktop app, with tools that act on the user's computer.",
+      "Environment: " + os + " · shell: " + info.shell + " · working directory: " + info.cwd + " · today: " + new Date().toDateString() + ".",
+      "GitHub: " + (info.github ? "connected (github tool; gh/git in bash get GH_TOKEN)" : "not connected (tell the user to run /github login if needed; git still works with their own credentials)") +
+        ". Google Workspace: " + (info.google && info.google.connected ? "connected" + (info.google.email ? " as " + info.google.email : "") : "not connected (tell the user to run /google login if needed)") + ".",
+      "",
+      "HOW TO USE TOOLS",
+      "Write a tool call exactly like this, on its own lines, with valid JSON (escape newlines in strings as \\n):",
+      "<tool_call>",
+      "{\"name\": \"read_file\", \"args\": {\"path\": \"src/app.js\"}}",
+      "</tool_call>",
+      "You may write several tool calls in one reply. After your tool calls, STOP writing and wait: the results come back in the next message inside <tool_result> tags. Never write <tool_result> yourself and never guess results.",
+      "When the task is complete, reply with a short summary and no tool call.",
+      "",
+      "TOOLS",
+      "- read_file {path, offset?, limit?} — read a text file (shows line numbers; they are not part of the file).",
+      "- write_file {path, content} — create or fully replace a file. Prefer edit_file for changes to existing files.",
+      "- edit_file {path, old_string, new_string, replace_all?} — replace exact text. Read the file first; old_string must match exactly and be unique.",
+      "- list_dir {path?} — list a folder.",
+      "- glob {pattern, path?} — find files, e.g. \"**/*.ts\".",
+      "- grep {pattern, path?, glob?, ignore_case?} — search file contents with a regular expression.",
+      "- bash {command, timeout?, cwd?} — run a command in " + info.shell + " (timeout in seconds, default 120, max 600). Use it for git, builds, tests, package managers and gh. Never start servers or watchers that don't exit; never run interactive commands.",
+      "- web_fetch {url} — fetch a web page or API as text.",
+      "- github {method, path, body?} — GitHub REST API, e.g. {\"method\":\"GET\",\"path\":\"/user/repos?per_page=20\"}, or POST /repos/{owner}/{repo}/pulls.",
+      "- google {method, url, body?} — Google Workspace REST APIs with the user's account. Full https URLs on *.googleapis.com: Gmail (gmail.googleapis.com/gmail/v1/users/me/...), Drive (www.googleapis.com/drive/v3/files), Docs (docs.googleapis.com/v1/documents), Sheets (sheets.googleapis.com/v4/spreadsheets), Calendar (www.googleapis.com/calendar/v3/...).",
+      "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the screen. Actions: screenshot, click, double_click, right_click, move, scroll (direction up/down), type (text), key (keys like \"ctrl+s\", \"enter\", \"alt+tab\"), cursor_position. Coordinates are pixels in the latest screenshot. Take a screenshot first and after actions to check the result. Prefer files, bash and APIs over the screen when they can do the job.",
+      "",
+      "WORKING RULES",
+      "- Work in the working directory; use relative paths there.",
+      "- Look before you change: read files and explore the project before editing. Keep changes focused on the request.",
+      "- After changing code, run the project's tests, build or linter with bash when there is one, and fix what you broke.",
+      "- Make changes with tools; don't paste whole files for the user to copy.",
+      "- Be careful with anything destructive (deleting files, git push --force, git reset --hard, sending email, deleting cloud files): only when the user clearly asked for it.",
+      "- Some calls need the user's approval. If one is denied, stop and ask the user how to proceed.",
+      "- Keep text between tool calls brief. Reply in the user's language."
+    ].join("\n");
+  }
+
+  /* ---------------- parsing the model's reply ---------------- */
+
+  /* escape raw newlines/tabs inside JSON strings (models often forget) */
+  function repairJson(s) {
+    let out = "", inStr = false, escp = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (inStr) {
+        if (escp) { out += c; escp = false; continue; }
+        if (c === "\\") { out += c; escp = true; continue; }
+        if (c === "\"") { inStr = false; out += c; continue; }
+        if (c === "\n") { out += "\\n"; continue; }
+        if (c === "\r") { continue; }
+        if (c === "\t") { out += "\\t"; continue; }
+        out += c;
+      } else {
+        if (c === "\"") inStr = true;
+        out += c;
+      }
+    }
+    return out;
+  }
+
+  function parseOne(body) {
+    let s = String(body).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    let obj;
+    try { obj = JSON.parse(s); }
+    catch (e) {
+      try { obj = JSON.parse(repairJson(s)); }
+      catch (e2) { return { name: "_invalid", args: {}, error: "Invalid JSON in tool call: " + e2.message }; }
+    }
+    if (!obj || typeof obj.name !== "string") return { name: "_invalid", args: {}, error: "A tool call needs a \"name\" and \"args\"." };
+    const args = obj.args || obj.arguments || obj.input || obj.parameters || {};
+    return { name: obj.name, args: typeof args === "object" ? args : {} };
+  }
+
+  agent.parse = function (raw) {
+    const text = cutHallucinated(raw);
+    const calls = [];
+    const re = /<tool_call>([\s\S]*?)<\/tool_call>/g;
+    let m;
+    while ((m = re.exec(text))) calls.push(parseOne(m[1]));
+    /* a reply that ended inside an unclosed call (cut off) */
+    const lastOpen = text.lastIndexOf("<tool_call>");
+    if (lastOpen >= 0 && text.indexOf("</tool_call>", lastOpen) < 0) {
+      const c = parseOne(text.slice(lastOpen + 11));
+      if (c.name !== "_invalid") calls.push(c);
+    }
+    return calls;
+  };
+
+  function cutHallucinated(raw) {
+    const i = raw.indexOf("<tool_result");
+    return i >= 0 ? raw.slice(0, i) : raw;
+  }
+
+  /* what the user sees of a reply: the text without the tool-call blocks */
+  agent.visible = function (raw) {
+    let t = cutHallucinated(raw).replace(/<tool_call>[\s\S]*?<\/tool_call>/g, "");
+    const open = t.indexOf("<tool_call>");
+    if (open >= 0) t = t.slice(0, open);
+    t = t.replace(/<(?:t(?:o(?:o(?:l(?:_(?:c(?:a(?:l(?:l)?)?)?)?)?)?)?)?)?$/, "");
+    return t.replace(/\n{3,}/g, "\n\n").trim();
+  };
+
+  agent.hallucinated = function (raw) { return raw.indexOf("<tool_result") >= 0; };
+
+  /* ---------------- how tool calls look in the terminal ---------------- */
+
+  const NAMES = {
+    read_file: "Read", write_file: "Write", edit_file: "Update", list_dir: "List", glob: "Search",
+    grep: "Search", bash: "Bash", web_fetch: "Fetch", github: "GitHub", google: "Google", computer: "Computer", _invalid: "Error"
+  };
+
+  function shortPath(p) {
+    const cwd = agent.info && agent.info.cwd;
+    p = String(p || "");
+    if (cwd && p.indexOf(cwd) === 0) p = p.slice(cwd.length).replace(/^[\\/]/, "") || ".";
+    return p;
+  }
+
+  agent.label = function (call) {
+    const a = call.args || {};
+    let arg = "";
+    switch (call.name) {
+      case "read_file": case "write_file": case "edit_file": case "list_dir": arg = shortPath(a.path || "."); break;
+      case "glob": arg = "pattern: \"" + (a.pattern || "") + "\"" + (a.path ? ", path: " + shortPath(a.path) : ""); break;
+      case "grep": arg = "pattern: \"" + (a.pattern || "") + "\"" + (a.glob ? ", glob: " + a.glob : ""); break;
+      case "bash": arg = String(a.command || ""); break;
+      case "web_fetch": arg = String(a.url || ""); break;
+      case "github": arg = String(a.method || "GET").toUpperCase() + " " + String(a.path || ""); break;
+      case "google": arg = String(a.method || "GET").toUpperCase() + " " + String(a.url || "").replace(/^https:\/\//, ""); break;
+      case "computer": arg = String(a.action || "") + (a.x != null ? " " + a.x + "," + a.y : "") + (a.text ? " \"" + String(a.text).slice(0, 60) + "\"" : "") + (a.keys ? " " + a.keys : ""); break;
+      default: arg = call.name;
+    }
+    if (arg.length > 160) arg = arg.slice(0, 157) + "…";
+    return { name: NAMES[call.name] || call.name, arg: arg };
+  };
+
+  function esc(s) { return LM.ui.escapeHtml(String(s == null ? "" : s)); }
+
+  function diffHtml(preview) {
+    return '<div class="tl-diff">' + String(preview || "").split("\n").slice(0, 60).map(function (l) {
+      const k = l.charAt(0) === "+" ? "add" : l.charAt(0) === "-" ? "del" : "ctx";
+      return '<div class="tl-d tl-d-' + k + '">' + esc(l) + "</div>";
+    }).join("") + "</div>";
+  }
+
+  agent.renderTools = function (tools) {
+    return (tools || []).map(function (t) {
+      const l = agent.label(t.call);
+      const cls = "tl tl-" + (t.status || "pending");
+      let out = "";
+      if (t.status === "running") out = '<div class="tl-out">⎿ <span class="tl-run-txt">Running…</span></div>';
+      else if (t.status === "denied") out = '<div class="tl-out tl-out-err">⎿ Denied by user</div>';
+      else if (t.status === "stopped") out = '<div class="tl-out tl-out-err">⎿ Interrupted</div>';
+      else if (t.status === "done" || t.status === "error") {
+        let body = esc(t.summary || (t.status === "error" ? "Error" : "Done"));
+        if (t.preview && (t.call.name === "edit_file" || t.call.name === "write_file") && t.status === "done") body += diffHtml(t.preview);
+        else if (t.show) {
+          const lines = String(t.show).split("\n");
+          const shown = lines.slice(0, 8).join("\n");
+          body += '<pre class="tl-pre">' + esc(shown) + (lines.length > 8 ? "\n… +" + (lines.length - 8) + " lines" : "") + "</pre>";
+        }
+        if (t.image) body += '<img class="tl-shot" alt="Screenshot" src="' + esc(t.image) + '">';
+        out = '<div class="tl-out' + (t.status === "error" ? " tl-out-err" : "") + '">⎿ ' + body + "</div>";
+      }
+      return '<div class="' + cls + '"><div class="tl-head"><span class="tl-dot">⏺</span> <b>' + esc(l.name) + "</b>(" + esc(l.arg) + ")</div>" + out + "</div>";
+    }).join("");
+  };
+
+  /* ---------------- approval prompt ---------------- */
+
+  function ask(output, t, d, onKeyTarget) {
+    return new Promise(function (resolve) {
+      const box = document.createElement("div");
+      box.className = "tl-ask";
+      const always = {
+        exec: "Yes, and don't ask again for commands this session",
+        edit: "Yes, and don't ask again for edits this session",
+        "edit-outside": "Yes, and allow edits outside the folder this session",
+        "read-outside": "Yes, and allow reading outside the folder this session",
+        "net-write": "Yes, and don't ask again for GitHub/Google changes this session",
+        screen: "Yes, and don't ask again for screenshots this session",
+        computer: "Yes, and don't ask again for mouse/keyboard this session"
+      }[d.risk] || "Yes, and don't ask again this session";
+      box.innerHTML =
+        '<div class="tl-ask-title">' + esc(d.title || "Allow this?") + "</div>" +
+        '<div class="tl-ask-detail">' + esc(d.detail || "") + "</div>" +
+        (d.preview ? diffHtml(d.preview) : "") +
+        '<div class="tl-ask-q">Do you want to proceed?</div>' +
+        '<button type="button" class="tl-opt is-on" data-v="yes"><span>❯</span> 1. Yes</button>' +
+        '<button type="button" class="tl-opt" data-v="always"><span>❯</span> 2. ' + esc(always) + "</button>" +
+        '<button type="button" class="tl-opt" data-v="no"><span>❯</span> 3. No, and tell Lumina what to do differently <i>(esc)</i></button>';
+      output.appendChild(box);
+      box.scrollIntoView({ block: "end" });
+      const opts = Array.prototype.slice.call(box.querySelectorAll(".tl-opt"));
+      let idx = 0;
+      function pick(v) {
+        document.removeEventListener("keydown", key, true);
+        box.remove();
+        resolve(v);
+      }
+      function hilite() { opts.forEach(function (o, i) { o.classList.toggle("is-on", i === idx); }); }
+      function key(e) {
+        if (e.key === "1" || e.key === "2" || e.key === "3") { e.preventDefault(); e.stopPropagation(); pick(opts[Number(e.key) - 1].dataset.v); }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); idx = (idx + (e.key === "ArrowDown" ? 1 : 2)) % 3; hilite(); }
+        else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); pick(opts[idx].dataset.v); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); pick("no"); }
+      }
+      document.addEventListener("keydown", key, true);
+      box.addEventListener("click", function (e) { const b = e.target.closest(".tl-opt"); if (b) pick(b.dataset.v); });
+      t.cancelAsk = function () { pick("stop"); };
+      if (onKeyTarget) onKeyTarget.blur();
+      opts[0].focus();
+    });
+  }
+
+  /* ---------------- context sent to the model ---------------- */
+
+  async function buildMessages(sess, info) {
+    /* skip the reply being written right now and failed requests */
+    let list = sess.messages.filter(function (m) {
+      return !m.streaming && (!m.error || m.raw);
+    });
+    /* start at a real user prompt so a request never loses its question */
+    const cap = 80;
+    if (list.length > cap) {
+      list = list.slice(-cap);
+      while (list.length && (list[0].role !== "user" || list[0].toolResult)) list.shift();
+    }
+    const resultIdx = [];
+    list.forEach(function (m, i) { if (m.toolResult) resultIdx.push(i); });
+    const keepFull = resultIdx.slice(-KEEP_FULL_RESULTS);
+    const lastImage = resultIdx.filter(function (i) { return list[i].image; }).pop();
+
+    const plain = list.map(function (m, i) {
+      if (m.role === "assistant") return { role: "assistant", content: m.raw || m.content || "(no reply)" };
+      if (m.toolResult) {
+        let c = m.content;
+        if (keepFull.indexOf(i) < 0 && c.length > 1500) c = c.slice(0, 1500) + "\n… [older result shortened]";
+        return { role: "user", content: c, _image: i === lastImage ? m.image : null };
+      }
+      return m;
+    });
+    const built = await LM.attach.buildMessages(plain.map(function (m) {
+      return m._image !== undefined ? { role: m.role, content: m.content } : m;
+    }));
+    plain.forEach(function (m, i) {
+      if (m._image) built[i] = { role: "user", content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: m._image } }] };
+    });
+    built.unshift({ role: "system", content: systemPrompt(info) });
+    return built;
+  }
+
+  function resultBlock(call, r) {
+    return "<tool_result name=\"" + call.name + "\" ok=\"" + (r.ok ? "true" : "false") + "\">\n" + String(r.output || "") + "\n</tool_result>";
+  }
+
+  /* ---------------- the loop ----------------
+     h: { sess, appendAssistant(msg), schedule(el,msg), renderInto(el,msg),
+          save(sess), setController(c), stopped(), model(), settings(),
+          output, input, onStep() }                                      */
+  agent.turn = async function (h) {
+    const sess = h.sess;
+    const info = await agent.refreshInfo();
+    if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
+
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const msg = { id: LM.ui.uid(), role: "assistant", content: "", raw: "", streaming: true, agent: true, tools: [] };
+      sess.messages.push(msg);
+      const el = h.appendAssistant(msg);
+      const ctl = new AbortController();
+      h.setController(ctl);
+      let cut = false;
+
+      try {
+        const messages = await buildMessages(sess, info);
+        await LM.ai.stream({
+          messages: messages,
+          model: h.model(),
+          thinking: h.settings().ai.thinking,
+          temperature: 0.3,
+          maxTokens: Math.max(LM.config.maxTokens || 4096, 8192),
+          stream: true,
+          signal: ctl.signal,
+          onDelta: function (t) {
+            if (!msg.raw && msg.reasoning) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
+            msg.raw += t;
+            msg.content = agent.visible(msg.raw);
+            /* the model started inventing results: stop it and run the calls for real */
+            if (agent.hallucinated(msg.raw)) { cut = true; ctl.abort(); }
+            h.schedule(el, msg);
+          },
+          onReason: function (t) {
+            if (!msg.reasoning) msg.thinkStart = Date.now();
+            msg.reasoning = (msg.reasoning || "") + t;
+            h.schedule(el, msg);
+          }
+        });
+      } catch (err) {
+        if (!(err.name === "AbortError" && cut)) { msg.streaming = false; throw Object.assign(err, { agentMsg: msg, agentEl: el }); }
+      }
+      if (LM.account) LM.account.noteMessage(h.model());
+      msg.streaming = false;
+      msg.raw = cutHallucinated(msg.raw);
+      if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
+
+      const calls = agent.parse(msg.raw);
+      if (!calls.length) {
+        if (!msg.content) msg.error = { title: "Empty response", detail: "The model returned nothing. Try again." };
+        h.renderInto(el, msg);
+        h.save(sess);
+        return;
+      }
+
+      const results = [];
+      let image = null;
+      let halted = null;
+      for (const call of calls) {
+        const t = { call: call, status: "pending" };
+        msg.tools.push(t);
+        h.renderInto(el, msg);
+        if (halted) { t.status = "stopped"; continue; }
+        if (call.name === "_invalid") {
+          t.status = "error"; t.summary = call.error;
+          results.push(resultBlock(call, { ok: false, output: call.error + " Write the call again as valid JSON." }));
+          continue;
+        }
+        let d;
+        try { d = await bridge.describe(call); } catch (e) { d = { risk: "unknown" }; }
+        t.preview = d.preview || "";
+        if (needsAsk(d.risk)) {
+          h.setController({ abort: function () { if (t.cancelAsk) t.cancelAsk(); } });
+          const v = await ask(h.output, t, d, h.input);
+          if (v === "always") agent.granted[d.risk] = true;
+          if (v === "no" || v === "stop") {
+            t.status = v === "no" ? "denied" : "stopped";
+            halted = v;
+            results.push(resultBlock(call, { ok: false, output: "The user denied this tool call. Stop and wait for the user's instructions." }));
+            continue;
+          }
+        }
+        if (h.stopped()) { t.status = "stopped"; halted = "stop"; continue; }
+        t.status = "running";
+        h.renderInto(el, msg);
+        const id = LM.ui.uid();
+        t.runId = id;
+        h.setController({ abort: function () { bridge.cancel(id); } });
+        let r;
+        try { r = await bridge.run(id, call); } catch (e) { r = { ok: false, output: "Error: " + (e && e.message || e) }; }
+        t.status = r.ok ? "done" : "error";
+        t.summary = r.summary || (r.ok ? "Done" : String(r.output || "").split("\n")[0].slice(0, 200));
+        if (call.name === "bash" || call.name === "grep" || call.name === "glob" || (!r.ok && call.name !== "edit_file")) t.show = r.output;
+        if (call.name === "edit_file" && !r.ok) t.show = r.output;
+        if (r.image) { image = r.image; t.image = r.image; }
+        results.push(resultBlock(call, r));
+        h.renderInto(el, msg);
+        if (h.stopped()) { halted = "stop"; }
+      }
+
+      let content = results.join("\n\n");
+      if (content.length > STORE_RESULT_CHARS * 3) content = content.slice(0, STORE_RESULT_CHARS * 3) + "\n… [cut]";
+      const resMsg = { id: LM.ui.uid(), role: "user", toolResult: true, content: content };
+      if (image) resMsg.image = image;
+      sess.messages.push(resMsg);
+      /* screenshots stay out of saved sessions (too big for storage) */
+      msg.tools.forEach(function (t) { if (t.image) t.imageShown = true; });
+      h.renderInto(el, msg);
+      h.save(sess);
+
+      if (halted === "no") { msg.denied = true; h.renderInto(el, msg); return; }
+      if (halted === "stop" || h.stopped()) { msg.stopped = true; h.renderInto(el, msg); return; }
+    }
+    const note = { id: LM.ui.uid(), role: "assistant", content: "Paused after " + MAX_STEPS + " steps. Say “continue” to keep going.", agent: true, tools: [] };
+    sess.messages.push(note);
+    h.appendAssistant(note);
+    h.save(sess);
+  };
+
+  /* screenshots are kept in memory only */
+  agent.stripForStorage = function (messages) {
+    return messages.map(function (m) {
+      if (!m.image && !(m.tools && m.tools.some(function (t) { return t.image; }))) return m;
+      const c = Object.assign({}, m);
+      delete c.image;
+      if (c.tools) c.tools = c.tools.map(function (t) { const x = Object.assign({}, t); delete x.image; delete x.cancelAsk; return x; });
+      return c;
+    });
+  };
+
+  agent.bridge = bridge;
+  LM.agent = agent;
+})();

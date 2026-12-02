@@ -9,7 +9,8 @@
 
   const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true ||
-    /LuminaApp\//.test(navigator.userAgent);   /* the iPhone app (ios/) shows the site full screen */
+    /LuminaApp\//.test(navigator.userAgent) ||   /* the iPhone app (ios/) shows the site full screen */
+    !!window.luminaDesktop;                       /* the desktop app (desktop/) */
   const ua = navigator.userAgent || "";
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
@@ -18,7 +19,8 @@
   function buttons() { return Array.prototype.slice.call(document.querySelectorAll("[data-install-app]")); }
   function show(on) { buttons().forEach(function (b) { b.hidden = !on; }); }
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  /* the desktop app (desktop/) ships its files; no service worker there */
+  if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.luminaDesktop) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("/sw.js").catch(function () { /* offline support is optional */ });
     });
