@@ -402,7 +402,11 @@ async function deleteAccount(authHeader) {
   if (!user) return { status: 401, body: { error: { message: "Your session expired. Please sign in again.", code: "sign_in" } } };
   const r = await fetch(SUPA.url + "/auth/v1/admin/users/" + encodeURIComponent(user.id), {
     method: "DELETE",
-    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+    /* legacy service_role keys are JWTs and also go in Authorization; the
+       newer sb_secret_ keys aren't JWTs and must only go in apikey */
+    headers: serviceKey.indexOf("eyJ") === 0
+      ? { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+      : { apikey: serviceKey }
   });
   if (!r.ok && r.status !== 404) {
     console.error("[lumina] account delete failed: " + r.status + " " + (await r.text()).slice(0, 300));
