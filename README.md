@@ -295,6 +295,13 @@ setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `C
 
 ---
 
+## Chats synced to the account
+
+Conversations are kept in the browser (fast, offline) and mirrored to the
+`lumina_conversations` table with the user's own session (`js/sync.js`); RLS limits
+each user to their own rows and the newest edit wins. Run
+`supabase/migrations/20261202010000_lumina_conversations.sql` once in Supabase.
+
 ## Scheduled tasks
 
 Users can schedule prompts (once, hourly, daily, weekdays, weekly) that run on the

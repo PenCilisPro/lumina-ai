@@ -63,7 +63,7 @@
     $("txt-system-prompt").value = s.ai.systemPrompt;
     DD["dd-response-length"].set(s.ai.responseLength);
 
-    $("about-version").textContent = "Beta " + (LM.config.version || "1.65");
+    $("about-version").textContent = "Beta " + (LM.config.version || "1.7");
   }
 
   function markOptionGroup(groupId, attr, value) {
@@ -115,7 +115,7 @@
       const count = LM.storage.listConversations().length;
       const ok = await ui.modal.confirm({
         title: "Delete all conversations?",
-        body: count + " conversation(s) will be permanently deleted from this browser. This cannot be undone.",
+        body: count + " conversation(s) will be permanently deleted from this device and your account. This cannot be undone.",
         confirmLabel: "Delete all",
         danger: true
       });

@@ -83,7 +83,7 @@
           <div class="setting-row">
             <div class="info">
               <h3>Delete account</h3>
-              <p>Permanently deletes your account and usage history. Chats stored on this device are cleared too. This can't be undone.</p>
+              <p>Permanently deletes your account, your saved chats and usage history. This can't be undone.</p>
             </div>
             <div class="setting-control">
               <button type="button" class="btn btn-danger" id="btn-delete-account">Delete account</button>
@@ -212,14 +212,15 @@
               <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s2)" mask="url(#lumina-m-s2)"/>
             </svg>
             <h3>Lumina AI</h3>
-            <p class="version" id="about-version">Beta 1.65</p>
+            <p class="version" id="about-version">Beta 1.7</p>
             <p class="version"><a href="changelog.html">What's new: changelog</a></p>
             <p class="powered">Powered by <span id="about-provider">your backend</span></p>
             <p class="security-note">
               Lumina AI is a client-side application that runs entirely in your browser. All AI
               requests go through your backend, which owns the provider credentials — no keys are
               stored in the frontend, in browser storage, or in this repository. Conversations are
-              saved only in this browser's localStorage.
+              saved in this browser and, while you're signed in, to your Lumina account so they
+              appear on all your devices.
             </p>
           </div>
         </section>
@@ -254,7 +255,7 @@
       delBtn.addEventListener("click", async function () {
         const ok = await LM.ui.modal.confirm({
           title: "Delete your account?",
-          body: "Your Lumina account and usage history will be permanently deleted, and chats on this device will be cleared. This can't be undone.",
+          body: "Your Lumina account, saved chats and usage history will be permanently deleted. This can't be undone.",
           confirmLabel: "Delete account",
           danger: true
         });

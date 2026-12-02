@@ -179,18 +179,67 @@
       if (idx >= 0) conversations[idx] = conv;
       else conversations.push(conv);
       persistConversations();
+      changed("save", [conv.id]);
     },
 
     deleteConversation: function (id) {
       conversations = conversations.filter(function (c) { return c.id !== id; });
       persistConversations();
+      changed("delete", [id]);
     },
 
     clearAllConversations: function () {
+      const ids = conversations.map(function (c) { return c.id; });
       conversations = [];
       try { localStorage.removeItem(K_CONV); } catch (e) { /* ignore */ }
+      changed("delete", ids);
+    },
+
+    /* ---------------- account sync (js/sync.js) ----------------
+       These apply changes that came from the server: they keep the
+       server's updatedAt and don't report back as local edits.         */
+    onChange: null,  /* fn(type: "save"|"delete", ids[]) — set by js/sync.js */
+
+    applyRemote: function (conv) {
+      const idx = conversations.findIndex(function (c) { return c.id === conv.id; });
+      if (idx >= 0) conversations[idx] = conv;
+      else conversations.push(conv);
+      persistConversations();
+    },
+
+    removeRemote: function (id) {
+      const before = conversations.length;
+      conversations = conversations.filter(function (c) { return c.id !== id; });
+      if (conversations.length !== before) persistConversations();
+    },
+
+    /* another account signed in on this device: its chats aren't ours */
+    forgetLocal: function () {
+      conversations = [];
+      try { localStorage.removeItem(K_CONV); localStorage.removeItem(K_DELETES); } catch (e) { /* ignore */ }
     }
   };
+
+  /* Deletions are queued here for js/sync.js (map id -> ms), so a delete
+     made on a page that doesn't run the sync (e.g. Settings → Delete
+     all) still reaches the account next time it syncs, instead of the
+     chat coming back from the server.                                   */
+  const K_DELETES = "lumina.sync.deletes.v1";
+  function markDeleted(ids) {
+    try {
+      const q = JSON.parse(localStorage.getItem(K_DELETES) || "{}") || {};
+      const now = Date.now();
+      ids.forEach(function (id) { q[id] = now; });
+      localStorage.setItem(K_DELETES, JSON.stringify(q));
+    } catch (e) { /* storage blocked */ }
+  }
+
+  function changed(type, ids) {
+    if (type === "delete") markDeleted(ids);
+    if (typeof storage.onChange === "function" && ids.length) {
+      try { storage.onChange(type, ids); } catch (e) { /* sync must never break saving */ }
+    }
+  }
 
   LM.storage = storage;
 })();
