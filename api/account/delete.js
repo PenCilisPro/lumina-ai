@@ -6,7 +6,6 @@
 const shared = require("../../server/shared");
 
 module.exports = async function handler(req, res) {
-  if (shared.applyCors(req, res)) return;
   if (req.method !== "POST") {
     shared.sendJSON(res, 404, { error: { message: "Use POST /api/account/delete" } });
     return;
