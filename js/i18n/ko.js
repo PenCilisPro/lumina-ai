@@ -370,5 +370,11 @@ LM.i18n.register("ko", {
  "Show legacy models": "이전 모델 표시",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "모델 선택기의 \"더 많은 모델\"에 이전 Lumina 모델(Aurora 2.0, Eclipse 3.0)을 표시합니다.",
  "Legacy · the original Aurora": "이전 모델 · 초기 Aurora",
- "Legacy · the original Eclipse, no thinking stream": "이전 모델 · 초기 Eclipse, 사고 과정 표시 없음"
+ "Legacy · the original Eclipse, no thinking stream": "이전 모델 · 초기 Eclipse, 사고 과정 표시 없음",
+ "New session": "새 세션",
+ "Search sessions...": "세션 검색...",
+ "Search sessions": "세션 검색",
+ "No Lumina Code sessions yet.": "아직 Lumina Code 세션이 없습니다.",
+ "New session (/clear)": "새 세션 (/clear)",
+ "Start a new session": "새 세션 시작"
 });

@@ -362,5 +362,11 @@ LM.i18n.register("id", {
  "Show legacy models": "Tampilkan model lama",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "Tampilkan model Lumina lama (Aurora 2.0, Eclipse 3.0) di bagian “Model lainnya” pada pemilih model.",
  "Legacy · the original Aurora": "Lama · Aurora versi awal",
- "Legacy · the original Eclipse, no thinking stream": "Lama · Eclipse versi awal, tanpa tampilan proses berpikir"
+ "Legacy · the original Eclipse, no thinking stream": "Lama · Eclipse versi awal, tanpa tampilan proses berpikir",
+ "New session": "Sesi baru",
+ "Search sessions...": "Cari sesi...",
+ "Search sessions": "Cari sesi",
+ "No Lumina Code sessions yet.": "Belum ada sesi Lumina Code.",
+ "New session (/clear)": "Sesi baru (/clear)",
+ "Start a new session": "Mulai sesi baru"
 });

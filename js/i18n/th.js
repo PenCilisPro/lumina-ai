@@ -369,5 +369,11 @@ LM.i18n.register("th", {
  "Show legacy models": "แสดงโมเดลรุ่นเก่า",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "แสดงโมเดล Lumina รุ่นเก่า (Aurora 2.0, Eclipse 3.0) ในส่วน “โมเดลเพิ่มเติม” ของตัวเลือกโมเดล",
  "Legacy · the original Aurora": "รุ่นเก่า · Aurora รุ่นดั้งเดิม",
- "Legacy · the original Eclipse, no thinking stream": "รุ่นเก่า · Eclipse รุ่นดั้งเดิม ไม่แสดงขั้นตอนการคิด"
+ "Legacy · the original Eclipse, no thinking stream": "รุ่นเก่า · Eclipse รุ่นดั้งเดิม ไม่แสดงขั้นตอนการคิด",
+ "New session": "เซสชันใหม่",
+ "Search sessions...": "ค้นหาเซสชัน...",
+ "Search sessions": "ค้นหาเซสชัน",
+ "No Lumina Code sessions yet.": "ยังไม่มีเซสชัน Lumina Code",
+ "New session (/clear)": "เซสชันใหม่ (/clear)",
+ "Start a new session": "เริ่มเซสชันใหม่"
 });

@@ -370,3 +370,9 @@
 370|Ältere Lumina-Modelle (Aurora 2.0, Eclipse 3.0) unter „Weitere Modelle“ in der Modellauswahl anzeigen.
 371|Älter · das ursprüngliche Aurora
 372|Älter · das ursprüngliche Eclipse, ohne Denkprozess-Anzeige
+373|Neue Sitzung
+374|Sitzungen durchsuchen...
+375|Sitzungen durchsuchen
+376|Noch keine Lumina-Code-Sitzungen.
+377|Neue Sitzung (/clear)
+378|Neue Sitzung starten

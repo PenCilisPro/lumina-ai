@@ -85,7 +85,7 @@
 
       <div class="side-actions">
         <button id="new-chat-btn" class="side-item side-new" type="button">
-          <svg class="icon"><use href="#i-compose"/></svg> New chat
+          <svg class="icon"><use href="#i-compose"/></svg> <span id="new-chat-label">New chat</span>
           <kbd class="side-kbd" aria-hidden="true">Ctrl ⇧ O</kbd>
         </button>
         <button id="tasks-btn" class="side-item" type="button">
@@ -252,8 +252,8 @@
             <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="term-brand">✦ Lumina Code</span>
             <span class="term-ver" id="code-tagline">v1.0 · agentic coding assistant</span>
-            <button type="button" class="term-head-btn" id="code-clear" title="Clear session (/clear)" aria-label="Clear session">
-              <svg class="icon"><use href="#i-trash"/></svg>
+            <button type="button" class="term-head-btn" id="code-clear" title="New session (/clear)" aria-label="New session">
+              <svg class="icon"><use href="#i-compose"/></svg>
             </button>
           </div>
           <div class="term-body" id="code-output" aria-live="polite" aria-label="Lumina Code session output"></div>

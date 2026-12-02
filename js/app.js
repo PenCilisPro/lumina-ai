@@ -36,8 +36,41 @@
     return "";
   }
 
-  function convItemHtml(conv, query) {
-    const active = LM.chat.isActive(conv.id) ? " active" : "";
+  /* The sidebar lists whichever history belongs to the open space: chat
+     conversations normally, Lumina Code sessions while Code is open.
+     Both are kept apart and edited through the same small interface.  */
+  const CHAT_SRC = {
+    list: function () { return LM.storage.listConversations(); },
+    get: function (id) { return LM.storage.getConversation(id); },
+    save: function (c) { LM.storage.saveConversation(c); },
+    remove: function (id) { LM.storage.deleteConversation(id); },
+    isActive: function (id) { return LM.chat.isActive(id); },
+    open: function (id) { LM.chat.openConversation(id); },
+    fresh: function () { LM.chat.newChat(); },
+    newLabel: "New chat",
+    search: "Search conversations...",
+    empty: "No conversations yet.<br>Start a new chat to begin."
+  };
+
+  function codeSrc() {
+    const s = LM.code.sessions;
+    return {
+      list: s.list, get: s.get, save: s.save, remove: s.remove,
+      isActive: s.isActive, open: s.open, fresh: s.fresh,
+      newLabel: "New session",
+      search: "Search sessions...",
+      empty: "No Lumina Code sessions yet."
+    };
+  }
+
+  function source() {
+    return document.body.dataset.view === "code" && LM.code && LM.code.sessions ? codeSrc() : CHAT_SRC;
+  }
+
+  function tr(s) { return LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s; }
+
+  function convItemHtml(conv, query, src) {
+    const active = src.isActive(conv.id) ? " active" : "";
     const title = ui.escapeHtml(conv.title || "Untitled");
     const pin = conv.pinned ? '<svg class="icon pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>' : "";
     const snippet = query ? '<span class="conv-snippet">' + ui.escapeHtml(snippetFor(conv, query)) + "</span>" : "";
@@ -56,7 +89,13 @@
   function refreshSidebar() {
     const list = els.list;
     const query = els.search.value.trim();
-    const convs = LM.storage.listConversations();
+    const src = source();
+    const convs = src.list();
+    if (els.newLabel) els.newLabel.textContent = tr(src.newLabel);
+    if (els.search.placeholder !== tr(src.search)) {
+      els.search.placeholder = tr(src.search);
+      els.search.setAttribute("aria-label", tr(src.search.replace(/\.+$/, "")));
+    }
 
     if (query) {
       const q = query.toLowerCase();
@@ -71,13 +110,13 @@
         return;
       }
       let html = '<div class="conv-group-label">Search results (' + matches.length + ")</div>";
-      matches.forEach(function (c) { html += convItemHtml(c, query); });
+      matches.forEach(function (c) { html += convItemHtml(c, query, src); });
       list.innerHTML = html;
       return;
     }
 
     if (!convs.length) {
-      list.innerHTML = '<div class="conv-empty">No conversations yet.<br>Start a new chat to begin.</div>';
+      list.innerHTML = '<div class="conv-empty">' + src.empty + "</div>";
       return;
     }
 
@@ -90,7 +129,7 @@
     BUCKET_ORDER.forEach(function (b) {
       if (!groups[b] || !groups[b].length) return;
       html += '<div class="conv-group-label">' + b + "</div>";
-      groups[b].forEach(function (c) { html += convItemHtml(c, ""); });
+      groups[b].forEach(function (c) { html += convItemHtml(c, "", src); });
     });
     list.innerHTML = html;
   }
@@ -108,7 +147,8 @@
 
   function openMenu(convId, anchor) {
     closeMenu();
-    const conv = LM.storage.getConversation(convId);
+    const src = source();
+    const conv = src.get(convId);
     if (!conv) return;
     menuEl = document.createElement("div");
     menuEl.className = "ctx-menu";
@@ -137,15 +177,15 @@
       e.stopPropagation();
       const act = btn.dataset.act;
       closeMenu();
-      if (act === "rename") renameConversation(conv);
-      else if (act === "pin") togglePin(conv);
-      else if (act === "delete") deleteConversation(conv);
+      if (act === "rename") renameConversation(conv, src);
+      else if (act === "pin") togglePin(conv, src);
+      else if (act === "delete") deleteConversation(conv, src);
     });
 
     setTimeout(function () { document.addEventListener("click", onDocClickForMenu, true); }, 0);
   }
 
-  async function renameConversation(conv) {
+  async function renameConversation(conv, src) {
     const name = await ui.modal.prompt({
       title: "Rename conversation",
       label: "Conversation name",
@@ -156,18 +196,18 @@
     const trimmed = name.trim();
     if (!trimmed) { ui.toast("Name can't be empty.", "warn"); return; }
     conv.title = trimmed;
-    LM.storage.saveConversation(conv);
+    src.save(conv);
     refreshSidebar();
     ui.toast("Conversation renamed.", "ok");
   }
 
-  function togglePin(conv) {
+  function togglePin(conv, src) {
     conv.pinned = !conv.pinned;
-    LM.storage.saveConversation(conv);
+    src.save(conv);
     refreshSidebar();
   }
 
-  async function deleteConversation(conv) {
+  async function deleteConversation(conv, src) {
     if (LM.storage.getSettings().chat.confirmDelete) {
       const ok = await ui.modal.confirm({
         title: "Delete conversation?",
@@ -177,13 +217,18 @@
       });
       if (!ok) return;
     }
-    const fileIds = [];
-    (conv.messages || []).forEach(function (m) {
-      (m.attachments || []).forEach(function (a) { fileIds.push(a.id); });
-    });
-    if (LM.attach) LM.attach.removeStored(fileIds);
-    LM.storage.deleteConversation(conv.id);
-    if (LM.chat.isActive(conv.id)) LM.chat.newChat();
+    if (src === CHAT_SRC) {
+      const fileIds = [];
+      (conv.messages || []).forEach(function (m) {
+        (m.attachments || []).forEach(function (a) { fileIds.push(a.id); });
+      });
+      if (LM.attach) LM.attach.removeStored(fileIds);
+      const wasActive = src.isActive(conv.id);
+      src.remove(conv.id);
+      if (wasActive) src.fresh();
+    } else {
+      src.remove(conv.id);   /* drops its files and starts a fresh session if it was open */
+    }
     refreshSidebar();
     ui.toast("Conversation deleted.", "ok");
   }
@@ -553,10 +598,16 @@
       menuBtn: document.getElementById("menu-btn"),
       newChat: document.getElementById("new-chat-btn"),
       search: document.getElementById("search-input"),
-      list: document.getElementById("conversation-list")
+      list: document.getElementById("conversation-list"),
+      newLabel: document.getElementById("new-chat-label")
     };
 
-    function startNewChat() { switchView("chat"); LM.chat.newChat(); }
+    /* "New" means a new Lumina Code session while Code is open */
+    function startNewChat() {
+      if (document.body.dataset.view === "code" && LM.code && LM.code.sessions) { LM.code.sessions.fresh(); return; }
+      switchView("chat");
+      LM.chat.newChat();
+    }
     els.newChat.addEventListener("click", startNewChat);
     const topNew = document.getElementById("topbar-new");
     if (topNew) topNew.addEventListener("click", startNewChat);
@@ -587,13 +638,13 @@
       const item = e.target.closest(".conv-item");
       if (item) {
         if (document.body.dataset.view === "tasks") switchView("chat");
-        LM.chat.openConversation(item.dataset.id);
+        source().open(item.dataset.id);
       }
     });
     els.list.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" && e.key !== " ") return;
       const item = e.target.closest(".conv-item");
-      if (item) { e.preventDefault(); LM.chat.openConversation(item.dataset.id); }
+      if (item) { e.preventDefault(); source().open(item.dataset.id); }
     });
 
     document.addEventListener("keydown", function (e) {
@@ -664,6 +715,8 @@
       }
     }
     if (els.spaceOpts) renderSpaceMenu(); else renderTabbar();
+    /* the sidebar follows the space: Code has its own history */
+    if ((prev === "code") !== (v === "code")) { els.search.value = ""; refreshSidebar(); }
     if (v === "code") {
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {

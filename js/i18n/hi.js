@@ -370,5 +370,11 @@ LM.i18n.register("hi", {
  "Show legacy models": "पुराने मॉडल दिखाएँ",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "मॉडल पिकर में “और मॉडल” के नीचे पुराने Lumina मॉडल (Aurora 2.0, Eclipse 3.0) दिखाएँ।",
  "Legacy · the original Aurora": "पुराना · मूल Aurora",
- "Legacy · the original Eclipse, no thinking stream": "पुराना · मूल Eclipse, सोचने की प्रक्रिया नहीं दिखती"
+ "Legacy · the original Eclipse, no thinking stream": "पुराना · मूल Eclipse, सोचने की प्रक्रिया नहीं दिखती",
+ "New session": "नया सेशन",
+ "Search sessions...": "सेशन खोजें...",
+ "Search sessions": "सेशन खोजें",
+ "No Lumina Code sessions yet.": "अभी कोई Lumina Code सेशन नहीं है।",
+ "New session (/clear)": "नया सेशन (/clear)",
+ "Start a new session": "नया सेशन शुरू करें"
 });

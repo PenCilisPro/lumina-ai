@@ -370,3 +370,9 @@ Show legacy models
 List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.
 Legacy · the original Aurora
 Legacy · the original Eclipse, no thinking stream
+New session
+Search sessions...
+Search sessions
+No Lumina Code sessions yet.
+New session (/clear)
+Start a new session

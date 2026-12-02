@@ -369,5 +369,11 @@ LM.i18n.register("vi", {
  "Show legacy models": "Hiện mô hình cũ",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "Liệt kê các mô hình Lumina cũ (Aurora 2.0, Eclipse 3.0) trong mục “Thêm mô hình” của bộ chọn mô hình.",
  "Legacy · the original Aurora": "Cũ · Aurora bản gốc",
- "Legacy · the original Eclipse, no thinking stream": "Cũ · Eclipse bản gốc, không hiển thị quá trình suy nghĩ"
+ "Legacy · the original Eclipse, no thinking stream": "Cũ · Eclipse bản gốc, không hiển thị quá trình suy nghĩ",
+ "New session": "Phiên mới",
+ "Search sessions...": "Tìm phiên...",
+ "Search sessions": "Tìm phiên",
+ "No Lumina Code sessions yet.": "Chưa có phiên Lumina Code nào.",
+ "New session (/clear)": "Phiên mới (/clear)",
+ "Start a new session": "Bắt đầu phiên mới"
 });

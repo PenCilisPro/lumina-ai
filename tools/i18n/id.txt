@@ -370,3 +370,9 @@
 370|Tampilkan model Lumina lama (Aurora 2.0, Eclipse 3.0) di bagian “Model lainnya” pada pemilih model.
 371|Lama · Aurora versi awal
 372|Lama · Eclipse versi awal, tanpa tampilan proses berpikir
+373|Sesi baru
+374|Cari sesi...
+375|Cari sesi
+376|Belum ada sesi Lumina Code.
+377|Sesi baru (/clear)
+378|Mulai sesi baru

@@ -369,5 +369,11 @@ LM.i18n.register("tr", {
  "Show legacy models": "Eski modelleri göster",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "Eski Lumina modellerini (Aurora 2.0, Eclipse 3.0) model seçicide “Daha fazla model” altında listele.",
  "Legacy · the original Aurora": "Eski · orijinal Aurora",
- "Legacy · the original Eclipse, no thinking stream": "Eski · orijinal Eclipse, düşünme akışı yok"
+ "Legacy · the original Eclipse, no thinking stream": "Eski · orijinal Eclipse, düşünme akışı yok",
+ "New session": "Yeni oturum",
+ "Search sessions...": "Oturumlarda ara...",
+ "Search sessions": "Oturumlarda ara",
+ "No Lumina Code sessions yet.": "Henüz Lumina Code oturumu yok.",
+ "New session (/clear)": "Yeni oturum (/clear)",
+ "Start a new session": "Yeni bir oturum başlat"
 });

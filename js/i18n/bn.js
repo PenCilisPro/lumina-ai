@@ -370,5 +370,11 @@ LM.i18n.register("bn", {
  "Show legacy models": "পুরোনো মডেল দেখান",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "মডেল বাছাইয়ের “আরও মডেল”-এ পুরোনো Lumina মডেল (Aurora 2.0, Eclipse 3.0) দেখান।",
  "Legacy · the original Aurora": "পুরোনো · আসল Aurora",
- "Legacy · the original Eclipse, no thinking stream": "পুরোনো · আসল Eclipse, চিন্তার ধাপ দেখায় না"
+ "Legacy · the original Eclipse, no thinking stream": "পুরোনো · আসল Eclipse, চিন্তার ধাপ দেখায় না",
+ "New session": "নতুন সেশন",
+ "Search sessions...": "সেশন খুঁজুন...",
+ "Search sessions": "সেশন খুঁজুন",
+ "No Lumina Code sessions yet.": "এখনো কোনো Lumina Code সেশন নেই।",
+ "New session (/clear)": "নতুন সেশন (/clear)",
+ "Start a new session": "নতুন সেশন শুরু করুন"
 });

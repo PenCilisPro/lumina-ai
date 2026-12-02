@@ -370,3 +370,9 @@
 370|Mostra i modelli Lumina precedenti (Aurora 2.0, Eclipse 3.0) in «Altri modelli» nel selettore dei modelli.
 371|Precedente · l’Aurora originale
 372|Precedente · l’Eclipse originale, senza flusso di ragionamento
+373|Nuova sessione
+374|Cerca nelle sessioni...
+375|Cerca nelle sessioni
+376|Ancora nessuna sessione di Lumina Code.
+377|Nuova sessione (/clear)
+378|Avvia una nuova sessione

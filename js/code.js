@@ -7,13 +7,21 @@
   window.LM = window.LM || {};
 
   const ui = LM.ui;
-  const K_SESSION = "lumina.code.session.v1";
+  /* sessions live apart from chat conversations (js/storage.js): their
+     own key, their own sidebar list, and they are not synced to the
+     account. K_LEGACY held the single session from before there was a
+     history; it is moved into the list once, then removed.             */
+  const K_SESSIONS = "lumina.code.sessions.v1";
+  const K_ACTIVE = "lumina.code.active.v1";
+  const K_LEGACY = "lumina.code.session.v1";
+  const MAX_SESSIONS = 100;   // oldest unpinned ones go first
+  const MAX_MESSAGES = 60;    // per session, as before
 
   const code = {
     visible: false,
     generating: false,
     controller: null,
-    session: { messages: [] },
+    session: null,
     history: [],
     histIdx: -1
   };
@@ -25,7 +33,7 @@
 
   const COMMANDS = [
     { cmd: "/model", args: "[name]", desc: "Switch model, or list them" },
-    { cmd: "/clear", args: "", desc: "Clear this session" },
+    { cmd: "/clear", args: "", desc: "Start a new session" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
   ];
 
@@ -51,26 +59,134 @@
 
   /* ---------------- session persistence ---------------- */
 
-  function load() {
+  let sessions = [];
+
+  function blank() {
+    const now = Date.now();
+    return { id: "code-" + ui.uid(), title: "New session", pinned: false, createdAt: now, updatedAt: now, messages: [] };
+  }
+
+  function persistAll() {
     try {
-      const s = JSON.parse(localStorage.getItem(K_SESSION) || "{}");
-      code.session = s && Array.isArray(s.messages) ? s : { messages: [] };
-    } catch (e) {
-      code.session = { messages: [] };
-    }
+      localStorage.setItem(K_SESSIONS, JSON.stringify(sessions));
+      localStorage.setItem(K_ACTIVE, code.session ? code.session.id : "");
+    } catch (e) { /* storage full — sessions stay in memory */ }
+  }
+
+  function loadAll() {
+    try {
+      const list = JSON.parse(localStorage.getItem(K_SESSIONS) || "[]");
+      sessions = Array.isArray(list) ? list.filter(function (x) { return x && x.id && Array.isArray(x.messages); }) : [];
+    } catch (e) { sessions = []; }
+    try {
+      const old = JSON.parse(localStorage.getItem(K_LEGACY) || "null");
+      if (old && Array.isArray(old.messages) && old.messages.length) {
+        const s = blank();
+        s.messages = old.messages;
+        s.title = titleFor(s);
+        sessions.push(s);
+        localStorage.setItem(K_ACTIVE, s.id);
+      }
+      localStorage.removeItem(K_LEGACY);
+    } catch (e) { /* ignore */ }
+    let active = "";
+    try { active = localStorage.getItem(K_ACTIVE) || ""; } catch (e) { /* ignore */ }
+    code.session = sessions.find(function (x) { return x.id === active; }) || blank();
+    persistAll();
+  }
+
+  function titleFor(s) {
+    const first = s.messages.find(function (m) { return m.role === "user"; });
+    if (!first) return "New session";
+    const text = first.content || (first.attachments && first.attachments[0] && first.attachments[0].name) || "";
+    return text ? LM.markdown.titleFrom(text, 48) : "New session";
+  }
+
+  function rememberPrompts() {
     code.history = code.session.messages
       .filter(function (m) { return m.role === "user"; })
       .map(function (m) { return m.content; })
       .filter(Boolean);
   }
 
-  function save() {
-    try {
-      const trimmed = code.session.messages.slice(-60);
-      localStorage.setItem(K_SESSION, JSON.stringify({ messages: trimmed }));
-    } catch (e) { /* storage full — session stays in memory */ }
-    refreshContext();
+  /* a session is only listed once it has a message, like a new chat */
+  function save(s) {
+    s = s || code.session;
+    if (!s.messages.length) return;
+    if (s.messages.length > MAX_MESSAGES) s.messages = s.messages.slice(-MAX_MESSAGES);
+    if (s.title === "New session" && settings().chat.autoName !== false) s.title = titleFor(s);
+    s.updatedAt = Date.now();
+    if (sessions.indexOf(s) < 0) sessions.push(s);
+    if (sessions.length > MAX_SESSIONS) {
+      const drop = sessions.filter(function (x) { return !x.pinned && x !== code.session; })
+        .sort(function (a, b) { return a.updatedAt - b.updatedAt; })
+        .slice(0, sessions.length - MAX_SESSIONS);
+      drop.forEach(function (x) { forget(x); });
+    }
+    persistAll();
+    if (s === code.session) refreshContext();
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
   }
+
+  function forget(s) {
+    const ids = [];
+    s.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { ids.push(a.id); }); });
+    if (ids.length) LM.attach.removeStored(ids);
+    sessions = sessions.filter(function (x) { return x !== s; });
+  }
+
+  /* draw the current session into the terminal from scratch */
+  function replay() {
+    els.output.innerHTML = "";
+    code.session.messages.forEach(function (m) {
+      if (m.role === "user") appendUser(m.content, m);
+      else if (m.role === "assistant") appendAssistant(m);
+    });
+    renderWelcome();
+    refreshContext();
+    scrollBottom();
+  }
+
+  function show(s) {
+    /* a reply still streaming keeps going into its own session */
+    if (code.generating) stop();
+    code.session = s;
+    code.histIdx = -1;
+    rememberPrompts();
+    persistAll();
+    replay();
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+    if (LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
+    if (code.visible && !(LM.device && LM.device.mobile)) els.input.focus();
+  }
+
+  function newSession() {
+    if (!code.session.messages.length) { show(code.session); return; }
+    show(blank());
+  }
+
+  /* the sidebar reads and edits sessions through this, the way it uses
+     LM.storage for chat conversations */
+  code.sessions = {
+    list: function () {
+      return sessions.slice().sort(function (a, b) {
+        if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        return b.updatedAt - a.updatedAt;
+      });
+    },
+    get: function (id) { return sessions.find(function (x) { return x.id === id; }) || null; },
+    save: function (s) { persistAll(); if (LM.app) LM.app.refreshSidebar(); return s; },
+    remove: function (id) {
+      const s = code.sessions.get(id);
+      if (!s) return;
+      forget(s);
+      if (code.session === s) { code.session = blank(); show(code.session); }
+      persistAll();
+    },
+    isActive: function (id) { return !!code.session && code.session.id === id; },
+    open: function (id) { const s = code.sessions.get(id); if (s) show(s); },
+    fresh: newSession
+  };
 
   /* ---------------- rendering ---------------- */
 
@@ -220,14 +336,10 @@
     const cmd = parts[0].toLowerCase();
     const arg = parts.slice(1).join(" ");
     if (cmd === "/clear") {
-      const ids = [];
-      code.session.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { ids.push(a.id); }); });
-      LM.attach.removeStored(ids);
-      code.session.messages = [];
-      els.output.innerHTML = "";
-      save();
-      renderWelcome();
-      sysLine("Session cleared.");
+      /* like a terminal agent: a fresh context; the old session stays in
+         the sidebar history */
+      newSession();
+      sysLine("Started a new session.");
     } else if (cmd === "/help") {
       sysLine("Commands: " + COMMANDS.map(function (c) {
         return c.cmd + (c.args ? " " + c.args : "") + " — " + c.desc.toLowerCase();
@@ -247,9 +359,9 @@
     }
   }
 
-  function buildPayload() {
+  function buildPayload(sess) {
     const cap = LM.config.contextMessages || 30;
-    return LM.attach.buildMessages(code.session.messages
+    return LM.attach.buildMessages(sess.messages
       .filter(function (m) {
         return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
           (m.attachments && m.attachments.length));
@@ -265,21 +377,22 @@
 
     if (text) code.history.push(text);
     code.histIdx = -1;
+    const sess = code.session;
     const userMsg = { id: ui.uid(), role: "user", content: text };
     const atts = await code.tray.take();
     if (atts.length) userMsg.attachments = atts;
-    code.session.messages.push(userMsg);
+    sess.messages.push(userMsg);
     appendUser(text, userMsg);
-    save();
+    save(sess);
 
     const msg = { role: "assistant", content: "", streaming: true };
-    code.session.messages.push(msg);
+    sess.messages.push(msg);
     const el = appendAssistant(msg);
     setGenerating(true);
 
     code.controller = new AbortController();
     try {
-      const payload = await buildPayload();
+      const payload = await buildPayload(sess);
       const via = LM.attach.describeReaders(userMsg, payload);
       if (via) el.before(sysLine(via));
       await LM.ai.stream({
@@ -334,8 +447,8 @@
         msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
       }
       renderInto(el, msg);
-      save();
-      scrollBottom();
+      save(sess);
+      if (code.session === sess) scrollBottom();
     }
   }
 
@@ -450,6 +563,7 @@
   code.openFiles = function () { if (code.tray) code.tray.open(); };
 
   function init() {
+    loadAll();   /* first: the model picker below reads the session */
     els = {
       view: document.getElementById("view-code"),
       term: document.querySelector(".term"),
@@ -493,17 +607,10 @@
       LM.attach.openViewer(m && (m.attachments || []).find(function (a) { return a.id === b.dataset.attOpen; }));
     });
 
-    load();
-    renderWelcome();
+    rememberPrompts();
     refreshModel();
     if (narrow.addEventListener) narrow.addEventListener("change", refreshModel);
-
-    /* replay persisted session into the terminal */
-    code.session.messages.forEach(function (m) {
-      if (m.role === "user") appendUser(m.content, m);
-      else if (m.role === "assistant") appendAssistant(m);
-    });
-    scrollBottom();
+    replay();
 
     els.send.addEventListener("click", function () {
       if (code.generating) stop();

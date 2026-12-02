@@ -125,6 +125,10 @@
       });
       if (!ok) return;
       LM.storage.clearAllConversations();
+      /* Lumina Code sessions are stored apart (js/code.js); they go too */
+      try {
+        ["lumina.code.sessions.v1", "lumina.code.active.v1", "lumina.code.session.v1"].forEach(function (k) { localStorage.removeItem(k); });
+      } catch (e) { /* storage blocked */ }
       ui.toast("All conversations deleted.", "ok");
     });
   }

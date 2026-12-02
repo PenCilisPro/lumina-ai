@@ -371,5 +371,11 @@ LM.i18n.register("ru", {
  "Show legacy models": "Показывать старые модели",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "Показывать старые модели Lumina (Aurora 2.0, Eclipse 3.0) в разделе «Другие модели» при выборе модели.",
  "Legacy · the original Aurora": "Старая · исходная Aurora",
- "Legacy · the original Eclipse, no thinking stream": "Старая · исходная Eclipse, без показа размышлений"
+ "Legacy · the original Eclipse, no thinking stream": "Старая · исходная Eclipse, без показа размышлений",
+ "New session": "Новый сеанс",
+ "Search sessions...": "Поиск по сеансам...",
+ "Search sessions": "Поиск по сеансам",
+ "No Lumina Code sessions yet.": "Сеансов Lumina Code пока нет.",
+ "New session (/clear)": "Новый сеанс (/clear)",
+ "Start a new session": "Начать новый сеанс"
 });

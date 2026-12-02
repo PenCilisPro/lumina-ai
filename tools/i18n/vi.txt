@@ -370,3 +370,9 @@
 370|Liệt kê các mô hình Lumina cũ (Aurora 2.0, Eclipse 3.0) trong mục “Thêm mô hình” của bộ chọn mô hình.
 371|Cũ · Aurora bản gốc
 372|Cũ · Eclipse bản gốc, không hiển thị quá trình suy nghĩ
+373|Phiên mới
+374|Tìm phiên...
+375|Tìm phiên
+376|Chưa có phiên Lumina Code nào.
+377|Phiên mới (/clear)
+378|Bắt đầu phiên mới

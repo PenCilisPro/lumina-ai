@@ -371,5 +371,11 @@ LM.i18n.register("zh-CN", {
  "Show legacy models": "显示旧版模型",
  "List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.": "在模型选择器的“更多模型”中列出旧版 Lumina 模型（Aurora 2.0、Eclipse 3.0）。",
  "Legacy · the original Aurora": "旧版 · 初代 Aurora",
- "Legacy · the original Eclipse, no thinking stream": "旧版 · 初代 Eclipse，不显示思考过程"
+ "Legacy · the original Eclipse, no thinking stream": "旧版 · 初代 Eclipse，不显示思考过程",
+ "New session": "新会话",
+ "Search sessions...": "搜索会话...",
+ "Search sessions": "搜索会话",
+ "No Lumina Code sessions yet.": "还没有 Lumina Code 会话。",
+ "New session (/clear)": "新会话 (/clear)",
+ "Start a new session": "开始新会话"
 });

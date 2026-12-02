@@ -370,3 +370,9 @@
 370|Eski Lumina modellerini (Aurora 2.0, Eclipse 3.0) model seçicide “Daha fazla model” altında listele.
 371|Eski · orijinal Aurora
 372|Eski · orijinal Eclipse, düşünme akışı yok
+373|Yeni oturum
+374|Oturumlarda ara...
+375|Oturumlarda ara
+376|Henüz Lumina Code oturumu yok.
+377|Yeni oturum (/clear)
+378|Yeni bir oturum başlat
