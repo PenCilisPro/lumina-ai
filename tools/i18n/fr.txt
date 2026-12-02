@@ -1,0 +1,372 @@
+1|Nouveau chat
+2|Espace de travail local
+3|Chat, recherche, photos et PDF
+4|Terminal pour créer et déboguer
+5|Des personnages avec qui discuter comme avec de vraies personnes
+6|Comment puis-je vous aider ?
+7|Poser une question sur une photo
+8|Résumer un PDF
+9|Expliquer simplement
+10|Faire un planning de révision
+11|Qu’y a-t-il sur cette photo ?
+12|Résume ce PDF en cinq points.
+13|Explique simplement l’informatique quantique
+14|Crée un planning de révision
+15|Déposez des photos ou des fichiers à joindre
+16|Modification d’un message précédent : l’envoi remplacera la conversation à partir de ce point.
+17|Annuler
+18|Rechercher
+19|Réflexion approfondie
+20|Lumina peut se tromper. Vérifiez les informations importantes.
+21|Déposez du code, du texte, des images ou des PDF
+22|Entrée pour envoyer · Maj+Entrée pour un retour à la ligne · / pour les commandes
+23|Vos bots
+24|Nouveau bot
+25|Vos bots et vos chats sont stockés uniquement dans ce navigateur.
+26|Déposez des photos ou des fichiers à envoyer
+27|Aucun bot pour l’instant
+28|Créez un bot, dites-lui qui il est et parlez-lui comme à une vraie personne.
+29|Créer votre premier bot
+30|Salut, je suis
+31|Parle-moi comme à un ami par message : détendu, rapide, et quand tu veux que je fasse quelque chose, je le fais.
+32|salut ! ça va ?
+33|donne-moi ton avis honnête sur un truc
+34|aide-moi à organiser ma semaine, tranquille
+35|dis-moi un fait amusant sur toi
+36|Les bots parlent comme des gens : détendus, rapides, sans sermon.
+37|Créer un nouveau bot
+38|Nom
+39|Qui est-ce ? Comment parle-t-il ?
+40|Photo (facultatif)
+41|Aucune photo
+42|Ajouter une photo
+43|Retirer
+44|Avatar
+45|Créer le bot
+46|Barre latérale des conversations
+47|Fermer la barre latérale
+48|Fermer la barre latérale (Ctrl ⇧ S)
+49|Rechercher des conversations...
+50|Rechercher des conversations
+51|Historique des conversations
+52|Compte
+53|Ouvrir le menu
+54|Ouvrir la barre latérale
+55|Ouvrir la barre latérale (Ctrl ⇧ S)
+56|Nouveau chat (Ctrl ⇧ O)
+57|Paramètres
+58|Bienvenue
+59|Messages de la conversation
+60|Posez n’importe quelle question
+61|Écrire à Lumina
+62|Rechercher sur le web
+63|Réflexion approfondie : raisonnement plus lent et plus rigoureux
+64|Envoyer le message
+65|Effacer la session (/clear)
+66|Effacer la session
+67|Commandes
+68|Demandez à Lumina Code de créer, déboguer ou expliquer…
+69|Demandez à Lumina Code Fast une correction ou une réponse rapide…
+70|Demandez à Lumina Guard d’auditer, de renforcer ou d’expliquer…
+71|Demander à Lumina Code…
+72|Demander à Lumina Code Fast…
+73|Demander à Lumina Guard…
+74|Envoyer
+75|Envoyer (Entrée)
+76|Rechercher des bots
+77|Retour à la liste des bots
+78|Supprimer ce bot
+79|Nouvelle conversation
+80|Écrivez à votre bot...
+81|Écrire au bot
+82|ex. : Coach Sam, Tante Mei, Code Buddy
+83|ex. : Ton meilleur ami cool, sarcastique, fan de jeux, toujours franc mais toujours là pour toi.
+84|Paramètres · Lumina AI
+85|Général
+86|Apparence
+87|Chat
+88|À propos
+89|Retour au chat
+90|Votre compte Lumina connecté.
+91|Connecté en tant que
+92|Se déconnecter
+93|Non connecté
+94|Comportement de base de l’application.
+95|Langue de l’interface
+96|Langue des menus, boutons et paramètres. La modifier recharge la page.
+97|Automatique (langue du navigateur)
+98|Langue des réponses
+99|Langue dans laquelle Lumina répond. « Comme mon message » répond dans la langue que vous utilisez.
+100|Comme mon message
+101|Comportement de la touche Entrée
+102|Choisissez le rôle de la touche Entrée dans la zone de saisie.
+103|Entrée envoie le message
+104|Ctrl+Entrée envoie (Entrée = nouvelle ligne)
+105|Mode compact
+106|Espacement réduit dans les messages, la zone de saisie et les listes.
+107|Animations
+108|Activer les transitions et effets de mouvement.
+109|Réinitialiser les paramètres
+110|Rétablit tous les paramètres par défaut. Les conversations ne sont pas supprimées.
+111|Réinitialiser tous les paramètres
+112|Réinitialiser tous les paramètres ?
+113|Paramètres réinitialisés.
+114|Paramètres enregistrés.
+115|Thèmes et style visuel : les changements s’appliquent immédiatement.
+116|Thème
+117|Palette de couleurs de base de toute l’interface.
+118|Clair
+119|Sombre
+120|Personnalisé
+121|Base personnalisée
+122|Palette de base utilisée par le thème Personnalisé.
+123|Couleur d’accent
+124|Accent principal utilisé dans toute l’interface.
+125|Bleu
+126|Pourpre
+127|Indigo
+128|Violet
+129|Cyan
+130|Style d’arrière-plan
+131|Rendu de la lueur d’ambiance en arrière-plan.
+132|Uni
+133|Lueur subtile
+134|Lueur dégradée
+135|Style des messages
+136|Bulles ou messages en pleine largeur.
+137|Bulles
+138|Pleine largeur
+139|Style de la barre latérale
+140|Apparence du panneau latéral.
+141|Verre
+142|Minimal
+143|Taille de police
+144|Taille du texte de base de l’interface.
+145|Petite
+146|Moyenne
+147|Grande
+148|Densité de l’interface
+149|Espacement confortable ou mise en page compacte.
+150|Confortable
+151|Compacte
+152|Arrondi des bords
+153|Arrondi des cartes, champs et panneaux.
+154|Comportement du modèle et de la génération.
+155|Modèle par défaut
+156|Modèle utilisé pour les nouvelles conversations.
+157|Niveau de réflexion par défaut
+158|Effort de raisonnement des nouveaux chats. Les réglages non pris en charge s’adaptent automatiquement.
+159|Température
+160|Caractère aléatoire des réponses (0 = précis, 2 = créatif). Envoyé si le backend le prend en charge.
+161|Streaming
+162|Afficher les réponses au fur et à mesure de leur génération.
+163|Prompt système
+164|Instructions facultatives envoyées au modèle au début de chaque conversation.
+165|ex. : Tu es un assistant concis et sympathique. Privilégie les exemples aux longues explications.
+166|Longueur des réponses
+167|Indication donnée au modèle sur la longueur des réponses.
+168|Concise
+169|Équilibrée
+170|Détaillée
+171|Comportement des conversations et de l’historique.
+172|Enregistrer l’historique des conversations
+173|Stocker les conversations dans ce navigateur (localStorage).
+174|Nommer automatiquement les conversations
+175|Générer un titre à partir de votre premier message.
+176|Afficher l’heure
+177|Afficher l’heure à côté de chaque message.
+178|Confirmer avant de supprimer
+179|Demander une confirmation avant de supprimer définitivement une conversation.
+180|Supprimer toutes les conversations
+181|Supprime définitivement toutes les conversations stockées dans ce navigateur.
+182|Supprimer toutes les conversations ?
+183|Toutes les conversations ont été supprimées.
+184|URL du backend
+185|Modèles disponibles
+186|Modèle Lumina
+187|ID du modèle backend
+188|État de la connexion
+189|Vérifiez que votre backend est accessible depuis cette page.
+190|Tester la connexion
+191|Informations sur l’application.
+192|Propulsé par
+193|Sections des paramètres
+194|Anglais
+195|Thaï
+196|Chinois
+197|Japonais
+198|Coréen
+199|Vietnamien
+200|Indonésien
+201|Hindi
+202|Arabe
+203|Russe
+204|Espagnol
+205|Français
+206|Allemand
+207|Italien
+208|Portugais
+209|Turc
+210|Bon retour parmi nous
+211|Connectez-vous pour synchroniser votre espace de travail ou créez un compte.
+212|La connexion est indisponible pour le moment. Réessayez dans un instant.
+213|Se connecter
+214|Créer un compte
+215|E-mail
+216|Mot de passe
+217|Mot de passe oublié ?
+218|Confirmer le mot de passe
+219|Saisissez l’e-mail de votre compte et nous vous enverrons un lien pour réinitialiser votre mot de passe.
+220|Envoyer le lien
+221|← Retour à la connexion
+222|Choisissez un nouveau mot de passe pour votre compte.
+223|Nouveau mot de passe
+224|Confirmer le nouveau mot de passe
+225|Mettre à jour le mot de passe
+226|Continuer sans se connecter →
+227|Authentification fournie par Supabase.
+228|Connectez-vous ou créez un compte
+229|Se connecter ou créer un compte
+230|Votre mot de passe
+231|Afficher le mot de passe
+232|Au moins 8 caractères
+233|Répétez votre mot de passe
+234|Répétez votre nouveau mot de passe
+235|Raccourcis clavier
+236|Utilisation
+237|Passer à un forfait supérieur
+238|Forfaits
+239|Installer l’app
+240|Se déconnecter
+241|Utilisation aujourd’hui
+242|Utilisation quotidienne
+243|utilisé aujourd’hui
+244|L’utilisation n’est pas encore suivie.
+245|Réinitialisation dans {time} (00:00 UTC). Chat, Lumina Code et Lumina Bot partagent cette limite.
+246|{h} h
+247|{m} min
+248|Utilisation par message
+249|{n}× d’utilisation
+250|Les modèles plus puissants consomment votre limite quotidienne plus vite.
+251|Fenêtre de contexte
+252|Ce chat
+253|Cette session Lumina Code
+254|utilisés sur {n} tokens
+255|Le message le plus ancien n’est plus envoyé. Lumina lit les {sent} derniers.
+256|Les {n} messages les plus anciens ne sont plus envoyés. Lumina lit les {sent} derniers.
+257|Lumina envoie jusqu’aux {n} derniers messages, plus les fichiers joints et la photo la plus récente.
+258|Obtenir une limite plus élevée
+259|Ceci est une installation privée de Lumina sans comptes : les messages ne sont pas décomptés.
+260|Votre forfait
+261|Passer à {plan}
+262|Le paiement arrive bientôt
+263|/ mois
+264|pour toujours
+265|Prix en USD, facturés mensuellement. Les limites quotidiennes se réinitialisent à 00:00 UTC.
+266|Essayer Lumina
+267|Tous les modèles et espaces
+268|Pour un usage intensif quotidien
+269|Les limites les plus élevées
+270|Environ 20 messages Comet ou 40 messages Flash par jour
+271|Lumina Comet 1.0 et Flash 1.5
+272|Recherche web, photos et PDF
+273|Environ 200 messages Aurora ou 120 messages Eclipse par jour
+274|Tous les modèles : Flash 1.5, Comet, Aurora, Eclipse
+275|Lumina Code et Lumina Bot
+276|5× l’utilisation de Pro
+277|Tout ce qu’offre Pro
+278|15× l’utilisation de Pro
+279|Tout ce qu’offre Max
+280|Rechercher dans les chats
+281|Afficher ou masquer la barre latérale
+282|Basculer entre Chat et Lumina Code
+283|Ajouter des photos et des fichiers
+284|Nouvelle ligne
+285|Arrêter une réponse ou fermer un menu
+286|Fermer
+287|Modèles
+288|Plus de modèles
+289|Changer de modèle
+290|Effort
+291|Modèle et effort
+292|Réinitialiser l’effort
+293|Mettre à niveau
+294|Très élevé
+295|Élevé
+296|Réponses rapides avec un raisonnement minimal
+297|Équilibre entre vitesse et raisonnement
+298|Raisonnement approfondi pour les tâches complexes
+299|Effort de raisonnement maximal
+300|Conversations rapides du quotidien
+301|Équilibre entre intelligence, vitesse et raisonnement
+302|Réfléchit avant de répondre
+303|Petit et rapide, pour des réponses éclair
+304|Créer, déboguer, refactoriser et expliquer du code
+305|Réponses plus rapides pour les petites modifications et questions
+306|Sécurité défensive, audits de code et CTF
+307|Compétence
+308|Aucune compétence
+309|Discuter sans compétence
+310|Des réponses pleines d’esprit et sarcastiques qui font quand même le travail
+311|Explique des sujets, crée des plannings de révision, vous interroge
+312|Revue de niveau senior de tout code que vous collez
+313|Rédiger, corriger et améliorer des textes
+314|Analyse structurée et fondée sur des preuves
+315|Solutions étape par étape avec vérification
+316|De nombreuses idées concrètes et variées à la demande
+317|Changer de modèle ou les lister
+318|Effacer cette session
+319|Afficher les commandes et raccourcis
+320|Recherche sur le web…
+321|Réflexion…
+322|Limite quotidienne atteinte
+323|Passez à un forfait supérieur pour utiliser ce modèle
+324|Veuillez vous connecter
+325|Délai d’attente dépassé
+326|Vous avez atteint la limite du jour de votre forfait {plan}. Les modèles plus puissants l’épuisent plus vite. Votre limite se réinitialise à 00:00 UTC.
+327|Copier
+328|Régénérer
+329|Modifier
+330|Copier la réponse
+331|Régénérer la réponse
+332|Modifier le message
+333|Copié dans le presse-papiers.
+334|Échec de la copie.
+335|Arrêter la génération
+336|Arrêter la réponse
+337|Épinglées
+338|Aujourd’hui
+339|Hier
+340|7 derniers jours
+341|Plus anciennes
+342|Épingler
+343|Désépingler
+344|Renommer
+345|Supprimer
+346|Enregistrer
+347|Confirmer
+348|Êtes-vous sûr ?
+349|Options
+350|Supprimer la conversation ?
+351|Renommer la conversation
+352|Conversation supprimée.
+353|Conversation renommée.
+354|Le nom ne peut pas être vide.
+355|Nom de la conversation
+356|Options de la conversation
+357|Pièces jointes
+358|Fichiers joints
+359|Fenêtre de contexte utilisée
+360|Encore debout à cette heure ?
+361|Debout tôt. Par quoi on commence ?
+362|Bonjour. Comment puis-je vous aider ?
+363|Déjà midi. De quoi avez-vous besoin ?
+364|Bon après-midi. Sur quoi travaille-t-on ?
+365|Bonsoir. Qu’avez-vous en tête ?
+366|La journée se termine ? Je suis toujours là.
+367|Faible
+368|Rapide et plus malin : planifie, vérifie, puis répond
+369|Afficher les anciens modèles
+370|Affiche les anciens modèles Lumina (Aurora 2.0, Eclipse 3.0) dans « Plus de modèles » du sélecteur de modèle.
+371|Ancien · l’Aurora d’origine
+372|Ancien · l’Eclipse d’origine, sans flux de réflexion

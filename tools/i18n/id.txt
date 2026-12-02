@@ -1,0 +1,372 @@
+1|Chat baru
+2|Ruang kerja lokal
+3|Chat, penelusuran, foto, dan PDF
+4|Terminal untuk membangun dan men-debug
+5|Karakter yang bisa kamu chat seperti orang sungguhan
+6|Ada yang bisa saya bantu?
+7|Tanya tentang foto
+8|Ringkas PDF
+9|Jelaskan sesuatu dengan sederhana
+10|Buat rencana belajar
+11|Ada apa di foto ini?
+12|Ringkas PDF ini dalam lima poin.
+13|Jelaskan komputasi kuantum dengan sederhana
+14|Buat rencana belajar
+15|Letakkan foto atau file untuk dilampirkan
+16|Mengedit pesan sebelumnya — saat dikirim, percakapan dari titik ini akan diganti.
+17|Batal
+18|Cari
+19|Berpikir Mendalam
+20|Lumina bisa membuat kesalahan. Periksa info penting.
+21|Letakkan kode, teks, gambar, atau PDF
+22|Enter untuk kirim · Shift+Enter untuk baris baru · / untuk perintah
+23|Bot kamu
+24|Bot baru
+25|Bot dan chat kamu hanya tersimpan di browser ini.
+26|Letakkan foto atau file untuk dikirim
+27|Belum ada bot
+28|Buat bot, beri tahu siapa dirinya, lalu mulai ngobrol dengannya seperti dengan orang sungguhan.
+29|Buat bot pertamamu
+30|Hai, aku
+31|Ngobrol sama aku kayak lagi chat teman — santai, cepat, dan kalau kamu mau sesuatu dikerjakan, langsung aku kerjakan.
+32|hai! apa kabar?
+33|kasih pendapat jujurmu soal sesuatu
+34|bantu aku rencanakan minggu ini, santai aja
+35|ceritakan fakta seru tentang dirimu
+36|Bot bicara seperti manusia — santai, cepat, tanpa ceramah.
+37|Buat bot baru
+38|Nama
+39|Siapa dia? Bagaimana cara bicaranya?
+40|Foto (opsional)
+41|Tanpa foto
+42|Tambah foto
+43|Hapus
+44|Avatar
+45|Buat bot
+46|Bilah samping percakapan
+47|Tutup bilah samping
+48|Tutup bilah samping (Ctrl ⇧ S)
+49|Cari percakapan...
+50|Cari percakapan
+51|Riwayat percakapan
+52|Akun
+53|Buka menu
+54|Buka bilah samping
+55|Buka bilah samping (Ctrl ⇧ S)
+56|Chat baru (Ctrl ⇧ O)
+57|Pengaturan
+58|Selamat datang
+59|Pesan percakapan
+60|Tanyakan apa saja
+61|Kirim pesan ke Lumina
+62|Cari di web
+63|Berpikir Mendalam — penalaran lebih lambat dan lebih teliti
+64|Kirim pesan
+65|Bersihkan sesi (/clear)
+66|Bersihkan sesi
+67|Perintah
+68|Minta Lumina Code membangun, men-debug, atau menjelaskan…
+69|Minta Lumina Code Fast untuk perbaikan atau jawaban cepat…
+70|Minta Lumina Guard mengaudit, memperkuat, atau menjelaskan…
+71|Tanya Lumina Code…
+72|Tanya Lumina Code Fast…
+73|Tanya Lumina Guard…
+74|Kirim
+75|Kirim (Enter)
+76|Cari bot
+77|Kembali ke daftar bot
+78|Hapus bot ini
+79|Percakapan baru
+80|Kirim pesan ke bot kamu...
+81|Kirim pesan ke bot
+82|mis. Coach Sam, Bibi Mei, Code Buddy
+83|mis. Sahabat santaimu — sarkastis, suka game, selalu blak-blakan tapi selalu mendukungmu.
+84|Pengaturan · Lumina AI
+85|Umum
+86|Tampilan
+87|Chat
+88|Tentang
+89|Kembali ke chat
+90|Akun Lumina yang sedang masuk.
+91|Masuk sebagai
+92|Keluar
+93|Belum masuk
+94|Perilaku dasar aplikasi.
+95|Bahasa antarmuka
+96|Bahasa menu, tombol, dan pengaturan. Mengubahnya akan memuat ulang halaman.
+97|Otomatis (bahasa browser)
+98|Bahasa balasan
+99|Bahasa yang digunakan Lumina untuk membalas. “Sama dengan pesanku” membalas dalam bahasa yang kamu gunakan.
+100|Sama dengan pesanku
+101|Perilaku tombol Enter
+102|Pilih fungsi tombol Enter di kotak pesan.
+103|Enter mengirim pesan
+104|Ctrl+Enter mengirim (Enter = baris baru)
+105|Mode ringkas
+106|Jarak lebih rapat pada pesan, kotak pesan, dan daftar.
+107|Animasi
+108|Aktifkan transisi dan efek gerak.
+109|Atur ulang pengaturan
+110|Kembalikan semua pengaturan ke nilai bawaan. Percakapan tidak dihapus.
+111|Atur ulang semua pengaturan
+112|Atur ulang semua pengaturan?
+113|Pengaturan dikembalikan ke bawaan.
+114|Pengaturan disimpan.
+115|Tema dan gaya visual — perubahan langsung diterapkan.
+116|Tema
+117|Palet warna dasar untuk seluruh antarmuka.
+118|Terang
+119|Gelap
+120|Kustom
+121|Dasar kustom
+122|Palet dasar yang digunakan tema Kustom.
+123|Warna aksen
+124|Aksen utama yang digunakan di seluruh antarmuka.
+125|Biru
+126|Ungu
+127|Nila
+128|Violet
+129|Sian
+130|Gaya latar belakang
+131|Cara cahaya latar ditampilkan.
+132|Polos
+133|Cahaya lembut
+134|Cahaya gradien
+135|Gaya pesan
+136|Gelembung atau pesan selebar layar.
+137|Gelembung
+138|Lebar penuh
+139|Gaya bilah samping
+140|Tampilan panel bilah samping.
+141|Kaca
+142|Minimal
+143|Ukuran huruf
+144|Ukuran teks dasar antarmuka.
+145|Kecil
+146|Sedang
+147|Besar
+148|Kepadatan antarmuka
+149|Jarak lega atau tata letak ringkas.
+150|Lega
+151|Ringkas
+152|Radius sudut
+153|Kelengkungan kartu, kolom input, dan panel.
+154|Perilaku model dan pembuatan respons.
+155|Model bawaan
+156|Model yang digunakan untuk percakapan baru.
+157|Tingkat berpikir bawaan
+158|Upaya penalaran untuk chat baru. Pengaturan yang tidak didukung akan menyesuaikan otomatis.
+159|Temperatur
+160|Keacakan respons (0 = fokus, 2 = kreatif). Dikirim jika backend mendukung.
+161|Streaming
+162|Tampilkan respons secara bertahap saat sedang dibuat.
+163|Prompt sistem
+164|Instruksi opsional yang dikirim ke model di awal setiap percakapan.
+165|mis. Kamu asisten yang ringkas dan ramah. Utamakan contoh daripada penjelasan panjang.
+166|Panjang respons
+167|Panduan untuk model tentang seberapa panjang balasan.
+168|Ringkas
+169|Seimbang
+170|Terperinci
+171|Perilaku percakapan dan riwayat.
+172|Simpan riwayat percakapan
+173|Simpan percakapan di browser ini (localStorage).
+174|Beri nama percakapan secara otomatis
+175|Buat judul dari pesan pertama yang kamu kirim.
+176|Tampilkan waktu
+177|Tampilkan jam di samping setiap pesan.
+178|Konfirmasi sebelum menghapus
+179|Minta konfirmasi sebelum menghapus percakapan secara permanen.
+180|Hapus semua percakapan
+181|Menghapus permanen semua percakapan yang tersimpan di browser ini.
+182|Hapus semua percakapan?
+183|Semua percakapan telah dihapus.
+184|URL backend
+185|Model yang tersedia
+186|Model Lumina
+187|ID model backend
+188|Status koneksi
+189|Pastikan backend kamu dapat dijangkau dari halaman ini.
+190|Uji koneksi
+191|Informasi aplikasi.
+192|Didukung oleh
+193|Bagian pengaturan
+194|Inggris
+195|Thai
+196|Mandarin
+197|Jepang
+198|Korea
+199|Vietnam
+200|Indonesia
+201|Hindi
+202|Arab
+203|Rusia
+204|Spanyol
+205|Prancis
+206|Jerman
+207|Italia
+208|Portugis
+209|Turki
+210|Selamat datang kembali
+211|Masuk untuk menyinkronkan ruang kerja, atau buat akun baru.
+212|Saat ini tidak bisa masuk. Silakan coba lagi sebentar lagi.
+213|Masuk
+214|Buat akun
+215|Email
+216|Kata sandi
+217|Lupa kata sandi?
+218|Konfirmasi kata sandi
+219|Masukkan email akunmu dan kami akan mengirim tautan untuk mengatur ulang kata sandi.
+220|Kirim tautan
+221|← Kembali ke halaman masuk
+222|Pilih kata sandi baru untuk akunmu.
+223|Kata sandi baru
+224|Konfirmasi kata sandi baru
+225|Perbarui kata sandi
+226|Lanjut tanpa masuk →
+227|Autentikasi didukung oleh Supabase.
+228|Masuk atau buat akun
+229|Masuk atau buat akun
+230|Kata sandimu
+231|Tampilkan kata sandi
+232|Minimal 8 karakter
+233|Ulangi kata sandi
+234|Ulangi kata sandi baru
+235|Pintasan keyboard
+236|Pemakaian
+237|Tingkatkan paket
+238|Paket
+239|Pasang aplikasi
+240|Keluar
+241|Pemakaian hari ini
+242|Pemakaian harian
+243|terpakai hari ini
+244|Pemakaian belum dilacak.
+245|Direset dalam {time} (00:00 UTC). Chat, Lumina Code, dan Lumina Bot berbagi batas ini.
+246|{h} jam
+247|{m} mnt
+248|Pemakaian per pesan
+249|{n}× pemakaian
+250|Model yang lebih besar menghabiskan batas harianmu lebih cepat.
+251|Jendela konteks
+252|Chat ini
+253|Sesi Lumina Code ini
+254|terpakai dari {n} token
+255|Pesan terlama tidak lagi dikirim. Lumina membaca {sent} pesan terakhir.
+256|{n} pesan terlama tidak lagi dikirim. Lumina membaca {sent} pesan terakhir.
+257|Lumina mengirim hingga {n} pesan terakhir, ditambah file lampiran dan foto terbaru.
+258|Dapatkan batas lebih tinggi
+259|Ini instalasi Lumina pribadi tanpa akun, jadi pesan tidak dihitung.
+260|Paketmu
+261|Tingkatkan ke {plan}
+262|Pembayaran segera tersedia
+263|/ bulan
+264|selamanya
+265|Harga dalam USD, ditagih bulanan. Batas harian direset pukul 00:00 UTC.
+266|Coba Lumina
+267|Semua model dan ruang
+268|Untuk pemakaian berat setiap hari
+269|Batas tertinggi
+270|Sekitar 20 pesan Comet atau 40 pesan Flash per hari
+271|Lumina Comet 1.0 dan Flash 1.5
+272|Penelusuran web, foto, dan PDF
+273|Sekitar 200 pesan Aurora atau 120 pesan Eclipse per hari
+274|Semua model: Flash 1.5, Comet, Aurora, Eclipse
+275|Lumina Code dan Lumina Bot
+276|5× pemakaian Pro
+277|Semua yang ada di Pro
+278|15× pemakaian Pro
+279|Semua yang ada di Max
+280|Cari chat
+281|Tampilkan atau sembunyikan bilah samping
+282|Beralih antara Chat dan Lumina Code
+283|Tambahkan foto dan file
+284|Baris baru
+285|Hentikan respons atau tutup menu
+286|Tutup
+287|Model
+288|Model lainnya
+289|Ganti model
+290|Upaya
+291|Model dan upaya
+292|Atur ulang upaya
+293|Tingkatkan
+294|Sangat tinggi
+295|Tinggi
+296|Respons cepat dengan penalaran minimal
+297|Seimbang antara kecepatan dan penalaran
+298|Penalaran mendalam untuk tugas kompleks
+299|Upaya penalaran maksimal
+300|Percakapan sehari-hari yang cepat
+301|Seimbang antara kecerdasan, kecepatan, dan penalaran
+302|Berpikir sebelum menjawab
+303|Kecil dan cepat, untuk jawaban singkat
+304|Membangun, men-debug, merefaktor, dan menjelaskan kode
+305|Jawaban lebih cepat untuk edit kecil dan pertanyaan
+306|Keamanan defensif, audit kode, dan CTF
+307|Keahlian
+308|Tanpa keahlian
+309|Chat tanpa keahlian
+310|Jawaban jenaka dan sarkastis yang tetap menyelesaikan tugas
+311|Menjelaskan topik, menyusun rencana belajar, mengujimu
+312|Tinjauan setingkat senior untuk kode apa pun yang kamu tempel
+313|Menulis, menyunting, dan memperbaiki teks
+314|Analisis terstruktur berbasis bukti
+315|Solusi langkah demi langkah dengan verifikasi
+316|Banyak ide berbeda dan konkret sesuai permintaan
+317|Ganti model, atau tampilkan daftarnya
+318|Bersihkan sesi ini
+319|Tampilkan perintah dan pintasan
+320|Mencari di web…
+321|Berpikir…
+322|Batas harian tercapai
+323|Tingkatkan paket untuk memakai model ini
+324|Silakan masuk
+325|Waktu permintaan habis
+326|Kamu sudah memakai batas hari ini di paket {plan}. Model yang lebih besar menghabiskannya lebih cepat. Batasmu direset pukul 00:00 UTC.
+327|Salin
+328|Buat ulang
+329|Edit
+330|Salin respons
+331|Buat ulang respons
+332|Edit pesan
+333|Disalin ke papan klip.
+334|Gagal menyalin.
+335|Hentikan pembuatan
+336|Hentikan respons
+337|Disematkan
+338|Hari ini
+339|Kemarin
+340|7 hari terakhir
+341|Lebih lama
+342|Sematkan
+343|Lepas sematan
+344|Ganti nama
+345|Hapus
+346|Simpan
+347|Konfirmasi
+348|Kamu yakin?
+349|Opsi
+350|Hapus percakapan?
+351|Ganti nama percakapan
+352|Percakapan dihapus.
+353|Nama percakapan diganti.
+354|Nama tidak boleh kosong.
+355|Nama percakapan
+356|Opsi percakapan
+357|Lampiran
+358|File terlampir
+359|Jendela konteks terpakai
+360|Begadang, nih?
+361|Bangun pagi. Mulai dari mana?
+362|Selamat pagi. Ada yang bisa saya bantu?
+363|Sudah siang. Butuh apa?
+364|Selamat sore. Kita kerjakan apa?
+365|Selamat malam. Sedang memikirkan apa?
+366|Mau istirahat? Aku masih di sini.
+367|Rendah
+368|Cepat dan lebih pintar: merencanakan, memeriksa, lalu menjawab
+369|Tampilkan model lama
+370|Tampilkan model Lumina lama (Aurora 2.0, Eclipse 3.0) di bagian “Model lainnya” pada pemilih model.
+371|Lama · Aurora versi awal
+372|Lama · Eclipse versi awal, tanpa tampilan proses berpikir

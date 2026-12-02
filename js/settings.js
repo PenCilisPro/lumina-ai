@@ -37,7 +37,9 @@
        not in settings, so the login page can read it too */
     const L = LM.i18n.LANGS;
     DD["dd-ui-language"] = ui.dropdown($("dd-ui-language"), {
-      options: [{ value: "auto", label: "Auto (browser language)" }].concat(Object.keys(L).map(function (c) {
+      options: [{ value: "auto", label: "Auto (browser language)" }].concat(Object.keys(L).sort(function (a, b) {
+        return L[a][1].localeCompare(L[b][1], "en");
+      }).map(function (c) {
         return { value: c, label: L[c][0], desc: c === "en" ? "" : L[c][1] };
       })),
       value: LM.i18n.saved(),

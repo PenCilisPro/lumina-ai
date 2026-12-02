@@ -23,12 +23,29 @@
   "use strict";
   window.LM = window.LM || {};
 
-  /* code -> [native name, English name]. Order = the Settings menu.
+  /* code -> [native name, English name]. The Settings menu sorts these
+     A-Z by English name, so order here doesn't matter.
      Only list a language once its pack exists (tools/i18n/<code>.txt);
-     see tools/i18n/build.js for how to add one. */
+     see tools/i18n/build.js for how to add one. Right-to-left languages
+     (Arabic, Urdu, Persian, Hebrew) need dir="rtl" layout work first. */
   const LANGS = {
+    bn: ["বাংলা", "Bengali"],
+    "zh-CN": ["简体中文", "Chinese (Simplified)"],
     en: ["English", "English"],
-    th: ["ไทย", "Thai"]
+    fr: ["Français", "French"],
+    de: ["Deutsch", "German"],
+    hi: ["हिन्दी", "Hindi"],
+    id: ["Bahasa Indonesia", "Indonesian"],
+    it: ["Italiano", "Italian"],
+    ja: ["日本語", "Japanese"],
+    ko: ["한국어", "Korean"],
+    pl: ["Polski", "Polish"],
+    pt: ["Português", "Portuguese"],
+    ru: ["Русский", "Russian"],
+    es: ["Español", "Spanish"],
+    th: ["ไทย", "Thai"],
+    tr: ["Türkçe", "Turkish"],
+    vi: ["Tiếng Việt", "Vietnamese"]
   };
   const KEY = "lumina.lang";
   const ATTRS = ["placeholder", "aria-label", "title", "data-prompt", "data-attach-prompt", "data-bot-prompt", "data-auth-fallback"];

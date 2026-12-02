@@ -1,0 +1,372 @@
+1|Novo chat
+2|Espaço de trabalho local
+3|Chat, pesquisa, fotos e PDFs
+4|Terminal para criar e depurar
+5|Personagens com quem você conversa como com pessoas
+6|Como posso ajudar?
+7|Perguntar sobre uma foto
+8|Resumir um PDF
+9|Explicar algo de forma simples
+10|Fazer um plano de estudos
+11|O que tem nesta foto?
+12|Resuma este PDF em cinco tópicos.
+13|Explique computação quântica de forma simples
+14|Crie um plano de estudos
+15|Solte fotos ou arquivos para anexar
+16|Editando uma mensagem anterior — ao enviar, a conversa será substituída a partir deste ponto.
+17|Cancelar
+18|Pesquisar
+19|Pensamento profundo
+20|O Lumina pode cometer erros. Confira informações importantes.
+21|Solte código, texto, imagens ou PDFs
+22|Enter para enviar · Shift+Enter para nova linha · / para comandos
+23|Seus bots
+24|Novo bot
+25|Seus bots e chats ficam salvos apenas neste navegador.
+26|Solte fotos ou arquivos para enviar
+27|Nenhum bot ainda
+28|Crie um bot, diga quem ele é e comece a conversar com ele como faria com uma pessoa.
+29|Crie seu primeiro bot
+30|Oi, eu sou
+31|Fale comigo como se estivesse mandando mensagem para um amigo — de boa, rápido, e quando quiser algo feito, eu simplesmente faço.
+32|oi! e aí?
+33|me dá sua opinião sincera sobre uma coisa
+34|me ajuda a planejar minha semana, sem estresse
+35|me conta uma curiosidade sobre você
+36|Bots falam como pessoas — descontraídos, rápidos, sem sermão.
+37|Criar um novo bot
+38|Nome
+39|Quem é? Como fala?
+40|Foto (opcional)
+41|Sem foto
+42|Adicionar foto
+43|Remover
+44|Avatar
+45|Criar bot
+46|Barra lateral de conversas
+47|Fechar barra lateral
+48|Fechar barra lateral (Ctrl ⇧ S)
+49|Pesquisar conversas...
+50|Pesquisar conversas
+51|Histórico de conversas
+52|Conta
+53|Abrir menu
+54|Abrir barra lateral
+55|Abrir barra lateral (Ctrl ⇧ S)
+56|Novo chat (Ctrl ⇧ O)
+57|Configurações
+58|Boas-vindas
+59|Mensagens da conversa
+60|Pergunte qualquer coisa
+61|Mensagem para o Lumina
+62|Pesquisar na web
+63|Pensamento profundo — raciocínio mais lento e minucioso
+64|Enviar mensagem
+65|Limpar sessão (/clear)
+66|Limpar sessão
+67|Comandos
+68|Peça ao Lumina Code para criar, depurar ou explicar…
+69|Peça ao Lumina Code Fast uma correção ou resposta rápida…
+70|Peça ao Lumina Guard para auditar, reforçar ou explicar…
+71|Pergunte ao Lumina Code…
+72|Pergunte ao Lumina Code Fast…
+73|Pergunte ao Lumina Guard…
+74|Enviar
+75|Enviar (Enter)
+76|Pesquisar bots
+77|Voltar à lista de bots
+78|Excluir este bot
+79|Nova conversa
+80|Mande uma mensagem para seu bot...
+81|Mensagem para o bot
+82|ex.: Coach Sam, Tia Mei, Code Buddy
+83|ex.: Seu melhor amigo tranquilo — sarcástico, adora games, sempre sincero, mas está do seu lado.
+84|Configurações · Lumina AI
+85|Geral
+86|Aparência
+87|Chat
+88|Sobre
+89|Voltar ao chat
+90|Sua conta Lumina conectada.
+91|Conectado como
+92|Sair
+93|Não conectado
+94|Comportamento básico do aplicativo.
+95|Idioma da interface
+96|Idioma dos menus, botões e configurações. Ao mudar, a página é recarregada.
+97|Automático (idioma do navegador)
+98|Idioma das respostas
+99|Idioma em que o Lumina responde. “Igual à minha mensagem” responde no idioma em que você escrever.
+100|Igual à minha mensagem
+101|Comportamento da tecla Enter
+102|Escolha como a tecla Enter funciona na caixa de mensagem.
+103|Enter envia a mensagem
+104|Ctrl+Enter envia (Enter = nova linha)
+105|Modo compacto
+106|Espaçamento menor em mensagens, caixa de texto e listas.
+107|Animações
+108|Ativar transições e efeitos de movimento.
+109|Redefinir configurações
+110|Restaura todas as configurações ao padrão. As conversas não são excluídas.
+111|Redefinir todas as configurações
+112|Redefinir todas as configurações?
+113|Configurações restauradas ao padrão.
+114|Configurações salvas.
+115|Temas e estilo visual — as mudanças se aplicam na hora.
+116|Tema
+117|Paleta de cores base de toda a interface.
+118|Claro
+119|Escuro
+120|Personalizado
+121|Base personalizada
+122|Paleta base usada pelo tema Personalizado.
+123|Cor de destaque
+124|Destaque principal usado em toda a interface.
+125|Azul
+126|Roxo
+127|Índigo
+128|Violeta
+129|Ciano
+130|Estilo do fundo
+131|Como o brilho ambiente do fundo é exibido.
+132|Sólido
+133|Brilho sutil
+134|Brilho em degradê
+135|Estilo das mensagens
+136|Balões ou mensagens em largura total.
+137|Balões
+138|Largura total
+139|Estilo da barra lateral
+140|Aparência do painel lateral.
+141|Vidro
+142|Minimalista
+143|Tamanho da fonte
+144|Tamanho de texto base da interface.
+145|Pequeno
+146|Médio
+147|Grande
+148|Densidade da interface
+149|Espaçamento confortável ou layout compacto.
+150|Confortável
+151|Compacto
+152|Arredondamento das bordas
+153|Arredondamento de cartões, campos e painéis.
+154|Comportamento do modelo e da geração.
+155|Modelo padrão
+156|Modelo usado em novas conversas.
+157|Nível de raciocínio padrão
+158|Esforço de raciocínio para novos chats. Opções não suportadas se ajustam automaticamente.
+159|Temperatura
+160|Aleatoriedade das respostas (0 = focado, 2 = criativo). Enviado quando o backend suporta.
+161|Streaming
+162|Mostrar as respostas aos poucos, conforme são geradas.
+163|Prompt do sistema
+164|Instruções opcionais enviadas ao modelo no início de cada conversa.
+165|ex.: Você é um assistente objetivo e simpático. Prefira exemplos a explicações longas.
+166|Tamanho da resposta
+167|Orientação ao modelo sobre o tamanho das respostas.
+168|Concisa
+169|Equilibrada
+170|Detalhada
+171|Comportamento das conversas e do histórico.
+172|Salvar histórico de conversas
+173|Guardar as conversas neste navegador (localStorage).
+174|Nomear conversas automaticamente
+175|Gerar um título a partir da primeira mensagem enviada.
+176|Mostrar horário
+177|Exibir o horário ao lado de cada mensagem.
+178|Confirmar antes de excluir
+179|Pedir confirmação antes de excluir uma conversa permanentemente.
+180|Excluir todas as conversas
+181|Remove permanentemente todas as conversas salvas neste navegador.
+182|Excluir todas as conversas?
+183|Todas as conversas foram excluídas.
+184|URL do backend
+185|Modelos disponíveis
+186|Modelo Lumina
+187|ID do modelo no backend
+188|Status da conexão
+189|Verifique se o seu backend está acessível a partir desta página.
+190|Testar conexão
+191|Informações do aplicativo.
+192|Desenvolvido com
+193|Seções das configurações
+194|Inglês
+195|Tailandês
+196|Chinês
+197|Japonês
+198|Coreano
+199|Vietnamita
+200|Indonésio
+201|Hindi
+202|Árabe
+203|Russo
+204|Espanhol
+205|Francês
+206|Alemão
+207|Italiano
+208|Português
+209|Turco
+210|Que bom ver você de novo
+211|Entre para sincronizar seu espaço de trabalho ou crie uma conta nova.
+212|O login está indisponível no momento. Tente novamente daqui a pouco.
+213|Entrar
+214|Criar conta
+215|E-mail
+216|Senha
+217|Esqueceu a senha?
+218|Confirmar senha
+219|Digite o e-mail da sua conta e enviaremos um link para redefinir sua senha.
+220|Enviar link
+221|← Voltar para o login
+222|Escolha uma nova senha para sua conta.
+223|Nova senha
+224|Confirmar nova senha
+225|Atualizar senha
+226|Continuar sem entrar →
+227|Autenticação fornecida pelo Supabase.
+228|Entre ou crie uma conta
+229|Entrar ou criar conta
+230|Sua senha
+231|Mostrar senha
+232|Pelo menos 8 caracteres
+233|Repita sua senha
+234|Repita sua nova senha
+235|Atalhos de teclado
+236|Uso
+237|Fazer upgrade do plano
+238|Planos
+239|Instalar app
+240|Sair
+241|Uso hoje
+242|Uso diário
+243|usado hoje
+244|O uso ainda não está sendo registrado.
+245|Reinicia em {time} (00:00 UTC). Chat, Lumina Code e Lumina Bot compartilham este limite.
+246|{h} h
+247|{m} min
+248|Uso por mensagem
+249|{n}× de uso
+250|Modelos maiores consomem seu limite diário mais rápido.
+251|Janela de contexto
+252|Este chat
+253|Esta sessão do Lumina Code
+254|usados de {n} tokens
+255|A mensagem mais antiga não é mais enviada. O Lumina lê as últimas {sent}.
+256|As {n} mensagens mais antigas não são mais enviadas. O Lumina lê as últimas {sent}.
+257|O Lumina envia até as últimas {n} mensagens, além dos arquivos anexados e da foto mais recente.
+258|Obter um limite maior
+259|Esta é uma instalação privada do Lumina sem contas, então as mensagens não são contabilizadas.
+260|Seu plano
+261|Fazer upgrade para {plan}
+262|Pagamento disponível em breve
+263|/ mês
+264|para sempre
+265|Preços em USD, cobrança mensal. Os limites diários reiniciam às 00:00 UTC.
+266|Experimente o Lumina
+267|Todos os modelos e espaços
+268|Para uso intenso diário
+269|Os limites mais altos
+270|Cerca de 20 mensagens com Comet ou 40 com Flash por dia
+271|Lumina Comet 1.0 e Flash 1.5
+272|Pesquisa na web, fotos e PDFs
+273|Cerca de 200 mensagens com Aurora ou 120 com Eclipse por dia
+274|Todos os modelos: Flash 1.5, Comet, Aurora, Eclipse
+275|Lumina Code e Lumina Bot
+276|5× o uso do Pro
+277|Tudo do Pro
+278|15× o uso do Pro
+279|Tudo do Max
+280|Pesquisar chats
+281|Mostrar ou ocultar a barra lateral
+282|Alternar entre Chat e Lumina Code
+283|Adicionar fotos e arquivos
+284|Nova linha
+285|Parar uma resposta ou fechar um menu
+286|Fechar
+287|Modelos
+288|Mais modelos
+289|Trocar modelo
+290|Esforço
+291|Modelo e esforço
+292|Redefinir esforço
+293|Fazer upgrade
+294|Muito alto
+295|Alto
+296|Respostas rápidas com raciocínio mínimo
+297|Equilíbrio entre velocidade e raciocínio
+298|Raciocínio profundo para tarefas complexas
+299|Esforço máximo de raciocínio
+300|Conversas rápidas do dia a dia
+301|Equilíbrio entre inteligência, velocidade e raciocínio
+302|Pensa antes de responder
+303|Pequeno e rápido, para respostas curtas
+304|Criar, depurar, refatorar e explicar código
+305|Respostas mais rápidas para pequenas edições e perguntas
+306|Segurança defensiva, auditorias de código e CTFs
+307|Habilidade
+308|Sem habilidade
+309|Conversar sem uma habilidade
+310|Respostas espirituosas e sarcásticas que ainda resolvem
+311|Explica temas, cria planos de estudo, faz perguntas para testar você
+312|Revisão de nível sênior de qualquer código que você colar
+313|Redigir, editar e melhorar textos
+314|Análise estruturada e baseada em evidências
+315|Soluções passo a passo com verificação
+316|Muitas ideias diferentes e concretas na hora
+317|Trocar de modelo ou listar os modelos
+318|Limpar esta sessão
+319|Mostrar comandos e atalhos
+320|Pesquisando na web…
+321|Pensando…
+322|Limite diário atingido
+323|Faça upgrade para usar este modelo
+324|Faça login
+325|A solicitação expirou
+326|Você usou o limite de hoje do seu plano {plan}. Modelos maiores o consomem mais rápido. Seu limite reinicia às 00:00 UTC.
+327|Copiar
+328|Gerar novamente
+329|Editar
+330|Copiar resposta
+331|Gerar resposta novamente
+332|Editar mensagem
+333|Copiado para a área de transferência.
+334|Falha ao copiar.
+335|Parar de gerar
+336|Parar resposta
+337|Fixadas
+338|Hoje
+339|Ontem
+340|Últimos 7 dias
+341|Mais antigas
+342|Fixar
+343|Desafixar
+344|Renomear
+345|Excluir
+346|Salvar
+347|Confirmar
+348|Tem certeza?
+349|Opções
+350|Excluir conversa?
+351|Renomear conversa
+352|Conversa excluída.
+353|Conversa renomeada.
+354|O nome não pode ficar vazio.
+355|Nome da conversa
+356|Opções da conversa
+357|Anexos
+358|Arquivos anexados
+359|Janela de contexto usada
+360|Virando a noite?
+361|Acordou cedo. Por onde começamos?
+362|Bom dia. Como posso ajudar?
+363|Já é meio-dia. Do que você precisa?
+364|Boa tarde. No que vamos trabalhar?
+365|Boa noite. O que está pensando?
+366|Encerrando o dia? Ainda estou aqui.
+367|Baixo
+368|Rápido e mais esperto: planeja, confere e depois responde
+369|Mostrar modelos antigos
+370|Lista os modelos antigos do Lumina (Aurora 2.0, Eclipse 3.0) em “Mais modelos” no seletor de modelos.
+371|Antigo · o Aurora original
+372|Antigo · o Eclipse original, sem exibir o raciocínio

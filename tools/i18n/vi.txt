@@ -1,0 +1,372 @@
+1|Đoạn chat mới
+2|Không gian làm việc cục bộ
+3|Chat, tìm kiếm, ảnh và PDF
+4|Terminal để lập trình và gỡ lỗi
+5|Nhân vật bạn nhắn tin như với người thật
+6|Tôi có thể giúp gì cho bạn?
+7|Hỏi về một bức ảnh
+8|Tóm tắt PDF
+9|Giải thích một điều thật đơn giản
+10|Lập kế hoạch học tập
+11|Trong ảnh này có gì?
+12|Tóm tắt PDF này thành năm ý chính.
+13|Giải thích điện toán lượng tử thật đơn giản
+14|Lập kế hoạch học tập
+15|Thả ảnh hoặc tệp để đính kèm
+16|Đang sửa một tin nhắn trước đó — khi gửi, cuộc trò chuyện từ điểm này sẽ được thay thế.
+17|Hủy
+18|Tìm kiếm
+19|Suy nghĩ sâu
+20|Lumina có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.
+21|Thả mã, văn bản, hình ảnh hoặc PDF
+22|Enter để gửi · Shift+Enter để xuống dòng · / để xem lệnh
+23|Bot của bạn
+24|Bot mới
+25|Bot và đoạn chat của bạn chỉ được lưu trong trình duyệt này.
+26|Thả ảnh hoặc tệp để gửi
+27|Chưa có bot nào
+28|Tạo một bot, cho nó biết nó là ai và bắt đầu trò chuyện như với một người thật.
+29|Tạo bot đầu tiên của bạn
+30|Chào, mình là
+31|Cứ nói chuyện với mình như nhắn tin với bạn bè — thoải mái, nhanh gọn, và khi bạn cần làm gì, mình làm luôn.
+32|chào! có gì mới không?
+33|cho mình ý kiến thật lòng về một chuyện
+34|giúp mình lên kế hoạch tuần này, nhẹ nhàng thôi
+35|kể mình nghe một điều thú vị về bạn đi
+36|Bot nói chuyện như người — thoải mái, nhanh gọn, không lên lớp.
+37|Tạo bot mới
+38|Tên
+39|Họ là ai? Họ nói chuyện thế nào?
+40|Ảnh (không bắt buộc)
+41|Không có ảnh
+42|Thêm ảnh
+43|Xóa
+44|Ảnh đại diện
+45|Tạo bot
+46|Thanh bên cuộc trò chuyện
+47|Đóng thanh bên
+48|Đóng thanh bên (Ctrl ⇧ S)
+49|Tìm cuộc trò chuyện...
+50|Tìm cuộc trò chuyện
+51|Lịch sử trò chuyện
+52|Tài khoản
+53|Mở menu
+54|Mở thanh bên
+55|Mở thanh bên (Ctrl ⇧ S)
+56|Đoạn chat mới (Ctrl ⇧ O)
+57|Cài đặt
+58|Chào mừng
+59|Tin nhắn trong cuộc trò chuyện
+60|Hỏi bất cứ điều gì
+61|Nhắn tin cho Lumina
+62|Tìm trên web
+63|Suy nghĩ sâu — suy luận chậm hơn, kỹ lưỡng hơn
+64|Gửi tin nhắn
+65|Xóa phiên (/clear)
+66|Xóa phiên
+67|Lệnh
+68|Nhờ Lumina Code xây dựng, gỡ lỗi hoặc giải thích…
+69|Nhờ Lumina Code Fast sửa nhanh hoặc trả lời nhanh…
+70|Nhờ Lumina Guard kiểm tra, gia cố hoặc giải thích…
+71|Hỏi Lumina Code…
+72|Hỏi Lumina Code Fast…
+73|Hỏi Lumina Guard…
+74|Gửi
+75|Gửi (Enter)
+76|Tìm bot
+77|Quay lại danh sách bot
+78|Xóa bot này
+79|Cuộc trò chuyện mới
+80|Nhắn tin cho bot của bạn...
+81|Nhắn tin cho bot
+82|vd: Huấn luyện viên Sam, Dì Mei, Code Buddy
+83|vd: Người bạn thân thoải mái của bạn — hay mỉa mai, mê game, luôn nói thẳng nhưng luôn đứng về phía bạn.
+84|Cài đặt · Lumina AI
+85|Chung
+86|Giao diện
+87|Chat
+88|Giới thiệu
+89|Quay lại chat
+90|Tài khoản Lumina bạn đang đăng nhập.
+91|Đã đăng nhập với
+92|Đăng xuất
+93|Chưa đăng nhập
+94|Hoạt động cơ bản của ứng dụng.
+95|Ngôn ngữ giao diện
+96|Ngôn ngữ của menu, nút và cài đặt. Thay đổi sẽ tải lại trang.
+97|Tự động (ngôn ngữ trình duyệt)
+98|Ngôn ngữ trả lời
+99|Ngôn ngữ Lumina dùng để trả lời. “Giống tin nhắn của tôi” sẽ trả lời bằng ngôn ngữ bạn viết.
+100|Giống tin nhắn của tôi
+101|Chức năng phím Enter
+102|Chọn cách phím Enter hoạt động trong ô soạn tin.
+103|Enter gửi tin nhắn
+104|Ctrl+Enter để gửi (Enter = xuống dòng)
+105|Chế độ thu gọn
+106|Khoảng cách gọn hơn giữa tin nhắn, ô soạn tin và danh sách.
+107|Hiệu ứng động
+108|Bật chuyển cảnh và hiệu ứng chuyển động.
+109|Đặt lại cài đặt
+110|Khôi phục mọi cài đặt về mặc định. Cuộc trò chuyện không bị xóa.
+111|Đặt lại tất cả cài đặt
+112|Đặt lại tất cả cài đặt?
+113|Đã khôi phục cài đặt mặc định.
+114|Đã lưu cài đặt.
+115|Chủ đề và phong cách hiển thị — thay đổi áp dụng ngay.
+116|Chủ đề
+117|Bảng màu cơ bản cho toàn bộ giao diện.
+118|Sáng
+119|Tối
+120|Tùy chỉnh
+121|Nền tùy chỉnh
+122|Bảng màu nền dùng cho chủ đề Tùy chỉnh.
+123|Màu nhấn
+124|Màu nhấn chính dùng trên toàn giao diện.
+125|Xanh dương
+126|Tím
+127|Chàm
+128|Tím violet
+129|Xanh lơ
+130|Kiểu nền
+131|Cách hiển thị ánh sáng nền.
+132|Đơn sắc
+133|Ánh sáng nhẹ
+134|Ánh sáng chuyển màu
+135|Kiểu tin nhắn
+136|Bong bóng hoặc tin nhắn tràn chiều rộng.
+137|Bong bóng
+138|Toàn chiều rộng
+139|Kiểu thanh bên
+140|Phong cách hiển thị của thanh bên.
+141|Kính mờ
+142|Tối giản
+143|Cỡ chữ
+144|Cỡ chữ cơ bản của giao diện.
+145|Nhỏ
+146|Vừa
+147|Lớn
+148|Mật độ giao diện
+149|Khoảng cách thoải mái hoặc bố cục gọn.
+150|Thoải mái
+151|Gọn
+152|Bo góc
+153|Độ bo tròn của thẻ, ô nhập và bảng.
+154|Hoạt động của mô hình và quá trình tạo nội dung.
+155|Mô hình mặc định
+156|Mô hình dùng cho cuộc trò chuyện mới.
+157|Mức suy nghĩ mặc định
+158|Mức độ suy luận cho đoạn chat mới. Cài đặt không được hỗ trợ sẽ tự điều chỉnh.
+159|Nhiệt độ
+160|Độ ngẫu nhiên của câu trả lời (0 = tập trung, 2 = sáng tạo). Được gửi khi backend hỗ trợ.
+161|Truyền trực tiếp
+162|Hiển thị câu trả lời dần dần trong khi được tạo.
+163|Lời nhắc hệ thống
+164|Hướng dẫn tùy chọn gửi cho mô hình ở đầu mỗi cuộc trò chuyện.
+165|vd: Bạn là trợ lý ngắn gọn, thân thiện. Ưu tiên ví dụ hơn giải thích dài dòng.
+166|Độ dài câu trả lời
+167|Gợi ý cho mô hình về độ dài câu trả lời.
+168|Ngắn gọn
+169|Cân bằng
+170|Chi tiết
+171|Hoạt động của cuộc trò chuyện và lịch sử.
+172|Lưu lịch sử trò chuyện
+173|Lưu cuộc trò chuyện trong trình duyệt này (localStorage).
+174|Tự động đặt tên cuộc trò chuyện
+175|Tạo tiêu đề từ tin nhắn đầu tiên bạn gửi.
+176|Hiển thị thời gian
+177|Hiển thị giờ bên cạnh mỗi tin nhắn.
+178|Xác nhận trước khi xóa
+179|Hỏi xác nhận trước khi xóa vĩnh viễn một cuộc trò chuyện.
+180|Xóa tất cả cuộc trò chuyện
+181|Xóa vĩnh viễn mọi cuộc trò chuyện lưu trong trình duyệt này.
+182|Xóa tất cả cuộc trò chuyện?
+183|Đã xóa tất cả cuộc trò chuyện.
+184|URL backend
+185|Các mô hình có sẵn
+186|Mô hình Lumina
+187|ID mô hình backend
+188|Trạng thái kết nối
+189|Kiểm tra xem backend có truy cập được từ trang này không.
+190|Kiểm tra kết nối
+191|Thông tin ứng dụng.
+192|Được hỗ trợ bởi
+193|Các mục cài đặt
+194|Tiếng Anh
+195|Tiếng Thái
+196|Tiếng Trung
+197|Tiếng Nhật
+198|Tiếng Hàn
+199|Tiếng Việt
+200|Tiếng Indonesia
+201|Tiếng Hindi
+202|Tiếng Ả Rập
+203|Tiếng Nga
+204|Tiếng Tây Ban Nha
+205|Tiếng Pháp
+206|Tiếng Đức
+207|Tiếng Ý
+208|Tiếng Bồ Đào Nha
+209|Tiếng Thổ Nhĩ Kỳ
+210|Chào mừng trở lại
+211|Đăng nhập để đồng bộ không gian làm việc, hoặc tạo tài khoản mới.
+212|Hiện không thể đăng nhập. Vui lòng thử lại sau ít phút.
+213|Đăng nhập
+214|Tạo tài khoản
+215|Email
+216|Mật khẩu
+217|Quên mật khẩu?
+218|Xác nhận mật khẩu
+219|Nhập email tài khoản của bạn, chúng tôi sẽ gửi liên kết để đặt lại mật khẩu.
+220|Gửi liên kết
+221|← Quay lại đăng nhập
+222|Chọn mật khẩu mới cho tài khoản của bạn.
+223|Mật khẩu mới
+224|Xác nhận mật khẩu mới
+225|Cập nhật mật khẩu
+226|Tiếp tục mà không đăng nhập →
+227|Xác thực bởi Supabase.
+228|Đăng nhập hoặc tạo tài khoản
+229|Đăng nhập hoặc tạo tài khoản
+230|Mật khẩu của bạn
+231|Hiện mật khẩu
+232|Ít nhất 8 ký tự
+233|Nhập lại mật khẩu
+234|Nhập lại mật khẩu mới
+235|Phím tắt
+236|Mức sử dụng
+237|Nâng cấp gói
+238|Các gói
+239|Cài đặt ứng dụng
+240|Đăng xuất
+241|Mức sử dụng hôm nay
+242|Mức sử dụng hằng ngày
+243|đã dùng hôm nay
+244|Chưa theo dõi mức sử dụng.
+245|Đặt lại sau {time} (00:00 UTC). Chat, Lumina Code và Lumina Bot dùng chung giới hạn này.
+246|{h} giờ
+247|{m} phút
+248|Mức dùng mỗi tin nhắn
+249|{n}× mức dùng
+250|Mô hình lớn hơn dùng hết giới hạn hằng ngày nhanh hơn.
+251|Cửa sổ ngữ cảnh
+252|Đoạn chat này
+253|Phiên Lumina Code này
+254|đã dùng trên {n} token
+255|Tin nhắn cũ nhất không còn được gửi. Lumina đọc {sent} tin nhắn gần nhất.
+256|{n} tin nhắn cũ nhất không còn được gửi. Lumina đọc {sent} tin nhắn gần nhất.
+257|Lumina gửi tối đa {n} tin nhắn gần nhất, cùng các tệp đính kèm và ảnh mới nhất.
+258|Nhận giới hạn cao hơn
+259|Đây là bản cài đặt Lumina riêng không có tài khoản, nên tin nhắn không bị tính.
+260|Gói của bạn
+261|Nâng cấp lên {plan}
+262|Sắp mở thanh toán
+263|/ tháng
+264|vĩnh viễn
+265|Giá tính bằng USD, thanh toán hằng tháng. Giới hạn hằng ngày đặt lại lúc 00:00 UTC.
+266|Dùng thử Lumina
+267|Mọi mô hình và không gian
+268|Cho người dùng nhiều mỗi ngày
+269|Giới hạn cao nhất
+270|Khoảng 20 tin nhắn Comet hoặc 40 tin nhắn Flash mỗi ngày
+271|Lumina Comet 1.0 và Flash 1.5
+272|Tìm kiếm web, ảnh và PDF
+273|Khoảng 200 tin nhắn Aurora hoặc 120 tin nhắn Eclipse mỗi ngày
+274|Mọi mô hình: Flash 1.5, Comet, Aurora, Eclipse
+275|Lumina Code và Lumina Bot
+276|Gấp 5× mức dùng của Pro
+277|Mọi thứ trong Pro
+278|Gấp 15× mức dùng của Pro
+279|Mọi thứ trong Max
+280|Tìm đoạn chat
+281|Hiện hoặc ẩn thanh bên
+282|Chuyển giữa Chat và Lumina Code
+283|Thêm ảnh và tệp
+284|Xuống dòng
+285|Dừng câu trả lời hoặc đóng menu
+286|Đóng
+287|Mô hình
+288|Thêm mô hình
+289|Đổi mô hình
+290|Mức nỗ lực
+291|Mô hình và mức nỗ lực
+292|Đặt lại mức nỗ lực
+293|Nâng cấp
+294|Rất cao
+295|Cao
+296|Trả lời nhanh, suy luận tối thiểu
+297|Cân bằng giữa tốc độ và suy luận
+298|Suy luận sâu cho nhiệm vụ phức tạp
+299|Nỗ lực suy luận tối đa
+300|Trò chuyện hằng ngày nhanh chóng
+301|Cân bằng giữa trí tuệ, tốc độ và suy luận
+302|Suy nghĩ trước khi trả lời
+303|Nhỏ gọn và nhanh, cho câu trả lời ngắn
+304|Xây dựng, gỡ lỗi, tái cấu trúc và giải thích mã
+305|Trả lời nhanh hơn cho chỉnh sửa nhỏ và câu hỏi
+306|Bảo mật phòng thủ, kiểm tra mã và CTF
+307|Kỹ năng
+308|Không có kỹ năng
+309|Chat không dùng kỹ năng
+310|Câu trả lời dí dỏm, châm biếm nhưng vẫn xong việc
+311|Giải thích chủ đề, lập kế hoạch học tập, kiểm tra bạn
+312|Đánh giá cấp senior cho bất kỳ đoạn mã nào bạn dán
+313|Soạn thảo, chỉnh sửa và cải thiện văn bản
+314|Phân tích có cấu trúc, dựa trên bằng chứng
+315|Lời giải từng bước có kiểm chứng
+316|Nhiều ý tưởng cụ thể, khác biệt theo yêu cầu
+317|Đổi mô hình hoặc liệt kê các mô hình
+318|Xóa phiên này
+319|Hiện lệnh và phím tắt
+320|Đang tìm trên web…
+321|Đang suy nghĩ…
+322|Đã đạt giới hạn hằng ngày
+323|Nâng cấp để dùng mô hình này
+324|Vui lòng đăng nhập
+325|Yêu cầu đã hết thời gian chờ
+326|Bạn đã dùng hết giới hạn hôm nay của gói {plan}. Mô hình lớn hơn dùng hết nhanh hơn. Giới hạn sẽ đặt lại lúc 00:00 UTC.
+327|Sao chép
+328|Tạo lại
+329|Sửa
+330|Sao chép câu trả lời
+331|Tạo lại câu trả lời
+332|Sửa tin nhắn
+333|Đã sao chép vào bộ nhớ tạm.
+334|Sao chép thất bại.
+335|Dừng tạo
+336|Dừng trả lời
+337|Đã ghim
+338|Hôm nay
+339|Hôm qua
+340|7 ngày trước
+341|Cũ hơn
+342|Ghim
+343|Bỏ ghim
+344|Đổi tên
+345|Xóa
+346|Lưu
+347|Xác nhận
+348|Bạn có chắc không?
+349|Tùy chọn
+350|Xóa cuộc trò chuyện?
+351|Đổi tên cuộc trò chuyện
+352|Đã xóa cuộc trò chuyện.
+353|Đã đổi tên cuộc trò chuyện.
+354|Tên không được để trống.
+355|Tên cuộc trò chuyện
+356|Tùy chọn cuộc trò chuyện
+357|Tệp đính kèm
+358|Tệp đã đính kèm
+359|Cửa sổ ngữ cảnh đã dùng
+360|Thức khuya à?
+361|Dậy sớm thế. Bắt đầu từ đâu đây?
+362|Chào buổi sáng. Tôi có thể giúp gì?
+363|Đã trưa rồi. Bạn cần gì?
+364|Chào buổi chiều. Hôm nay làm gì đây?
+365|Chào buổi tối. Bạn đang nghĩ gì?
+366|Sắp nghỉ rồi à? Tôi vẫn ở đây.
+367|Thấp
+368|Nhanh và thông minh hơn: lập kế hoạch, kiểm tra rồi mới trả lời
+369|Hiện mô hình cũ
+370|Liệt kê các mô hình Lumina cũ (Aurora 2.0, Eclipse 3.0) trong mục “Thêm mô hình” của bộ chọn mô hình.
+371|Cũ · Aurora bản gốc
+372|Cũ · Eclipse bản gốc, không hiển thị quá trình suy nghĩ

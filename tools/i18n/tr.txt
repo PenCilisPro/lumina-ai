@@ -1,0 +1,372 @@
+1|Yeni sohbet
+2|Yerel çalışma alanı
+3|Sohbet, arama, fotoğraflar ve PDF'ler
+4|Geliştirme ve hata ayıklama için terminal
+5|İnsanlarla yazışır gibi konuştuğun karakterler
+6|Nasıl yardımcı olabilirim?
+7|Bir fotoğraf hakkında sor
+8|Bir PDF'i özetle
+9|Bir şeyi basitçe açıkla
+10|Çalışma planı hazırla
+11|Bu fotoğrafta ne var?
+12|Bu PDF'i beş maddede özetle.
+13|Kuantum hesaplamayı basitçe açıkla
+14|Bir çalışma planı oluştur
+15|Eklemek için fotoğraf veya dosyaları bırak
+16|Önceki bir mesajı düzenliyorsun — gönderdiğinde sohbet bu noktadan itibaren değiştirilecek.
+17|İptal
+18|Ara
+19|Derin Düşünme
+20|Lumina hata yapabilir. Önemli bilgileri kontrol et.
+21|Kod, metin, görsel veya PDF bırak
+22|Göndermek için Enter · Yeni satır için Shift+Enter · Komutlar için /
+23|Botların
+24|Yeni bot
+25|Botların ve sohbetlerin yalnızca bu tarayıcıda saklanır.
+26|Göndermek için fotoğraf veya dosyaları bırak
+27|Henüz bot yok
+28|Bir bot oluştur, ona kim olduğunu söyle ve bir insanla konuşur gibi onunla konuşmaya başla.
+29|İlk botunu oluştur
+30|Selam, ben
+31|Benimle bir arkadaşına mesaj atar gibi konuş — rahat, hızlı ve bir şey yaptırmak istediğinde hemen yaparım.
+32|selam! naber?
+33|bir konuda dürüst fikrini söyle
+34|haftamı planlamama yardım et, kafa yormadan
+35|bana kendinle ilgili eğlenceli bir bilgi söyle
+36|Botlar insan gibi konuşur — rahat, hızlı, nutuk yok.
+37|Yeni bot oluştur
+38|Ad
+39|Kim o? Nasıl konuşuyor?
+40|Fotoğraf (isteğe bağlı)
+41|Fotoğraf yok
+42|Fotoğraf ekle
+43|Kaldır
+44|Avatar
+45|Bot oluştur
+46|Sohbetler kenar çubuğu
+47|Kenar çubuğunu kapat
+48|Kenar çubuğunu kapat (Ctrl ⇧ S)
+49|Sohbetlerde ara...
+50|Sohbetlerde ara
+51|Sohbet geçmişi
+52|Hesap
+53|Menüyü aç
+54|Kenar çubuğunu aç
+55|Kenar çubuğunu aç (Ctrl ⇧ S)
+56|Yeni sohbet (Ctrl ⇧ O)
+57|Ayarlar
+58|Hoş geldin
+59|Sohbet mesajları
+60|İstediğini sor
+61|Lumina'ya mesaj yaz
+62|Web'de ara
+63|Derin Düşünme — daha yavaş, daha kapsamlı akıl yürütme
+64|Mesaj gönder
+65|Oturumu temizle (/clear)
+66|Oturumu temizle
+67|Komutlar
+68|Lumina Code'dan geliştirmesini, hata ayıklamasını veya açıklamasını iste…
+69|Lumina Code Fast'ten hızlı bir düzeltme veya yanıt iste…
+70|Lumina Guard'dan denetlemesini, sağlamlaştırmasını veya açıklamasını iste…
+71|Lumina Code'a sor…
+72|Lumina Code Fast'e sor…
+73|Lumina Guard'a sor…
+74|Gönder
+75|Gönder (Enter)
+76|Bot ara
+77|Bot listesine dön
+78|Bu botu sil
+79|Yeni sohbet
+80|Botuna mesaj yaz...
+81|Bota mesaj yaz
+82|ör. Koç Sam, Mei Teyze, Code Buddy
+83|ör. Rahat takılan en iyi arkadaşın — alaycı, oyunlara bayılır, her zaman dobradır ama hep arkanda durur.
+84|Ayarlar · Lumina AI
+85|Genel
+86|Görünüm
+87|Sohbet
+88|Hakkında
+89|Sohbete dön
+90|Oturum açtığın Lumina hesabın.
+91|Oturum açan hesap
+92|Oturumu kapat
+93|Oturum açılmadı
+94|Uygulamanın temel davranışı.
+95|Arayüz dili
+96|Menülerin, düğmelerin ve ayarların dili. Değiştirildiğinde sayfa yeniden yüklenir.
+97|Otomatik (tarayıcı dili)
+98|Yanıt dili
+99|Lumina'nın yanıt verdiği dil. “Mesajımla aynı”, hangi dilde yazarsan o dilde yanıt verir.
+100|Mesajımla aynı
+101|Enter tuşu davranışı
+102|Mesaj kutusunda Enter tuşunun ne yapacağını seç.
+103|Enter mesajı gönderir
+104|Ctrl+Enter gönderir (Enter = yeni satır)
+105|Kompakt mod
+106|Mesajlarda, mesaj kutusunda ve listelerde daha sıkı boşluklar.
+107|Animasyonlar
+108|Geçişleri ve hareket efektlerini etkinleştir.
+109|Ayarları sıfırla
+110|Tüm ayarları varsayılan değerlerine döndürür. Sohbetler silinmez.
+111|Tüm ayarları sıfırla
+112|Tüm ayarlar sıfırlansın mı?
+113|Ayarlar varsayılana sıfırlandı.
+114|Ayarlar kaydedildi.
+115|Temalar ve görsel stil — değişiklikler hemen uygulanır.
+116|Tema
+117|Tüm arayüz için temel renk paleti.
+118|Açık
+119|Koyu
+120|Özel
+121|Özel temel
+122|Özel temanın kullandığı temel palet.
+123|Vurgu rengi
+124|Arayüz genelinde kullanılan ana vurgu.
+125|Mavi
+126|Mor
+127|Çivit
+128|Menekşe
+129|Camgöbeği
+130|Arka plan stili
+131|Arka plandaki ortam ışıltısının nasıl gösterileceği.
+132|Düz
+133|Hafif ışıltı
+134|Degrade ışıltı
+135|Mesaj stili
+136|Baloncuklar veya tam genişlikte mesajlar.
+137|Baloncuklar
+138|Tam genişlik
+139|Kenar çubuğu stili
+140|Kenar çubuğu panelinin görünümü.
+141|Cam
+142|Minimal
+143|Yazı tipi boyutu
+144|Arayüzün temel metin boyutu.
+145|Küçük
+146|Orta
+147|Büyük
+148|Arayüz yoğunluğu
+149|Rahat boşluklar veya kompakt düzen.
+150|Rahat
+151|Kompakt
+152|Köşe yuvarlaklığı
+153|Kartların, giriş alanlarının ve panellerin yuvarlaklığı.
+154|Model ve üretim davranışı.
+155|Varsayılan model
+156|Yeni sohbetlerde kullanılan model.
+157|Varsayılan düşünme seviyesi
+158|Yeni sohbetler için akıl yürütme düzeyi. Desteklenmeyen ayarlar otomatik olarak uyarlanır.
+159|Sıcaklık
+160|Yanıtların rastgeleliği (0 = odaklı, 2 = yaratıcı). Arka uç destekliyorsa gönderilir.
+161|Akış
+162|Yanıtları üretildikçe adım adım göster.
+163|Sistem istemi
+164|Her sohbetin başında modele gönderilen isteğe bağlı talimatlar.
+165|ör. Kısa ve samimi bir asistansın. Uzun açıklamalar yerine örnekleri tercih et.
+166|Yanıt uzunluğu
+167|Yanıtların ne kadar uzun olması gerektiği konusunda modele verilen yönlendirme.
+168|Kısa
+169|Dengeli
+170|Ayrıntılı
+171|Sohbet ve geçmiş davranışı.
+172|Sohbet geçmişini kaydet
+173|Sohbetleri bu tarayıcıda sakla (localStorage).
+174|Sohbetleri otomatik adlandır
+175|Gönderdiğin ilk mesajdan bir başlık oluştur.
+176|Zaman damgalarını göster
+177|Her mesajın yanında saati göster.
+178|Silmeden önce onay iste
+179|Bir sohbeti kalıcı olarak silmeden önce onay iste.
+180|Tüm sohbetleri sil
+181|Bu tarayıcıda saklanan tüm sohbetleri kalıcı olarak siler.
+182|Tüm sohbetler silinsin mi?
+183|Tüm sohbetler silindi.
+184|Arka uç URL'si
+185|Kullanılabilir modeller
+186|Lumina modeli
+187|Arka uç model kimliği
+188|Bağlantı durumu
+189|Arka ucuna bu sayfadan erişilebildiğini doğrula.
+190|Bağlantıyı test et
+191|Uygulama bilgileri.
+192|Altyapı
+193|Ayar bölümleri
+194|İngilizce
+195|Tayca
+196|Çince
+197|Japonca
+198|Korece
+199|Vietnamca
+200|Endonezce
+201|Hintçe
+202|Arapça
+203|Rusça
+204|İspanyolca
+205|Fransızca
+206|Almanca
+207|İtalyanca
+208|Portekizce
+209|Türkçe
+210|Tekrar hoş geldin
+211|Çalışma alanını eşitlemek için oturum aç veya yeni bir hesap oluştur.
+212|Şu anda oturum açılamıyor. Lütfen birazdan tekrar dene.
+213|Oturum aç
+214|Hesap oluştur
+215|E-posta
+216|Şifre
+217|Şifreni mi unuttun?
+218|Şifreyi onayla
+219|Hesabının e-posta adresini gir, şifreni sıfırlaman için sana bir bağlantı gönderelim.
+220|Sıfırlama bağlantısı gönder
+221|← Oturum açmaya dön
+222|Hesabın için yeni bir şifre seç.
+223|Yeni şifre
+224|Yeni şifreyi onayla
+225|Şifreyi güncelle
+226|Oturum açmadan devam et →
+227|Kimlik doğrulama Supabase ile sağlanır.
+228|Oturum aç veya hesap oluştur
+229|Oturum aç veya hesap oluştur
+230|Şifren
+231|Şifreyi göster
+232|En az 8 karakter
+233|Şifreni tekrar gir
+234|Yeni şifreni tekrar gir
+235|Klavye kısayolları
+236|Kullanım
+237|Planı yükselt
+238|Planlar
+239|Uygulamayı yükle
+240|Çıkış yap
+241|Bugünkü kullanım
+242|Günlük kullanım
+243|bugün kullanıldı
+244|Kullanım henüz takip edilmiyor.
+245|{time} sonra sıfırlanır (00:00 UTC). Sohbet, Lumina Code ve Lumina Bot bu limiti paylaşır.
+246|{h} sa
+247|{m} dk
+248|Mesaj başına kullanım
+249|{n}× kullanım
+250|Büyük modeller günlük limitini daha hızlı tüketir.
+251|Bağlam penceresi
+252|Bu sohbet
+253|Bu Lumina Code oturumu
+254|/ {n} token kullanıldı
+255|En eski mesaj artık gönderilmiyor. Lumina son {sent} mesajı okuyor.
+256|En eski {n} mesaj artık gönderilmiyor. Lumina son {sent} mesajı okuyor.
+257|Lumina son {n} mesaja kadar, ekli dosyalar ve en yeni fotoğrafla birlikte gönderir.
+258|Daha yüksek limit al
+259|Bu, hesapsız özel bir Lumina kurulumu; bu yüzden mesajlar sayılmaz.
+260|Planın
+261|{plan} planına yükselt
+262|Ödeme yakında açılıyor
+263|/ ay
+264|süresiz
+265|Fiyatlar USD cinsindendir, aylık faturalandırılır. Günlük limitler 00:00 UTC'de sıfırlanır.
+266|Lumina'yı dene
+267|Tüm modeller ve alanlar
+268|Yoğun günlük kullanım için
+269|En yüksek limitler
+270|Günde yaklaşık 20 Comet veya 40 Flash mesajı
+271|Lumina Comet 1.0 ve Flash 1.5
+272|Web araması, fotoğraflar ve PDF'ler
+273|Günde yaklaşık 200 Aurora veya 120 Eclipse mesajı
+274|Tüm modeller: Flash 1.5, Comet, Aurora, Eclipse
+275|Lumina Code ve Lumina Bot
+276|Pro'nun 5× kullanımı
+277|Pro'daki her şey
+278|Pro'nun 15× kullanımı
+279|Max'teki her şey
+280|Sohbetlerde ara
+281|Kenar çubuğunu göster veya gizle
+282|Sohbet ile Lumina Code arasında geçiş yap
+283|Fotoğraf ve dosya ekle
+284|Yeni satır
+285|Bir yanıtı durdur veya bir menüyü kapat
+286|Kapat
+287|Modeller
+288|Daha fazla model
+289|Modeli değiştir
+290|Efor
+291|Model ve efor
+292|Eforu sıfırla
+293|Yükselt
+294|Çok yüksek
+295|Yüksek
+296|Minimum akıl yürütmeyle hızlı yanıtlar
+297|Hız ve akıl yürütme arasında denge
+298|Karmaşık görevler için derin akıl yürütme
+299|Maksimum akıl yürütme eforu
+300|Hızlı günlük sohbetler
+301|Zekâ, hız ve akıl yürütme arasında denge
+302|Yanıtlamadan önce düşünür
+303|Küçük ve hızlı, kısa yanıtlar için
+304|Kod geliştirir, hata ayıklar, yeniden düzenler ve açıklar
+305|Küçük düzenlemeler ve sorular için daha hızlı yanıtlar
+306|Savunma amaçlı güvenlik, kod denetimleri ve CTF'ler
+307|Beceri
+308|Beceri yok
+309|Beceri olmadan sohbet et
+310|İşi yine de gören esprili, alaycı yanıtlar
+311|Konuları açıklar, çalışma planı hazırlar, seni sınar
+312|Yapıştırdığın her koda kıdemli mühendis incelemesi
+313|Metin yazma, düzenleme ve iyileştirme
+314|Yapılandırılmış, kanıta dayalı analiz
+315|Doğrulamalı adım adım çözümler
+316|İstendiğinde çok sayıda farklı, somut fikir
+317|Modeli değiştir veya listele
+318|Bu oturumu temizle
+319|Komutları ve kısayolları göster
+320|Web'de aranıyor…
+321|Düşünüyor…
+322|Günlük limite ulaşıldı
+323|Bu modeli kullanmak için planını yükselt
+324|Lütfen oturum aç
+325|İstek zaman aşımına uğradı
+326|{plan} planındaki bugünkü limitini kullandın. Büyük modeller onu daha hızlı tüketir. Limitin 00:00 UTC'de sıfırlanır.
+327|Kopyala
+328|Yeniden oluştur
+329|Düzenle
+330|Yanıtı kopyala
+331|Yanıtı yeniden oluştur
+332|Mesajı düzenle
+333|Panoya kopyalandı.
+334|Kopyalanamadı.
+335|Üretmeyi durdur
+336|Yanıtı durdur
+337|Sabitlenenler
+338|Bugün
+339|Dün
+340|Son 7 gün
+341|Daha eski
+342|Sabitle
+343|Sabitlemeyi kaldır
+344|Yeniden adlandır
+345|Sil
+346|Kaydet
+347|Onayla
+348|Emin misin?
+349|Seçenekler
+350|Sohbet silinsin mi?
+351|Sohbeti yeniden adlandır
+352|Sohbet silindi.
+353|Sohbet yeniden adlandırıldı.
+354|Ad boş olamaz.
+355|Sohbet adı
+356|Sohbet seçenekleri
+357|Ekler
+358|Ekli dosyalar
+359|Kullanılan bağlam penceresi
+360|Gece mesaisi mi?
+361|Erkencisin. İlk iş ne?
+362|Günaydın. Nasıl yardımcı olabilirim?
+363|Öğlen oldu bile. Neye ihtiyacın var?
+364|İyi günler. Bugün ne üzerinde çalışıyoruz?
+365|İyi akşamlar. Aklında ne var?
+366|Günü kapatıyor musun? Ben hâlâ buradayım.
+367|Düşük
+368|Hızlı ve daha akıllı: planlar, kontrol eder, sonra yanıtlar
+369|Eski modelleri göster
+370|Eski Lumina modellerini (Aurora 2.0, Eclipse 3.0) model seçicide “Daha fazla model” altında listele.
+371|Eski · orijinal Aurora
+372|Eski · orijinal Eclipse, düşünme akışı yok

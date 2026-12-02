@@ -366,3 +366,7 @@ Good evening. What’s on your mind?
 Winding down? I’m still here.
 Low
 Fast and smarter: plans, checks, then answers
+Show legacy models
+List older Lumina models (Aurora 2.0, Eclipse 3.0) under “More models” in the model picker.
+Legacy · the original Aurora
+Legacy · the original Eclipse, no thinking stream
