@@ -4,6 +4,9 @@
   "functions": {
     "api/chat.js": {
       "maxDuration": 60
+    },
+    "api/tasks/tick.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

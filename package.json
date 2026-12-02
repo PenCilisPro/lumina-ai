@@ -1,13 +1,16 @@
 {
   "name": "lumina-ai",
   "private": true,
-  "version": "1.5.0",
-  "description": "Lumina AI \u2014 chat frontend + bundled NVIDIA NIM backend",
+  "version": "1.6.0",
+  "description": "Lumina AI — chat frontend + bundled NVIDIA NIM backend",
   "scripts": {
     "start": "node server/server.js",
     "build": "node tools/build.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
   }
 }

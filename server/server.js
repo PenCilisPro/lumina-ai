@@ -159,6 +159,27 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  /* scheduled tasks: /api/tasks, /api/tasks/tick (pg_cron), /api/push */
+  if (pathname === "/api/tasks" || pathname === "/api/tasks/tick" || pathname === "/api/push") {
+    const tasks = require("./tasks");
+    const query = new URL(req.url, "http://localhost").searchParams;
+    const needsBody = req.method === "POST" || req.method === "PATCH" || req.method === "DELETE";
+    (needsBody ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return null; }
+        if (pathname === "/api/tasks/tick") {
+          return req.method === "POST" ? tasks.tick(req.headers) : { status: 404, body: { error: { message: "Use POST" } } };
+        }
+        if (pathname === "/api/push") return tasks.pushApi(req.method, body, req.headers.authorization);
+        return tasks.tasksApi(req.method, query, body, req.headers.authorization);
+      })
+      .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
   if (pathname === "/api/chat" && req.method === "POST") {
     shared.readBody(req)
       .then(function (raw) {

@@ -360,7 +360,7 @@
 
   /* ---------------- Lumina switcher (top bar) ---------------- */
 
-  const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot" };
+  const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot", tasks: "Scheduled" };
 
   function renderSpaceMenu() {
     const cur = document.body.dataset.view || "chat";
@@ -467,7 +467,10 @@
         return;
       }
       const item = e.target.closest(".conv-item");
-      if (item) LM.chat.openConversation(item.dataset.id);
+      if (item) {
+        if (document.body.dataset.view === "tasks") switchView("chat");
+        LM.chat.openConversation(item.dataset.id);
+      }
     });
     els.list.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" && e.key !== " ") return;
@@ -506,6 +509,7 @@
     els.viewChat = document.getElementById("view-chat");
     els.viewCode = document.getElementById("view-code");
     els.viewBot = document.getElementById("view-bot");
+    els.viewTasks = document.getElementById("view-tasks");
     initSpaceMenu();
 
     /* plan loaded or changed: drop out of a space the plan doesn't include */
@@ -520,7 +524,7 @@
 
   function switchView(v) {
     if (!els.viewChat || !els.viewCode) return;
-    if (v !== "chat" && LM.account && !LM.account.canSpace(v)) {
+    if (v !== "chat" && v !== "tasks" && LM.account && !LM.account.canSpace(v)) {
       const need = LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label;
       LM.account.upgrade(SPACE_NAMES[v] + " is included with " + need + " and above.");
       return;
@@ -529,9 +533,11 @@
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
     if (els.viewBot) els.viewBot.hidden = v !== "bot";
+    if (els.viewTasks) els.viewTasks.hidden = v !== "tasks";
     document.body.dataset.view = v;
+    if (prev === "tasks" && v !== "tasks" && LM.tasks) LM.tasks.onHidden();
     if (prev !== v) {
-      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : els.viewChat;
+      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : v === "tasks" ? els.viewTasks : els.viewChat;
       if (shown) {
         shown.classList.remove("view-enter");
         void shown.offsetWidth;
@@ -543,6 +549,8 @@
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {
       LM.bot.onVisible();
+    } else if (v === "tasks") {
+      if (LM.tasks) LM.tasks.onVisible();
     } else {
       const composerInput = document.getElementById("composer-input");
       if (composerInput && !(LM.device && LM.device.mobile)) composerInput.focus();

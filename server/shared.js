@@ -121,7 +121,7 @@ async function identify(authHeader) {
   const user = await supabaseUser(token);
   if (!user) return { ok: false, status: 401, error: { message: "Your session expired. Please sign in again.", code: "sign_in" } };
   const plan = PLANS.normalize(user.app_metadata && user.app_metadata.plan);
-  return { ok: true, account: { plan: plan, email: user.email || "", token: token } };
+  return { ok: true, account: { id: user.id, plan: plan, email: user.email || "", token: token } };
 }
 
 /* GET /api/usage */
@@ -386,10 +386,19 @@ function formatSearchBlock(query, results) {
    people create an account. Needs SUPABASE_SERVICE_ROLE_KEY (server env
    only — never ship it to the client). lumina_usage rows go with the
    user via ON DELETE CASCADE.                                          */
+/* The Supabase service key (server env only). Legacy service_role keys
+   are JWTs and also go in Authorization; the newer sb_secret_ keys
+   aren't JWTs and must only go in apikey.                             */
+function serviceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY || ""; }
+function serviceHeaders(extra) {
+  const k = serviceKey();
+  const h = k.indexOf("eyJ") === 0 ? { apikey: k, Authorization: "Bearer " + k } : { apikey: k };
+  return Object.assign(h, extra || {});
+}
+
 async function deleteAccount(authHeader) {
   if (!GATED) return { status: 400, body: { error: { message: "Accounts are not enabled on this server." } } };
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!serviceKey) {
+  if (!serviceKey()) {
     console.error("[lumina] SUPABASE_SERVICE_ROLE_KEY is not set; account deletion is unavailable.");
     return { status: 503, body: { error: { message: "Account deletion is temporarily unavailable. Please contact support." } } };
   }
@@ -402,11 +411,7 @@ async function deleteAccount(authHeader) {
   if (!user) return { status: 401, body: { error: { message: "Your session expired. Please sign in again.", code: "sign_in" } } };
   const r = await fetch(SUPA.url + "/auth/v1/admin/users/" + encodeURIComponent(user.id), {
     method: "DELETE",
-    /* legacy service_role keys are JWTs and also go in Authorization; the
-       newer sb_secret_ keys aren't JWTs and must only go in apikey */
-    headers: serviceKey.indexOf("eyJ") === 0
-      ? { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
-      : { apikey: serviceKey }
+    headers: serviceHeaders()
   });
   if (!r.ok && r.status !== 404) {
     console.error("[lumina] account delete failed: " + r.status + " " + (await r.text()).slice(0, 300));
@@ -645,6 +650,20 @@ async function proxyChat(parsed, res, opts) {
 }
 
 module.exports = {
+  /* internals shared with server/tasks.js (scheduled tasks) */
+  SUPA: SUPA,
+  GATED: GATED,
+  PLANS: PLANS,
+  NVIDIA_BASE: NVIDIA_BASE,
+  identify: identify,
+  serviceKey: serviceKey,
+  serviceHeaders: serviceHeaders,
+  sanitizeMessages: sanitizeMessages,
+  injectPersona: injectPersona,
+  injectSystemPrompt: injectSystemPrompt,
+  webSearch: webSearch,
+  formatSearchBlock: formatSearchBlock,
+
   MODELS: MODELS,
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,

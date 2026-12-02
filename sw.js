@@ -8,7 +8,7 @@
    Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes (the production build
    in tools/build.js sets it from the bundle hashes automatically).                                            */
-const VERSION = "lumina-v8";
+const VERSION = "lumina-v9";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/changelog.html",
   "/manifest.webmanifest", "/js/i18n.js",
@@ -17,7 +17,7 @@ const SHELL = [
   "/js/mobile.js", "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",
   "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/context.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
   "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/code.js", "/js/bot.js", "/js/app.js",
-  "/js/settings.js", "/js/pwa.js",
+  "/js/settings.js", "/js/pwa.js", "/js/tasks.js", "/css/tasks.css",
   "/assets/lumina-logo.svg", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png",
   "/assets/icons/apple-touch-icon.png", "/assets/icons/favicon-32.png"
 ];
@@ -109,5 +109,36 @@ self.addEventListener("fetch", function (event) {
         return res;
       })
       .catch(function () { return caches.match(url.pathname); })
+  );
+});
+
+/* ---------------- scheduled task notifications ---------------- */
+
+self.addEventListener("push", function (event) {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
+  event.waitUntil(self.registration.showNotification(data.title || "Lumina", {
+    body: data.body || "Your scheduled task finished.",
+    icon: "/assets/icons/icon-192.png",
+    badge: "/assets/icons/icon-192.png",
+    tag: data.tag || "lumina-task",
+    renotify: true,
+    data: { url: data.url || "/index.html" }
+  }));
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/index.html";
+  const m = /#task-run=([0-9a-f-]+)/i.exec(url);
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      const app = list.find(function (c) { return new URL(c.url).origin === self.location.origin && /\/(index\.html)?$/.test(new URL(c.url).pathname); });
+      if (app) {
+        if (m) app.postMessage({ type: "lumina-task-run", id: m[1] });
+        return app.focus();
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });

@@ -295,6 +295,20 @@ setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `C
 
 ---
 
+## Scheduled tasks
+
+Users can schedule prompts (once, hourly, daily, weekdays, weekly) that run on the
+server even when the app is closed, with results on the Scheduled page and a Web
+Push notification. One-time setup:
+
+1. Set `SUPABASE_SERVICE_ROLE_KEY` in Vercel (also used for account deletion).
+2. Open `supabase/migrations/20261202000000_lumina_tasks.sql`, check `SITE_URL` in
+   section 6, and run the whole file in Supabase → SQL Editor.
+
+That's all: Supabase's `pg_cron` calls `POST /api/tasks/tick` every minute, and the
+tick secret and Web Push keys are generated and stored in the database
+(`lumina_settings`), so no other environment variables are needed.
+
 ## iOS app
 
 A native SwiftUI app lives in [`ios/`](ios/README.md). Open

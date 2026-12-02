@@ -43,6 +43,7 @@
 
   const PLANS = {
     free: {
+      tasks: 3,
       label: "Free",
       price: 0,
       tagline: "Try Lumina",
@@ -52,6 +53,7 @@
       perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]
     },
     pro: {
+      tasks: 10,
       label: "Pro",
       price: 19,
       tagline: "Every model and space",
@@ -61,6 +63,7 @@
       perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot"]
     },
     max: {
+      tasks: 25,
       label: "Max",
       price: 100,
       tagline: "For daily heavy use",
@@ -70,6 +73,7 @@
       perks: ["5× the usage of Pro", "Everything in Pro"]
     },
     ultra: {
+      tasks: 50,
       label: "Ultra",
       price: 250,
       tagline: "The highest limits",
@@ -104,6 +108,9 @@
     return "pro";
   }
 
+  /* how many scheduled tasks a plan may keep (running or paused) */
+  function taskLimit(plan) { return PLANS[normalize(plan)].tasks; }
+
   /* usage resets at 00:00 UTC */
   function nextReset(now) {
     const d = new Date(now || Date.now());
@@ -119,6 +126,7 @@
     canUseModel: canUseModel,
     canUseSpace: canUseSpace,
     cheapestFor: cheapestFor,
+    taskLimit: taskLimit,
     nextReset: nextReset
   };
 
