@@ -1557,7 +1557,16 @@ body[data-view="bot"] .topbar-model { display: none; }
     background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
     box-shadow: 0 10px 30px color-mix(in srgb, #000 28%, transparent);
     transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+    touch-action: none; /* horizontal drags belong to the bar, not the page */
+    -webkit-user-select: none;
+    user-select: none;
   }
+  /* dragging: the highlight lifts a little and tracks the finger 1:1 */
+  .tabbar.dragging .tab-pill { transition: transform 0.08s linear; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging .tab[aria-current="page"]:not(.hover) { color: var(--text-muted); }
+  .tabbar.dragging .tab.hover { color: var(--text-primary); }
+  .tabbar.dragging .tab.hover .icon { transform: scale(1.12); }
+  .tabbar.dragging .tab:active { transform: none; }
   .tab-pill {
     position: absolute;
     top: 5px;

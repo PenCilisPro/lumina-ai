@@ -237,7 +237,7 @@
     function blocked(target) {
       if (!isDrawerMode()) return true;
       if (document.querySelector(".modal-backdrop:not([hidden]), dialog[open]")) return true;
-      if (target.closest("input, textarea, select, [contenteditable='true'], .dd-menu, .pop-panel, .mp-panel, .attach-menu, .space-menu, .acct-menu")) return true;
+      if (target.closest("input, textarea, select, [contenteditable='true'], .dd-menu, .pop-panel, .mp-panel, .attach-menu, .space-menu, .acct-menu, .tabbar")) return true;
       return false;
     }
 
@@ -400,7 +400,65 @@
   function initTabbar() {
     const bar = document.getElementById("tabbar");
     if (!bar) return;
+    /* drag along the bar: the highlight follows the finger and the tab
+       under it opens on release (like the iOS tab bar). A plain tap
+       still goes through the click handler below.                     */
+    const pill = bar.querySelector(".tab-pill");
+    const tabs = Array.prototype.slice.call(bar.querySelectorAll(".tab"));
+    let drag = null;
+    let swallowClick = false;
+    function tabAt(x) {
+      for (let i = 0; i < tabs.length; i++) {
+        const r = tabs[i].getBoundingClientRect();
+        if (x >= r.left && x < r.right) return i;
+      }
+      return x < tabs[0].getBoundingClientRect().left ? 0 : tabs.length - 1;
+    }
+    bar.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const r = bar.getBoundingClientRect();
+      drag = { x0: e.clientX, id: e.pointerId, active: false, slot: (r.width - 10) / tabs.length, left: r.left + 5, i: -1 };
+    });
+    bar.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.active) {
+        if (Math.abs(e.clientX - drag.x0) < 8) return;
+        drag.active = true;
+        try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        bar.classList.add("dragging");
+      }
+      /* pill centred under the finger, kept inside the bar */
+      const max = drag.slot * (tabs.length - 1);
+      const x = Math.max(0, Math.min(max, e.clientX - drag.left - drag.slot / 2));
+      pill.style.transform = "translateX(" + x + "px) scale(1.06)";
+      const i = tabAt(e.clientX);
+      if (i !== drag.i) {
+        drag.i = i;
+        tabs.forEach(function (t, k) { t.classList.toggle("hover", k === i); });
+        if (navigator.vibrate) { try { navigator.vibrate(3); } catch (err) { /* ignore */ } }
+      }
+    });
+    function endDrag(e, cancelled) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const d = drag;
+      drag = null;
+      if (!d.active) return;
+      swallowClick = true;
+      setTimeout(function () { swallowClick = false; }, 350);
+      bar.classList.remove("dragging");
+      tabs.forEach(function (t) { t.classList.remove("hover"); });
+      pill.style.transform = "";
+      if (!cancelled && d.i >= 0) {
+        const v = tabs[d.i].dataset.view;
+        if (v !== (document.body.dataset.view || "chat")) switchView(v);
+      }
+      renderTabbar();
+    }
+    bar.addEventListener("pointerup", function (e) { endDrag(e, false); });
+    bar.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
     bar.addEventListener("click", function (e) {
+      if (swallowClick) { swallowClick = false; return; }
       const t = e.target.closest(".tab");
       if (!t) return;
       const v = t.dataset.view;
