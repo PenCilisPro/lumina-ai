@@ -293,3 +293,9 @@ Retired upstream models (HTTP 410) can be swapped without a code change by
 setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `CODE`,
 `CODE_FAST`, `GUARD`) on the host.
 
+---
+
+## iOS app
+
+A native SwiftUI app lives in [`ios/`](ios/README.md). Open
+`ios/Lumina.xcodeproj` in Xcode on a Mac; the steps are in `ios/README.md`.
