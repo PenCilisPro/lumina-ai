@@ -1,9 +1,15 @@
 # Lumina for iOS
 
-A native SwiftUI app (iPhone and iPad, iOS 17+). It talks to the same
-backend as the website: `/api/chat`, `/api/usage`, `/api/account/delete`
-on https://lumina-ai-sooty-nine.vercel.app, and the same Supabase project
-for sign-in. Change the addresses in `Lumina/Core/Config.swift`.
+The iPhone/iPad app (iOS 17+) shows the Lumina web app full screen, so
+it looks and works exactly like the mobile website: Chat, Lumina Code,
+Lumina Bot, all 17 languages, themes, settings. Every website update
+reaches the app without rebuilding it.
+
+The address it opens is `WebApp.start` in `Lumina/LuminaApp.swift`
+(https://lumina-ai-sooty-nine.vercel.app). Sign-in, chats and settings
+are kept between launches. Links to other sites open in Safari. To debug
+the page, enable Web Inspector on the iPhone and use Safari › Develop on
+the Mac.
 
 ## Install on your own iPhone (free Apple ID)
 
@@ -21,26 +27,6 @@ for sign-in. Change the addresses in `Lumina/Core/Config.swift`.
 
 With a free Apple ID the install stops opening after **7 days**. Plug in
 and press Run again to renew it. Chats are kept.
-
-## What's in it
-
-- Email + password sign-in, sign-up, password reset (Supabase Auth)
-- Streaming chat with Comet, Aurora, Eclipse and Flash, thinking effort,
-  the Eclipse thought process, and web search
-- Photo attachments (sent to the vision model)
-- Chat history on the device: search, rename, delete
-- Markdown replies with copyable code blocks, copy and share buttons
-- Settings: plan and today's usage, sign out, delete account
-
-- The top bar names the open chat and shows today's usage ("Trip to Japan · 23%")
-- 17 languages (Bengali, Chinese (Simplified), English, French, German,
-  Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese,
-  Russian, Spanish, Thai, Turkish, Vietnamese). The app follows the
-  iPhone's language; Settings › Lumina › Language picks another one just
-  for Lumina. Strings live in `Lumina/Localizable.xcstrings`.
-
-Not in the app (website only): Lumina Code (and its session history),
-Lumina Bot, PDFs, plan upgrades, themes.
 
 ## Server requirement
 
