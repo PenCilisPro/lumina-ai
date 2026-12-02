@@ -71,6 +71,11 @@
                   return '<span class="mp-stop" style="--at:' + (i / (order.length - 1)) + '"></span>';
                 }).join("") +
                 '<div class="mp-knob"></div>' +
+                /* Extra high only: sparks rising off the knob (css/picker.css) */
+                '<div class="mp-sparks" aria-hidden="true">' +
+                  [0, 1, 2, 3, 4, 5].map(function (i) { return '<i style="--k:' + i + '"></i>'; }).join("") +
+                "</div>" +
+                '<span class="mp-ring" aria-hidden="true"></span>' +
               "</div>" +
             "</div>" +
             '<p class="mp-desc"></p>' +
@@ -92,6 +97,9 @@
     const slider = q(".mp-slider");
     const track = q(".mp-track");
     const list = q(".mp-list");
+
+    let renderedOnce = false;
+    let burstTimer = 0;
 
     function effort() {
       const e = opts.getEffort();
@@ -119,6 +127,19 @@
       slider.setAttribute("aria-valuenow", String(idx + 1));
       slider.setAttribute("aria-valuetext", levels[lv].label);
       mount.querySelectorAll(".mp-stop").forEach(function (s, i) { s.classList.toggle("on", i <= idx); });
+
+      /* top effort: the slider "powers up"; reaching it plays a one-time burst */
+      const max = idx === order.length - 1;
+      if (max && !mount.classList.contains("is-max") && renderedOnce) {
+        mount.classList.remove("max-burst");
+        void mount.offsetWidth;
+        mount.classList.add("max-burst");
+        clearTimeout(burstTimer);
+        burstTimer = setTimeout(function () { mount.classList.remove("max-burst"); }, 900);
+        if (navigator.vibrate) { try { navigator.vibrate([8, 40, 12]); } catch (e) { /* ignore */ } }
+      }
+      mount.classList.toggle("is-max", max);
+      renderedOnce = true;
 
       const cur = opts.getModel();
       const all = opts.models();
