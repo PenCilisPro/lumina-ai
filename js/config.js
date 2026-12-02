@@ -38,12 +38,7 @@ const LUMINA_CONFIG = {
     chatUrl: "/api/chat",
     testUrl: "/api/health",
     usageUrl: "/api/usage",
-    deleteAccountUrl: "/api/account/delete",
-
-    /* iOS app only: the bundled app has no server of its own, so relative
-       URLs above are resolved against this origin. Your deployed site,
-       e.g. "https://lumina.example.com" (no trailing slash).            */
-    nativeOrigin: "https://lumina-ai-sooty-nine.vercel.app"
+    deleteAccountUrl: "/api/account/delete"
   },
 
   /* ------------------------------------------------------------------
@@ -241,21 +236,3 @@ LUMINA_CONFIG.codeModels = {
 /* Expose as the single global config */
 LM.config = LUMINA_CONFIG;
 
-/* iOS app (Capacitor): pages are served from capacitor://localhost, so
-   relative API URLs would point at the phone. Resolve them against
-   backend.nativeOrigin instead, and expose LM.isNativeApp for features
-   that must behave differently in the App Store build.                 */
-LM.isNativeApp = typeof location !== "undefined" && location.protocol === "capacitor:";
-if (LM.isNativeApp) {
-  document.documentElement.classList.add("is-native-app");
-  (function (b) {
-    const origin = String(b.nativeOrigin || "").replace(/\/+$/, "");
-    if (!origin) {
-      console.error("[lumina] backend.nativeOrigin is empty in js/config.js; the iOS app cannot reach the server.");
-      return;
-    }
-    ["chatUrl", "testUrl", "usageUrl", "deleteAccountUrl"].forEach(function (k) {
-      if (typeof b[k] === "string" && b[k].charAt(0) === "/") b[k] = origin + b[k];
-    });
-  })(LUMINA_CONFIG.backend);
-}

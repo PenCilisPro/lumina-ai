@@ -384,6 +384,3 @@
 .acct-usage:hover, .acct-usage:focus-visible { background: var(--bg-hover); outline: none; }
 .acct-usage b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
 .usage-bar.mini { grid-column: 1 / -1; height: 4px; }
-
-/* iOS app: no in-app purchase path (see js/account.js planCta) */
-.plan-native-note { margin: 0; font-size: 0.85rem; color: var(--text-muted, inherit); opacity: 0.8; text-align: center; }
