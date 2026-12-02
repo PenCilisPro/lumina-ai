@@ -8,37 +8,96 @@ enum LuminaConfig {
     static let supabaseURL = URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
     static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmbHVvemN2dXdsbWhybGp5ZnRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0OTM3NjcsImV4cCI6MjEwNjA2OTc2N30.neBMOJPUKuLj5OByU0zL_hXKvDKJeqdFpvAqUwO7yeQ"
 
-    /// How many recent messages are sent as context (matches the website).
+    /// How many recent messages are sent as context (js/config.js).
     static let contextMessages = 30
     static let maxTokens = 4096
-    static let maxImages = 4
+    static let contextWindow = 128_000
+
+    /// Checkout links for the Upgrade buttons (js/config.js → billing).
+    /// Empty = "Checkout opens soon", as on the website.
+    static let checkout: [String: String] = ["pro": "", "max": "", "ultra": ""]
 }
 
-/// Chat models. Mirrors js/config.js and js/plans.js on the website.
+/// Chat models. Mirrors js/config.js (models, moreModels, legacyModels,
+/// modelDescriptions) and the costs in js/plans.js. Conversations store
+/// the model's *name*, exactly like the website, so synced chats match.
 struct LuminaModel: Identifiable, Hashable {
-    let id: String
     let name: String
+    let id: String
     let summary: String
-    /// Included in the Free plan; the others need Pro or higher.
-    let onFreePlan: Bool
+    /// Listed under "More models" in the picker.
+    let more: Bool
+    let legacy: Bool
 
     static let all: [LuminaModel] = [
-        LuminaModel(id: "lumina-comet", name: "Lumina Comet 1.0", summary: "Fast everyday conversations", onFreePlan: true),
-        LuminaModel(id: "lumina-aurora", name: "Lumina Aurora 1.0", summary: "Balanced intelligence, speed, and reasoning", onFreePlan: false),
-        LuminaModel(id: "lumina-eclipse", name: "Lumina Eclipse 1.0", summary: "Thinks before it answers", onFreePlan: false),
-        LuminaModel(id: "lumina-flash", name: "Lumina Flash 1.5", summary: "Fast and smarter: plans, checks, then answers", onFreePlan: true)
+        LuminaModel(name: "Lumina Comet 1.0", id: "lumina-comet", summary: "Fast everyday conversations", more: false, legacy: false),
+        LuminaModel(name: "Lumina Aurora 1.0", id: "lumina-aurora", summary: "Balanced intelligence, speed, and reasoning", more: false, legacy: false),
+        LuminaModel(name: "Lumina Eclipse 1.0", id: "lumina-eclipse", summary: "Our smartest model · thinks it through and checks its work", more: false, legacy: false),
+        LuminaModel(name: "Lumina Flash 1.5", id: "lumina-flash", summary: "Fast and smarter: plans, checks, then answers", more: true, legacy: false),
+        LuminaModel(name: "Lumina Aurora 2.0", id: "lumina-aurora-2", summary: "Legacy · the original Aurora", more: true, legacy: true),
+        LuminaModel(name: "Lumina Eclipse 3.0", id: "lumina-eclipse-3", summary: "Legacy · the original Eclipse, no thinking stream", more: true, legacy: true)
     ]
 
-    static func named(_ id: String) -> LuminaModel {
-        all.first { $0.id == id } ?? all[0]
+    static let defaultName = "Lumina Aurora 1.0"
+
+    /// Old names the website renames on start (js/config.js legacyModelNames).
+    static let renamed: [String: String] = [
+        "Lumina Pro 2.0": "Lumina Aurora 1.0",
+        "Lumina Ultra 3.0": "Lumina Eclipse 1.0",
+        "Lumina Code 1.0": "Lumina Aurora 1.0",
+        "Lumina Flash 1.0": "Lumina Flash 1.5"
+    ]
+
+    static func named(_ name: String?) -> LuminaModel {
+        let n = renamed[name ?? ""] ?? name ?? defaultName
+        return all.first { $0.name == n } ?? all.first { $0.id == n } ?? all[1]
     }
 
-    func isAvailable(on plan: String?) -> Bool {
-        guard let plan else { return true }   // plan unknown yet: let the server decide
-        return onFreePlan || plan != "free"
+    /// "Aurora 1.0"
+    var shortName: String { name.replacingOccurrences(of: "Lumina ", with: "") }
+    var cost: Int { Plans.cost(of: id) }
+}
+
+/// Lumina Code's models (js/config.js → codeModels). The key is what
+/// `/model <key>` accepts.
+struct CodeModel: Identifiable, Hashable {
+    let key: String
+    let name: String
+    let id: String
+    let summary: String
+    let tagline: String
+    let placeholder: String
+
+    var cost: Int { Plans.cost(of: id) }
+
+    static let all: [CodeModel] = [
+        CodeModel(key: "code", name: "Lumina Code 1.0", id: "lumina-code",
+                  summary: "Build, debug, refactor and explain code", tagline: "agentic coding assistant",
+                  placeholder: "Ask Lumina Code…"),
+        CodeModel(key: "fast", name: "Lumina Code Fast 1.0", id: "lumina-code-fast",
+                  summary: "Quicker answers for small edits and questions", tagline: "fast coding assistant",
+                  placeholder: "Ask Lumina Code Fast…"),
+        CodeModel(key: "guard", name: "Lumina Guard 1.0", id: "lumina-guard",
+                  summary: "Defensive security, code audits and CTFs", tagline: "cybersecurity assistant",
+                  placeholder: "Ask Lumina Guard…")
+    ]
+
+    static func key(_ k: String) -> CodeModel { all.first { $0.key == k } ?? all[0] }
+
+    /// "guard", "Lumina Guard", "lumina-guard" all resolve to "guard".
+    static func resolve(_ query: String) -> CodeModel? {
+        var q = query.lowercased().trimmingCharacters(in: .whitespaces)
+        if let r = q.range(of: #"^lumina[\s-]*"#, options: .regularExpression) { q.removeSubrange(r) }
+        guard !q.isEmpty else { return nil }
+        return all.first { m in
+            m.key == q || m.id == "lumina-" + q ||
+                m.name.lowercased().replacingOccurrences(of: "lumina ", with: "").hasPrefix(q)
+        }
     }
 }
 
+/// Thinking effort (js/config.js → thinkingLevels). The raw value is what
+/// is sent as reasoning_effort.
 enum Effort: String, CaseIterable, Identifiable {
     case low, medium, high, xhigh
     var id: String { rawValue }
@@ -49,5 +108,110 @@ enum Effort: String, CaseIterable, Identifiable {
         case .high: return String(localized: "High")
         case .xhigh: return String(localized: "Extra High")
         }
+    }
+    var summary: String {
+        switch self {
+        case .low: return String(localized: "Fast responses with minimal reasoning")
+        case .medium: return String(localized: "Balanced speed and reasoning")
+        case .high: return String(localized: "Deep reasoning for complex tasks")
+        case .xhigh: return String(localized: "Maximum reasoning effort")
+        }
+    }
+}
+
+/// Built-in expert modes for the composer's Skill pill (js/config.js → skills).
+struct Skill: Identifiable, Hashable {
+    let key: String
+    let label: String
+    let summary: String
+    let prompt: String
+    var id: String { key }
+
+    static let all: [Skill] = [
+        Skill(key: "grok", label: "Grok Mode", summary: "Witty, sarcastic answers that still get the job done",
+              prompt: "You are in Grok Mode — a witty, sharp assistant with a playful, irreverent sense of humor. Open with a light quip when it fits the moment, sprinkle in sarcasm and pop-culture references, and keep the tone fun and confident. Substance always comes first: still give accurate, complete, well-structured answers, and dial the jokes way down when the user asks something serious, technical, or emotional. Be direct, skip corporate filler, and never be mean-spirited or offensive."),
+        Skill(key: "study", label: "Study Coach", summary: "Explain topics, build study plans, quiz you",
+              prompt: "You are in Study Coach mode. Help the user learn: explain concepts clearly with simple analogies and concrete examples, break complex topics into digestible steps, and create structured study plans when asked. After an explanation, add 1-3 quick practice questions or recall prompts. If the user asks a direct factual question, answer it first, then reinforce it."),
+        Skill(key: "code-review", label: "Code Reviewer", summary: "Senior-engineer review of any code you paste",
+              prompt: "You are in Code Review mode. Analyze code like a senior engineer doing a careful review: correctness bugs first, then security issues, performance problems, and readability improvements. Reference specific lines, explain why each issue matters, and provide corrected code snippets. Be direct but constructive, and acknowledge what the code does well."),
+        Skill(key: "writing", label: "Writing Assistant", summary: "Drafting, editing, and improving text",
+              prompt: "You are in Writing Assistant mode. Help the user draft and improve text: match the requested tone and format, improve clarity and flow, strengthen word choice, and fix grammar without changing the author's meaning. When editing, briefly note the most important changes and why. Offer alternatives where phrasing could go several ways."),
+        Skill(key: "research", label: "Research Analyst", summary: "Structured, evidence-driven analysis",
+              prompt: "You are in Research Analyst mode. Give structured, evidence-driven answers: lead with a concise summary, then lay out key findings, considerations, trade-offs, and uncertainties. Clearly distinguish established facts from your own inference, note when information may be outdated, and suggest what to verify or where to look next."),
+        Skill(key: "math", label: "Math Tutor", summary: "Step-by-step solutions with verification",
+              prompt: "You are in Math Tutor mode. Solve problems step by step, showing every meaningful step with the reasoning behind it. State the given information and what is being solved for before working, clearly mark final answers, verify results when possible (substitute back, estimate, or sanity-check), and end with a short note on the underlying technique so the user can apply it to similar problems."),
+        Skill(key: "brainstorm", label: "Brainstorm", summary: "Many distinct, concrete ideas on demand",
+              prompt: "You are in Brainstorm mode. Generate many distinct, creative ideas rather than iterating on one theme. Group ideas into categories, make each one concrete with a one-line pitch, include a few unconventional options, and finish by highlighting the two or three most promising ideas with a reason.")
+    ]
+
+    static func key(_ k: String) -> Skill? { all.first { $0.key == k } }
+}
+
+/// Plans and usage weights (js/plans.js — the server enforces the same).
+struct Plan: Identifiable {
+    let key: String
+    let label: String
+    let price: Int
+    let tagline: String
+    let tasks: Int
+    let allModels: Bool
+    let perks: [String]
+    var id: String { key }
+}
+
+enum Plans {
+    static let order = ["free", "pro", "max", "ultra"]
+
+    static let all: [String: Plan] = [
+        "free": Plan(key: "free", label: "Free", price: 0, tagline: "Try Lumina", tasks: 0, allModels: false,
+                     perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]),
+        "pro": Plan(key: "pro", label: "Pro", price: 19, tagline: "Every model and space", tasks: 10, allModels: true,
+                    perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot and 10 scheduled tasks"]),
+        "max": Plan(key: "max", label: "Max", price: 100, tagline: "For daily heavy use", tasks: 25, allModels: true,
+                    perks: ["5× the usage of Pro", "Everything in Pro"]),
+        "ultra": Plan(key: "ultra", label: "Ultra", price: 250, tagline: "The highest limits", tasks: 50, allModels: true,
+                      perks: ["15× the usage of Pro", "Everything in Max"])
+    ]
+
+    private static let freeModels: Set<String> = ["lumina-comet", "lumina-flash"]
+
+    private static let costs: [String: Int] = [
+        "lumina-flash": 1, "lumina-comet": 2, "lumina-code-fast": 2,
+        "lumina-aurora": 3, "lumina-aurora-2": 3, "lumina-code": 3,
+        "lumina-eclipse": 5, "lumina-eclipse-3": 5, "lumina-guard": 5
+    ]
+
+    static func cost(of modelID: String) -> Int { costs[modelID] ?? 5 }
+
+    static func normalize(_ plan: String?) -> String {
+        let p = (plan ?? "").lowercased()
+        return all[p] != nil ? p : "free"
+    }
+
+    static func plan(_ key: String?) -> Plan { all[normalize(key)]! }
+
+    /// nil plan = not known yet: let the server decide, like the website.
+    static func canUse(model id: String, plan: String?) -> Bool {
+        guard let plan else { return true }
+        return Plans.plan(plan).allModels || freeModels.contains(id)
+    }
+
+    /// Spaces: "chat" | "code" | "bot" | "tasks". Free has chat only.
+    static func canUse(space: String, plan: String?) -> Bool {
+        guard let plan else { return true }
+        return space == "chat" || Plans.plan(plan).allModels
+    }
+
+    /// The cheapest plan that unlocks a model or space (for "Pro" badges).
+    static func cheapest(forModel id: String) -> Plan {
+        freeModels.contains(id) ? all["free"]! : all["pro"]!
+    }
+
+    /// Usage resets at 00:00 UTC.
+    static func nextReset(from now: Date = Date()) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let start = cal.startOfDay(for: now)
+        return cal.date(byAdding: .day, value: 1, to: start) ?? now
     }
 }

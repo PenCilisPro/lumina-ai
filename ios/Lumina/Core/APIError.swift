@@ -6,6 +6,8 @@ struct APIError: LocalizedError {
     let message: String
     /// Server error code, e.g. "sign_in", "usage_limit", "plan_required".
     let code: String?
+    /// The account's plan, sent with "usage_limit".
+    var plan: String? = nil
 
     var errorDescription: String? { message }
 
@@ -19,7 +21,7 @@ struct APIError: LocalizedError {
     static func from(status: Int, data: Data) -> APIError {
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String {
-            return APIError(status: status, message: msg, code: err["code"] as? String)
+            return APIError(status: status, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
         }
         let msg = (json["error_description"] as? String)
             ?? (json["msg"] as? String)
@@ -51,5 +53,36 @@ struct APIError: LocalizedError {
             }
         }
         return error.localizedDescription
+    }
+
+    /// A reply card's title and text (js/ai.js describeError).
+    static func reply(_ error: Error) -> ReplyError {
+        if let e = error as? APIError {
+            switch e.code {
+            case "usage_limit":
+                let plan = Plans.plan(e.plan).label
+                return ReplyError(title: String(localized: "Daily limit reached"),
+                                  detail: String(localized: "You've used today's limit on your \(plan) plan. Bigger models use it up faster. Your limit resets at 00:00 UTC."),
+                                  action: "upgrade")
+            case "plan_required":
+                return ReplyError(title: String(localized: "Upgrade to use this model"), detail: e.message, action: "upgrade")
+            case "sign_in":
+                return ReplyError(title: String(localized: "Please sign in"), detail: e.message, action: nil)
+            default:
+                break
+            }
+            if e.status == 0 {
+                return ReplyError(title: String(localized: "Lumina couldn't complete that request."), detail: e.message, action: nil)
+            }
+            return ReplyError(title: String(localized: "Lumina couldn't complete that request. (HTTP \(e.status))"), detail: e.message, action: nil)
+        }
+        if let e = error as? URLError, e.code == .timedOut {
+            return ReplyError(title: String(localized: "Request timed out"),
+                              detail: String(localized: "The backend took too long to respond. Try again, or pick a faster model."), action: nil)
+        }
+        if error is URLError {
+            return ReplyError(title: String(localized: "Couldn't reach the Lumina backend"), detail: describe(error), action: nil)
+        }
+        return ReplyError(title: String(localized: "Lumina couldn't complete that request."), detail: describe(error), action: nil)
     }
 }

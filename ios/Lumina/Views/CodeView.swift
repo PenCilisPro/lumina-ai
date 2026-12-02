@@ -1,0 +1,341 @@
+import SwiftUI
+
+/// Lumina Code (js/code.js, css/code.css): a terminal-style session with
+/// its own models (Code, Code Fast, Guard), slash commands, thinking,
+/// attachments and a status bar with the model and context used.
+struct CodeView: View {
+    @Environment(AuthService.self) private var auth
+    @Environment(CodeStore.self) private var code
+    @Environment(AppSettings.self) private var settings
+    @Environment(AccountState.self) private var account
+    @Environment(AppRouter.self) private var router
+
+    @State private var input = ""
+    @State private var attachments: [Attachment] = []
+    @State private var attachBusy = false
+    @State private var attachTrigger: AttachSource?
+    @State private var historyIndex = -1
+    @FocusState private var focused: Bool
+
+    private static let termBG = Color(hex: 0x131316)
+    private static let termHead = Color(hex: 0x17171a)
+    private static let termText = Color(hex: 0xe8e8ec)
+    private static let termDim = Color(hex: 0x8a8a93)
+
+    private var model: CodeModel { CodeModel.key(settings.codeModel) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            head
+            output
+            if !commandMatches.isEmpty { commandMenu }
+            AttachTray(attachments: $attachments, busy: attachBusy)
+                .padding(.horizontal, 12)
+            inputRow
+            statusBar
+        }
+        .background(Self.termBG, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+        .environment(\.colorScheme, .dark)
+    }
+
+    // MARK: - Pieces
+
+    private var head: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color(hex: 0x2c2c32)).frame(width: 10, height: 10) }
+            }
+            Text(verbatim: "✦ Lumina Code")
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Self.termText)
+            Text(verbatim: "v1.0 · " + model.tagline)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(Self.termDim)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Button {
+                code.command("/clear", settings: settings)
+            } label: {
+                Image(systemName: "square.and.pencil")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Self.termDim)
+                    .frame(width: 32, height: 32)
+            }
+            .disabled(code.generating)
+            .accessibilityLabel("New session")
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 42)
+        .background(Self.termHead)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+    }
+
+    private var output: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if code.current.messages.isEmpty && code.sysLines.isEmpty {
+                        welcome
+                    }
+                    ForEach(Array(code.current.messages.enumerated()), id: \.element.id) { i, m in
+                        ForEach(code.sysLines.filter { $0.after == i }) { sysLine($0.text) }
+                        if m.role == .user {
+                            userLine(m)
+                        } else {
+                            assistant(m, streaming: code.generating && i == code.current.messages.count - 1)
+                        }
+                    }
+                    ForEach(code.sysLines.filter { $0.after >= code.current.messages.count }) { sysLine($0.text) }
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .padding(14)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: code.current.messages.last?.content) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: code.sysLines.count) { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
+            .onChange(of: code.current.messages.count) { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
+        }
+    }
+
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: "✻ Welcome to Lumina Code")
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Self.termText)
+            Text("Your agentic coding assistant — build, debug, refactor, explain.")
+            Text("Type / for commands · switch models from the status bar below.")
+        }
+        .font(.system(size: 12.5, design: .monospaced))
+        .foregroundStyle(Self.termDim)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Self.termHead, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+    }
+
+    private func sysLine(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: "ℹ").foregroundStyle(Theme.accent)
+            Text(verbatim: text).foregroundStyle(Color(hex: 0x9a9aa4))
+        }
+        .font(.system(size: 12.5, design: .monospaced))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Self.termHead, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func userLine(_ m: ChatMessage) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "❯").foregroundStyle(Theme.accent).fontWeight(.bold)
+            VStack(alignment: .leading, spacing: 6) {
+                if !m.content.isEmpty {
+                    Text(verbatim: m.content)
+                        .foregroundStyle(Color(hex: 0xf0f0f2))
+                        .textSelection(.enabled)
+                }
+                MessageAttachments(message: m, alignment: .leading)
+            }
+        }
+        .font(.system(size: 14, design: .monospaced))
+    }
+
+    private func assistant(_ m: ChatMessage, streaming: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let r = m.reasoning, !r.isEmpty {
+                ThinkBlock(reasoning: r,
+                           label: m.content.isEmpty && streaming ? "✻ " + String(localized: "Thinking…")
+                               : "✻ " + String(localized: "Thought for \(max(1, Int((Double(m.thinkMs ?? 0) / 1000).rounded())))s"),
+                           startOpen: streaming && m.content.isEmpty, mono: true)
+            }
+            if streaming && m.content.isEmpty && (m.reasoning ?? "").isEmpty {
+                Text(verbatim: "✻ " + String(localized: "Thinking") + "…")
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(Self.termDim)
+                    .phaseAnimator([0.4, 1.0]) { v, p in v.opacity(p) } animation: { _ in .easeInOut(duration: 0.7) }
+            }
+            if !m.content.isEmpty {
+                MarkdownText(m.content)
+                    .font(.system(size: 14.5))
+                    .lineSpacing(5)
+                    .foregroundStyle(Color(hex: 0xd6d6d6))
+            }
+            if m.stopped == true && !streaming && m.error == nil {
+                sysLine("✻ " + String(localized: "Interrupted by user"))
+            }
+            if let e = m.error {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: "✗ " + e.title + (e.detail.isEmpty ? "" : " — " + e.detail))
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(Color(hex: 0xf8a5a5))
+                    if e.action == "upgrade" {
+                        Button("See plans") { router.upgrade() }.buttonStyle(PrimaryButtonStyle())
+                    }
+                }
+                .padding(10)
+                .background(Color(hex: 0xf87171).opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            }
+        }
+    }
+
+    // MARK: - Commands
+
+    struct CommandItem: Identifiable {
+        let cmd: String
+        let desc: String
+        let run: Bool
+        var id: String { cmd }
+    }
+
+    private var commandMatches: [CommandItem] {
+        guard focused else { return [] }
+        if let r = input.range(of: #"^/model\s+(\S*)$"#, options: [.regularExpression, .caseInsensitive]) {
+            let q = input[r].split(separator: " ").dropFirst().first.map { $0.lowercased() } ?? ""
+            return CodeModel.all.filter { q.isEmpty || $0.key.hasPrefix(q) }.map {
+                CommandItem(cmd: "/model " + $0.key, desc: $0.name + ($0.key == settings.codeModel ? " · current" : ""), run: true)
+            }
+        }
+        guard input.range(of: #"^/\S*$"#, options: .regularExpression) != nil else { return [] }
+        let q = input.lowercased()
+        return CodeStore.commands.filter { $0.cmd.hasPrefix(q) }.map {
+            CommandItem(cmd: $0.cmd + ($0.args.isEmpty ? "" : " " + $0.args), desc: $0.desc, run: $0.args.isEmpty)
+        }
+    }
+
+    private var commandMenu: some View {
+        VStack(spacing: 0) {
+            ForEach(commandMatches) { c in
+                Button {
+                    if c.run {
+                        input = ""
+                        code.command(c.cmd, settings: settings)
+                    } else {
+                        input = (c.cmd.split(separator: " ").first.map(String.init) ?? c.cmd) + " "
+                    }
+                } label: {
+                    HStack {
+                        Text(verbatim: c.cmd).foregroundStyle(Self.termText)
+                        Spacer()
+                        Text(verbatim: c.desc).foregroundStyle(Self.termDim).lineLimit(1)
+                    }
+                    .font(.system(size: 13, design: .monospaced))
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(Self.termHead)
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+    }
+
+    // MARK: - Input
+
+    private var canSend: Bool {
+        !attachBusy && (!input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
+    }
+
+    private var inputRow: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger, disabled: code.generating) {
+                Image(systemName: "paperclip")
+                    .font(.system(size: 16))
+                    .foregroundStyle(Self.termDim)
+                    .frame(width: 32, height: 36)
+            }
+            Text(verbatim: "❯")
+                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .foregroundStyle(Theme.accent)
+                .frame(height: 36)
+            TextField(model.placeholder, text: $input, axis: .vertical)
+                .font(.system(size: 14.5, design: .monospaced))
+                .foregroundStyle(Self.termText)
+                .tint(Theme.accent)
+                .lineLimit(1...8)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($focused)
+                .padding(.vertical, 8)
+                .onSubmit(submit)
+            if !code.prompts.isEmpty && input.isEmpty && !code.generating {
+                Button(action: recall) {
+                    Image(systemName: "arrow.up.to.line")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Self.termDim)
+                        .frame(width: 30, height: 36)
+                }
+                .accessibilityLabel("Earlier prompt")
+            }
+            SendButton(canSend: canSend, isStreaming: code.generating, onSend: submit, onStop: { code.stop() })
+                .scaleEffect(0.85)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+    }
+
+    private var statusBar: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Picker("Model", selection: Binding(get: { settings.codeModel },
+                                                   set: { code.setModel($0, settings: settings) })) {
+                    ForEach(CodeModel.all) { m in
+                        Text(verbatim: "\(m.name) · \(m.cost)×").tag(m.key)
+                    }
+                }
+                .pickerStyle(.inline)
+                Picker("Thinking", selection: Binding(get: { settings.effort }, set: { settings.effort = $0 })) {
+                    ForEach(Effort.allCases) { Text(verbatim: $0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(verbatim: model.name)
+                    Image(systemName: "chevron.up").font(.system(size: 9, weight: .bold))
+                }
+                .foregroundStyle(Self.termText)
+            }
+            .disabled(code.generating)
+            if let pct = code.contextPercent {
+                Text(verbatim: "≈" + (pct > 0 && pct < 1 ? "<1%" : "\(Int(pct.rounded()))%") + " " + String(localized: "context"))
+                    .foregroundStyle(Self.termDim)
+            }
+            Spacer(minLength: 0)
+            Text(LocalizedStringKey(code.generating ? "Tap ■ to stop" : "/ for commands"))
+                .foregroundStyle(Self.termDim)
+                .lineLimit(1)
+        }
+        .font(.system(size: 11.5, design: .monospaced))
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Self.termHead)
+    }
+
+    private func submit() {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (!text.isEmpty || !attachments.isEmpty), !code.generating, !attachBusy else { return }
+        if !text.hasPrefix("/") && !account.canUse(model: model.id) {
+            router.upgrade(String(localized: "Lumina Code is included with Pro and above."))
+            return
+        }
+        input = ""
+        historyIndex = -1
+        let atts = attachments
+        attachments = []
+        code.send(text, attachments: text.hasPrefix("/") ? [] : atts, settings: settings, auth: auth, account: account)
+    }
+
+    /// ↑ recalls earlier prompts, like a terminal.
+    private func recall() {
+        let p = code.prompts
+        guard !p.isEmpty else { return }
+        historyIndex = historyIndex < 0 ? p.count - 1 : max(0, historyIndex - 1)
+        input = p[historyIndex]
+        focused = true
+    }
+}

@@ -1,87 +1,164 @@
 import Foundation
 import Observation
+import UIKit
 
-/// Chat history (saved on this device as JSON, like the website keeps it
-/// in the browser) and the one reply that can be streaming at a time.
+/// Chat history in the website's format (js/storage.js), saved on this
+/// device and mirrored to the account by SyncService, plus the one reply
+/// that can be streaming at a time (js/chat.js).
 @MainActor
 @Observable
 final class ConversationStore {
     private(set) var conversations: [Conversation] = []
     /// Conversation whose reply is streaming right now.
-    private(set) var streamingID: UUID?
-    /// Progress line shown while streaming ("Searching the web…").
-    private(set) var statusText: String?
-    private var streamTask: Task<Void, Never>?
-    /// Identifies the current reply, so a cancelled one finishing late
-    /// can't clear the state of the reply that replaced it.
+    private(set) var streamingID: String? = nil
+    /// The reply message being streamed.
+    private(set) var streamingMessageID: String? = nil
+    /// "Searching the web…" while the reply hasn't started.
+    private(set) var statusText: String? = nil
+    private var streamTask: Task<Void, Never>? = nil
     private var runID = UUID()
+
+    /// Called after every local change (SyncService pushes).
+    @ObservationIgnored var onChange: (() -> Void)?
 
     private let fileURL: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("conversations.json")
+        return dir.appendingPathComponent("conversations.v2.json")
     }()
+    private static let deletesKey = "sync.deletes.v1"
 
     init() { load() }
 
     var isStreaming: Bool { streamingID != nil }
 
-    func conversation(_ id: UUID?) -> Conversation? {
+    /// Pinned first, then newest.
+    var sorted: [Conversation] {
+        conversations.sorted { a, b in
+            if a.pinned != b.pinned { return a.pinned }
+            return a.updatedAt > b.updatedAt
+        }
+    }
+
+    func conversation(_ id: String?) -> Conversation? {
         guard let id else { return nil }
         return conversations.first { $0.id == id }
     }
 
     // MARK: - Editing
 
-    func delete(_ id: UUID) {
+    func delete(_ id: String) {
         if streamingID == id { stop() }
+        if let c = conversation(id) { AttachmentStore.remove(AttachmentStore.ids(in: c.messages)) }
         conversations.removeAll { $0.id == id }
+        markDeleted([id])
         save()
     }
 
-    func rename(_ id: UUID, to title: String) {
+    func rename(_ id: String, to title: String) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let i = index(of: id) else { return }
-        conversations[i].title = t
+        conversations[i].title = String(t.prefix(80))
+        touch(i)
         save()
     }
 
-    /// Removes every chat from this device (sign out / account deletion).
-    func eraseAll() {
+    func togglePin(_ id: String) {
+        guard let i = index(of: id) else { return }
+        conversations[i].pinned.toggle()
+        touch(i)
+        save()
+    }
+
+    func setModel(_ name: String, for id: String?) {
+        guard let id, let i = index(of: id) else { return }
+        conversations[i].model = name
+        save()
+    }
+
+    /// "Delete all conversations": removed here and, through sync, everywhere.
+    func deleteAll() {
+        stop()
+        markDeleted(conversations.map(\.id))
+        for c in conversations { AttachmentStore.remove(AttachmentStore.ids(in: c.messages)) }
+        conversations = []
+        save()
+    }
+
+    /// Forgets this device's copy only (another account signed in).
+    func eraseLocal() {
         stop()
         conversations = []
+        UserDefaults.standard.removeObject(forKey: Self.deletesKey)
         try? FileManager.default.removeItem(at: fileURL)
     }
 
     // MARK: - Sending
 
+    struct Options {
+        var model: String          // model name
+        var effort: Effort
+        var webSearch: Bool
+        var deepThink: Bool
+        var systemPrompt: String
+    }
+
     /// Sends a message. Creates the conversation when `id` is nil and
     /// returns the id the message went into.
     @discardableResult
-    func send(text: String, images: [Data], to id: UUID?, model: String, effort: Effort,
-              webSearch: Bool, auth: AuthService) -> UUID {
-        let convID: UUID
+    func send(text: String, attachments: [Attachment], to id: String?, options: Options,
+              auth: AuthService, account: AccountState) -> String {
+        let convID: String
         if let id, index(of: id) != nil {
             convID = id
         } else {
-            let fallback = images.isEmpty ? String(localized: "New chat") : String(localized: "Photo")
-            let conv = Conversation(title: Self.makeTitle(from: text, fallback: fallback))
+            var conv = Conversation(title: "New Chat")
+            conv.model = options.model
             conversations.insert(conv, at: 0)
             convID = conv.id
         }
-        append(ChatMessage(role: .user, text: text, images: images), to: convID)
-        startReply(in: convID, model: model, effort: effort, webSearch: webSearch, auth: auth)
+        guard let i = index(of: convID) else { return convID }
+        if conversations[i].messages.isEmpty || conversations[i].title == "New Chat" {
+            let fallback = attachments.first?.name ?? String(localized: "New chat")
+            conversations[i].title = makeTitle(from: text, fallback: fallback)
+        }
+        conversations[i].messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
+        touch(i)
+        save()
+        startReply(in: convID, options: options, auth: auth, account: account)
         return convID
     }
 
-    /// Drops a failed reply and asks again.
-    func retry(in id: UUID, model: String, effort: Effort, webSearch: Bool, auth: AuthService) {
+    /// Editing an earlier message replaces the conversation from there.
+    func edit(_ messageID: String, in id: String, text: String, options: Options,
+              auth: AuthService, account: AccountState) {
+        guard !isStreaming, let i = index(of: id),
+              let m = conversations[i].messages.firstIndex(where: { $0.id == messageID }) else { return }
+        let original = conversations[i].messages[m]
+        let dropped = Array(conversations[i].messages[m...])
+        conversations[i].messages.removeSubrange(m...)
+        let keep = Set((original.attachments ?? []).map(\.id))
+        AttachmentStore.remove(AttachmentStore.ids(in: dropped).filter { !keep.contains($0) })
+        guard !text.isEmpty || original.hasAttachments else { save(); return }
+        conversations[i].messages.append(ChatMessage(role: .user, content: text, attachments: original.attachments))
+        touch(i)
+        save()
+        startReply(in: id, options: options, auth: auth, account: account)
+    }
+
+    /// Drops this reply (and anything after it) and asks again.
+    func regenerate(_ messageID: String?, in id: String, options: Options,
+                    auth: AuthService, account: AccountState) {
         guard !isStreaming, let i = index(of: id) else { return }
-        while let last = conversations[i].messages.last, last.role == .assistant {
-            conversations[i].messages.removeLast()
+        if let messageID, let m = conversations[i].messages.firstIndex(where: { $0.id == messageID }) {
+            conversations[i].messages.removeSubrange(m...)
+        } else {
+            while let last = conversations[i].messages.last, last.role == .assistant {
+                conversations[i].messages.removeLast()
+            }
         }
-        guard conversations[i].messages.last?.role == .user else { return }
-        startReply(in: id, model: model, effort: effort, webSearch: webSearch, auth: auth)
+        guard conversations[i].messages.last?.role == .user else { save(); return }
+        startReply(in: id, options: options, auth: auth, account: account)
     }
 
     func stop() {
@@ -89,116 +166,219 @@ final class ConversationStore {
         streamTask = nil
     }
 
-    private func startReply(in convID: UUID, model: String, effort: Effort, webSearch: Bool, auth: AuthService) {
+    private func startReply(in convID: String, options: Options, auth: AuthService, account: AccountState) {
         stop()
         guard let i = index(of: convID) else { return }
-        let history = LuminaAPI.payloadMessages(from: conversations[i].messages)
-        let reply = ChatMessage(role: .assistant, text: "")
-        append(reply, to: convID)
+        let history = conversations[i].messages.filter {
+            $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
+        }.suffix(LuminaConfig.contextMessages)
+        var payload = AttachmentStore.buildMessages(Array(history))
+        if !options.systemPrompt.isEmpty { payload.insert(["role": "system", "content": options.systemPrompt], at: 0) }
+        let lastUser = conversations[i].messages.last { $0.role == .user }
+
+        var reply = ChatMessage(role: .assistant, content: "")
+        reply.via = AttachmentStore.describeReaders(lastUser, payload: payload)
+        conversations[i].messages.append(reply)
         streamingID = convID
+        streamingMessageID = reply.id
         statusText = nil
         let run = UUID()
         runID = run
+        let modelID = LuminaModel.named(options.model).id
 
         streamTask = Task { [weak self] in
-            var text = "", reasoning = ""
-            var lastFlush = Date.distantPast
-            do {
-                let token = try await auth.validAccessToken()
-                let stream = LuminaAPI.streamChat(messages: history, model: model, effort: effort,
-                                                  webSearch: webSearch, token: token)
-                for try await event in stream {
-                    switch event {
-                    case .text(let t): text += t
-                    case .reasoning(let r): reasoning += r
-                    case .status(let s): self?.statusText = ConversationStore.describe(status: s)
+            guard let self else { return }
+            let r = await ReplyRunner.run(
+                messages: payload, model: modelID, effort: options.effort,
+                webSearch: options.webSearch, deepThink: options.deepThink, auth: auth,
+                onStatus: { s in
+                    self.statusText = s == "searching_web" ? String(localized: "Searching the web…") : nil
+                },
+                onProgress: { p in
+                    if !p.text.isEmpty { self.statusText = nil }
+                    self.update(reply.id, in: convID) { m in
+                        m.content = p.text
+                        m.reasoning = p.reasoning.isEmpty ? nil : p.reasoning
                     }
-                    // Update the UI ~20 times a second instead of per token.
-                    if Date().timeIntervalSince(lastFlush) > 0.05 {
-                        lastFlush = Date()
-                        self?.update(reply.id, in: convID, text: text, reasoning: reasoning)
+                })
+            self.update(reply.id, in: convID) { m in
+                m.content = r.text
+                m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
+                m.thinkMs = r.thinkMs
+                if r.cancelled {
+                    m.stopped = true
+                    if r.text.isEmpty {
+                        m.error = ReplyError(title: String(localized: "Generation stopped"),
+                                             detail: String(localized: "You stopped this response before any text was generated."))
                     }
-                }
-                self?.update(reply.id, in: convID, text: text, reasoning: reasoning)
-                if text.isEmpty && !Task.isCancelled {
-                    self?.update(reply.id, in: convID, text: String(localized: "The model returned an empty reply. Please try again."),
-                                 reasoning: reasoning, isError: true)
-                }
-            } catch is CancellationError {
-                self?.update(reply.id, in: convID, text: text, reasoning: reasoning)
-            } catch let e as URLError where e.code == .cancelled {
-                self?.update(reply.id, in: convID, text: text, reasoning: reasoning)
-            } catch {
-                if text.isEmpty {
-                    self?.update(reply.id, in: convID, text: APIError.describe(error), reasoning: reasoning, isError: true)
-                } else {
-                    // Keep what arrived; note the cut-off.
-                    self?.update(reply.id, in: convID, text: text + "\n\n_(Reply interrupted: \(APIError.describe(error)))_",
-                                 reasoning: reasoning)
+                } else if let e = r.error {
+                    if r.text.isEmpty {
+                        m.error = APIError.reply(e)
+                    } else {
+                        m.content += "\n\n_(" + String(localized: "Reply interrupted") + ": " + APIError.describe(e) + ")_"
+                    }
+                } else if r.text.isEmpty {
+                    m.error = r.upstreamError
+                        ? ReplyError(title: String(localized: "The backend reported an error mid-request."),
+                                     detail: String(localized: "The AI provider failed while streaming. Try again — you can also regenerate this response."))
+                        : ReplyError(title: String(localized: "Empty response"),
+                                     detail: String(localized: "The model returned an empty response. Try again or switch models."))
                 }
             }
-            self?.finishStreaming(convID, run: run)
+            if r.error == nil && !r.cancelled { account.noteMessage(modelID) }
+            self.finish(convID, run: run)
         }
     }
 
-    private func finishStreaming(_ convID: UUID, run: UUID) {
+    private func finish(_ convID: String, run: UUID) {
         if runID == run {
             streamingID = nil
+            streamingMessageID = nil
             statusText = nil
             streamTask = nil
         }
-        // A stopped reply with no text is just noise.
-        if let i = index(of: convID), let last = conversations[i].messages.last,
-           last.role == .assistant, last.text.isEmpty, !last.isError {
-            conversations[i].messages.removeLast()
-        }
+        if let i = index(of: convID) { touch(i) }
         save()
+    }
+
+    // MARK: - Scheduled task results
+
+    /// "Continue in chat": the run becomes an ordinary chat (js/tasks.js).
+    func openTaskRun(id runID: String, title: String, prompt: String, model: String, output: String, at: Date) -> String {
+        let id = "task-" + runID
+        if index(of: id) != nil { return id }
+        var conv = Conversation(id: id, title: title)
+        conv.createdAt = at.millis
+        conv.model = LuminaModel.all.first { $0.id == model }?.name
+        var q = ChatMessage(role: .user, content: prompt)
+        q.createdAt = at.millis
+        conv.messages = [q, ChatMessage(role: .assistant, content: output)]
+        conv.updatedAt = Date().millis
+        conversations.insert(conv, at: 0)
+        save()
+        return id
+    }
+
+    // MARK: - Sync (SyncService)
+
+    var pendingDeletes: [String: Millis] {
+        (UserDefaults.standard.dictionary(forKey: Self.deletesKey) as? [String: NSNumber])?
+            .mapValues { $0.int64Value } ?? [:]
+    }
+
+    func clearDelete(_ id: String, at: Millis) {
+        var q = pendingDeletes
+        if q[id] == at { q.removeValue(forKey: id) }
+        writeDeletes(q)
+    }
+
+    func dropPendingDelete(_ id: String) {
+        var q = pendingDeletes
+        q.removeValue(forKey: id)
+        writeDeletes(q)
+    }
+
+    /// A newer copy from the account replaces this device's.
+    func applyRemote(_ conv: Conversation) {
+        if conv.id == streamingID { return }
+        if let i = index(of: conv.id) { conversations[i] = conv } else { conversations.append(conv) }
+        persist()
+    }
+
+    func removeRemote(_ id: String) {
+        if streamingID == id { stop() }
+        if let c = conversation(id) { AttachmentStore.remove(AttachmentStore.ids(in: c.messages)) }
+        conversations.removeAll { $0.id == id }
+        persist()
     }
 
     // MARK: - Helpers
 
-    private func index(of id: UUID) -> Int? {
-        conversations.firstIndex { $0.id == id }
-    }
+    private func index(of id: String) -> Int? { conversations.firstIndex { $0.id == id } }
 
-    private func append(_ message: ChatMessage, to convID: UUID) {
-        guard let i = index(of: convID) else { return }
-        conversations[i].messages.append(message)
-        conversations[i].updatedAt = Date()
-        if i != 0 { conversations.insert(conversations.remove(at: i), at: 0) }
-    }
+    private func touch(_ i: Int) { conversations[i].updatedAt = Date().millis }
 
-    private func update(_ messageID: UUID, in convID: UUID, text: String, reasoning: String, isError: Bool = false) {
+    private func update(_ messageID: String, in convID: String, _ change: (inout ChatMessage) -> Void) {
         guard let i = index(of: convID),
               let m = conversations[i].messages.firstIndex(where: { $0.id == messageID }) else { return }
-        conversations[i].messages[m].text = text
-        conversations[i].messages[m].reasoning = reasoning
-        conversations[i].messages[m].isError = isError
+        change(&conversations[i].messages[m])
     }
 
-    private static func describe(status: String) -> String? {
-        switch status {
-        case "searching_web": return String(localized: "Searching the web…")
-        case "search_done": return nil
-        default: return nil
-        }
+    private func markDeleted(_ ids: [String]) {
+        guard !ids.isEmpty else { return }
+        var q = pendingDeletes
+        let now = Date().millis
+        for id in ids { q[id] = now }
+        writeDeletes(q)
     }
 
-    private static func makeTitle(from text: String, fallback: String) -> String {
-        let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return fallback }
-        return trimmed.count > 40 ? String(trimmed.prefix(40)) + "…" : trimmed
+    private func writeDeletes(_ q: [String: Millis]) {
+        UserDefaults.standard.set(q.mapValues { NSNumber(value: $0) }, forKey: Self.deletesKey)
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL),
-              let saved = try? JSONDecoder().decode([Conversation].self, from: data) else { return }
-        conversations = saved.sorted { $0.updatedAt > $1.updatedAt }
+        if let data = try? Data(contentsOf: fileURL),
+           let saved = try? JSONDecoder().decode([Conversation].self, from: data) {
+            conversations = saved
+            return
+        }
+        conversations = LegacyMigration.migrate()
+        if !conversations.isEmpty { persist() }
+    }
+
+    private func persist() {
+        guard let data = try? JSONEncoder().encode(conversations) else { return }
+        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(conversations) else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+        persist()
+        onChange?()
+    }
+}
+
+/// Chats saved by the first versions of the app (UUID ids, photos inline)
+/// are moved into the website's format once.
+private enum LegacyMigration {
+    struct OldMessage: Decodable {
+        let id: UUID
+        let role: String
+        let text: String
+        let reasoning: String?
+        let images: [Data]?
+        let isError: Bool?
+    }
+    struct OldConversation: Decodable {
+        let id: UUID
+        let title: String
+        let messages: [OldMessage]
+        let updatedAt: Date
+    }
+
+    static func migrate() -> [Conversation] {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let url = dir.appendingPathComponent("conversations.json")
+        guard let data = try? Data(contentsOf: url),
+              let old = try? JSONDecoder().decode([OldConversation].self, from: data) else { return [] }
+        let out = old.map { o -> Conversation in
+            var c = Conversation(id: o.id.uuidString.lowercased(), title: o.title)
+            c.updatedAt = o.updatedAt.millis
+            c.createdAt = c.updatedAt
+            c.messages = o.messages.compactMap { m -> ChatMessage? in
+                if m.isError == true { return nil }
+                var atts: [Attachment] = []
+                for img in m.images ?? [] {
+                    if let a = try? AttachmentStore.image(from: img) { atts.append(a) }
+                }
+                var n = ChatMessage(role: m.role == "user" ? .user : .assistant, content: m.text, attachments: atts)
+                n.id = m.id.uuidString.lowercased()
+                n.createdAt = c.updatedAt
+                if let r = m.reasoning, !r.isEmpty { n.reasoning = r }
+                return n
+            }
+            return c
+        }
+        try? FileManager.default.removeItem(at: url)
+        return out
     }
 }

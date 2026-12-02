@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/mobile.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="What's new in Lumina AI">
+  <meta name="theme-color" content="#212121">
+  <title>Changelog · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <style>
+    body { overflow: auto; }
+    .cl { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+    .cl-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); text-decoration: none; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+    .cl-back:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .cl h1 { font-size: 30px; letter-spacing: -0.02em; margin: 18px 0 4px; }
+    .cl-lead { color: var(--text-secondary); margin: 0 0 28px; }
+    .release { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 18px; }
+    .release-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+    .release h2 { font-size: 20px; margin: 0; }
+    .release time { color: var(--text-muted); font-size: 13px; }
+    .tag { font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent-primary) 18%, transparent); color: var(--text-primary); }
+    .release h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 18px 0 6px; }
+    .release ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+    .release li { margin: 4px 0; }
+    .release li strong { color: var(--text-primary); }
+    .release code { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: 6px; background: var(--bg-hover); }
+  </style>
+</head>
+<body>
+  <main class="cl">
+    <a class="cl-back lg-card" href="index.html">&larr; Back to Lumina</a>
+    <h1>Changelog</h1>
+    <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
+
+    <article class="release lg-card" id="v2-0">
+      <div class="release-head">
+        <h2>Lumina Beta 2.0</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>The iPhone app does everything the website does</h3>
+      <ul>
+        <li><strong>The iPhone app is now a complete native Lumina.</strong> Chat, Lumina Code, Lumina Bot and Scheduled all work in the app instead of opening the website.</li>
+        <li><strong>Your chats sync.</strong> Chats are saved to your Lumina account and show up in the app and on the website, with the same rules: the newest edit wins and deleted chats disappear everywhere.</li>
+        <li>Chat: PDFs and text or code files as well as photos (pick from Photos, take a photo, or Files), the Skill menu, Search and Deep Think, editing an earlier message, regenerating any reply, the thinking block, "Read …" notes, and a model picker with what each model costs, "More models", legacy models and the context window.</li>
+        <li>Sidebar: pinned chats, rename, pin and delete, search, Lumina Code sessions while Code is open, the Scheduled badge, and the account menu with Usage, Plans, What's new and Log out.</li>
+        <li>Lumina Code: the terminal look, Code, Code Fast and Guard, <code>/model</code>, <code>/clear</code> and <code>/help</code> with a command menu, earlier prompts, and the context used in the status bar.</li>
+        <li>Lumina Bot: create bots with a personality, a photo or an avatar shape, and talk to each one in its own conversation.</li>
+        <li>Scheduled: create, edit, pause, run and delete tasks, see results and continue them in a chat. The app notifies you about new results when it is open or comes back.</li>
+        <li>Settings like the website's: Account, General, Appearance (all five themes and accents), AI (legacy models, system prompt, response length), Data controls, What's new and About.</li>
+        <li>The sign-in screen has the website's look, with show password, confirm password and password reset.</li>
+        <li>Spaces your plan doesn't include show a lock and open Plans.</li>
+      </ul>
+      <h3>Still website-only</h3>
+      <ul>
+        <li>Notifications while the app is fully closed: the website uses web push, which an iPhone app can't receive. Tasks still run on time.</li>
+        <li>Some messages that only exist in the app are in English for now.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-95">
+      <div class="release-head">
+        <h2>Lumina Beta 1.95</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>15 new interface languages</h3>
+      <ul>
+        <li><strong>Lumina's menus, buttons and settings now come in 17 languages.</strong> New: Bengali, Chinese (Simplified), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Vietnamese, alongside English and Thai.</li>
+        <li>The Interface language menu in Settings is now sorted A to Z. Auto (your browser's language) stays at the top.</li>
+        <li>"Show legacy models" and the legacy model descriptions are now translated too.</li>
+      </ul>
+      <h3>Lumina Code remembers your sessions</h3>
+      <ul>
+        <li><strong>Lumina Code now has its own history in the sidebar.</strong> While Code is open, the sidebar lists your Code sessions instead of your chats; switch back to Lumina and your chats return. The two never mix.</li>
+        <li>Each session is named after its first prompt. Open, rename, pin, delete and search them just like chats.</li>
+        <li><strong>New session</strong> (sidebar, Ctrl ⇧ O, the button at the top of the terminal, or <code>/clear</code>) starts a fresh session. The previous one is kept in the history instead of being wiped.</li>
+        <li>Your existing Code session is moved into the history automatically.</li>
+        <li>Code sessions stay on this device: they are not synced to your account. "Delete all conversations" in Settings removes them too.</li>
+      </ul>
+
+      <h3>The open chat in the top bar</h3>
+      <ul>
+        <li>On phones, the top bar now shows the name of the chat (or Lumina Code session) you're in instead of "Lumina", followed by how much of today's usage you've spent, e.g. <b>Trip to Japan · 23%</b>.</li>
+        <li>A new chat shows "New chat". Lumina Bot and Scheduled still show their name, and installs without accounts show no percentage.</li>
+      </ul>
+
+      <h3>iPhone app</h3>
+      <ul>
+        <li>The iPhone app is now version 1.95 too.</li>
+        <li>A new design that matches Lumina on your phone's browser: the glass top bar with the chat's name and today's usage, the blue and purple glow behind it, the typed greeting and suggestion chips, the glass message box with photo, web search and Deep Think buttons, the tab bar, and the sidebar that slides in from the left.</li>
+        <li>It speaks the same 17 languages, following your iPhone's language.</li>
+        <li>Lumina Code, Lumina Bot and Scheduled are still website-only; their tabs open the website.</li>
+      </ul>
+
+    </article>
+
+    <article class="release lg-card" id="v1-9">
+      <div class="release-head">
+        <h2>Lumina Beta 1.9</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>A new Settings on your phone</h3>
+      <ul>
+        <li><strong>Settings is now a clean, grouped list.</strong> Each row shows its current value at a glance (your language, theme, response length and version) and opens its own page.</li>
+        <li>Close Settings with the button at the top left, or open About with the button at the top right.</li>
+        <li>Back works the way you expect: the back button, a swipe from the edge, or your browser's back all return to the list.</li>
+        <li>Switches now sit on the right of their row.</li>
+        <li>"Chat" is now called <strong>Data controls</strong>.</li>
+        <li>On a computer, settings are grouped into the same rounded cards.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-85">
+      <div class="release-head">
+        <h2>Lumina Beta 1.85</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>Fixes</h3>
+      <ul>
+        <li>On phones, a scheduled task's result sheet now spans the full width of the screen. It was cut short on the right, leaving a gap where the page behind showed through.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-8">
+      <div class="release-head">
+        <h2>Lumina Beta 1.8</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>A smarter Eclipse</h3>
+      <ul>
+        <li><strong>Lumina Eclipse now runs on a much larger reasoning model.</strong> It was running on a small model, smaller than Aurora's; it now uses the biggest reasoning model Lumina has access to.</li>
+        <li>Eclipse now follows a careful method: it works out exactly what you're asking, solves hard problems step by step, checks its own work, and says clearly when something is uncertain.</li>
+        <li>Eclipse has more room to think, so long, hard questions no longer run out of space before the answer.</li>
+        <li>If the larger model is ever unavailable, Eclipse automatically answers with the previous model instead of showing an error.</li>
+        <li>Scheduled tasks on Eclipse get the same upgrade.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-7">
+      <div class="release-head">
+        <h2>Lumina Beta 1.7</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>Your chats, on every device</h3>
+      <ul>
+        <li><strong>Chats are now saved to your Lumina account</strong>, not just the device you used. Sign in on another phone or computer and they're all there.</li>
+        <li>New chats, replies, renames, pins and deletes show up on your other devices within a minute, or straight away when you switch back to Lumina.</li>
+        <li>Lumina still works offline. Anything you do without a connection is saved when you're back online.</li>
+        <li>If a chat was changed on two devices, the newest change wins. An older copy on a device that was offline can't overwrite newer messages.</li>
+        <li>Chats you already have on this device are added to your account the first time you open Lumina.</li>
+        <li>If someone else signs in on your device, they don't see your chats, and yours stay safe in your account.</li>
+        <li>Photos: chats keep a small preview on every device. The full-size photo stays on the device you sent it from.</li>
+      </ul>
+
+      <h3>Extra high effort</h3>
+      <ul>
+        <li><strong>The effort slider powers up at Extra high:</strong> the bar fills with a flowing gradient and a shimmer, the knob glows and gives off sparks, and a burst plays the moment you reach it.</li>
+        <li>It turns off with your device's Reduce motion setting or Settings → Animations.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-65">
+      <div class="release-head">
+        <h2>Lumina Beta 1.65</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+      <ul>
+        <li><strong>Slide your finger along the tab bar to switch pages:</strong> the highlight lifts and follows your finger, the tab under it lights up, and that page opens when you let go. Taps work as before.</li>
+        <li>Swiping on the tab bar no longer pulls the sidebar out by mistake.</li>
+        <li>Scheduled tasks are switched on: Lumina now checks for due tasks every minute.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-6-0">
+      <div class="release-head">
+        <h2>Lumina Beta 1.6</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>Scheduled tasks</h3>
+      <ul>
+        <li><strong>Lumina can now work on a schedule.</strong> Open <em>Scheduled</em> in the sidebar, describe a task, and pick when it runs: once, every hour, every day, on weekdays or once a week.</li>
+        <li>Tasks run on Lumina's servers at the time you chose, even when the app is closed, and the result is waiting for you on the Scheduled page.</li>
+        <li>Get a notification when a task finishes. On iPhone this needs Lumina added to your Home Screen.</li>
+        <li>Open any result as a normal chat with <em>Continue in chat</em> to ask follow-up questions.</li>
+        <li>Pick the model for each task and optionally have it search the web first. You can also pause, edit or run a task right away.</li>
+        <li>Included with Pro (10 tasks), Max (25) and Ultra (50). Each run uses your daily limit like a chat message.</li>
+      </ul>
+
+      <h3>New tab bar on phones</h3>
+      <ul>
+        <li><strong>Switch between Chat, Code, Bot and Schedule from a tab bar at the bottom of the screen,</strong> with a highlight that slides to the tab you pick.</li>
+        <li>Spaces your plan doesn't include show a padlock; tapping one shows what it takes to unlock it.</li>
+        <li>The tab bar steps aside while the keyboard is open, and tapping the current tab scrolls back to the top.</li>
+        <li>On computers, Scheduled is in the Lumina switcher at the top.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-5-0">
+      <div class="release-head">
+        <h2>Lumina Beta 1.5</h2>
+        <time datetime="2026-12-02">December 2, 2026</time>
+      </div>
+
+      <h3>Swipe to open the sidebar</h3>
+      <ul>
+        <li><strong>On phones, swipe right anywhere on the chat to pull the sidebar out,</strong> and swipe left on it, or on the dimmed page, to put it away.</li>
+        <li>The sidebar follows your finger and settles open or shut depending on how far and how fast you swipe, so a quick flick works as well as a long drag.</li>
+        <li>Scrolling the chat, scrolling code blocks sideways and typing are never mistaken for a swipe.</li>
+        <li>The sidebar slides with a smoother, iPhone-style motion, and its contents ease in just behind it.</li>
+      </ul>
+
+      <h3>Faster on mobile</h3>
+      <ul>
+        <li><strong>Smoother scrolling and better battery life:</strong> the Liquid Glass backdrop now holds still instead of drifting. Its constant motion made every glass surface redraw on every frame.</li>
+        <li>Chat bubbles, the composer's buttons and the sliding sidebar no longer blur what's behind them, which was costly and barely visible. The sidebar is now a solid sheet, so the page no longer shows through it.</li>
+        <li>Buttons respond straight away, with no grey tap flash or double-tap-zoom delay.</li>
+        <li>Starting a new chat no longer pops the keyboard up while the sidebar closes.</li>
+      </ul>
+
+      <h3>Faster loading</h3>
+      <ul>
+        <li>Lumina's code is now combined and compressed, so the chat page loads 4 files instead of 31, with about a third less code.</li>
+        <li>The installed app loads its code from the copy on your device after the first visit, and only downloads what changed after an update.</li>
+      </ul>
+
+      <h3>Account</h3>
+      <ul>
+        <li>You can now delete your Lumina account in Settings → Account. This permanently removes your account and usage history and clears chats from that device.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-4-0">
+      <div class="release-head">
+        <h2>Lumina Beta 1.4</h2>
+        <time datetime="2026-12-01">December 1, 2026</time>
+      </div>
+
+      <h3>Liquid Glass on mobile</h3>
+      <ul>
+        <li><strong>Lumina detects phones and tablets</strong> (via Client Hints, the user agent, iPadOS touch detection and touch-first screens) before the page draws, so mobile users never see the desktop layout flash.</li>
+        <li><strong>On mobile, the whole UI switches to a Liquid Glass design:</strong> translucent, blurred surfaces with a bright rim over a softly moving colour backdrop. This covers the top bar, composer, sidebar, sheets, dialogs, toasts, chat bubbles, welcome suggestions, settings, sign-in and this page. Menus and the model picker use the same rounded glass styling on a solid fill, so their text stays easy to read.</li>
+        <li>Works with every theme and accent. It respects <em>Reduce motion</em> and <em>Reduce transparency</em>, and falls back to solid surfaces on browsers without backdrop blur.</li>
+        <li>Desktop keeps its current look. To preview either look, add <code>?ui=glass</code> or <code>?ui=classic</code> to the URL.</li>
+      </ul>
+
+      <h3>Lumina Flash 1.5</h3>
+      <ul>
+        <li><strong>Lumina Flash 1.0 is now Lumina Flash 1.5.</strong> If you had Flash 1.0 selected, you're moved to 1.5 automatically.</li>
+        <li><strong>Smarter answers:</strong> Flash now works out what you're asking, works through maths, logic and code step by step, uses the earlier conversation, says when it isn't sure instead of guessing, and checks its answer once before replying.</li>
+        <li><strong>Steadier output:</strong> Flash's temperature is capped at 0.7, which cuts down on rambling and made-up details.</li>
+        <li>Flash 1.5 is still included with the Free plan and stays just as fast.</li>
+      </ul>
+
+      <h3>Other</h3>
+      <ul>
+        <li>New changelog page, linked from Settings → About.</li>
+        <li>App version Beta 1.4; the offline cache was refreshed so installed apps pick up the update.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v1-3-0">
+      <div class="release-head">
+        <h2>Lumina Beta 1.3</h2>
+        <time datetime="2026-09-27">September 27, 2026</time>
+      </div>
+      <ul>
+        <li>Lumina Flash 1.0 added under a new "More models" box in the model picker.</li>
+        <li>Usage shown as a percentage, with context window meters.</li>
+        <li>Lumina switcher, plans and usage limits, and a combined model and effort picker.</li>
+      </ul>
+    </article>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/themes.js"></script>
+  <script>
+    try { LM.storage.init(); if (LM.themes && LM.themes.apply) LM.themes.apply(); } catch (e) { /* default theme */ }
+  </script>
+</body>
+</html>
