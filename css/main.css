@@ -933,7 +933,9 @@ body[data-view="bot"] .topbar-model { display: none; }
   letter-spacing: -0.01em;
   line-height: 1.2;
   text-align: center;
-  text-wrap: balance;
+  /* no text-wrap: balance: with the typed greeting (js/greeting.js,
+     one span per letter, changed every few ms) it crashed Chrome's
+     renderer on phones whenever the line wrapped */
 }
 
 .grad-text { color: inherit; }
