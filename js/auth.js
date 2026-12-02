@@ -144,6 +144,24 @@
     return res.data;
   }
 
+  /* Permanently deletes the signed-in account on the server, then clears
+     the local session. Throws with a readable message on failure.       */
+  async function deleteAccount() {
+    const session = await getSession();
+    if (!session) throw new Error("Please sign in again.");
+    const url = ((LM.config || {}).backend || {}).deleteAccountUrl || "/api/account/delete";
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + session.access_token }
+    });
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* non-JSON error page */ }
+    if (!res.ok) throw new Error((body && body.error && body.error.message) || "Could not delete the account (" + res.status + ").");
+    /* The user no longer exists, so the server sign-out call can fail;
+       local state must be cleared regardless.                          */
+    try { const c = await getClient(); if (c) await c.auth.signOut({ scope: "local" }); } catch (e) { /* ignore */ }
+  }
+
   /* ---------------- profile UI (data-attribute driven) ---------------- */
 
   function applyProfileUI(session) {
@@ -238,6 +256,7 @@
     signUp: signUp,
     signIn: signIn,
     signOut: signOut,
+    deleteAccount: deleteAccount,
     requestPasswordReset: requestPasswordReset,
     updatePassword: updatePassword,
     friendlyError: friendlyError,

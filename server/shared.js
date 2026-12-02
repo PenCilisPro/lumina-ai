@@ -381,6 +381,65 @@ function formatSearchBlock(query, results) {
 
 /* ---------------- shared response helpers ---------------- */
 
+/* Cross-origin access for the iOS app. The Capacitor shell serves the
+   bundled frontend from capacitor://localhost, so every API response must
+   allow that origin. Auth is a Bearer token (no cookies), so allowing a
+   fixed list of origins is all that's needed. Add more with
+   LUMINA_CORS_ORIGINS="https://a.example,https://b.example".           */
+const CORS_ORIGINS = ["capacitor://localhost"].concat(
+  String(process.env.LUMINA_CORS_ORIGINS || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+);
+
+/* Sets CORS headers when the request's Origin is allowed. Returns true
+   when the request was a preflight and has been answered.             */
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && CORS_ORIGINS.indexOf(origin) >= 0) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Max-Age", "600");
+  }
+  if (req.method === "OPTIONS") {
+    res.statusCode = 204;
+    res.end();
+    return true;
+  }
+  return false;
+}
+
+/* POST /api/account/delete — permanently deletes the signed-in user.
+   Required by App Store Review Guideline 5.1.1(v) for any app that lets
+   people create an account. Needs SUPABASE_SERVICE_ROLE_KEY (server env
+   only — never ship it to the client). lumina_usage rows go with the
+   user via ON DELETE CASCADE.                                          */
+async function deleteAccount(authHeader) {
+  if (!GATED) return { status: 400, body: { error: { message: "Accounts are not enabled on this server." } } };
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!serviceKey) {
+    console.error("[lumina] SUPABASE_SERVICE_ROLE_KEY is not set; account deletion is unavailable.");
+    return { status: 503, body: { error: { message: "Account deletion is temporarily unavailable. Please contact support." } } };
+  }
+  const token = bearer(authHeader);
+  if (!token) return { status: 401, body: { error: { message: "Please sign in again.", code: "sign_in" } } };
+  /* Verify the token directly (bypass the 60 s cache) so a just-revoked
+     session can't delete anything.                                       */
+  userCache.delete(token);
+  const user = await supabaseUser(token);
+  if (!user) return { status: 401, body: { error: { message: "Your session expired. Please sign in again.", code: "sign_in" } } };
+  const r = await fetch(SUPA.url + "/auth/v1/admin/users/" + encodeURIComponent(user.id), {
+    method: "DELETE",
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+  });
+  if (!r.ok && r.status !== 404) {
+    console.error("[lumina] account delete failed: " + r.status + " " + (await r.text()).slice(0, 300));
+    return { status: 502, body: { error: { message: "Could not delete the account. Please try again." } } };
+  }
+  userCache.delete(token);
+  return { status: 200, body: { ok: true } };
+}
+
 function sendJSON(res, status, obj, cors) {
   const headers = { "Content-Type": "application/json" };
   if (cors) headers["Access-Control-Allow-Origin"] = cors;
@@ -614,6 +673,8 @@ module.exports = {
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,
+  applyCors: applyCors,
+  deleteAccount: deleteAccount,
   readBody: readBody,
   proxyChat: proxyChat,
   usageReport: usageReport

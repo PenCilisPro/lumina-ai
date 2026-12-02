@@ -28,7 +28,13 @@ const LUMINA_SUPABASE = {
   /* Where password-reset (and other auth) emails send the user back to.
      Add this exact URL to Authentication → URL Configuration →
      Redirect URLs in your Supabase dashboard.                             */
-  redirectTo: (typeof location !== "undefined" ? location.origin + "/login.html" : "")
+  redirectTo: (function () {
+    /* In the iOS app location.origin is capacitor://localhost, which an
+       email link can't open, so send reset links to the website.        */
+    const native = window.LM && LM.isNativeApp && LM.config && LM.config.backend.nativeOrigin;
+    if (native) return String(native).replace(/\/+$/, "") + "/login.html";
+    return typeof location !== "undefined" ? location.origin + "/login.html" : "";
+  })()
 };
 
 LM.supabaseConfig = LUMINA_SUPABASE;

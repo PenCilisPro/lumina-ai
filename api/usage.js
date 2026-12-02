@@ -5,6 +5,7 @@
 const shared = require("../server/shared");
 
 module.exports = async function handler(req, res) {
+  if (shared.applyCors(req, res)) return;
   if (req.method !== "GET") {
     shared.sendJSON(res, 404, { error: { message: "Use GET /api/usage" } });
     return;

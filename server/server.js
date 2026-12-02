@@ -152,6 +152,13 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  if (pathname === "/api/account/delete" && req.method === "POST") {
+    shared.deleteAccount(req.headers.authorization)
+      .then(function (r) { shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
   if (pathname === "/api/chat" && req.method === "POST") {
     shared.readBody(req)
       .then(function (raw) {

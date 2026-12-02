@@ -5,14 +5,7 @@
 const shared = require("../server/shared");
 
 module.exports = async function handler(req, res) {
-  if (req.method === "OPTIONS") {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    res.statusCode = 204;
-    res.end();
-    return;
-  }
+  if (shared.applyCors(req, res)) return;
 
   if (req.method !== "POST") {
     shared.sendJSON(res, 404, { error: { message: "Use POST /api/chat" } });

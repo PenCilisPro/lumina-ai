@@ -244,6 +244,9 @@
     const idx = P.ORDER.indexOf(key);
     if (key === state.plan) return '<span class="plan-current">Your plan</span>';
     if (idx < cur || key === "free") return "";
+    /* iOS app: selling digital plans through a web checkout breaks App
+       Store Guideline 3.1.1 (In-App Purchase). Show no buy button.      */
+    if (LM.isNativeApp) return '<p class="plan-native-note">Plan changes aren’t available in the app.</p>';
     const url = ((LM.config.billing || {}).checkout || {})[key];
     if (url) {
       return '<a class="btn btn-primary plan-cta" href="' + esc(url) + '" target="_blank" rel="noopener">' +

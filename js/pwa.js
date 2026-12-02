@@ -17,6 +17,13 @@
   function buttons() { return Array.prototype.slice.call(document.querySelectorAll("[data-install-app]")); }
   function show(on) { buttons().forEach(function (b) { b.hidden = !on; }); }
 
+  /* The iOS app already ships every file inside the app bundle, so it
+     needs no service worker or install prompt.                         */
+  if (location.protocol === "capacitor:") {
+    document.documentElement.classList.add("is-standalone");
+    return;
+  }
+
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("/sw.js").catch(function () { /* offline support is optional */ });

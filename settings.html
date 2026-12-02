@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <script src="js/mobile.js"></script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Lumina AI — Settings">
   <title>Settings · Lumina AI</title>
   <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
@@ -77,6 +77,16 @@
             </div>
             <div class="setting-control">
               <button type="button" class="btn" data-auth-signout hidden>Sign out</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="info">
+              <h3>Delete account</h3>
+              <p>Permanently deletes your account and usage history. Chats stored on this device are cleared too. This can't be undone.</p>
+            </div>
+            <div class="setting-control">
+              <button type="button" class="btn btn-danger" id="btn-delete-account">Delete account</button>
             </div>
           </div>
         </section>
@@ -238,6 +248,27 @@
       LM.storage.init();
       LM.auth.gate("app");   /* no-op while Supabase is unconfigured */
       LM.settings.init();
+
+      /* Account deletion (App Store Guideline 5.1.1(v)) */
+      const delBtn = document.getElementById("btn-delete-account");
+      delBtn.addEventListener("click", async function () {
+        const ok = await LM.ui.modal.confirm({
+          title: "Delete your account?",
+          body: "Your Lumina account and usage history will be permanently deleted, and chats on this device will be cleared. This can't be undone.",
+          confirmLabel: "Delete account",
+          danger: true
+        });
+        if (!ok) return;
+        delBtn.disabled = true;
+        try {
+          await LM.auth.deleteAccount();
+          try { localStorage.clear(); } catch (e) { /* ignore */ }
+          location.replace("landing.html");
+        } catch (err) {
+          delBtn.disabled = false;
+          LM.ui.toast(err.message || "Could not delete the account.", "error");
+        }
+      });
     })();
   </script>
 </body>
