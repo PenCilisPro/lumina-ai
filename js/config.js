@@ -132,7 +132,7 @@ const LUMINA_CONFIG = {
     default: 128000
   },
 
-  version: "1.8"   /* shown as "Beta 1.8": small update +.05, big update next .0 */
+  version: "1.85"  /* shown as "Beta 1.8": small update +.05, big update next .0 */
 };
 
 /* --------------------------------------------------------------------

@@ -173,7 +173,7 @@ body[data-view="tasks"] #tasks-btn { background: var(--bg-elevated, var(--bg-hov
   .tk-add { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 999px; }
   .tk-ideas { grid-template-columns: 1fr; }
   /* sheets rise from the bottom like iOS sheets */
-  .tk-sheet {
+  .tk-sheet, .tk-sheet.tk-result {
     width: 100vw; max-width: none; max-height: 92dvh;
     margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom);
