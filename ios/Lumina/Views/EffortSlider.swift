@@ -102,7 +102,7 @@ struct EffortSlider: View {
             let fillWidth = h + (w - h) * pos
 
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.hover)
+                TrackGlass()
 
                 fill(width: fillWidth)
 
@@ -132,7 +132,7 @@ struct EffortSlider: View {
         }
         .frame(height: h)
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: idx)
-        .animation(.easeOut(duration: 0.15), value: dragging)
+        .animation(.spring(response: 0.28, dampingFraction: 0.68), value: dragging)
         .accessibilityElement()
         .accessibilityLabel("Effort")
         .accessibilityValue(Text(verbatim: effort.label))
@@ -188,17 +188,17 @@ struct EffortSlider: View {
         }
     }
 
+    /// White at rest; while you drag it lifts into a wider glass lens over
+    /// the track (iOS 26 Liquid Glass, frosted glass before that).
     private var knob: some View {
         TimelineView(.animation(paused: !isMax || reduceMotion)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             let glow = isMax && !reduceMotion ? 0.06 * (1 - cos(2 * .pi * t / 1.8)) : 0
-            Circle()
-                .fill(.white)
-                .frame(width: h - 6, height: h - 6)
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            KnobGlass(lifted: dragging)
+                .frame(width: dragging ? h + 10 : h - 6, height: dragging ? h + 4 : h - 6)
                 .overlay {
                     if isMax {
-                        Circle()
+                        Capsule()
                             .strokeBorder(Theme.accentSecondary.opacity(0.45), lineWidth: 3)
                             .padding(-3)
                     }
@@ -206,7 +206,6 @@ struct EffortSlider: View {
                 .shadow(color: isMax ? Theme.accentSecondary.opacity(0.6) : .clear, radius: 11)
                 .brightness(glow)
         }
-        .scaleEffect(dragging ? 1.08 : 1)
         .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? nil : burst) { content, s in
             content.scaleEffect(s)
         } keyframes: { _ in
@@ -278,5 +277,57 @@ private struct Sparks: View {
             }
         }
         .frame(width: 0, height: 0)
+    }
+}
+
+/// The track: Liquid Glass on iOS 26, frosted glass on iOS 17–25.
+private struct TrackGlass: View {
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            Capsule()
+                .fill(Theme.hover)
+                .glassEffect(.regular.tint(Theme.hover), in: Capsule())
+        } else {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .overlay { Capsule().fill(Theme.hover) }
+                .overlay {
+                    Capsule().strokeBorder(Theme.edge, lineWidth: 1)
+                    Capsule().strokeBorder(LinearGradient(colors: [Theme.rim.opacity(0.6), .clear],
+                                                          startPoint: .top, endPoint: .center),
+                                           lineWidth: 1)
+                }
+        }
+    }
+}
+
+/// The knob. At rest a white pill like the website's; while dragging it
+/// turns into clear glass you can see the track through, the way iOS 26's
+/// own sliders do. Before iOS 26 the lifted knob is frosted glass with a
+/// bright rim and a soft shadow, like the tab bar's lens.
+private struct KnobGlass: View {
+    let lifted: Bool
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            Capsule()
+                .fill(lifted ? Color.clear : Color.white)
+                .glassEffect(lifted ? .clear.interactive() : .regular.tint(.white).interactive(), in: Capsule())
+                .shadow(color: .black.opacity(lifted ? 0.18 : 0.3), radius: lifted ? 8 : 3, y: 2)
+        } else {
+            Capsule()
+                .fill(lifted ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color.white))
+                .overlay {
+                    if lifted {
+                        // a specular sheen on the top half and a bright rim
+                        Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0.04)],
+                                                      startPoint: .top, endPoint: .center))
+                        Capsule().strokeBorder(LinearGradient(colors: [Theme.rim, Theme.edge],
+                                                              startPoint: .top, endPoint: .bottom),
+                                               lineWidth: 1)
+                    }
+                }
+                .shadow(color: .black.opacity(lifted ? 0.25 : 0.3), radius: lifted ? 10 : 3, y: lifted ? 4 : 2)
+        }
     }
 }
