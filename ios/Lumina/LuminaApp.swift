@@ -5,6 +5,8 @@ import UserNotifications
 @main
 struct LuminaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    /// First, so the picked language is in place before any text is made.
+    @State private var language = AppLanguage()
     @State private var auth = AuthService()
     @State private var store = ConversationStore()
     @State private var settings = AppSettings()
@@ -31,6 +33,10 @@ struct LuminaApp: App {
             .environment(bots)
             .environment(tasks)
             .environment(sync)
+            .environment(language)
+            .environment(\.locale, language.locale)
+            // A new language rebuilds the interface, like the website reloading.
+            .id(language.current)
             .preferredColorScheme(settings.theme == "light" ? .light : .dark)
             .animation(.default, value: auth.isSignedIn)
         }

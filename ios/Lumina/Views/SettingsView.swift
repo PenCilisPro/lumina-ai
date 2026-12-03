@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(SyncService.self) private var sync
+    @Environment(AppLanguage.self) private var language
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -29,7 +30,7 @@ struct SettingsView: View {
                 }
                 Section {
                     NavigationLink { GeneralSettings() } label: {
-                        row("General", icon: "gearshape", value: Self.languageName)
+                        row("General", icon: "gearshape", value: language.displayName)
                     }
                     NavigationLink { AppearanceSettings() } label: {
                         row("Appearance", icon: "paintpalette", value: Theme.themes.first { $0.id == settings.theme }?.name ?? "")
@@ -70,11 +71,6 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
-    /// The language the app is shown in, named in that language ("Deutsch").
-    static var languageName: String {
-        let code = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale(identifier: code).localizedString(forIdentifier: code)?.localizedCapitalized ?? code
-    }
 }
 
 func responseLabel(_ v: String) -> String {
@@ -161,17 +157,26 @@ struct AccountSettings: View {
 // MARK: - General
 
 struct GeneralSettings: View {
+    @Environment(AppLanguage.self) private var language
+
     var body: some View {
         List {
             Section {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                } label: {
-                    LabeledContent("Interface language", value: SettingsView.languageName)
+                Picker("Interface language", selection: Binding(get: { language.choice }, set: { language.set($0) })) {
+                    Text("Auto (iPhone language)").tag("auto")
+                    ForEach(AppLanguage.all, id: \.code) { l in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: l.native)
+                            if l.code != "en" {
+                                Text(LocalizedStringKey(l.english)).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                        .tag(l.code)
+                    }
                 }
-                .foregroundStyle(.primary)
+                .pickerStyle(.navigationLink)
             } footer: {
-                Text("Lumina follows your iPhone's language. To use a different one just for Lumina, pick it in Settings › Lumina › Language.")
+                Text("Language of menus, buttons and settings. Changing it reloads Lumina.")
             }
         }
         .navigationTitle("General")
