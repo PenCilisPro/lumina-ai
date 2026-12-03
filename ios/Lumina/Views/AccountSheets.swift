@@ -102,7 +102,8 @@ struct UsageSheet: View {
     private var costRows: [(String, Int)] {
         let chat = LuminaModel.all.map { ($0.name, $0.cost) }
         let codeModels = CodeModel.all.map { ($0.name, $0.cost) }
-        return (chat + codeModels).sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 < $1.1 }
+        let image = [(String(localized: "One image (Images)"), Plans.cost(of: "lumina-image"))]
+        return (chat + codeModels + image).sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 < $1.1 }
     }
 
     private func block<C: View>(@ViewBuilder _ content: () -> C) -> some View {

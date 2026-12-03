@@ -33,7 +33,9 @@
     "lumina-code": 3,
     "lumina-eclipse": 5,
     "lumina-eclipse-3": 5,
-    "lumina-guard": 5
+    "lumina-guard": 5,
+    /* one generated image (Images space, server/images.js) */
+    "lumina-image": 4
   };
   const MAX_COST = 5;
 
@@ -60,7 +62,7 @@
       daily: 600,
       models: ALL,
       spaces: ALL,
-      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot and 10 scheduled tasks"]
+      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks"]
     },
     max: {
       tasks: 25,
@@ -95,7 +97,7 @@
     return list === ALL || list.indexOf(item) >= 0;
   }
 
-  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" | "tasks" */
+  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" | "tasks" | "images" */
   function canUseModel(plan, modelId) { return allows(PLANS[normalize(plan)].models, modelId); }
   function canUseSpace(plan, space) { return allows(PLANS[normalize(plan)].spaces, space); }
 

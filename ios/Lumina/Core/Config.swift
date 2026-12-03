@@ -166,7 +166,7 @@ enum Plans {
         "free": Plan(key: "free", label: "Free", price: 0, tagline: "Try Lumina", tasks: 0, allModels: false,
                      perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]),
         "pro": Plan(key: "pro", label: "Pro", price: 19, tagline: "Every model and space", tasks: 10, allModels: true,
-                    perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot and 10 scheduled tasks"]),
+                    perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks"]),
         "max": Plan(key: "max", label: "Max", price: 100, tagline: "For daily heavy use", tasks: 25, allModels: true,
                     perks: ["5× the usage of Pro", "Everything in Pro"]),
         "ultra": Plan(key: "ultra", label: "Ultra", price: 250, tagline: "The highest limits", tasks: 50, allModels: true,
@@ -178,7 +178,8 @@ enum Plans {
     private static let costs: [String: Int] = [
         "lumina-flash": 1, "lumina-comet": 2, "lumina-code-fast": 2,
         "lumina-aurora": 3, "lumina-aurora-2": 3, "lumina-code": 3,
-        "lumina-eclipse": 5, "lumina-eclipse-3": 5, "lumina-guard": 5
+        "lumina-eclipse": 5, "lumina-eclipse-3": 5, "lumina-guard": 5,
+        "lumina-image": 4
     ]
 
     static func cost(of modelID: String) -> Int { costs[modelID] ?? 5 }
@@ -196,7 +197,7 @@ enum Plans {
         return Plans.plan(plan).allModels || freeModels.contains(id)
     }
 
-    /// Spaces: "chat" | "code" | "bot" | "tasks". Free has chat only.
+    /// Spaces: "chat" | "code" | "bot" | "tasks" | "images". Free has chat only.
     static func canUse(space: String, plan: String?) -> Bool {
         guard let plan else { return true }
         return space == "chat" || Plans.plan(plan).allModels

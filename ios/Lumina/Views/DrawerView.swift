@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The sidebar from the mobile website: brand, New chat, Scheduled,
+/// The sidebar from the mobile website: brand, New chat, Scheduled, Images,
 /// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
 /// Older), and the account button at the bottom. While Lumina Code is
 /// open it lists Code sessions instead, as on the website.
@@ -31,6 +31,12 @@ struct DrawerView: View {
             actionRow("Scheduled", icon: "clock", badge: tasks.unseen) {
                 if account.canUse(space: "tasks") { router.tab = .tasks } else {
                     router.upgrade(String(localized: "Scheduled is included with Pro and above."))
+                }
+                onClose()
+            }
+            actionRow("Images", icon: "photo.on.rectangle") {
+                if account.canUse(space: "images") { router.tab = .images } else {
+                    router.upgrade(String(localized: "Images is included with Pro and above."))
                 }
                 onClose()
             }

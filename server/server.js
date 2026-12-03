@@ -85,6 +85,11 @@ const STATIC_ROUTES = [
   "/js/agent.js", "js/agent.js",
   "/js/code.js", "js/code.js",
   "/js/bot.js", "js/bot.js",
+  "/js/sync.js", "js/sync.js",
+  "/js/tasks.js", "js/tasks.js",
+  "/js/images.js", "js/images.js",
+  "/css/tasks.css", "css/tasks.css",
+  "/css/images.css", "css/images.css",
   "/js/attach.js", "js/attach.js",
   "/js/app.js", "js/app.js",
   "/js/settings.js", "js/settings.js",
@@ -177,6 +182,19 @@ const server = http.createServer(function (req, res) {
         return tasks.tasksApi(req.method, query, body, req.headers.authorization);
       })
       .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
+  if (pathname === "/api/images" && req.method === "POST") {
+    shared.readBody(req)
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { return { status: 400, body: { error: { message: "Invalid JSON body" } } }; }
+        return require("./images").generate(body, req.headers.authorization);
+      })
+      .then(function (r) { shared.sendJSON(res, r.status, r.body); })
       .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
     return;
   }

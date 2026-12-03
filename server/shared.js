@@ -691,6 +691,7 @@ module.exports = {
   PLANS: PLANS,
   NVIDIA_BASE: NVIDIA_BASE,
   identify: identify,
+  usageHit: usageHit,
   serviceKey: serviceKey,
   serviceHeaders: serviceHeaders,
   sanitizeMessages: sanitizeMessages,

@@ -1,9 +1,10 @@
 import SwiftUI
 import Combine
 
-/// The four Luminas, like the website's space switcher and tab bar.
+/// The Luminas, like the website's space switcher. Images is reached
+/// from the sidebar and the switcher; the tab bar keeps the first four.
 enum AppTab: String, CaseIterable, Identifiable {
-    case chat, code, bot, tasks
+    case chat, code, bot, tasks, images
     var id: Self { self }
 
     var label: LocalizedStringKey {
@@ -12,6 +13,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .code: return "Code"
         case .bot: return "Bot"
         case .tasks: return "Schedule"
+        case .images: return "Images"
         }
     }
 
@@ -21,6 +23,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .code: return "Lumina Code"
         case .bot: return "Lumina Bot"
         case .tasks: return String(localized: "Scheduled")
+        case .images: return String(localized: "Images")
         }
     }
 
@@ -30,6 +33,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .code: return "Terminal for building and debugging"
         case .bot: return "Characters you text like people"
         case .tasks: return "Tasks that run on their own"
+        case .images: return "Turn a description into a picture"
         }
     }
 
@@ -39,6 +43,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .code: return "apple.terminal"
         case .bot: return "face.smiling"
         case .tasks: return "clock"
+        case .images: return "photo.on.rectangle"
         }
     }
 }
@@ -86,6 +91,7 @@ struct RootView: View {
     @Environment(CodeStore.self) private var code
     @Environment(BotStore.self) private var bots
     @Environment(TasksService.self) private var tasks
+    @Environment(ImagesStore.self) private var images
     @Environment(SyncService.self) private var sync
     @Environment(\.scenePhase) private var scenePhase
 
@@ -138,6 +144,7 @@ struct RootView: View {
                 .environment(code)
                 .environment(bots)
                 .environment(tasks)
+                .environment(images)
                 .environment(sync)
                 .environment(router)
                 .preferredColorScheme(Theme.scheme)
@@ -198,6 +205,7 @@ struct RootView: View {
         case .code: CodeView()
         case .bot: BotView()
         case .tasks: TasksView()
+        case .images: ImagesView()
         }
     }
 
@@ -220,7 +228,7 @@ struct RootView: View {
             return String(localized: "New chat")
         case .code:
             return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
-        case .bot, .tasks:
+        case .bot, .tasks, .images:
             return router.tab.name
         }
     }
@@ -228,7 +236,7 @@ struct RootView: View {
     /// ✎ in the top bar: a new chat, a new Code session, a new bot or task.
     private func newItem() {
         switch router.tab {
-        case .chat, .bot, .tasks:
+        case .chat, .bot, .tasks, .images:
             if router.tab != .chat { router.tab = .chat }
             router.chatID = nil
         case .code:
@@ -370,6 +378,7 @@ func space(_ t: AppTab) -> String {
     case .code: return "code"
     case .bot: return "bot"
     case .tasks: return "tasks"
+    case .images: return "images"
     }
 }
 
@@ -393,7 +402,8 @@ struct TabBar: View {
     /// The space under the finger, for the haptic tick and icon highlight.
     @State private var hovered: AppTab? = nil
 
-    private let tabs = AppTab.allCases
+    /// Images opens from the sidebar; the bar keeps four spaces.
+    private let tabs: [AppTab] = [.chat, .code, .bot, .tasks]
     private let inset: CGFloat = 5
     private let height: CGFloat = 50
 
@@ -406,6 +416,8 @@ struct TabBar: View {
                 lens
                     .frame(width: slot, height: height)
                     .scaleEffect(sliding ? 1.14 : 1, anchor: .center)
+                    // No lens while a space that isn't on the bar is open.
+                    .opacity(sliding || tabs.contains(router.tab) ? 1 : 0)
                     .offset(x: lensCenter(slot: slot, width: width) - slot / 2)
                     .allowsHitTesting(false)
 

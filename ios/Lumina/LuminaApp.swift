@@ -14,6 +14,7 @@ struct LuminaApp: App {
     @State private var code = CodeStore()
     @State private var bots = BotStore()
     @State private var tasks = TasksService()
+    @State private var images = ImagesStore()
     @State private var sync = SyncService()
 
     var body: some Scene {
@@ -32,6 +33,7 @@ struct LuminaApp: App {
             .environment(code)
             .environment(bots)
             .environment(tasks)
+            .environment(images)
             .environment(sync)
             .environment(language)
             .environment(\.locale, language.locale)

@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/bot.css">
   <link rel="stylesheet" href="css/tasks.css">
+  <link rel="stylesheet" href="css/images.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/glass.css">
 </head>
@@ -92,6 +93,9 @@
           <svg class="icon"><use href="#i-clock"/></svg> Scheduled
           <span id="tasks-badge" class="side-badge" aria-label="new results" hidden></span>
         </button>
+        <button id="images-btn" class="side-item" type="button">
+          <svg class="icon"><use href="#i-image"/></svg> Images
+        </button>
       </div>
 
       <div class="search-wrap">
@@ -157,6 +161,11 @@
               <button type="button" role="menuitemradio" class="space-opt" data-view="tasks" aria-checked="false">
                 <span class="space-ico"><svg class="icon"><use href="#i-clock"/></svg></span>
                 <span class="space-text"><b>Scheduled</b><small>Tasks that run on their own</small></span>
+                <span class="space-badge" hidden></span>
+              </button>
+              <button type="button" role="menuitemradio" class="space-opt" data-view="images" aria-checked="false">
+                <span class="space-ico"><svg class="icon"><use href="#i-image"/></svg></span>
+                <span class="space-text"><b>Images</b><small>Turn a description into a picture</small></span>
                 <span class="space-badge" hidden></span>
               </button>
             </div>
@@ -393,6 +402,9 @@
       <!-- ============ scheduled tasks (js/tasks.js) ============ -->
       <div id="view-tasks" class="view-tasks" hidden></div>
 
+      <!-- ============ image generation (js/images.js) ============ -->
+      <div id="view-images" class="view-images" hidden></div>
+
       <!-- ============ bottom tab bar (phones) ============ -->
       <nav id="tabbar" class="tabbar" aria-label="Switch Lumina">
         <span class="tab-pill" aria-hidden="true"></span>
@@ -439,6 +451,7 @@
   <script src="js/code.js"></script>
   <script src="js/bot.js"></script>
   <script src="js/tasks.js"></script>
+  <script src="js/images.js"></script>
   <script src="js/app.js"></script>
   <script>
     (function () {
@@ -452,6 +465,7 @@
       LM.app.init();
       LM.account.init(session);
       LM.tasks.init();
+      LM.images.init();
       Promise.resolve(session).then(function () { LM.sync.start(); });
     })();
   </script>
