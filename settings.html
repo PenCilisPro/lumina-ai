@@ -15,6 +15,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Lumina">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script>
+    /* inside the app's floating Settings panel (js/settings-float.js) */
+    if (window.parent !== window && /[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embedded");
+  </script>
   <script src="js/i18n.js"></script>
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
@@ -27,6 +31,7 @@
 
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
@@ -55,11 +60,13 @@
         <span>Lumina AI</span>
       </a>
 
+      <h1 class="sf-title">Settings</h1>
       <nav aria-label="Settings sections">
         <a href="#sec-account">Account</a>
         <a href="#sec-general" class="active">General</a>
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
+        <a href="#sec-skills">Skills</a>
         <a href="#sec-chat">Data controls</a>
         <a href="#sec-about">About</a>
       </nav>
@@ -69,6 +76,10 @@
         Back to chat
       </a>
     </aside>
+
+    <button type="button" class="sf-close" id="sf-close" aria-label="Close settings" title="Close (Esc)">
+      <svg class="icon"><use href="#i-close"/></svg>
+    </button>
 
     <!-- ============ content ============ -->
     <main class="settings-main">
@@ -112,6 +123,12 @@
               <svg class="icon set-ico"><use href="#i-spark"/></svg>
               <span class="set-label">AI</span>
               <span class="set-val" id="val-ai"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-skills">
+              <svg class="icon set-ico"><use href="#i-layers"/></svg>
+              <span class="set-label">Skills</span>
+              <span class="set-val" id="val-skills"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
           </div>
@@ -261,6 +278,48 @@
           </div>
         </section>
 
+        <!-- ================= SKILLS ================= -->
+        <section id="sec-skills" class="settings-section">
+          <h2>Skills</h2>
+          <p class="section-desc">Instructions Lumina follows for particular kinds of tasks, in the <code>SKILL.md</code> format Claude Code and Codex use. Turn one on from the <b>Skill</b> button in the message box. <span id="skills-where"></span></p>
+
+          <div class="set-group">
+            <div class="setting-row column">
+              <div class="info">
+                <h3>Install from GitHub</h3>
+                <p>A link to a skill's folder, or a repository of skills. For example <code>github.com/anthropics/skills/tree/main/skills/pdf</code> or <code>owner/repo/path</code>.</p>
+              </div>
+              <form class="skill-install" id="skill-install-form" autocomplete="off">
+                <input type="text" id="skill-src" placeholder="https://github.com/owner/repo/tree/main/my-skill" spellcheck="false" aria-label="GitHub link">
+                <button type="submit" class="btn" id="skill-install-btn">Install</button>
+              </form>
+              <div class="skill-choose" id="skill-choose" hidden></div>
+            </div>
+            <div class="setting-row">
+              <div class="info">
+                <h3>Upload a SKILL.md</h3>
+                <p>A skill file from your computer.</p>
+              </div>
+              <div class="setting-control">
+                <input type="file" id="skill-file" accept=".md,text/markdown,text/plain" hidden>
+                <button type="button" class="btn" id="skill-upload-btn">Upload</button>
+              </div>
+            </div>
+            <div class="setting-row column">
+              <div class="info">
+                <h3>Write a skill</h3>
+                <p>Paste or type one. Start with a header: <code>---</code>, <code>name: my-skill</code>, <code>description: when to use it</code>, <code>---</code>, then the instructions.</p>
+              </div>
+              <textarea id="skill-text" aria-label="SKILL.md text" spellcheck="false" placeholder="---&#10;name: my-skill&#10;description: Use when…&#10;---&#10;&#10;Instructions…"></textarea>
+              <div class="skill-actions"><button type="button" class="btn" id="skill-save-btn">Save skill</button></div>
+            </div>
+          </div>
+
+          <h3 class="skill-list-h">Installed</h3>
+          <div class="set-group skill-list" id="skill-list"></div>
+          <p class="section-desc skill-warn">Skills are instructions the model follows. Only install skills from people you trust.</p>
+        </section>
+
         <!-- ================= CHAT ================= -->
         <section id="sec-chat" class="settings-section">
           <h2>Data controls</h2>
@@ -316,6 +375,7 @@
   <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/skills.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ai.js"></script>

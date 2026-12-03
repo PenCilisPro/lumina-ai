@@ -133,6 +133,114 @@
     });
   }
 
+  /* ---------------- skills ---------------- */
+
+  const SRC_LABEL = { browser: "", lumina: "", uploaded: "", claude: "Claude Code", codex: "Codex", agents: "~/.agents", project: "Project" };
+
+  async function renderSkills() {
+    const list = await LM.skills.list();
+    const box = $("skill-list");
+    const esc = ui.escapeHtml;
+    $("val-skills").textContent = list.length ? String(list.length) : "";
+    if (!list.length) {
+      box.innerHTML = '<div class="setting-row"><div class="info"><p>No skills yet. Install one above.</p></div></div>';
+      return;
+    }
+    box.innerHTML = list.map(function (k) {
+      const tag = SRC_LABEL[k.source] || "";
+      const own = k.source === "browser" || k.source === "lumina";
+      return '<div class="setting-row">' +
+        '<div class="info"><h3>' + esc(k.name) + (tag ? ' <span class="skill-tag">' + esc(tag) + "</span>" : "") + "</h3>" +
+        "<p>" + esc(String(k.description || "No description.").slice(0, 300)) + "</p></div>" +
+        '<div class="setting-control">' + (own
+          ? '<button type="button" class="btn" data-remove-skill="' + esc(k.name) + '">Remove</button>'
+          : '<span class="skill-note" title="' + esc(k.dir || "") + '">Managed by ' + esc(tag) + "</span>") +
+        "</div></div>";
+    }).join("");
+  }
+
+  function installed(r) {
+    const names = r.installed.map(function (x) { return x.name; });
+    ui.toast("Installed " + names.join(", ") + ".", "ok");
+    $("skill-choose").hidden = true;
+    renderSkills();
+  }
+
+  async function runInstall(src, all) {
+    const btn = $("skill-install-btn");
+    btn.disabled = true;
+    btn.textContent = "Installing…";
+    try {
+      const r = await LM.skills.install(src, all);
+      if (!r.ok && r.choose) {
+        const box = $("skill-choose");
+        box.innerHTML = "<p>This repository has " + r.choose.length + " skills. Pick one, or install them all.</p>" +
+          '<div class="skill-choose-list">' + r.choose.map(function (c) {
+            return '<button type="button" class="option-btn" data-install="' + ui.escapeHtml(c.path) + '">' + ui.escapeHtml(c.name) + "</button>";
+          }).join("") +
+          '<button type="button" class="option-btn selected" data-install-all="' + ui.escapeHtml(src) + '">Install all ' + r.choose.length + "</button></div>";
+        box.hidden = false;
+      } else {
+        installed(r);
+        $("skill-src").value = "";
+      }
+    } catch (e) {
+      ui.toast(cleanErr(e), "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Install";
+    }
+  }
+
+  function cleanErr(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""); }
+
+  async function saveText(text, fallback) {
+    try { installed({ installed: [await LM.skills.installText(text, fallback)] }); return true; }
+    catch (e) { ui.toast(cleanErr(e), "error"); return false; }
+  }
+
+  function bindSkills() {
+    $("skills-where").textContent = LM.skills.desktop
+      ? "Saved on this computer, where Lumina Code can use them too, scripts included. Skills already in ~/.claude/skills or ~/.codex/skills show up here."
+      : "Saved in this browser. In a browser a skill is its instructions only; scripts that come with it don't run here.";
+    $("skill-install-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const v = $("skill-src").value.trim();
+      if (!v) { $("skill-src").focus(); return; }
+      runInstall(v, false);
+    });
+    $("skill-choose").addEventListener("click", function (e) {
+      const one = e.target.closest("[data-install]");
+      const all = e.target.closest("[data-install-all]");
+      if (one) runInstall(one.dataset.install, false);
+      else if (all) runInstall(all.dataset.installAll, true);
+    });
+    $("skill-upload-btn").addEventListener("click", function () { $("skill-file").click(); });
+    $("skill-file").addEventListener("change", function () {
+      const f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      if (f.size > 200000) { ui.toast("That file is too big for a SKILL.md.", "error"); return; }
+      f.text().then(function (t) { saveText(t, f.name.replace(/\.md$/i, "").replace(/^SKILL$/i, "")); });
+    });
+    $("skill-save-btn").addEventListener("click", function () {
+      const t = $("skill-text").value;
+      if (!t.trim()) { $("skill-text").focus(); return; }
+      saveText(t, "").then(function (ok) { if (ok) $("skill-text").value = ""; });
+    });
+    $("skill-list").addEventListener("click", async function (e) {
+      const b = e.target.closest("[data-remove-skill]");
+      if (!b) return;
+      const name = b.dataset.removeSkill;
+      const ok = await ui.modal.confirm({ title: "Remove " + name + "?", body: "Lumina won't use this skill anymore.", confirmLabel: "Remove", danger: true });
+      if (!ok) return;
+      const r = await LM.skills.remove(name);
+      if (!r.ok) ui.toast(r.error, "error");
+      renderSkills();
+    });
+    renderSkills();
+  }
+
   /* ---------------- phone pages ----------------
      On phones the page is a grouped list; each row opens one section as
      its own page. The hash is the route ("" = list, "#sec-ai" = AI), so
@@ -141,6 +249,36 @@
   const phone = window.matchMedia("(max-width: 860px)");
   const ROOT_TITLE = "Settings";
   let pushed = false;   // did we navigate inside this page (so back = history.back)?
+
+  const embedded = document.documentElement.classList.contains("embedded");
+
+  /* in the floating panel: one section at a time, like a desktop app */
+  function routeEmbedded() {
+    let id = location.hash.slice(1);
+    let sec = id && document.getElementById(id);
+    if (!sec || !sec.classList.contains("settings-section") || sec.hidden) { id = "sec-general"; sec = $(id); }
+    document.querySelectorAll(".settings-section").forEach(function (x) { x.classList.toggle("is-current", x === sec); });
+    document.querySelectorAll(".settings-nav nav a").forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + id); });
+    document.querySelector(".settings-main").scrollTop = 0;
+  }
+
+  function closePanel() { window.parent.postMessage({ lumina: "settings-close" }, location.origin); }
+
+  function bindEmbedded() {
+    $("sf-close").addEventListener("click", closePanel);
+    /* capture: decide before a dropdown or dialog handles Escape itself */
+    window.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      const busy = document.querySelector('[aria-expanded="true"]') ||
+        Array.prototype.some.call(document.querySelectorAll(".modal-backdrop"), function (m) { return !m.hidden; });
+      if (!busy) { e.preventDefault(); closePanel(); }
+    }, true);
+    window.addEventListener("hashchange", routeEmbedded);
+    routeEmbedded();
+    $("sf-close").focus({ preventScroll: true });   /* so Esc reaches this page */
+    const acct = $("sec-account");
+    if (acct && window.MutationObserver) new MutationObserver(routeEmbedded).observe(acct, { attributes: true, attributeFilter: ["hidden"] });
+  }
 
   function route() {
     const id = location.hash.slice(1);
@@ -214,10 +352,11 @@
     bindAppearance();
     bindAI();
     bindChat();
+    bindSkills();
     bindNav();
     populate();
     updateSummaries();
-    bindPages();
+    if (embedded) bindEmbedded(); else bindPages();
     LM.themes.apply();
   }
 

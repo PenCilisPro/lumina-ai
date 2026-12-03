@@ -262,6 +262,14 @@ function write(files, fallbackName, origin) {
   return { name: p.meta.name || name, description: p.meta.description || "", files: files.length, origin: origin };
 }
 
+/* a SKILL.md uploaded or pasted in Settings */
+function installText(text, fallbackName) {
+  const p = parse(text);
+  if (!p.meta.name && !fallbackName) throw new Error("The skill needs a name: add “name: my-skill” to the top of SKILL.md.");
+  if (!p.body) throw new Error("SKILL.md has no instructions after its header.");
+  return write([{ rel: "SKILL.md", buf: Buffer.from(String(text), "utf8") }], safeName(p.meta.name || fallbackName), "uploaded");
+}
+
 async function install(src, all) {
   src = String(src || "").trim();
   if (!src) throw new Error("Give a GitHub URL, owner/repo[/path], or a folder.");
@@ -280,4 +288,4 @@ function remove(cwd, name) {
   return { ok: true, name: s.name };
 }
 
-module.exports = { init: init, list: list, load: load, install: install, remove: remove, isSkillPath: isSkillPath, dir: function () { return ownDir; } };
+module.exports = { init: init, list: list, load: load, install: install, installText: installText, remove: remove, isSkillPath: isSkillPath, dir: function () { return ownDir; } };

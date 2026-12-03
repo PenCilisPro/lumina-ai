@@ -461,3 +461,42 @@
 @media (prefers-reduced-motion: reduce) {
   body[data-page="root"] .set-root, .settings-section.is-current { animation: none; }
 }
+
+/* ==========================================================================
+   Embedded in the app's floating Settings panel (js/settings-float.js):
+   transparent page, compact nav with a title, one section at a time,
+   close button top right.
+   ========================================================================== */
+.sf-close, .sf-title { display: none; }
+html.embedded, html.embedded body { background: var(--bg-primary); }
+html.embedded .settings-app { height: 100vh; }
+html.embedded .settings-nav { width: 214px; padding: 20px 12px; background: var(--bg-secondary); }
+html.embedded .settings-nav .brand,
+html.embedded .settings-nav .back-link { display: none; }
+html.embedded .sf-title { display: block; margin: 2px 12px 16px; font-size: 19px; font-weight: 800; letter-spacing: -0.2px; }
+html.embedded .settings-content { max-width: 720px; padding: 30px 40px 48px; }
+html.embedded .settings-section { display: none; margin-bottom: 0; }
+html.embedded .settings-section.is-current { display: block; }
+html.embedded .sf-close {
+  display: grid; place-items: center;
+  position: absolute; top: 14px; right: 14px; z-index: 5;
+  width: 34px; height: 34px; border-radius: 10px; border: 0;
+  background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+html.embedded .sf-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+html.embedded .sf-close .icon { width: 18px; height: 18px; }
+
+/* ---------------- skills ---------------- */
+.skill-install { display: flex; gap: 10px; }
+.skill-install input { flex: 1; min-width: 0; }
+.skill-actions { display: flex; justify-content: flex-end; }
+#skill-text { min-height: 120px; font-family: var(--font-mono); font-size: 12.5px; }
+.skill-choose p { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); }
+.skill-choose-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-list-h { margin: 26px 0 10px; font-size: 14.5px; font-weight: 700; }
+.skill-tag {
+  margin-left: 6px; padding: 2px 8px; border-radius: 999px; vertical-align: 1px;
+  font-size: 11px; font-weight: 600; background: var(--bg-elevated); color: var(--text-secondary);
+}
+.skill-note { font-size: 12px; color: var(--text-muted); }
+.skill-warn { margin-top: 12px; }

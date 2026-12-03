@@ -57,6 +57,7 @@
 
   function skillOptions() {
     const skills = LM.config.skills || {};
+    if (!Object.keys(skills).length) return [];
     const opts = [{ value: "", label: "No skill", desc: "Chat without a skill" }];
     Object.keys(skills).forEach(function (k) {
       opts.push({ value: k, label: skills[k].label, desc: skills[k].desc });
@@ -369,8 +370,6 @@
 
   function updateSkillControl() {
     if (!els.skillList) return;
-    /* the desktop app shows only installed skills; with none, no pill */
-    if (els.thinkMount) els.thinkMount.hidden = !Object.keys(LM.config.skills || {}).length;
     const cur = currentSkill();
     els.skillList.innerHTML = skillOptions().map(function (o) {
       const on = o.value === cur;
@@ -378,7 +377,11 @@
         '" data-skill="' + ui.escapeHtml(o.value) + '"' + (chat.generating ? " disabled" : "") + ">" +
         '<span class="tool-opt-label">' + ui.escapeHtml(o.label) + "</span>" +
         '<span class="tool-opt-desc">' + ui.escapeHtml(o.desc || "") + "</span></button>";
-    }).join("");
+    }).join("") + (skillOptions().length
+      ? '<button type="button" class="tool-opt tool-manage" data-manage-skills><span class="tool-opt-label">Manage skills…</span></button>'
+      : '<p class="tool-empty">No skills installed. Skills are instructions for particular tasks, in the SKILL.md format Claude Code and Codex use.</p>' +
+        '<button type="button" class="tool-opt tool-manage" data-manage-skills><span class="tool-opt-label">Install skills</span>' +
+        '<span class="tool-opt-desc">From GitHub, or upload a SKILL.md</span></button>');
     updateThinkingControl();
   }
 
@@ -737,6 +740,11 @@
     els.skillCurrent = chat.thinkPop.btn.querySelector("#skill-current");
     els.skillList = chat.thinkPop.panel.querySelector(".tool-skills");
     els.skillList.addEventListener("click", function (e) {
+      if (e.target.closest("[data-manage-skills]")) {
+        chat.thinkPop.setOpen(false);
+        if (LM.openSettings) LM.openSettings("sec-skills"); else location.href = "settings.html#sec-skills";
+        return;
+      }
       const b = e.target.closest("[data-skill]");
       if (b && !chat.generating) {
         setSkill(b.dataset.skill);

@@ -51,8 +51,8 @@ the `Lumina-Windows` artifact from the run.
 - `/mcp add <name> <command> [args…]` or `/mcp add <name> <https://url>` for any
   other server; `/mcp token <name>` for a bearer token; `/mcp remove|restart <name>`.
 - `/skills install <github URL | owner/repo[/path] | folder> [--all]`,
-  `/skills remove <name>`, `/skills folder`. The desktop app shows only these
-  skills in the chat's Skill pill; the website's built-in modes are not included.
+  `/skills remove <name>`, `/skills folder`, or Settings → Skills. There are no
+  built-in skills; the chat's Skill pill lists these (`js/skills.js`).
 
 Computer use on macOS needs `brew install cliclick` and Accessibility
 permission; on Linux it needs `xdotool`.

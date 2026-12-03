@@ -45,11 +45,21 @@
         <time datetime="2026-12-03">December 3, 2026</time>
       </div>
 
+      <h3>Skills</h3>
+      <ul>
+        <li><strong>Install your own skills.</strong> Settings → Skills installs skills in the <code>SKILL.md</code> format that Claude Code and Codex use: paste a GitHub link, upload a <code>SKILL.md</code>, or write one. Turn one on from the Skill button in the message box.</li>
+        <li><strong>No more built-in skills.</strong> Grok Mode, Study Coach and the other preset modes are gone. The Skill button lists only the skills you install.</li>
+      </ul>
+
+      <h3>Settings</h3>
+      <ul>
+        <li><strong>Settings float over the app.</strong> On a computer, Settings opens as a panel over your chat, one section at a time, instead of a separate page. Press Esc or click outside it to close. Phones keep the full-screen Settings.</li>
+      </ul>
+
       <h3>Desktop app</h3>
       <ul>
         <li><strong>MCP servers.</strong> Lumina Code connects to Model Context Protocol servers, local or remote. <code>/mcp add github</code> connects GitHub's official MCP server with your <code>/github login</code> token, and <code>/mcp add google</code> connects a Google Workspace server (Gmail, Drive, Docs, Sheets, Calendar) with your <code>/google setup</code> client. Any other server works too: <code>/mcp add &lt;name&gt; &lt;command&gt;</code> or <code>/mcp add &lt;name&gt; &lt;https://…&gt;</code>. Tools that change things ask before they run.</li>
         <li><strong>Skills.</strong> Install skills in the <code>SKILL.md</code> format that Claude Code and Codex use, from GitHub or a folder: <code>/skills install owner/repo/path</code>. Skills you already have in <code>~/.claude/skills</code> or <code>~/.codex/skills</code> show up on their own. Lumina Code loads a skill when a task fits it, and the chat's Skill pill lists your skills.</li>
-        <li><strong>No more built-in skills in the desktop app.</strong> Grok Mode, Study Coach and the other preset modes are gone there. The Skill pill shows only the skills you install, and it hides when you have none.</li>
       </ul>
     </article>
 

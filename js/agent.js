@@ -502,24 +502,8 @@
     });
   };
 
-  /* ---------------- skills in the chat's Skill pill ----------------
-     The desktop app replaces the website's built-in skills with the
-     SKILL.md skills installed on this computer (lib/skills.js).       */
-  agent.loadChatSkills = async function () {
-    if (!bridge) return;
-    let list = [];
-    try { list = await bridge.skillsList(true); } catch (e) { list = []; }
-    const map = {};
-    list.forEach(function (s) {
-      map["skill:" + s.name] = { label: s.name, desc: String(s.description || "").slice(0, 140), prompt: s.body || "" };
-    });
-    LM.config.skills = map;
-    if (LM.chat && LM.chat.refreshSkills) LM.chat.refreshSkills();
-  };
-  if (bridge && LM.config) {
-    LM.config.skills = {};
-    agent.loadChatSkills();
-  }
+  /* installed skills feed the chat's Skill pill (js/skills.js) */
+  agent.loadChatSkills = function () { return LM.skills ? LM.skills.apply() : Promise.resolve([]); };
 
   agent.bridge = bridge;
   LM.agent = agent;

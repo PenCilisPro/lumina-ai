@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   mcpToken: call("desktop:mcpToken"),
   skillsList: call("desktop:skillsList"),
   skillsInstall: call("desktop:skillsInstall"),
+  skillsInstallText: call("desktop:skillsInstallText"),
   skillsRemove: call("desktop:skillsRemove"),
   skillsOpenFolder: call("desktop:skillsOpenFolder")
 });

@@ -98,7 +98,8 @@
   }
 
   const storage = {
-    init: function () {
+    /* re-read settings saved by another page (the floating Settings) */
+    reloadSettings: function () {
       try {
         settings = deepMerge(clone(DEFAULTS), JSON.parse(localStorage.getItem(K_SET) || "{}"));
       } catch (e) {
@@ -109,6 +110,10 @@
       });
       delete settings.general.language;   /* replies always follow the user's language */
       if (settings.appearance.theme === "custom") settings.appearance.theme = "lumina-dark";
+    },
+
+    init: function () {
+      storage.reloadSettings();
       try {
         conversations = JSON.parse(localStorage.getItem(K_CONV) || "[]");
       } catch (e) {

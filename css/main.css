@@ -1662,3 +1662,34 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .tab-pill, .tabbar, .tab .icon { transition: none; }
 }
+
+/* ---------------- floating Settings panel (js/settings-float.js) ---------------- */
+.sf-backdrop {
+  position: fixed; inset: 0; z-index: 900;
+  display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  animation: sfFade 0.16s ease-out;
+}
+.sf-panel {
+  width: min(1040px, calc(100vw - 64px));
+  height: min(760px, calc(100dvh - 64px));
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.25);
+  animation: sfIn 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.sf-panel iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg-primary); }
+.sf-backdrop.closing { animation: sfFade 0.14s ease-in reverse forwards; }
+.sf-backdrop.closing .sf-panel { animation: sfIn 0.14s ease-in reverse forwards; }
+@keyframes sfFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sfIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sf-backdrop, .sf-panel, .sf-backdrop.closing, .sf-backdrop.closing .sf-panel { animation: none; }
+}
+
+/* Skill pill: empty state and "Manage skills" */
+.tool-empty { margin: 2px 10px 6px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.tool-manage .tool-opt-label { color: var(--accent-primary); }

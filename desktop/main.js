@@ -116,6 +116,10 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      /* the floating Settings panel is an iframe of the bundled app and
+         needs window.luminaDesktop too; IPC still only answers frames
+         on lumina://app (fromApp)                                   */
+      nodeIntegrationInSubFrames: true,
       spellcheck: true
     }
   });
@@ -212,6 +216,7 @@ on("desktop:mcpToken", function (e, name, token) { mcp.setToken(String(name || "
 /* skills */
 on("desktop:skillsList", function (e, withBody) { return skills.list(cwd, !!withBody); });
 on("desktop:skillsInstall", function (e, src, all) { return skills.install(src, !!all); });
+on("desktop:skillsInstallText", function (e, text, name) { return skills.installText(String(text || ""), String(name || "")); });
 on("desktop:skillsRemove", function (e, name) { return skills.remove(cwd, String(name || "")); });
 on("desktop:skillsOpenFolder", function () { return shell.openPath(skills.dir()); });
 

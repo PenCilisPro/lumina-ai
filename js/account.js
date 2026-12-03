@@ -342,7 +342,7 @@
   function run(act) {
     setMenu(false);
     if (act !== "settings" && act !== "logout" && LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
-    if (act === "settings") location.href = "settings.html";
+    if (act === "settings") { if (LM.openSettings) LM.openSettings(); else location.href = "settings.html"; }
     else if (act === "shortcuts") openShortcuts();
     else if (act === "usage") openUsage();
     else if (act === "plans") openPlans();
@@ -393,7 +393,7 @@
     document.addEventListener("keydown", function (e) {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod || e.altKey) return;
-      if (e.key === ",") { e.preventDefault(); location.href = "settings.html"; }
+      if (e.key === ",") { e.preventDefault(); if (LM.openSettings) LM.openSettings(); else location.href = "settings.html"; }
       else if (e.key === "/") { e.preventDefault(); openShortcuts(); }
     });
   }
