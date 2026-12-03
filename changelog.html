@@ -38,10 +38,24 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v2-3">
+      <div class="release-head">
+        <h2>Lumina Beta 2.3</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-03">December 3, 2026</time>
+      </div>
+
+      <h3>Desktop app</h3>
+      <ul>
+        <li><strong>MCP servers.</strong> Lumina Code connects to Model Context Protocol servers, local or remote. <code>/mcp add github</code> connects GitHub's official MCP server with your <code>/github login</code> token, and <code>/mcp add google</code> connects a Google Workspace server (Gmail, Drive, Docs, Sheets, Calendar) with your <code>/google setup</code> client. Any other server works too: <code>/mcp add &lt;name&gt; &lt;command&gt;</code> or <code>/mcp add &lt;name&gt; &lt;https://…&gt;</code>. Tools that change things ask before they run.</li>
+        <li><strong>Skills.</strong> Install skills in the <code>SKILL.md</code> format that Claude Code and Codex use, from GitHub or a folder: <code>/skills install owner/repo/path</code>. Skills you already have in <code>~/.claude/skills</code> or <code>~/.codex/skills</code> show up on their own. Lumina Code loads a skill when a task fits it, and the chat's Skill pill lists your skills.</li>
+        <li><strong>No more built-in skills in the desktop app.</strong> Grok Mode, Study Coach and the other preset modes are gone there. The Skill pill shows only the skills you install, and it hides when you have none.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v2-2">
       <div class="release-head">
         <h2>Lumina Beta 2.2</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-03">December 3, 2026</time>
       </div>
 

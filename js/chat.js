@@ -369,6 +369,8 @@
 
   function updateSkillControl() {
     if (!els.skillList) return;
+    /* the desktop app shows only installed skills; with none, no pill */
+    if (els.thinkMount) els.thinkMount.hidden = !Object.keys(LM.config.skills || {}).length;
     const cur = currentSkill();
     els.skillList.innerHTML = skillOptions().map(function (o) {
       const on = o.value === cur;
@@ -821,5 +823,6 @@
   chat.updateApiNote = updateApiNote;
   chat.isActive = function (id) { return !!(chat.conversation && chat.conversation.id === id); };
 
+  chat.refreshSkills = function () { updateSkillControl(); };
   LM.chat = chat;
 })();

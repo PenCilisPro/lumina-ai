@@ -43,6 +43,8 @@
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
     { cmd: "/github", args: "[login|logout|status]", desc: "Connect GitHub" },
     { cmd: "/google", args: "[setup|login|logout|status]", desc: "Connect Google Workspace" },
+    { cmd: "/mcp", args: "[add|remove|restart|token] …", desc: "Connect MCP servers (GitHub, Google Workspace, any other)" },
+    { cmd: "/skills", args: "[install|remove|folder] …", desc: "Install skills (Claude Code / Codex SKILL.md format)" },
     { cmd: "/open", args: "[path]", desc: "Open the folder or a file" }
   ] : []);
 
@@ -361,7 +363,7 @@
       : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
     const tips = DESKTOP
       ? ["Ask Lumina Code to build, fix or explain something in this folder",
-         "<b>/github login</b> and <b>/google login</b> connect your accounts",
+         "<b>/mcp add github</b> or <b>/mcp add google</b> connects accounts · <b>/skills</b> adds skills",
          "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
       : ["Ask Lumina Code to build, debug, refactor or explain",
          "Type <b>/</b> for commands",
@@ -501,6 +503,8 @@
       githubStatus();
       return true;
     }
+    if (cmd === "/mcp") { mcpCommand(sub, parts.slice(2)); return true; }
+    if (cmd === "/skills" || cmd === "/skill") { skillsCommand(sub, parts.slice(2)); return true; }
     if (cmd === "/google") {
       if (sub === "setup") { googleSetup(); return true; }
       if (sub === "logout") { b.googleDisconnect().then(function () { sysLine("Google disconnected."); }); return true; }
@@ -514,6 +518,126 @@
       return true;
     }
     return false;
+  }
+
+  /* ---------------- /mcp ---------------- */
+
+  function mcpCommand(sub, rest) {
+    const b = LM.agent.bridge;
+    const done = function () { LM.agent.refreshInfo(); };
+    if (!sub || sub === "list" || sub === "status") {
+      Promise.all([b.mcpList(), b.mcpPresets()]).then(function (r) {
+        const servers = r[0], presets = r[1];
+        if (!servers.length) {
+          sysLine("No MCP servers yet. Presets: " + presets.map(function (p) { return "/mcp add " + p.name + " (" + p.desc + ")"; }).join(" · ") +
+            ". Any other server: /mcp add <name> <command> [args…] for a local one (e.g. npx -y @modelcontextprotocol/server-filesystem C:/notes), or /mcp add <name> <https://…> for a remote one.");
+          return;
+        }
+        sysLine("MCP servers: " + servers.map(function (s) {
+          return s.name + " — " + s.status + (s.status === "connected" ? ", " + s.tools.length + " tool" + (s.tools.length === 1 ? "" : "s") : "") +
+            (s.error ? " (" + s.error.split("\n")[0] + ")" : "") + " · " + s.transport + " " + s.target;
+        }).join(" | ") + ". /mcp remove|restart <name>.");
+      });
+      return;
+    }
+    if (sub === "add") {
+      const name = (rest[0] || "").toLowerCase();
+      if (!name) { sysLine("Usage: /mcp add github · /mcp add google · /mcp add <name> <command> [args…] · /mcp add <name> <https://url>"); return; }
+      let o;
+      if (rest.length === 1) {
+        if (name !== "github" && name !== "google") { sysLine("“" + name + "” isn't a preset. Give a command or URL after the name."); return; }
+        o = { name: name, preset: name };
+      } else if (/^https?:\/\//i.test(rest[1])) {
+        o = { name: name, url: rest[1] };
+      } else {
+        o = { name: name, command: rest[1], args: rest.slice(2) };
+      }
+      sysLine("Connecting to " + name + "…" + (o.preset === "google" || /^(npx|uvx|docker)$/i.test(o.command || "") ? " The first start downloads the server and can take a minute." : ""));
+      b.mcpAdd(o).then(function (s) {
+        if (s.status === "connected") {
+          sysLine("Connected " + s.name + (s.server ? " (" + s.server + ")" : "") + " with " + s.tools.length + " tools. Lumina Code can use them now." +
+            (o.preset === "google" ? " The first Google tool call gives a sign-in link: open it once to allow access." : ""));
+        } else {
+          sysLine("Saved " + s.name + ", but it didn't connect: " + s.error +
+            (o.url ? " If it needs a token: /mcp token " + s.name + "." : "") + (o.preset === "google" ? " Install uv first (docs.astral.sh/uv), then /mcp restart google." : ""));
+        }
+        done();
+      }).catch(function (e) { sysLine(cleanErr(e)); });
+      return;
+    }
+    if (sub === "remove" || sub === "rm") {
+      if (!rest[0]) { sysLine("Usage: /mcp remove <name>"); return; }
+      b.mcpRemove(rest[0].toLowerCase()).then(function (ok) { sysLine(ok ? "Removed " + rest[0] + "." : "No MCP server called " + rest[0] + "."); done(); });
+      return;
+    }
+    if (sub === "restart") {
+      if (!rest[0]) { sysLine("Usage: /mcp restart <name>"); return; }
+      sysLine("Restarting " + rest[0] + "…");
+      b.mcpRestart(rest[0].toLowerCase()).then(function (s) {
+        sysLine(s.status === "connected" ? s.name + " connected with " + s.tools.length + " tools." : s.name + " failed: " + s.error);
+        done();
+      }).catch(function (e) { sysLine(cleanErr(e)); });
+      return;
+    }
+    if (sub === "token") {
+      const name = (rest[0] || "").toLowerCase();
+      if (!name) { sysLine("Usage: /mcp token <name>"); return; }
+      secretPrompt({
+        title: "Token for " + name,
+        body: "Paste the token this MCP server expects. It is sent as “Authorization: Bearer …” only to this server, and stored encrypted on this computer.",
+        fields: [{ key: "token", label: "Token", type: "password", placeholder: "" }],
+        save: function (vals) { return b.mcpToken(name, vals.token); }
+      }).then(function (r) {
+        if (r && r.name) sysLine(r.status === "connected" ? name + " connected with " + r.tools.length + " tools." : name + " still failed: " + r.error);
+        done();
+      });
+      return;
+    }
+    sysLine("Usage: /mcp · /mcp add … · /mcp remove <name> · /mcp restart <name> · /mcp token <name>");
+  }
+
+  /* ---------------- /skills ---------------- */
+
+  const SOURCE = { lumina: "installed", claude: "Claude Code", codex: "Codex", agents: "~/.agents", project: "this project" };
+
+  function skillsCommand(sub, rest) {
+    const b = LM.agent.bridge;
+    const done = function () { LM.agent.refreshInfo(); LM.agent.loadChatSkills(); };
+    if (!sub || sub === "list") {
+      b.skillsList(false).then(function (list) {
+        if (!list.length) {
+          sysLine("No skills yet. Install one: /skills install https://github.com/owner/repo/tree/main/path, /skills install owner/repo/path, or /skills install C:/path/to/skill. Skills you already have in ~/.claude/skills or ~/.codex/skills show up here automatically.");
+          return;
+        }
+        sysLine("Skills (" + list.length + "): " + list.map(function (s) { return s.name + " [" + (SOURCE[s.source] || s.source) + "]"; }).join(", ") +
+          ". Lumina Code loads one when a task fits; in chat, pick one from the Skill pill.");
+      });
+      return;
+    }
+    if (sub === "install" || sub === "add") {
+      const all = rest.indexOf("--all") >= 0;
+      const src = rest.filter(function (x) { return x !== "--all"; }).join(" ");
+      if (!src) { sysLine("Usage: /skills install <github URL | owner/repo[/path] | folder> [--all]"); return; }
+      sysLine("Installing from " + src + "…");
+      b.skillsInstall(src, all).then(function (r) {
+        if (!r.ok && r.choose) {
+          sysLine("Found " + r.choose.length + " skills there: " + r.choose.map(function (c) { return c.name; }).join(", ") +
+            ". Install one with /skills install " + r.choose[0].path + " — or all of them with /skills install " + src + " --all");
+          return;
+        }
+        sysLine("Installed " + r.installed.map(function (s) { return s.name + " (" + s.files + " file" + (s.files === 1 ? "" : "s") + ")"; }).join(", ") +
+          ". Skills are instructions the model follows, and some include scripts: only install ones from sources you trust.");
+        done();
+      }).catch(function (e) { sysLine("Install failed: " + cleanErr(e)); });
+      return;
+    }
+    if (sub === "remove" || sub === "rm" || sub === "uninstall") {
+      if (!rest[0]) { sysLine("Usage: /skills remove <name>"); return; }
+      b.skillsRemove(rest.join(" ")).then(function (r) { sysLine(r.ok ? "Removed " + r.name + "." : r.error); done(); });
+      return;
+    }
+    if (sub === "folder" || sub === "open") { b.skillsOpenFolder(); return; }
+    sysLine("Usage: /skills · /skills install <source> [--all] · /skills remove <name> · /skills folder");
   }
 
   function cleanErr(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""); }
@@ -582,6 +706,13 @@
         e.preventDefault();
         const vals = o.fields.map(function (f) { return [f.key, form.elements[f.key].value.trim()]; });
         if (!vals[0][1]) { form.elements[vals[0][0]].focus(); return; }
+        if (o.save) {
+          const obj = {};
+          vals.forEach(function (kv) { obj[kv[0]] = kv[1]; });
+          wrap.remove(); els.input.focus();
+          o.save(obj).then(resolve).catch(function (err) { sysLine(cleanErr(err)); resolve(false); });
+          return;
+        }
         Promise.all(vals.map(function (kv) { return LM.agent.bridge.secretSet(kv[0], kv[1]); }))
           .then(function () { close(true); })
           .catch(function (err) { sysLine(cleanErr(err)); close(false); });

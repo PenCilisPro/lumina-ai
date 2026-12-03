@@ -20,5 +20,15 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   githubCheck: call("desktop:githubCheck"),
   googleConnect: call("desktop:googleConnect"),
   googleDisconnect: call("desktop:googleDisconnect"),
-  openPath: call("desktop:openPath")
+  openPath: call("desktop:openPath"),
+  mcpList: call("desktop:mcpList"),
+  mcpPresets: call("desktop:mcpPresets"),
+  mcpAdd: call("desktop:mcpAdd"),
+  mcpRemove: call("desktop:mcpRemove"),
+  mcpRestart: call("desktop:mcpRestart"),
+  mcpToken: call("desktop:mcpToken"),
+  skillsList: call("desktop:skillsList"),
+  skillsInstall: call("desktop:skillsInstall"),
+  skillsRemove: call("desktop:skillsRemove"),
+  skillsOpenFolder: call("desktop:skillsOpenFolder")
 });

@@ -12,6 +12,8 @@ const { spawn, spawnSync } = require("child_process");
 const secrets = require("./secrets");
 const google = require("./google");
 const computer = require("./computer");
+const mcp = require("./mcp");
+const skills = require("./skills");
 
 const MAX_OUT = 30000;
 const SKIP_DIRS = new Set([".git", "node_modules", ".next", "dist", "build", "out", ".venv", "venv", "__pycache__", ".cache", "target", ".idea", ".vs"]);
@@ -249,7 +251,8 @@ function describe(call, cwd) {
   const a = (call && call.args) || {};
   if (READ_ONLY[name]) {
     const full = resolveIn(cwd, a.path || ".");
-    const inside = isInside(cwd, full);
+    /* reading an installed skill's own files never needs a prompt */
+    const inside = isInside(cwd, full) || skills.isSkillPath(cwd, full);
     return { risk: inside ? "read" : "read-outside", path: full, title: inside ? "" : "Read outside the project folder", detail: full };
   }
   if (name === "write_file" || name === "edit_file") {
@@ -285,6 +288,17 @@ function describe(call, cwd) {
     const act = String(a.action || "");
     if (act === "screenshot" || act === "cursor_position") return { risk: "screen", title: "Look at the screen", detail: "Take a screenshot" };
     return { risk: "computer", title: "Control the computer", detail: computer.describe(a) };
+  }
+  if (name === "skill" || name === "mcp_schema") return { risk: "read", title: "", detail: "" };
+  if (mcp.split(name)) {
+    const s = mcp.split(name);
+    const argsText = JSON.stringify(a, null, 2);
+    return {
+      risk: mcp.isReadOnly(name) ? "net-read" : "mcp:" + s.server,
+      title: "MCP · " + s.server,
+      detail: s.tool,
+      preview: argsText && argsText !== "{}" ? cap(argsText, 4000) : ""
+    };
   }
   return { risk: "unknown", title: "Unknown tool", detail: String(name) };
 }
@@ -381,7 +395,14 @@ async function run(id, call, ctx) {
       case "computer":
         return await computer.act(a);
 
+      case "skill":
+        return skills.load(cwd, a.name);
+
+      case "mcp_schema":
+        return mcp.schema(String(a.tool || ""));
+
       default:
+        if (mcp.split(name)) return await mcp.call(name, a);
         return { ok: false, output: "Unknown tool: " + name + ". Use one of the tools listed in your instructions." };
     }
   } catch (e) {

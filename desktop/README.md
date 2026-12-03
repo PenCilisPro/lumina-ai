@@ -12,6 +12,12 @@ website) and turns **Lumina Code** into an agent that works on your computer.
   installed, otherwise PowerShell, on Windows), web fetch and the GitHub API.
 - `lib/google.js`: Google Workspace sign-in (OAuth loopback + PKCE) and API calls.
 - `lib/computer.js`: screenshots, mouse and keyboard.
+- `lib/mcp.js`: MCP client (stdio and Streamable HTTP). Servers live in
+  `<userData>/mcp.json` (Claude Code's `mcpServers` shape); tokens stay in
+  `lib/secrets.js`. The agent calls tools as `mcp__<server>__<tool>`.
+- `lib/skills.js`: `SKILL.md` skills (Claude Code / Codex format) from
+  `<userData>/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.agents/skills`
+  and the project's `.claude/skills` / `.agents/skills`.
 - `lib/secrets.js`: tokens, encrypted with the OS keychain (DPAPI on Windows).
 - `../js/agent.js`: the agent loop, tool-call format, approval prompts and
   permission modes (runs in the UI; inactive on the website).
@@ -38,6 +44,15 @@ the `Lumina-Windows` artifact from the run.
   client of type **Desktop app**, with the Gmail, Drive, Docs, Sheets and
   Calendar APIs enabled and yourself added as a test user.
 - `/permissions ask|edits|auto` or **Shift+Tab**.
+- `/mcp add github`: GitHub's official MCP server
+  (`https://api.githubcopilot.com/mcp/`), using the `/github login` token.
+- `/mcp add google`: Google Workspace MCP server (`uvx workspace-mcp --tool-tier core`),
+  using the `/google setup` client. Needs [uv](https://docs.astral.sh/uv/).
+- `/mcp add <name> <command> [args…]` or `/mcp add <name> <https://url>` for any
+  other server; `/mcp token <name>` for a bearer token; `/mcp remove|restart <name>`.
+- `/skills install <github URL | owner/repo[/path] | folder> [--all]`,
+  `/skills remove <name>`, `/skills folder`. The desktop app shows only these
+  skills in the chat's Skill pill; the website's built-in modes are not included.
 
 Computer use on macOS needs `brew install cliclick` and Accessibility
 permission; on Linux it needs `xdotool`.

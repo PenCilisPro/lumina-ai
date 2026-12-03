@@ -12,6 +12,8 @@ const fs = require("fs");
 const tools = require("./lib/tools");
 const secrets = require("./lib/secrets");
 const google = require("./lib/google");
+const mcp = require("./lib/mcp");
+const skills = require("./lib/skills");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -166,7 +168,9 @@ on("desktop:info", function () {
     shell: tools.shellName(),
     home: app.getPath("home"),
     github: !!secrets.get("github_token"),
-    google: google.status()
+    google: google.status(),
+    mcp: mcp.list(),
+    skills: skills.list(cwd)
   };
 });
 
@@ -191,11 +195,26 @@ on("desktop:cancel", function (e, id) { tools.cancel(id); return true; });
 on("desktop:secretSet", function (e, key, value) {
   if (["github_token", "google_client_id", "google_client_secret"].indexOf(key) < 0) throw new Error("Unknown setting");
   secrets.set(key, value ? String(value).trim() : "");
+  mcp.secretChanged(key);
   return true;
 });
 on("desktop:githubCheck", function () { return tools.githubWhoAmI(); });
 on("desktop:googleConnect", function () { return google.connect(); });
 on("desktop:googleDisconnect", function () { google.disconnect(); return true; });
+/* MCP servers */
+on("desktop:mcpList", function () { return mcp.list(); });
+on("desktop:mcpPresets", function () { return mcp.presets(); });
+on("desktop:mcpAdd", function (e, o) { return mcp.add(o || {}); });
+on("desktop:mcpRemove", function (e, name) { return mcp.remove(String(name || "")); });
+on("desktop:mcpRestart", function (e, name) { return mcp.restart(String(name || "")); });
+on("desktop:mcpToken", function (e, name, token) { mcp.setToken(String(name || ""), token); return mcp.restart(String(name || "")); });
+
+/* skills */
+on("desktop:skillsList", function (e, withBody) { return skills.list(cwd, !!withBody); });
+on("desktop:skillsInstall", function (e, src, all) { return skills.install(src, !!all); });
+on("desktop:skillsRemove", function (e, name) { return skills.remove(cwd, String(name || "")); });
+on("desktop:skillsOpenFolder", function () { return shell.openPath(skills.dir()); });
+
 on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));
   return shell.openPath(full);
@@ -211,6 +230,9 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(function () {
     secrets.init(app.getPath("userData"));
     google.init(app.getPath("userData"));
+    skills.init(app.getPath("userData"));
+    mcp.init(app.getPath("userData"));
+    mcp.startAll();
     protocol.handle("lumina", handle);
     Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate([
       { role: "appMenu" }, { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" }
@@ -219,6 +241,7 @@ if (!app.requestSingleInstanceLock()) {
     setupUpdates();
     app.on("activate", function () { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
+  app.on("will-quit", function () { mcp.stopAll(); });
   app.on("window-all-closed", function () { tools.cancelAll(); if (process.platform !== "darwin") app.quit(); });
 }
 

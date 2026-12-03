@@ -56,13 +56,41 @@
 
   /* ---------------- the instructions the model gets ---------------- */
 
+  /* one compact line per MCP tool: name {required, optional?} — description */
+  function mcpLines(servers) {
+    const lines = [];
+    servers.forEach(function (s) {
+      if (s.status !== "connected" || !s.tools.length) return;
+      lines.push("Server " + s.name + (s.server ? " (" + s.server + ")" : "") + ":");
+      s.tools.forEach(function (t) {
+        const props = (t.inputSchema && t.inputSchema.properties) || {};
+        const req = (t.inputSchema && t.inputSchema.required) || [];
+        const params = Object.keys(props).map(function (k) { return req.indexOf(k) >= 0 ? k : k + "?"; }).join(", ");
+        let d = String(t.description || "").replace(/\s+/g, " ").trim();
+        const dot = d.search(/\.\s/);
+        if (dot > 0 && dot < 160) d = d.slice(0, dot + 1);
+        if (d.length > 160) d = d.slice(0, 157) + "…";
+        lines.push("- mcp__" + s.name + "__" + t.name + " {" + params + "}" + (d ? " — " + d : ""));
+      });
+    });
+    return lines;
+  }
+
   function systemPrompt(info) {
     const os = { win32: "Windows", darwin: "macOS", linux: "Linux" }[info.platform] || info.platform;
+    const servers = info.mcp || [];
+    const live = servers.filter(function (s) { return s.status === "connected"; }).map(function (s) { return s.name; });
+    const skills = info.skills || [];
+    const mcp = mcpLines(servers);
+    /* an MCP server for the same service replaces the built-in tool, so
+       the model doesn't pick between two ways of doing one thing */
+    const builtinGithub = live.indexOf("github") < 0;
+    const builtinGoogle = live.indexOf("google") < 0;
     return [
       "You are Lumina Code running in the Lumina desktop app, with tools that act on the user's computer.",
       "Environment: " + os + " · shell: " + info.shell + " · working directory: " + info.cwd + " · today: " + new Date().toDateString() + ".",
-      "GitHub: " + (info.github ? "connected (github tool; gh/git in bash get GH_TOKEN)" : "not connected (tell the user to run /github login if needed; git still works with their own credentials)") +
-        ". Google Workspace: " + (info.google && info.google.connected ? "connected" + (info.google.email ? " as " + info.google.email : "") : "not connected (tell the user to run /google login if needed)") + ".",
+      "GitHub: " + (info.github ? "connected (" + (builtinGithub ? "github tool" : "the github MCP tools") + "; gh/git in bash get GH_TOKEN)" : "not connected (tell the user to run /github login if needed; git still works with their own credentials)") +
+        ". Google Workspace: " + (!builtinGoogle ? "connected through the google MCP tools" : info.google && info.google.connected ? "connected" + (info.google.email ? " as " + info.google.email : "") : "not connected (tell the user to run /google login if needed)") + ".",
       "",
       "HOW TO USE TOOLS",
       "Write a tool call exactly like this, on its own lines, with valid JSON (escape newlines in strings as \\n):",
@@ -81,9 +109,26 @@
       "- grep {pattern, path?, glob?, ignore_case?} — search file contents with a regular expression.",
       "- bash {command, timeout?, cwd?} — run a command in " + info.shell + " (timeout in seconds, default 120, max 600). Use it for git, builds, tests, package managers and gh. Never start servers or watchers that don't exit; never run interactive commands.",
       "- web_fetch {url} — fetch a web page or API as text.",
-      "- github {method, path, body?} — GitHub REST API, e.g. {\"method\":\"GET\",\"path\":\"/user/repos?per_page=20\"}, or POST /repos/{owner}/{repo}/pulls.",
-      "- google {method, url, body?} — Google Workspace REST APIs with the user's account. Full https URLs on *.googleapis.com: Gmail (gmail.googleapis.com/gmail/v1/users/me/...), Drive (www.googleapis.com/drive/v3/files), Docs (docs.googleapis.com/v1/documents), Sheets (sheets.googleapis.com/v4/spreadsheets), Calendar (www.googleapis.com/calendar/v3/...).",
+    ].concat(builtinGithub ? [
+      "- github {method, path, body?} — GitHub REST API, e.g. {\"method\":\"GET\",\"path\":\"/user/repos?per_page=20\"}, or POST /repos/{owner}/{repo}/pulls."
+    ] : []).concat(builtinGoogle ? [
+      "- google {method, url, body?} — Google Workspace REST APIs with the user's account. Full https URLs on *.googleapis.com: Gmail (gmail.googleapis.com/gmail/v1/users/me/...), Drive (www.googleapis.com/drive/v3/files), Docs (docs.googleapis.com/v1/documents), Sheets (sheets.googleapis.com/v4/spreadsheets), Calendar (www.googleapis.com/calendar/v3/...)."
+    ] : []).concat([
       "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the screen. Actions: screenshot, click, double_click, right_click, move, scroll (direction up/down), type (text), key (keys like \"ctrl+s\", \"enter\", \"alt+tab\"), cursor_position. Coordinates are pixels in the latest screenshot. Take a screenshot first and after actions to check the result. Prefer files, bash and APIs over the screen when they can do the job.",
+      "- skill {name} — load a skill's full instructions (see SKILLS).",
+      "- mcp_schema {tool} — the full input schema of an MCP tool, when the short form below isn't enough."
+    ]).concat(mcp.length ? [
+      "",
+      "MCP TOOLS",
+      "Call these like any tool: {\"name\": \"mcp__<server>__<tool>\", \"args\": {...}}. Arguments ending in ? are optional.",
+    ].concat(mcp) : []).concat(skills.length ? [
+      "",
+      "SKILLS",
+      "Skills are instructions the user installed for particular kinds of tasks. When a task matches a skill's description, call skill {name} BEFORE starting and follow what it says.",
+    ].concat(skills.map(function (k) {
+      const d = String(k.description || "").replace(/\s+/g, " ").trim();
+      return "- " + k.name + (d ? " — " + (d.length > 240 ? d.slice(0, 237) + "…" : d) : "");
+    })) : []).concat([
       "",
       "WORKING RULES",
       "- Work in the working directory; use relative paths there.",
@@ -93,7 +138,7 @@
       "- Be careful with anything destructive (deleting files, git push --force, git reset --hard, sending email, deleting cloud files): only when the user clearly asked for it.",
       "- Some calls need the user's approval. If one is denied, stop and ask the user how to proceed.",
       "- Keep text between tool calls brief. Reply in the user's language."
-    ].join("\n");
+    ]).join("\n");
   }
 
   /* ---------------- parsing the model's reply ---------------- */
@@ -167,7 +212,8 @@
 
   const NAMES = {
     read_file: "Read", write_file: "Write", edit_file: "Update", list_dir: "List", glob: "Search",
-    grep: "Search", bash: "Bash", web_fetch: "Fetch", github: "GitHub", google: "Google", computer: "Computer", _invalid: "Error"
+    grep: "Search", bash: "Bash", web_fetch: "Fetch", github: "GitHub", google: "Google", computer: "Computer", skill: "Skill",
+    mcp_schema: "Schema", _invalid: "Error"
   };
 
   function shortPath(p) {
@@ -188,8 +234,17 @@
       case "web_fetch": arg = String(a.url || ""); break;
       case "github": arg = String(a.method || "GET").toUpperCase() + " " + String(a.path || ""); break;
       case "google": arg = String(a.method || "GET").toUpperCase() + " " + String(a.url || "").replace(/^https:\/\//, ""); break;
+      case "skill": arg = String(a.name || ""); break;
+      case "mcp_schema": arg = String(a.tool || ""); break;
       case "computer": arg = String(a.action || "") + (a.x != null ? " " + a.x + "," + a.y : "") + (a.text ? " \"" + String(a.text).slice(0, 60) + "\"" : "") + (a.keys ? " " + a.keys : ""); break;
-      default: arg = call.name;
+      default: {
+        const m = /^mcp__([a-z0-9-]+)__(.+)$/.exec(call.name || "");
+        if (m) {
+          const j = JSON.stringify(a);
+          return { name: m[1] + " · " + m[2], arg: j === "{}" ? "" : j.length > 160 ? j.slice(0, 157) + "…" : j };
+        }
+        arg = call.name;
+      }
     }
     if (arg.length > 160) arg = arg.slice(0, 157) + "…";
     return { name: NAMES[call.name] || call.name, arg: arg };
@@ -241,7 +296,7 @@
         "net-write": "Yes, and don't ask again for GitHub/Google changes this session",
         screen: "Yes, and don't ask again for screenshots this session",
         computer: "Yes, and don't ask again for mouse/keyboard this session"
-      }[d.risk] || "Yes, and don't ask again this session";
+      }[d.risk] || (/^mcp:/.test(d.risk) ? "Yes, and don't ask again for " + d.risk.slice(4) + " MCP tools this session" : "Yes, and don't ask again this session");
       box.innerHTML =
         '<div class="tl-ask-title">' + esc(d.title || "Allow this?") + "</div>" +
         '<div class="tl-ask-detail">' + esc(d.detail || "") + "</div>" +
@@ -446,6 +501,25 @@
       return c;
     });
   };
+
+  /* ---------------- skills in the chat's Skill pill ----------------
+     The desktop app replaces the website's built-in skills with the
+     SKILL.md skills installed on this computer (lib/skills.js).       */
+  agent.loadChatSkills = async function () {
+    if (!bridge) return;
+    let list = [];
+    try { list = await bridge.skillsList(true); } catch (e) { list = []; }
+    const map = {};
+    list.forEach(function (s) {
+      map["skill:" + s.name] = { label: s.name, desc: String(s.description || "").slice(0, 140), prompt: s.body || "" };
+    });
+    LM.config.skills = map;
+    if (LM.chat && LM.chat.refreshSkills) LM.chat.refreshSkills();
+  };
+  if (bridge && LM.config) {
+    LM.config.skills = {};
+    agent.loadChatSkills();
+  }
 
   agent.bridge = bridge;
   LM.agent = agent;
