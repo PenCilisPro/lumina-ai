@@ -35,7 +35,9 @@ Lumina Code sessions and bots stay on the device, as on the website.
 
 ## Install on your own iPhone (free Apple ID)
 
-1. Install Xcode 16 or newer from the Mac App Store.
+1. Install Xcode 26 or newer from the Mac App Store (the tab bar uses
+   iOS 26 Liquid Glass; the app still runs on iOS 17+, with frosted
+   glass instead).
 2. Open `ios/Lumina.xcodeproj`.
 3. Xcode → Settings → Accounts → add your Apple ID.
 4. Click the **Lumina** project → target **Lumina** → **Signing & Capabilities**:

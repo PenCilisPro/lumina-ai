@@ -118,7 +118,7 @@ struct AmbientBackground: View {
 
 /// Frosted glass: blur of what's behind, a tint, a 1px edge and a bright
 /// top rim (the web's .topbar / .composer / .tabbar).
-struct Glass<S: InsettableShape>: ViewModifier {
+struct FrostedGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     var tint: Double = 0.52
 
@@ -142,7 +142,7 @@ struct Glass<S: InsettableShape>: ViewModifier {
 
 extension View {
     func glass<S: InsettableShape>(_ shape: S, tint: Double = 0.52) -> some View {
-        modifier(Glass(shape: shape, tint: tint))
+        modifier(FrostedGlass(shape: shape, tint: tint))
     }
 
     /// A round, outlined icon button like the composer's (+ / globe / bulb).

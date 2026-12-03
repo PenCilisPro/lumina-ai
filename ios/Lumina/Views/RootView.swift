@@ -124,7 +124,7 @@ struct RootView: View {
                     .offset(x: offset)
                     .accessibilityHidden(!router.drawerOpen)
             }
-            .simultaneousGesture(drawerSwipe(width: width))
+            .simultaneousGesture(drawerSwipe(width: width, tabBarTop: keyboardUp ? .infinity : geo.size.height - 70))
         }
         .id(settings.theme + settings.accent)
         .environment(router)
@@ -252,9 +252,11 @@ struct RootView: View {
     }
 
     /// Swipe right anywhere to pull the sidebar out, left to push it away.
-    private func drawerSwipe(width: CGFloat) -> some Gesture {
+    /// Drags that start on the tab bar (below `tabBarTop`) belong to it.
+    private func drawerSwipe(width: CGFloat, tabBarTop: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 18)
             .onChanged { v in
+                guard v.startLocation.y < tabBarTop else { return }
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
                 if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
                     drag = v.translation.width
@@ -373,69 +375,182 @@ func space(_ t: AppTab) -> String {
 
 // MARK: - Tab bar
 
-/// Chat · Code · Bot · Schedule, a glass capsule with a sliding highlight,
-/// lock marks on spaces the plan doesn't include, and the Scheduled badge.
+/// Chat · Code · Bot · Schedule: a Liquid Glass capsule (iOS 26; frosted
+/// glass before that) with a glass lens over the open space. Put your
+/// thumb anywhere on the bar and slide: the lens follows the finger,
+/// lifts while held, ticks as it crosses each space and snaps to the one
+/// you let go on. A plain tap still just opens that space. Lock marks on
+/// spaces the plan doesn't include, and the Scheduled badge.
 struct TabBar: View {
     @Environment(AppRouter.self) private var router
     @Environment(AccountState.self) private var account
     @Environment(TasksService.self) private var tasks
-    @Namespace private var pill
+
+    /// Finger x while touching the bar, nil when not.
+    @State private var touchX: CGFloat? = nil
+    /// True once the finger has slid, so a tap doesn't lift the lens.
+    @State private var sliding = false
+    /// The space under the finger, for the haptic tick and icon highlight.
+    @State private var hovered: AppTab? = nil
+
+    private let tabs = AppTab.allCases
+    private let inset: CGFloat = 5
+    private let height: CGFloat = 50
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(AppTab.allCases) { t in
-                let on = router.tab == t
-                let locked = !account.canUse(space: space(t))
-                Button {
-                    if locked {
-                        router.upgrade(String(localized: "\(t.name) is included with Pro and above."))
-                    } else {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { router.tab = t }
+        GeometryReader { geo in
+            let width = geo.size.width - inset * 2
+            let slot = width / CGFloat(tabs.count)
+
+            ZStack(alignment: .leading) {
+                lens
+                    .frame(width: slot, height: height)
+                    .scaleEffect(sliding ? 1.14 : 1, anchor: .center)
+                    .offset(x: lensCenter(slot: slot, width: width) - slot / 2)
+                    .allowsHitTesting(false)
+
+                HStack(spacing: 0) {
+                    ForEach(tabs) { t in
+                        item(t).frame(width: slot, height: height)
                     }
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: t.icon)
-                            .font(.system(size: 19, weight: .regular))
-                            .scaleEffect(on ? 1.08 : 1)
-                            .overlay(alignment: .topTrailing) {
-                                if locked {
-                                    Image(systemName: "lock.fill")
-                                        .font(.system(size: 8, weight: .bold))
-                                        .offset(x: 9, y: -3)
-                                } else if t == .tasks && tasks.unseen > 0 {
-                                    Text(verbatim: tasks.unseen > 9 ? "9+" : "\(tasks.unseen)")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .padding(.horizontal, 4)
-                                        .frame(minWidth: 16, minHeight: 16)
-                                        .background(Capsule().fill(Theme.accent))
-                                        .offset(x: 11, y: -5)
-                                }
-                            }
-                        Text(t.label)
-                            .font(.system(size: 12, weight: on ? .semibold : .medium))
-                    }
-                    .foregroundStyle(on ? Theme.text : Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background {
-                        if on {
-                            Capsule()
-                                .fill(Theme.hover)
-                                .matchedGeometryEffect(id: "pill", in: pill)
-                        }
-                    }
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
+            .padding(inset)
+            .contentShape(Capsule())
+            .gesture(slide(slot: slot, width: width))
         }
-        .padding(5)
-        .glass(Capsule(), tint: 0.82)
+        .frame(height: height + inset * 2)
+        .modifier(BarGlass())
         .padding(.horizontal, 12)
         .padding(.bottom, 2)
+        // Tick as the finger crosses into another space, and when one opens.
+        .sensoryFeedback(.selection, trigger: hovered) { old, new in old != nil && new != nil }
         .sensoryFeedback(.selection, trigger: router.tab)
+        .accessibilityElement(children: .contain)
+    }
+
+    // MARK: pieces
+
+    private func item(_ t: AppTab) -> some View {
+        let on = (hovered ?? router.tab) == t
+        let locked = !account.canUse(space: space(t))
+        return VStack(spacing: 3) {
+            Image(systemName: t.icon)
+                .font(.system(size: 19, weight: .regular))
+                .scaleEffect(on ? 1.08 : 1)
+                .overlay(alignment: .topTrailing) {
+                    if locked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 8, weight: .bold))
+                            .offset(x: 9, y: -3)
+                    } else if t == .tasks && tasks.unseen > 0 {
+                        Text(verbatim: tasks.unseen > 9 ? "9+" : "\(tasks.unseen)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Capsule().fill(Theme.accent))
+                            .offset(x: 11, y: -5)
+                    }
+                }
+            Text(t.label)
+                .font(.system(size: 12, weight: on ? .semibold : .medium))
+        }
+        .foregroundStyle(on ? Theme.text : Theme.muted)
+        .animation(.easeOut(duration: 0.15), value: on)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(router.tab == t ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { select(t) }
+    }
+
+    /// The glass drop over the open space. At rest it's a soft fill; while
+    /// you slide it lifts and turns into clear glass behind the icons.
+    @ViewBuilder private var lens: some View {
+        if #available(iOS 26.0, *) {
+            Capsule()
+                .fill(sliding ? Color.clear : Theme.hover)
+                .glassEffect(sliding ? .clear.interactive() : .regular.tint(Theme.hover).interactive(),
+                             in: Capsule())
+        } else {
+            Capsule()
+                .fill(sliding ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Theme.hover))
+                .overlay {
+                    if sliding {
+                        Capsule().strokeBorder(LinearGradient(colors: [Theme.rim, Theme.edge],
+                                                              startPoint: .top, endPoint: .bottom),
+                                               lineWidth: 1)
+                    }
+                }
+                .shadow(color: .black.opacity(sliding ? 0.25 : 0), radius: 10, y: 4)
+        }
+    }
+
+    // MARK: gesture
+
+    private func lensCenter(slot: CGFloat, width: CGFloat) -> CGFloat {
+        if sliding, let x = touchX {
+            return min(max(x, slot / 2), width - slot / 2)
+        }
+        let i = CGFloat(tabs.firstIndex(of: router.tab) ?? 0)
+        return slot * i + slot / 2
+    }
+
+    private func tab(at x: CGFloat, slot: CGFloat) -> AppTab {
+        let i = Int((x / slot).rounded(.down))
+        return tabs[min(max(i, 0), tabs.count - 1)]
+    }
+
+    /// Touch down anywhere on the bar; slide to move the lens; let go to
+    /// open the space under it.
+    private func slide(slot: CGFloat, width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .onChanged { v in
+                let x = v.location.x - inset
+                if !sliding && abs(v.translation.width) > 6 {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { sliding = true }
+                }
+                if sliding {
+                    // Follow the finger 1:1: no animation, or it lags.
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) { touchX = x }
+                }
+                let over = tab(at: x, slot: slot)
+                if over != hovered { hovered = over }
+            }
+            .onEnded { v in
+                let target = tab(at: v.location.x - inset, slot: slot)
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
+                    sliding = false
+                    touchX = nil
+                    hovered = nil
+                    select(target, animated: false)
+                }
+            }
+    }
+
+    private func select(_ t: AppTab, animated: Bool = true) {
+        if !account.canUse(space: space(t)) {
+            router.upgrade(String(localized: "\(t.name) is included with Pro and above."))
+            return
+        }
+        guard router.tab != t else { return }
+        if animated {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { router.tab = t }
+        } else {
+            router.tab = t
+        }
+    }
+}
+
+/// The bar itself: real Liquid Glass on iOS 26, the app's frosted glass
+/// on iOS 17–25.
+private struct BarGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            content.glass(Capsule(), tint: 0.82)
+        }
     }
 }
 
