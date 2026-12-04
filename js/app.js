@@ -447,13 +447,13 @@
 
   /* ---------------- bottom tab bar (phones) ---------------- */
 
-  const TAB_ORDER = ["chat", "code", "bot", "tasks"];
+  const TAB_ORDER = ["chat", "code", "bot", "tasks", "images"];
 
   function renderTabbar() {
     const bar = document.getElementById("tabbar");
     if (!bar) return;
     const cur = document.body.dataset.view || "chat";
-    /* Images lives in the sidebar, not the tab bar: no tab is lit then */
+    /* every space has a tab; hide the pill if one ever doesn't */
     const ti = TAB_ORDER.indexOf(cur);
     bar.style.setProperty("--tab-i", String(Math.max(0, ti)));
     bar.classList.toggle("no-current", ti < 0);
