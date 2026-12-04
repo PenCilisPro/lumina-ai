@@ -118,7 +118,8 @@
     }
     const data = await r.json().catch(function () { return {}; });
     if (!r.ok || !data.image) {
-      const err = new Error((data.error && data.error.message) || "Image generation failed (" + r.status + ").");
+      const err = new Error((data.error && data.error.message) ||
+        (r.status === 504 ? "The image service is slow right now. Try again in a moment." : "Image generation failed (" + r.status + ")."));
       err.code = data.error && data.error.code;
       throw err;
     }

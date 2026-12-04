@@ -19,12 +19,13 @@ enum LuminaAPI {
     /// A JSON call to the backend; throws APIError with the server's message.
     @discardableResult
     static func request(_ method: String, _ path: String, query: [String: String] = [:],
-                        body: [String: Any]? = nil, token: String?) async throws -> Data {
+                        body: [String: Any]? = nil, token: String?, timeout: TimeInterval = 60) async throws -> Data {
         var comps = URLComponents(url: LuminaConfig.backendURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var req = URLRequest(url: comps.url!)
         req.httpMethod = method
         req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }

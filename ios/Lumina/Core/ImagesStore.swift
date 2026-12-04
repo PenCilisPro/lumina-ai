@@ -108,7 +108,7 @@ final class ImagesStore {
         let token = try await auth.validAccessToken()
         let data = try await LuminaAPI.request("POST", "api/images",
                                                body: ["prompt": text, "aspect": aspect.rawValue, "style": style.rawValue],
-                                               token: token)
+                                               token: token, timeout: 75)
         let json = LuminaAPI.json(data)
         guard let url = json["image"] as? String,
               let comma = url.firstIndex(of: ","),

@@ -7,7 +7,7 @@
 
    Upstream (https://ai.api.nvidia.com/v1/genai/<model>):
    - Square images: FLUX.2 [klein] 4B, Black Forest Labs' fastest model.
-     NVIDIA's hosted klein only takes 1024x1024 and no seed.
+     NVIDIA's hosted klein only takes 1024x1024, no seed, cfg_scale >= 1.
    - Other shapes, and squares when klein fails: FLUX.1 [schnell].
    Override with LUMINA_IMAGE_MODEL_FAST / LUMINA_IMAGE_MODEL.
    ========================================================================== */
@@ -102,11 +102,18 @@ async function generate(body, authHeader) {
 
   const size = SIZES[aspect];
   const fullPrompt = STYLES[style] ? prompt + ". " + STYLES[style] : prompt;
-  const call = function (model, body) {
+  /* Vercel stops the function at 60 s. Each call gets what's left of a
+     52 s budget, so a slow upstream ends in a clear "busy" message
+     instead of the platform killing the request. */
+  const started = Date.now();
+  const BUDGET_MS = 52000;
+  const call = function (model, body, capMs) {
+    const left = Math.max(1000, Math.min(capMs || BUDGET_MS, BUDGET_MS - (Date.now() - started)));
     return fetch(GENAI_BASE + model, {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(left)
     });
   };
   let r = null;
@@ -115,7 +122,8 @@ async function generate(body, authHeader) {
   /* squares: klein first (its schema rejects unknown fields, so no seed) */
   if (aspect === "1:1" && FAST_MODEL) {
     try {
-      r = await call(FAST_MODEL, { prompt: fullPrompt, width: 1024, height: 1024, steps: 4, cfg_scale: 0 });
+      /* klein gets at most 25 s, so schnell still has time if it fails */
+      r = await call(FAST_MODEL, { prompt: fullPrompt, width: 1024, height: 1024, steps: 4, cfg_scale: 1 }, 25000);
       text = await r.text();
       if (!r.ok || /"finishReason"\s*:\s*"ERROR"/.test(text)) {
         console.warn("[lumina] fast image model " + r.status + ", falling back: " + text.slice(0, 200));
@@ -123,14 +131,22 @@ async function generate(body, authHeader) {
       } else {
         usedSeed = null;
       }
-    } catch (e) { r = null; }
+    } catch (e) {
+      console.warn("[lumina] fast image model failed: " + (e && e.name === "TimeoutError" ? "timed out" : e && e.message));
+      r = null;
+    }
   }
   if (!r) {
     try {
       r = await call(IMAGE_MODEL, { prompt: fullPrompt, width: size[0], height: size[1], seed: seed, steps: 4 });
       text = await r.text();
     } catch (e) {
-      return { status: 502, body: { error: { message: "Could not reach the image service. Try again in a moment." } } };
+      const slow = e && (e.name === "TimeoutError" || e.name === "AbortError");
+      console.warn("[lumina] image model " + (slow ? "timed out" : "unreachable: " + (e && e.message)));
+      return { status: slow ? 504 : 502, body: { error: {
+        message: slow ? "The image service is slow right now. Try again in a moment." : "Could not reach the image service. Try again in a moment.",
+        code: "upstream_error"
+      } } };
     }
   }
   let data = null;
