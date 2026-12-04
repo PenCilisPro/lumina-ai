@@ -45,16 +45,6 @@ struct MessageView: View {
                             if let onEdit { Button("Edit", systemImage: "pencil", action: onEdit) }
                         }
                 }
-                if let onEdit {
-                    Button(action: onEdit) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 15))
-                            .foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 28)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Edit message")
-                }
             }
         }
     }

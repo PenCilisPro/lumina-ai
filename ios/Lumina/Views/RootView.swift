@@ -1,8 +1,7 @@
 import SwiftUI
 import Combine
 
-/// The Luminas: the tabs of the system tab bar, the website's space
-/// switcher, and the sidebar's Scheduled / Images rows.
+/// The Luminas: the website's space switcher and the sidebar's rows.
 enum AppTab: String, CaseIterable, Identifiable {
     case chat, code, bot, tasks, images
     var id: Self { self }
@@ -80,11 +79,10 @@ final class AppRouter {
     func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
 }
 
-/// Signed-in shell, built from the system's own pieces so it looks and
-/// behaves like every other iPhone app: a TabView (Liquid Glass tab bar
-/// on iOS 26, the standard bar before), a NavigationStack per space with
-/// a toolbar (☰, the space switcher, ✎), and Lumina's sidebar that
-/// slides in from the left (tap ☰ or swipe right).
+/// Signed-in shell, like the Claude and ChatGPT apps: a NavigationStack
+/// with a toolbar (☰, the chat's name, ✎) and Lumina's sidebar that slides
+/// in from the left (tap ☰ or swipe right). The sidebar holds the spaces:
+/// Chat, Lumina Code, Lumina Bot, Images and Scheduled.
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
@@ -107,7 +105,7 @@ struct RootView: View {
             let progress = 1 + offset / width     // 0 closed … 1 open
 
             ZStack(alignment: .leading) {
-                tabView
+                spaceStack
 
                 Color.black.opacity(0.5 * progress)
                     .ignoresSafeArea()
@@ -119,8 +117,7 @@ struct RootView: View {
                     .offset(x: offset)
                     .accessibilityHidden(!router.drawerOpen)
             }
-            // Drags that start on the tab bar belong to it.
-            .simultaneousGesture(drawerSwipe(width: width, tabBarTop: geo.size.height - 90))
+            .simultaneousGesture(drawerSwipe(width: width))
         }
         .id(settings.theme + settings.accent)
         .environment(router)
@@ -182,36 +179,22 @@ struct RootView: View {
         }
     }
 
-    // MARK: tabs
+    // MARK: space
 
-    /// The system tab bar. Spaces the plan doesn't include show a lock and
-    /// open the plans sheet instead of switching.
-    private var tabView: some View {
-        TabView(selection: tabSelection) {
-            ForEach(AppTab.allCases) { t in
-                NavigationStack {
-                    screen(t)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background { AmbientBackground() }
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { toolbar }
-                }
-                .tabItem {
-                    Label(t.label, systemImage: account.canUse(space: space(t)) ? t.icon : "lock.fill")
-                }
-                .badge(t == .tasks ? tasks.unseen : 0)
-                .tag(t)
-            }
+    /// One navigation stack for whichever space is open, with no tab bar:
+    /// Code, Bot, Images and Scheduled live in the sidebar, as in the
+    /// Claude and ChatGPT apps. Spaces the plan doesn't include open the
+    /// plans sheet instead of switching (see `open(_:)`).
+    private var spaceStack: some View {
+        NavigationStack {
+            screen(router.tab)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { AmbientBackground() }
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { toolbar }
         }
+        .id(router.tab)
         .tint(Theme.accent)
-        .modifier(MinimizeTabBarOnScroll())
-    }
-
-    private var tabSelection: Binding<AppTab> {
-        Binding(
-            get: { router.tab },
-            set: { t in open(t) }
-        )
     }
 
     @ViewBuilder private func screen(_ t: AppTab) -> some View {
@@ -233,6 +216,11 @@ struct RootView: View {
             Button { setDrawer(true) } label: {
                 Image(systemName: "line.3.horizontal")
                     .foregroundStyle(Theme.text)
+                    .overlay(alignment: .topTrailing) {
+                        if tasks.unseen > 0 {
+                            Circle().fill(Theme.accent).frame(width: 9, height: 9).offset(x: 4, y: -3)
+                        }
+                    }
             }
             .accessibilityLabel("Open menu")
         }
@@ -345,11 +333,9 @@ struct RootView: View {
     }
 
     /// Swipe right anywhere to pull the sidebar out, left to push it away.
-    /// Drags that start on the tab bar (below `tabBarTop`) belong to it.
-    private func drawerSwipe(width: CGFloat, tabBarTop: CGFloat) -> some Gesture {
+    private func drawerSwipe(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 18)
             .onChanged { v in
-                guard v.startLocation.y < tabBarTop else { return }
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
                 if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
                     drag = v.translation.width
@@ -364,18 +350,6 @@ struct RootView: View {
                     setDrawer(projected > width / 2)
                 }
             }
-    }
-}
-
-/// iOS 26: the tab bar shrinks while you scroll down and comes back when
-/// you scroll up, as in Music and News.
-private struct MinimizeTabBarOnScroll: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
     }
 }
 

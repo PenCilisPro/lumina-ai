@@ -36,64 +36,41 @@ struct ComposerView: View {
         VStack(spacing: 6) {
             if editing { editBanner }
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 AttachTray(attachments: $attachments, busy: busy)
+                toolChips
 
-                TextField("Ask anything", text: $draft, axis: .vertical)
-                    .font(.system(size: 17))
-                    .foregroundStyle(Theme.text)
-                    .tint(Theme.accent)
-                    .lineLimit(1...7)
-                    .focused($focused)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 6)
-
-                HStack(spacing: 7) {
+                HStack(alignment: .bottom, spacing: 4) {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
                                  disabled: isStreaming) {
-                        Image(systemName: "plus").circleButton()
+                        Image(systemName: "plus")
+                            .font(.system(size: 20, weight: .regular))
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 40, height: 40)
+                            .contentShape(Rectangle())
                     }
 
-                    Button { webSearch.toggle() } label: { Image(systemName: "globe") }
-                        .circleButton(active: webSearch)
-                        .accessibilityLabel("Search the web")
-                        .accessibilityValue(webSearch ? LocalizedStringKey("On") : LocalizedStringKey("Off"))
+                    toolsMenu
 
-                    Button { deepThink.toggle() } label: { Image(systemName: "lightbulb") }
-                        .circleButton(active: deepThink)
-                        .accessibilityLabel("Deep Think")
-                        .accessibilityValue(deepThink ? LocalizedStringKey("On") : LocalizedStringKey("Off"))
-
-                    skillMenu
-
-                    Spacer(minLength: 2)
-
-                    Button { showModels = true } label: {
-                        HStack(spacing: 4) {
-                            Text(verbatim: LuminaModel.named(model).shortName)
-                                .font(.system(size: 15, weight: .medium))
-                                .lineLimit(1)
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                        }
+                    TextField("Ask anything", text: $draft, axis: .vertical)
+                        .font(.system(size: 17))
                         .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 6)
-                        .frame(height: 40)
-                        .contentShape(Rectangle())
-                    }
-                    .disabled(isStreaming)
-                    .accessibilityLabel("Model")
+                        .tint(Theme.accent)
+                        .lineLimit(1...7)
+                        .focused($focused)
+                        .padding(.vertical, 9)
+                        .padding(.horizontal, 2)
 
                     SendButton(canSend: canSend, isStreaming: isStreaming, onSend: onSend, onStop: onStop)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(10)
-            .glass(RoundedRectangle(cornerRadius: 30, style: .continuous), tint: 0.70)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .glass(RoundedRectangle(cornerRadius: 26, style: .continuous), tint: 0.70)
             .overlay {
                 if focused {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
                         .strokeBorder(Theme.accent.opacity(0.45), lineWidth: 1)
                 }
             }
@@ -140,9 +117,12 @@ struct ComposerView: View {
         .card(radius: 16)
     }
 
-    /// The Skill pill: no skill, or one of the built-in expert modes.
-    private var skillMenu: some View {
+    /// The tools menu next to +: Search, Deep Think, Skill and the model.
+    /// Anything switched on shows as a chip above the text (toolChips).
+    private var toolsMenu: some View {
         Menu {
+            Toggle(isOn: $webSearch) { Label("Search the web", systemImage: "globe") }
+            Toggle(isOn: $deepThink) { Label("Deep Think", systemImage: "lightbulb") }
             Picker("Skill", selection: Binding(get: { settings.skill }, set: { settings.skill = $0 })) {
                 Text("No skill").tag("")
                 ForEach(Skill.all) { s in
@@ -150,13 +130,62 @@ struct ComposerView: View {
                 }
             }
             .pickerStyle(.inline)
+            Divider()
+            Button { showModels = true } label: {
+                Label {
+                    Text(verbatim: String(localized: "Model") + " · " + LuminaModel.named(model).shortName)
+                } icon: {
+                    Image(systemName: "sparkles")
+                }
+            }
+            .disabled(isStreaming)
         } label: {
-            Image(systemName: "square.stack.3d.up")
-                .circleButton(active: !settings.skill.isEmpty)
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(Theme.text)
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
         }
         .disabled(isStreaming)
-        .accessibilityLabel("Skill")
-        .accessibilityValue(Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
+        .accessibilityLabel("Tools")
+    }
+
+    /// What is switched on, as removable chips.
+    @ViewBuilder private var toolChips: some View {
+        if webSearch || deepThink || !settings.skill.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if webSearch { toolChip("Search the web", icon: "globe") { webSearch = false } }
+                    if deepThink { toolChip("Deep Think", icon: "lightbulb") { deepThink = false } }
+                    if let skill = Skill.key(settings.skill) {
+                        Button { settings.skill = "" } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "square.stack.3d.up")
+                                Text(verbatim: skill.label)
+                                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                            }
+                            .pill(active: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Skill")
+                        .accessibilityValue(skill.label)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+        }
+    }
+
+    private func toolChip(_ title: LocalizedStringKey, icon: String, remove: @escaping () -> Void) -> some View {
+        Button(action: remove) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                Text(title)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+            }
+            .pill(active: true)
+        }
+        .buttonStyle(.plain)
     }
 }
 

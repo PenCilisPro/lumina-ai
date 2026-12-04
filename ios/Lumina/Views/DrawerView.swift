@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The sidebar from the mobile website: brand, New chat, Scheduled, Images,
-/// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
-/// Older), and the account button at the bottom. While Lumina Code is
+/// The sidebar, as in the Claude and ChatGPT apps: brand, search, New chat,
+/// the spaces (Lumina Code, Lumina Bot, Images, Scheduled), chats grouped
+/// (Pinned / Today / Yesterday / Previous 7 days / Older), and the account
+/// button at the bottom. While Lumina Code is
 /// open it lists Code sessions instead, as on the website.
 struct DrawerView: View {
     @Environment(AuthService.self) private var auth
@@ -24,23 +25,16 @@ struct DrawerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            actionRow(LocalizedStringKey(isCode ? "New session" : "New chat"), icon: "square.and.pencil") {
+            searchField
+            actionRow(Text(LocalizedStringKey(isCode ? "New session" : "New chat")), icon: "square.and.pencil") {
                 if isCode { code.newSession() } else { router.tab = .chat; router.chatID = nil }
                 onClose()
             }
-            actionRow("Scheduled", icon: "clock", badge: tasks.unseen) {
-                if account.canUse(space: "tasks") { router.tab = .tasks } else {
-                    router.upgrade(String(localized: "Scheduled is included with Pro and above."))
-                }
-                onClose()
-            }
-            actionRow("Images", icon: "photo.on.rectangle") {
-                if account.canUse(space: "images") { router.tab = .images } else {
-                    router.upgrade(String(localized: "Images is included with Pro and above."))
-                }
-                onClose()
-            }
-            searchField
+            if router.tab != .chat { spaceRow(.chat) }
+            spaceRow(.code)
+            spaceRow(.bot)
+            spaceRow(.images)
+            spaceRow(.tasks, badge: tasks.unseen)
             list
             footer
         }
@@ -96,16 +90,38 @@ struct DrawerView: View {
         .padding(.bottom, 12)
     }
 
-    private func actionRow(_ title: LocalizedStringKey, icon: String, badge: Int = 0,
+    /// A space (Code, Bot, Images, Scheduled): opens it, or the plans sheet
+    /// when the plan doesn't include it. The open space is highlighted.
+    private func spaceRow(_ t: AppTab, badge: Int = 0) -> some View {
+        let locked = !account.canUse(space: space(t))
+        return actionRow(Text(verbatim: t.name), icon: t.icon, badge: badge,
+                         selected: router.tab == t, locked: locked) {
+            if locked {
+                router.upgrade(String(localized: "\(t.name) is included with Pro and above."))
+            } else {
+                router.tab = t
+            }
+            onClose()
+        }
+    }
+
+    private func actionRow(_ title: Text, icon: String, badge: Int = 0,
+                           selected: Bool = false, locked: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon)
                     .font(.system(size: 18))
                     .frame(width: 24)
-                Text(title)
+                title
                     .font(.system(size: 16, weight: .medium))
                 Spacer()
+                if locked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityLabel("Locked")
+                }
                 if badge > 0 {
                     Text(verbatim: badge > 9 ? "9+" : "\(badge)")
                         .font(.system(size: 12, weight: .bold))
@@ -116,19 +132,20 @@ struct DrawerView: View {
                         .accessibilityLabel("new results")
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 10)
             .frame(height: 44)
+            .background(selected ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(.horizontal, 8)
     }
 
     private var searchField: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17))
+                .font(.system(size: 16))
                 .foregroundStyle(Theme.textSecondary)
-                .frame(width: 24)
             TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
                 .font(.system(size: 16))
                 .submitLabel(.search)
@@ -137,10 +154,13 @@ struct DrawerView: View {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted)
                 }
+                .accessibilityLabel("Clear")
             }
         }
-        .padding(.horizontal, 18)
-        .frame(height: 44)
+        .padding(.horizontal, 12)
+        .frame(height: 40)
+        .background(Theme.elevated, in: Capsule())
+        .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
 

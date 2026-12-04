@@ -3,8 +3,10 @@
 A native SwiftUI app (iPhone and iPad, iOS 17+) that does what the
 mobile website does, with the same look: the glass top bar with the
 chat's name and today's usage, the accent glow, the typed greeting, the
-glass message box, the Chat · Code · Bot · Schedule tab bar and the
-sidebar that slides in from the left. Theme values live in
+glass message box and the
+sidebar that slides in from the left. There is no tab bar, as in the
+Claude and ChatGPT apps: Lumina Code, Lumina Bot, Images and Scheduled
+are rows in the sidebar. Theme values live in
 `Lumina/Views/Theme.swift`; the website's five themes and five accents
 are all there.
 
@@ -35,7 +37,7 @@ Lumina Code sessions and bots stay on the device, as on the website.
 
 ## Install on your own iPhone (free Apple ID)
 
-1. Install Xcode 26 or newer from the Mac App Store (the tab bar uses
+1. Install Xcode 26 or newer from the Mac App Store (the glass controls use
    iOS 26 Liquid Glass; the app still runs on iOS 17+, with frosted
    glass instead).
 2. Open `ios/Lumina.xcodeproj`.

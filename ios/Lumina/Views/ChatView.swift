@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The chat space: the conversation (or the welcome screen) above the
-/// glass composer. The top bar and tab bar live in RootView.
+/// glass composer. The top bar lives in RootView.
 struct ChatView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
