@@ -83,7 +83,7 @@ struct UsageSheet: View {
                 .foregroundStyle(Theme.text)
                 .padding(18)
             }
-            .background(Theme.background)
+            .sheetBackground()
             .navigationTitle("Usage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
@@ -161,7 +161,7 @@ struct PlansSheet: View {
                 .foregroundStyle(Theme.text)
                 .padding(18)
             }
-            .background(Theme.background)
+            .sheetBackground()
             .navigationTitle("Plans")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }

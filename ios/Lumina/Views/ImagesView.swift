@@ -328,7 +328,7 @@ struct ImageDetailSheet: View {
                 .foregroundStyle(Theme.text)
                 .padding(16)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .sheetBackground()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -116,13 +116,23 @@ struct AmbientBackground: View {
     }
 }
 
-/// Frosted glass: blur of what's behind, a tint, a 1px edge and a bright
-/// top rim (the web's .topbar / .composer / .tabbar).
+/// Glass for floating surfaces (composer, toasts, cards over the
+/// background). iOS 26: Apple's Liquid Glass. Before that: frosted glass,
+/// a blur of what's behind, a tint, a 1px edge and a bright top rim (the
+/// web's .topbar / .composer).
 struct FrostedGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     var tint: Double = 0.52
 
     func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            frosted(content)
+        }
+    }
+
+    private func frosted(_ content: Content) -> some View {
         content
             .background {
                 shape.fill(.ultraThinMaterial)
@@ -176,32 +186,59 @@ extension View {
     }
 }
 
-/// The website's primary button: accent gradient, white text.
+/// The primary button. iOS 26: accent-tinted Liquid Glass that reacts to
+/// touch, like the system's prominent glass buttons. Before that: the
+/// website's accent gradient.
 struct PrimaryButtonStyle: ButtonStyle {
     var danger = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let label = configuration.label
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .frame(minHeight: 42)
-            .background {
-                if danger { Capsule().fill(Theme.danger) } else { Capsule().fill(Theme.gradient) }
-            }
-            .opacity(configuration.isPressed ? 0.8 : 1)
+        if #available(iOS 26.0, *) {
+            label
+                .glassEffect(.regular.tint(danger ? Theme.danger : Theme.accent).interactive(), in: Capsule())
+        } else {
+            label
+                .background {
+                    if danger { Capsule().fill(Theme.danger) } else { Capsule().fill(Theme.gradient) }
+                }
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
     }
 }
 
+/// The secondary button. iOS 26: clear Liquid Glass. Before that: an
+/// outlined capsule.
 struct GhostButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let label = configuration.label
             .font(.system(size: 15, weight: .medium))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 16)
             .frame(minHeight: 40)
-            .background(Capsule().fill(Theme.elevated))
-            .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+        if #available(iOS 26.0, *) {
+            label.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            label
+                .background(Capsule().fill(Theme.elevated))
+                .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+        }
+    }
+}
+
+extension View {
+    /// Sheet backgrounds: iOS 26 draws its own (Liquid Glass at partial
+    /// heights), so leave it alone there; earlier iOS gets the theme color.
+    @ViewBuilder func sheetBackground() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+        } else {
+            self.background(Theme.background)
+        }
     }
 }
 

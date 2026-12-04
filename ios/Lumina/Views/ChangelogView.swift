@@ -57,7 +57,7 @@ struct ChangelogView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.background)
+        .sheetBackground()
         .navigationTitle("Changelog")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await reload() }
