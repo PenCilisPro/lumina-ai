@@ -318,26 +318,35 @@ tick secret and Web Push keys are generated and stored in the database
 
 ## Connectors (GitHub, Google Workspace, MCP)
 
-Settings → Connectors (Pro and above). Chat sends `connectors: true`; the
+Settings → Connectors (Pro and above) works like Claude's: click Connect,
+sign in on the service's own page, done. Chat sends `connectors: true`; the
 server (`server/connectors.js`) gives the model the user's tools and runs
 its tool calls, up to 6 rounds. Each extra round spends the model's usage
-cost again.
+cost again. Every sign-in returns to `/api/connectors/callback`.
 
-1. Run `supabase/migrations/20261204000000_lumina_connectors.sql`.
+1. Run `supabase/migrations/20261204000000_lumina_connectors.sql` and
+   `20261204010000_lumina_connectors_actions.sql`.
 2. In Vercel set `LUMINA_CONNECTOR_KEY` (`openssl rand -hex 32`) and
    `SUPABASE_SERVICE_ROLE_KEY`. Without both, connectors stay off. Changing
-   the key later makes every stored token unreadable.
-3. Google (optional): create a Google Cloud OAuth client ("Web
-   application") with redirect URI
-   `https://<your-domain>/api/connectors/google-callback`, enable the Gmail,
-   Drive and Calendar APIs, and set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+   the key later makes every stored sign-in unreadable.
+3. **MCP services** (Linear, Notion, Sentry, Vercel, Supabase, Hugging Face,
+   or any custom URL) need nothing more: Lumina discovers the server's
+   OAuth sign-in and registers itself (MCP authorization spec, PKCE).
+4. **GitHub:** create a GitHub App (Settings → Developer settings → GitHub
+   Apps → New): callback URL `https://<your-domain>/api/connectors/callback`,
+   no webhook, repository permissions *read-only* for Contents, Issues,
+   Pull requests, Actions and Metadata. Set `GITHUB_CLIENT_ID`,
+   `GITHUB_CLIENT_SECRET` (generate one) and `GITHUB_APP_SLUG` (the app's
+   URL name). Until then, GitHub asks for a pasted token.
+5. **Google:** create a Google Cloud OAuth client ("Web application") with
+   the same callback URL as redirect URI, enable the Gmail, Drive and
+   Calendar APIs, and set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
    Gmail and Drive read scopes are *restricted*: until Google verifies the
    app (including a security assessment), only test users you add can
    connect, up to 100.
 
-GitHub uses GitHub's remote MCP server in read-only mode with the user's
-personal access token. Custom servers must be public `https://` MCP
-servers (Streamable HTTP). Lumina calls all of their tools without asking.
+Custom MCP servers offer only tools they mark `readOnlyHint` until the
+user turns on Allow actions for that connector.
 
 ## iOS app
 

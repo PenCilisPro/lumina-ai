@@ -9,9 +9,6 @@
       "maxDuration": 60,
       "includeFiles": "js/{supabase-config,plans}.js"
     },
-    "api/connectors/google-callback.js": {
-      "includeFiles": "js/{supabase-config,plans}.js"
-    },
     "api/connectors/index.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
     },
@@ -33,6 +30,9 @@
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/usage.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/connectors/callback.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
     }
   },

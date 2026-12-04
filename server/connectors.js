@@ -1,24 +1,35 @@
 /* ==========================================================================
-   Lumina AI — connectors: GitHub, Google Workspace and any remote MCP server
+   Lumina AI — connectors: GitHub, Google Workspace and remote MCP servers
    --------------------------------------------------------------------------
-   Settings → Connectors adds a connection; chat then lets the model use
-   it through tool calls (OpenAI-style `tools`), run here on the server.
+   Settings → Connectors works like Claude's: click Connect, the service's
+   own sign-in page opens, approve, done. Chat then lets the model use the
+   connection through tool calls, run here on the server.
 
-     GET    /api/connectors                     list (no secrets)
-     POST   /api/connectors  {kind:"github", token}
-     POST   /api/connectors  {kind:"mcp", url, token?, label?}
-     POST   /api/connectors  {kind:"google"}    -> { url } to open
+     GET    /api/connectors                 list + catalog (no secrets)
+     POST   /api/connectors  {kind:"github"}             -> { url } sign-in
+     POST   /api/connectors  {kind:"google"}             -> { url } sign-in
+     POST   /api/connectors  {kind:"mcp", url, label?, token?}
+                             -> { url } sign-in, or { connector } if the
+                                server needs none (or a token was given)
+     PATCH  /api/connectors?id=<id>  {allow_actions}
      DELETE /api/connectors?id=<id>
-     GET    /api/connectors/google-callback     Google sends the user here
+     GET    /api/connectors/callback        every sign-in comes back here
 
-   GitHub runs on GitHub's own remote MCP server, read-only. Google is a
-   small set of read-only tools on Google's REST APIs (Gmail, Drive,
-   Calendar). Custom servers speak MCP over Streamable HTTP.
+   GitHub: a GitHub App the user signs in to (GITHUB_CLIENT_ID/SECRET/
+   APP_SLUG), used through GitHub's remote MCP server in read-only mode.
+   Without the app, GitHub falls back to a pasted personal access token.
+   Google: OAuth (GOOGLE_CLIENT_ID/SECRET), read-only Gmail, Drive and
+   Calendar tools on Google's REST APIs.
+   MCP: OAuth as the MCP spec describes it: discovery (RFC 9728/8414),
+   dynamic client registration (RFC 7591) and PKCE, so any compliant
+   server connects with one click and no setup.
+
+   Custom MCP tools are read-only by default: only tools the server marks
+   readOnlyHint are offered, until the user turns on "Allow actions".
 
    Secrets are encrypted with LUMINA_CONNECTOR_KEY (AES-256-GCM) before
    they reach the database, and only the server (service-role key) can
-   read the table. Without that key, or without the service-role key,
-   connectors are off: nothing is ever stored in plain text.
+   read the table. Without either key, connectors are off.
    ========================================================================== */
 "use strict";
 
@@ -35,11 +46,22 @@ const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/drive.readonly",
   "https://www.googleapis.com/auth/calendar.readonly"
 ];
-const MAX_TOOLS = 48;
+const MAX_TOOLS = 64;
 const MAX_ROUNDS = 6;
 const RESULT_CHARS = 12000;
 const LOOP_BUDGET_MS = 42000;   /* Vercel stops the function at 60 s */
 const MCP_PROTOCOL = "2025-06-18";
+
+/* Services with their own remote MCP server and OAuth sign-in: one click,
+   no setup on our side. Supabase is asked for its read-only mode. */
+const CATALOG = [
+  { id: "linear", label: "Linear", url: "https://mcp.linear.app/mcp", desc: "Issues, projects and cycles", color: "#5E6AD2" },
+  { id: "notion", label: "Notion", url: "https://mcp.notion.com/mcp", desc: "Pages, databases and notes", color: "#787774" },
+  { id: "sentry", label: "Sentry", url: "https://mcp.sentry.dev/mcp", desc: "Errors, issues and releases", color: "#7553FF" },
+  { id: "vercel", label: "Vercel", url: "https://mcp.vercel.com", desc: "Projects, deployments and logs", color: "#555555" },
+  { id: "supabase", label: "Supabase", url: "https://mcp.supabase.com/mcp?read_only=true", desc: "Projects, tables and logs (read-only)", color: "#3ECF8E" },
+  { id: "huggingface", label: "Hugging Face", url: "https://huggingface.co/mcp", desc: "Models, datasets and Spaces", color: "#FFB000" }
+];
 
 /* ---------------- config ---------------- */
 
@@ -50,6 +72,9 @@ function cryptoKey() {
 function googleClient() {
   return { id: process.env.GOOGLE_CLIENT_ID || "", secret: process.env.GOOGLE_CLIENT_SECRET || "" };
 }
+function githubApp() {
+  return { id: process.env.GITHUB_CLIENT_ID || "", secret: process.env.GITHUB_CLIENT_SECRET || "", slug: process.env.GITHUB_APP_SLUG || "" };
+}
 function enabled() { return !!(shared.GATED && shared.serviceKey() && cryptoKey()); }
 function publicOrigin(headers) {
   if (process.env.LUMINA_PUBLIC_URL) return process.env.LUMINA_PUBLIC_URL.replace(/\/+$/, "");
@@ -57,6 +82,7 @@ function publicOrigin(headers) {
   const proto = /^localhost|^127\./.test(host) ? "http" : "https";
   return proto + "://" + host;
 }
+function callbackUrl(headers) { return publicOrigin(headers) + "/api/connectors/callback"; }
 
 /* ---------------- encryption ---------------- */
 
@@ -75,22 +101,17 @@ function open(b64) {
   return Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString("utf8");
 }
 
-/* OAuth state: who started the Google sign-in, signed so it can't be forged */
-function signState(userId) {
-  const body = Buffer.from(JSON.stringify({ u: userId, e: Date.now() + 10 * 60 * 1000, n: crypto.randomBytes(8).toString("hex") })).toString("base64url");
-  const mac = crypto.createHmac("sha256", cryptoKey()).update(body).digest("base64url");
-  return body + "." + mac;
+/* OAuth state: everything the callback needs (who, which service, the
+   PKCE verifier, the registered client), encrypted so it can be neither
+   read nor forged, and valid for 10 minutes. No server-side session.  */
+function sealState(obj) {
+  return seal(JSON.stringify(Object.assign({ e: Date.now() + 10 * 60 * 1000 }, obj)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-function readState(state) {
-  const parts = String(state || "").split(".");
-  if (parts.length !== 2) return null;
-  /* compare the text, not decoded bytes: base64 decoding ignores spare bits */
-  const want = Buffer.from(crypto.createHmac("sha256", cryptoKey()).update(parts[0]).digest("base64url"));
-  const got = Buffer.from(parts[1]);
-  if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) return null;
+function openState(s) {
   try {
-    const s = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    return s && s.e > Date.now() && typeof s.u === "string" ? s.u : null;
+    const o = JSON.parse(open(String(s || "").replace(/-/g, "+").replace(/_/g, "/")));
+    return o && o.e > Date.now() && typeof o.u === "string" ? o : null;
   } catch (e) { return null; }
 }
 
@@ -111,10 +132,9 @@ async function listRows(userId) {
   }
   return r.json();
 }
-async function insertRow(row, replaceKind) {
-  if (replaceKind) {
-    await rest("lumina_connectors?user_id=eq." + encodeURIComponent(row.user_id) + "&kind=eq." + replaceKind, { method: "DELETE" });
-  }
+async function insertRow(row, replace) {
+  /* one GitHub, one Google, one of each MCP server URL per account */
+  if (replace) await rest("lumina_connectors?user_id=eq." + encodeURIComponent(row.user_id) + "&" + replace, { method: "DELETE" });
   const r = await rest("lumina_connectors", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(row) });
   if (!r.ok) {
     console.warn("[lumina] connector insert " + r.status + ": " + (await r.text()).slice(0, 200));
@@ -124,15 +144,94 @@ async function insertRow(row, replaceKind) {
   }
   return (await r.json())[0];
 }
+async function updateRow(userId, id, patch) {
+  const r = await rest("lumina_connectors?user_id=eq." + encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id), {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(patch)
+  });
+  return r.ok ? (await r.json())[0] : null;
+}
 async function deleteRow(userId, id) {
   const r = await rest("lumina_connectors?user_id=eq." + encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id), {
     method: "DELETE", headers: { Prefer: "return=representation" }
   });
   return r.ok ? r.json() : [];
 }
+function replaceFor(kind, url) {
+  return kind === "mcp" ? "kind=eq.mcp&url=eq." + encodeURIComponent(url) : "kind=eq." + kind;
+}
 
 function publicView(row) {
-  return { id: row.id, kind: row.kind, label: row.label, account: row.account || "", url: row.kind === "mcp" ? row.url : "", created_at: row.created_at };
+  return {
+    id: row.id, kind: row.kind, label: row.label, account: row.account || "",
+    url: row.kind === "mcp" ? row.url : "", allow_actions: !!row.allow_actions, created_at: row.created_at
+  };
+}
+
+/* ---------------- tokens ----------------
+   A stored secret is either a plain token (a pasted PAT or bearer token)
+   or OAuth tokens as JSON: { oauth, access, refresh, exp, token_url,
+   client_id, client_secret, resource }. access() refreshes an expiring
+   OAuth token and saves the new one.                                 */
+
+function oauthSecret(tok, client) {
+  return JSON.stringify({
+    oauth: 1,
+    access: tok.access_token,
+    refresh: tok.refresh_token || "",
+    exp: tok.expires_in ? Date.now() + Number(tok.expires_in) * 1000 : 0,
+    token_url: client.token_url, client_id: client.client_id,
+    client_secret: client.client_secret || "", resource: client.resource || ""
+  });
+}
+
+async function tokenRequest(url, params, trusted) {
+  if (!trusted) { const bad = await checkPublicUrl(url); if (bad) throw new Error(bad); }
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: new URLSearchParams(Object.fromEntries(Object.entries(params).filter(function (kv) { return kv[1]; }))),
+    redirect: trusted ? "follow" : "error",
+    signal: AbortSignal.timeout(15000)
+  });
+  const j = await r.json().catch(function () { return {}; });
+  if (!r.ok || !j.access_token) {
+    const e = new Error(String(j.error_description || j.error || "The sign-in didn't finish (" + r.status + ").").slice(0, 200));
+    e.status = r.status;
+    throw e;
+  }
+  return j;
+}
+
+const accessCache = new Map(); /* connector id -> { token, exp } */
+
+async function access(row) {
+  const raw = open(row.secret);
+  if (raw.charAt(0) !== "{") return raw;
+  const s = JSON.parse(raw);
+  const hit = accessCache.get(row.id);
+  if (hit && hit.exp > Date.now()) return hit.token;
+  if (s.access && (!s.exp || s.exp > Date.now() + 120000)) {
+    accessCache.set(row.id, { token: s.access, exp: s.exp ? s.exp - 120000 : Date.now() + 10 * 60000 });
+    return s.access;
+  }
+  if (!s.refresh) throw new Error(row.label + " sign-in expired. Reconnect it in Settings → Connectors.");
+  let tok;
+  try {
+    tok = await tokenRequest(s.token_url, {
+      grant_type: "refresh_token", refresh_token: s.refresh,
+      client_id: s.client_id, resource: s.resource,
+      client_secret: s.client_secret || (row.kind === "google" ? googleClient().secret : row.kind === "github" ? githubApp().secret : "")
+    }, row.kind !== "mcp");
+  } catch (e) {
+    throw new Error(row.label + " sign-in expired. Reconnect it in Settings → Connectors.");
+  }
+  if (!tok.refresh_token) tok.refresh_token = s.refresh;
+  const next = oauthSecret(tok, s);
+  await updateRow(row.user_id, row.id, { secret: seal(next) });
+  const n = JSON.parse(next);
+  if (accessCache.size > 1000) accessCache.clear();
+  accessCache.set(row.id, { token: n.access, exp: n.exp ? n.exp - 120000 : Date.now() + 10 * 60000 });
+  return n.access;
 }
 
 /* ---------------- SSRF guard for custom MCP servers ---------------- */
@@ -164,17 +263,6 @@ async function checkPublicUrl(raw) {
 
 /* ---------------- a minimal MCP client (Streamable HTTP) ---------------- */
 
-function mcpTarget(row, secret) {
-  if (row.kind === "github") {
-    return {
-      url: GITHUB_MCP,
-      headers: { Authorization: "Bearer " + secret, "X-MCP-Readonly": "true", "X-MCP-Toolsets": "repos,issues,pull_requests,users,actions" },
-      trusted: true
-    };
-  }
-  return { url: row.url, headers: secret ? { Authorization: "Bearer " + secret } : {}, trusted: false };
-}
-
 function parseRpc(text, contentType, id) {
   if (/text\/event-stream/i.test(contentType || "")) {
     const lines = text.split(/\r?\n/);
@@ -188,6 +276,18 @@ function parseRpc(text, contentType, id) {
     return null;
   }
   try { return JSON.parse(text); } catch (e) { return null; }
+}
+
+
+function mcpTarget(row, token) {
+  if (row.kind === "github") {
+    return {
+      url: GITHUB_MCP,
+      headers: { Authorization: "Bearer " + token, "X-MCP-Readonly": "true", "X-MCP-Toolsets": "repos,issues,pull_requests,users,actions" },
+      trusted: true
+    };
+  }
+  return { url: row.url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false };
 }
 
 async function mcpSession(target) {
@@ -212,17 +312,22 @@ async function mcpSession(target) {
     const sid = r.headers.get("mcp-session-id");
     if (sid) sessionId = sid;
     const text = await r.text();
-    if (r.status === 401 || r.status === 403) throw new Error("The server refused the token (" + r.status + ").");
+    if (r.status === 401 || r.status === 403) {
+      const e = new Error("The server needs you to sign in again (" + r.status + ").");
+      e.status = r.status;
+      e.wwwAuth = r.headers.get("www-authenticate") || "";
+      throw e;
+    }
     if (!r.ok && r.status !== 202) throw new Error("The server answered " + r.status + ".");
     if (!wantReply) return null;
     const reply = parseRpc(text.slice(0, 4000000), r.headers.get("content-type"), msg.id);
-    if (!reply) throw new Error("The server's answer wasn't MCP.");
+    if (!reply) throw new Error("The server's answer wasn't MCP. Lumina supports servers that use Streamable HTTP.");
     if (reply.error) throw new Error(String(reply.error.message || "MCP error").slice(0, 200));
     return reply.result;
   }
   async function call(method, params) { return post({ jsonrpc: "2.0", id: nextId++, method: method, params: params || {} }, true); }
 
-  await call("initialize", { protocolVersion: MCP_PROTOCOL, capabilities: {}, clientInfo: { name: "Lumina", version: "2.6" } });
+  await call("initialize", { protocolVersion: MCP_PROTOCOL, capabilities: {}, clientInfo: { name: "Lumina", version: "2.65" } });
   await post({ jsonrpc: "2.0", method: "notifications/initialized" }, false).catch(function () { /* optional */ });
 
   return {
@@ -250,25 +355,92 @@ async function mcpSession(target) {
   };
 }
 
-/* ---------------- Google: tokens and read-only tools ---------------- */
-
-const googleAccess = new Map(); /* connector id -> { token, exp } */
-
-async function googleToken(row, refreshToken) {
-  const hit = googleAccess.get(row.id);
-  if (hit && hit.exp > Date.now()) return hit.token;
-  const g = googleClient();
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: g.id, client_secret: g.secret, grant_type: "refresh_token", refresh_token: refreshToken })
-  });
-  const j = await r.json().catch(function () { return {}; });
-  if (!r.ok || !j.access_token) throw new Error("Google sign-in expired. Reconnect Google in Settings → Connectors.");
-  if (googleAccess.size > 500) googleAccess.clear();
-  googleAccess.set(row.id, { token: j.access_token, exp: Date.now() + Math.max(60, (j.expires_in || 3600) - 120) * 1000 });
-  return j.access_token;
+function readOnly(t) { return !!(t && t.annotations && t.annotations.readOnlyHint === true); }
+function toolSummary(tools) {
+  const ro = tools.filter(readOnly).length;
+  return tools.length + " tools" + (ro < tools.length ? " · " + ro + " read-only" : "");
 }
+
+/* ---------------- MCP sign-in (OAuth 2.1 as the MCP spec describes) ---------------- */
+
+async function getJSON(url) {
+  const bad = await checkPublicUrl(url);
+  if (bad) return null;
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json", "MCP-Protocol-Version": MCP_PROTOCOL }, redirect: "error", signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+function wellKnown(base, name) {
+  const u = new URL(base);
+  const p = u.pathname.replace(/\/+$/, "");
+  const out = [];
+  if (p) out.push(u.origin + "/.well-known/" + name + p);
+  out.push(u.origin + "/.well-known/" + name);
+  return out;
+}
+
+/* -> { authorize, token, client_id, client_secret, scope, resource } */
+async function discoverOAuth(mcpUrl, wwwAuth, redirectUri) {
+  const resource = (function () { const u = new URL(mcpUrl); u.hash = ""; return u.toString(); })();
+  /* 1. protected-resource metadata (RFC 9728): which server signs us in */
+  let prm = null;
+  const hinted = /resource_metadata="([^"]+)"/i.exec(wwwAuth || "");
+  for (const url of (hinted ? [hinted[1]] : []).concat(wellKnown(mcpUrl, "oauth-protected-resource"))) {
+    prm = await getJSON(url);
+    if (prm) break;
+  }
+  const issuer = (prm && Array.isArray(prm.authorization_servers) && prm.authorization_servers[0]) || new URL(mcpUrl).origin;
+  /* 2. authorization-server metadata (RFC 8414, or OpenID) */
+  let as = null;
+  for (const url of wellKnown(issuer, "oauth-authorization-server").concat(wellKnown(issuer, "openid-configuration"))) {
+    as = await getJSON(url);
+    if (as && as.authorization_endpoint && as.token_endpoint) break;
+    as = null;
+  }
+  if (!as) {
+    const o = new URL(issuer).origin;
+    as = { authorization_endpoint: o + "/authorize", token_endpoint: o + "/token", registration_endpoint: o + "/register" };
+  }
+  if (as.code_challenge_methods_supported && as.code_challenge_methods_supported.indexOf("S256") < 0) {
+    throw new Error("This server's sign-in doesn't support PKCE, so Lumina can't use it safely.");
+  }
+  /* 3. dynamic client registration (RFC 7591): Lumina introduces itself */
+  if (!as.registration_endpoint) throw new Error("This server doesn't let new apps register. Use a token from the service instead.");
+  const bad = await checkPublicUrl(as.registration_endpoint) || await checkPublicUrl(as.authorization_endpoint) || await checkPublicUrl(as.token_endpoint);
+  if (bad) throw new Error(bad);
+  const reg = await fetch(as.registration_endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_name: "Lumina AI", redirect_uris: [redirectUri],
+      grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
+      token_endpoint_auth_method: "none", client_uri: new URL(redirectUri).origin
+    }),
+    redirect: "error", signal: AbortSignal.timeout(10000)
+  }).catch(function () { return null; });
+  const client = reg && reg.ok ? await reg.json().catch(function () { return null; }) : null;
+  if (!client || !client.client_id) throw new Error("This server didn't accept Lumina as an app (" + (reg ? reg.status : "no answer") + ").");
+  const scopes = (prm && prm.scopes_supported) || [];
+  /* the server's own name for itself (RFC 9728), if it's on the same host */
+  let res = resource;
+  try { if (prm && prm.resource && new URL(prm.resource).origin === new URL(mcpUrl).origin) res = prm.resource; } catch (e) { /* keep ours */ }
+  return {
+    authorize: as.authorization_endpoint, token: as.token_endpoint,
+    client_id: client.client_id, client_secret: client.client_secret || "",
+    scope: scopes.join(" "), resource: res
+  };
+}
+
+function pkce() {
+  const verifier = crypto.randomBytes(32).toString("base64url");
+  return { verifier: verifier, challenge: crypto.createHash("sha256").update(verifier).digest("base64url") };
+}
+
+/* ---------------- Google: read-only tools ---------------- */
+
 
 async function gget(token, url) {
   const r = await fetch(url, { headers: { Authorization: "Bearer " + token }, signal: AbortSignal.timeout(20000) });
@@ -366,31 +538,50 @@ async function who(authHeader) {
 }
 
 const fail = function (status, message) { return { status: status, body: { error: { message: message } } }; };
+const PAT = /^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/;
+
+function hostLabel(url) { try { return new URL(url).hostname.replace(/^(www|mcp|api)\./, ""); } catch (e) { return "MCP server"; } }
 
 /* ---------------- /api/connectors ---------------- */
 
 async function api(method, query, body, authHeader, headers) {
   if (method === "GET" && !enabled()) {
-    return { status: 200, body: { enabled: false, connectors: [], google: false } };
+    return { status: 200, body: { enabled: false, connectors: [], catalog: [] } };
   }
   const w = await who(authHeader);
   if (w.error) return w.error;
   const account = w.account;
+  const redirectUri = callbackUrl(headers);
   try {
     if (method === "GET") {
       const rows = await listRows(account.id);
-      return { status: 200, body: { enabled: true, google: !!googleClient().id, connectors: rows.map(publicView) } };
+      return { status: 200, body: {
+        enabled: true,
+        google: !!(googleClient().id && googleClient().secret),
+        github: githubApp().id && githubApp().secret ? "oauth" : "token",
+        catalog: CATALOG,
+        connectors: rows.map(publicView)
+      } };
     }
 
     if (method === "DELETE") {
       const gone = await deleteRow(account.id, String(query.get("id") || ""));
       for (const row of gone) {
-        googleAccess.delete(row.id);
+        accessCache.delete(row.id);
         if (row.kind === "google") {
-          try { fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(open(row.secret)), { method: "POST" }).catch(function () {}); } catch (e) { /* ignore */ }
+          try {
+            const raw = open(row.secret);
+            const t = raw.charAt(0) === "{" ? JSON.parse(raw).refresh || JSON.parse(raw).access : raw;
+            fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST" }).catch(function () {});
+          } catch (e) { /* ignore */ }
         }
       }
       return { status: 200, body: { ok: true } };
+    }
+
+    if (method === "PATCH") {
+      const row = await updateRow(account.id, String(query.get("id") || ""), { allow_actions: !!(body && body.allow_actions) });
+      return row ? { status: 200, body: { connector: publicView(row) } } : fail(404, "No such connector.");
     }
 
     if (method !== "POST") return fail(405, "Not allowed.");
@@ -398,44 +589,74 @@ async function api(method, query, body, authHeader, headers) {
 
     if (kind === "github") {
       const token = String(body.token || "").trim();
-      if (!/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/.test(token)) return fail(400, "That doesn't look like a GitHub token (they start with github_pat_ or ghp_).");
-      const r = await fetch("https://api.github.com/user", { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "Lumina" } });
-      if (!r.ok) return fail(400, "GitHub didn't accept that token (" + r.status + ").");
-      const me = await r.json();
-      const row = await insertRow({ user_id: account.id, kind: "github", label: "GitHub", account: String(me.login || "").slice(0, 200), secret: seal(token) }, "github");
-      return { status: 200, body: { connector: publicView(row) } };
-    }
-
-    if (kind === "mcp") {
-      const url = String(body.url || "").trim();
-      const token = String(body.token || "").trim();
-      const label = String(body.label || "").trim().slice(0, 60) || (function () { try { return new URL(url).hostname; } catch (e) { return "MCP server"; } })();
-      const rows = await listRows(account.id);
-      if (rows.filter(function (r) { return r.kind === "mcp"; }).length >= 5) return fail(400, "You can add up to 5 custom servers.");
-      let count = 0;
-      try {
-        const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
-        count = (await s.listTools()).length;
-      } catch (e) {
-        return fail(400, "Couldn't connect: " + (e.message || e));
+      if (token) {
+        /* fallback while no GitHub App is set up: a pasted token */
+        if (!PAT.test(token)) return fail(400, "That doesn't look like a GitHub token (they start with github_pat_ or ghp_).");
+        const r = await fetch("https://api.github.com/user", { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "User-Agent": "Lumina" } });
+        if (!r.ok) return fail(400, "GitHub didn't accept that token (" + r.status + ").");
+        const me = await r.json();
+        const row = await insertRow({ user_id: account.id, kind: "github", label: "GitHub", account: String(me.login || "").slice(0, 200), secret: seal(token) }, replaceFor("github"));
+        return { status: 200, body: { connector: publicView(row) } };
       }
-      const row = await insertRow({ user_id: account.id, kind: "mcp", label: label, url: url, account: count + " tools", secret: seal(token) });
-      return { status: 200, body: { connector: publicView(row) } };
+      const g = githubApp();
+      if (!g.id || !g.secret) return fail(503, "GitHub sign-in isn't set up on this server yet.");
+      const u = new URL("https://github.com/login/oauth/authorize");
+      u.searchParams.set("client_id", g.id);
+      u.searchParams.set("redirect_uri", redirectUri);
+      u.searchParams.set("state", sealState({ u: account.id, k: "github" }));
+      return { status: 200, body: { url: u.toString() } };
     }
 
     if (kind === "google") {
       const g = googleClient();
-      if (!g.id || !g.secret) return fail(503, "Google isn't set up on this server yet.");
+      if (!g.id || !g.secret) return fail(503, "Google sign-in isn't set up on this server yet.");
       const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
       u.searchParams.set("client_id", g.id);
-      u.searchParams.set("redirect_uri", publicOrigin(headers) + "/api/connectors/google-callback");
+      u.searchParams.set("redirect_uri", redirectUri);
       u.searchParams.set("response_type", "code");
       u.searchParams.set("scope", GOOGLE_SCOPES.join(" "));
       u.searchParams.set("access_type", "offline");
       u.searchParams.set("prompt", "consent");
       u.searchParams.set("include_granted_scopes", "true");
-      u.searchParams.set("state", signState(account.id));
+      u.searchParams.set("state", sealState({ u: account.id, k: "google" }));
       return { status: 200, body: { url: u.toString() } };
+    }
+
+    if (kind === "mcp") {
+      const url = String(body.url || "").trim();
+      const token = String(body.token || "").trim();
+      const label = String(body.label || "").trim().slice(0, 60) || hostLabel(url);
+      const bad = await checkPublicUrl(url);
+      if (bad) return fail(400, bad);
+      const rows = await listRows(account.id);
+      if (rows.filter(function (r) { return r.kind === "mcp" && r.url !== url; }).length >= 10) return fail(400, "You can connect up to 10 MCP servers.");
+      /* try it as it is: no sign-in needed, or a token was given */
+      try {
+        const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
+        const tools = await s.listTools();
+        const row = await insertRow({ user_id: account.id, kind: "mcp", label: label, url: url, account: toolSummary(tools), secret: seal(token) }, replaceFor("mcp", url));
+        return { status: 200, body: { connector: publicView(row) } };
+      } catch (e) {
+        if (e.status !== 401 || token) return fail(400, "Couldn't connect: " + (e.message || e));
+        /* it wants a sign-in: find its OAuth server and start one */
+        let o;
+        try { o = await discoverOAuth(url, e.wwwAuth, redirectUri); }
+        catch (err) { return fail(400, "Couldn't start the sign-in: " + (err.message || err)); }
+        const p = pkce();
+        const u = new URL(o.authorize);
+        u.searchParams.set("response_type", "code");
+        u.searchParams.set("client_id", o.client_id);
+        u.searchParams.set("redirect_uri", redirectUri);
+        u.searchParams.set("code_challenge", p.challenge);
+        u.searchParams.set("code_challenge_method", "S256");
+        u.searchParams.set("resource", o.resource);
+        if (o.scope) u.searchParams.set("scope", o.scope);
+        u.searchParams.set("state", sealState({
+          u: account.id, k: "mcp", url: url, label: label, v: p.verifier,
+          tu: o.token, ci: o.client_id, cs: o.client_secret, r: o.resource
+        }));
+        return { status: 200, body: { url: u.toString() } };
+      }
     }
 
     return fail(400, "Unknown connector.");
@@ -444,51 +665,90 @@ async function api(method, query, body, authHeader, headers) {
   }
 }
 
-/* GET /api/connectors/google-callback -> { status, html } */
-function page(title, text) {
+/* ---------------- GET /api/connectors/callback -> { status, html } ---------------- */
+
+function page(title, text, link) {
   const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  return "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>" + esc(title) +
-    "</title><body style='font:16px system-ui;background:#212121;color:#eee;display:grid;place-items:center;min-height:90vh;text-align:center'><div><h1 style='font-size:22px'>" +
-    esc(title) + "</h1><p>" + esc(text) + "</p><p><a style='color:#8ab4ff' href='/settings.html#sec-connectors'>Back to Lumina</a></p></div>" +
-    "<script>try{window.opener&&window.opener.postMessage('lumina-connectors','*')}catch(e){}</script>";
+  const ok = /connected/i.test(title) && !link;
+  return "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>" + esc(title) + "</title>" +
+    "<body style='font:16px system-ui;background:#212121;color:#eee;display:grid;place-items:center;min-height:90vh;text-align:center;padding:16px'><div>" +
+    "<h1 style='font-size:22px'>" + esc(title) + "</h1><p style='color:#bbb;max-width:420px'>" + esc(text) + "</p>" +
+    (link ? "<p><a style='display:inline-block;background:#fff;color:#111;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600' href='" + esc(link.href) + "'>" + esc(link.text) + "</a></p>" : "") +
+    "<p><a style='color:#8ab4ff' href='/settings.html#sec-connectors'>Back to Lumina</a></p></div>" +
+    "<script>try{if(window.opener){window.opener.postMessage('lumina-connectors',location.origin);" + (ok ? "setTimeout(function(){window.close()},900);" : "") + "}}catch(e){}</script>";
 }
-async function googleCallback(query, headers) {
+
+async function callback(query, headers) {
   if (!enabled()) return { status: 503, html: page("Not available", "Connectors aren't turned on for this server.") };
-  if (query.get("error")) return { status: 200, html: page("Google wasn't connected", "You cancelled the Google sign-in. You can close this tab.") };
-  const userId = readState(query.get("state"));
-  if (!userId) return { status: 400, html: page("Link expired", "Start again from Settings → Connectors.") };
-  const g = googleClient();
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code: String(query.get("code") || ""), client_id: g.id, client_secret: g.secret,
-      redirect_uri: publicOrigin(headers) + "/api/connectors/google-callback", grant_type: "authorization_code"
-    })
-  });
-  const j = await r.json().catch(function () { return {}; });
-  if (!r.ok || !j.refresh_token) {
-    console.warn("[lumina] google token exchange " + r.status + ": " + JSON.stringify(j).slice(0, 200));
-    return { status: 400, html: page("Google wasn't connected", "Google didn't finish the sign-in. Try again from Settings → Connectors.") };
+  const st = openState(query.get("state"));
+  if (query.get("error")) {
+    return { status: 200, html: page("Not connected", query.get("error") === "access_denied" ? "You cancelled the sign-in. You can close this window." : "The service said: " + String(query.get("error_description") || query.get("error")).slice(0, 200)) };
   }
-  let email = "";
+  if (!st) return { status: 400, html: page("Link expired", "Start again from Settings → Connectors.") };
+  const code = String(query.get("code") || "");
+  const redirectUri = callbackUrl(headers);
   try {
-    const me = await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + j.access_token } })).json();
-    email = String(me.email || "");
-  } catch (e) { /* keep going without it */ }
-  try {
-    await insertRow({ user_id: userId, kind: "google", label: "Google Workspace", account: email.slice(0, 200), secret: seal(j.refresh_token) }, "google");
+    if (st.k === "google") {
+      const g = googleClient();
+      const tok = await tokenRequest("https://oauth2.googleapis.com/token", {
+        grant_type: "authorization_code", code: code, client_id: g.id, client_secret: g.secret, redirect_uri: redirectUri
+      }, true);
+      let email = "";
+      try { email = String((await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tok.access_token } })).json()).email || ""); } catch (e) { /* fine */ }
+      await insertRow({ user_id: st.u, kind: "google", label: "Google Workspace", account: email.slice(0, 200),
+        secret: seal(oauthSecret(tok, { token_url: "https://oauth2.googleapis.com/token", client_id: g.id })) }, replaceFor("google"));
+      return { status: 200, html: page("Google is connected", "Lumina can now read your Gmail, Drive and Calendar when you ask. You can close this window.") };
+    }
+
+    if (st.k === "github") {
+      const g = githubApp();
+      const tok = await tokenRequest("https://github.com/login/oauth/access_token", {
+        code: code, client_id: g.id, client_secret: g.secret, redirect_uri: redirectUri
+      }, true);
+      const gh = function (path) {
+        return fetch("https://api.github.com" + path, { headers: { Authorization: "Bearer " + tok.access_token, Accept: "application/vnd.github+json", "User-Agent": "Lumina" } })
+          .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      };
+      const me = await gh("/user");
+      await insertRow({ user_id: st.u, kind: "github", label: "GitHub", account: String((me && me.login) || "").slice(0, 200),
+        secret: seal(oauthSecret(tok, { token_url: "https://github.com/login/oauth/access_token", client_id: g.id })) }, replaceFor("github"));
+      /* a GitHub App only sees repositories it's installed on */
+      const inst = await gh("/user/installations");
+      if (g.slug && inst && !inst.total_count) {
+        return { status: 200, html: page("One more step", "GitHub is connected. Now choose which repositories Lumina can read.",
+          { href: "https://github.com/apps/" + encodeURIComponent(g.slug) + "/installations/new", text: "Choose repositories" }) };
+      }
+      return { status: 200, html: page("GitHub is connected", "Lumina can now read your repositories, issues and pull requests when you ask. You can close this window.") };
+    }
+
+    if (st.k === "mcp") {
+      const tok = await tokenRequest(st.tu, {
+        grant_type: "authorization_code", code: code, redirect_uri: redirectUri,
+        client_id: st.ci, client_secret: st.cs, code_verifier: st.v, resource: st.r
+      }, false);
+      let summary = "";
+      try {
+        const s = await mcpSession({ url: st.url, headers: { Authorization: "Bearer " + tok.access_token }, trusted: false });
+        summary = toolSummary(await s.listTools());
+      } catch (e) {
+        return { status: 400, html: page("Not connected", "You signed in, but " + st.label + " still refused Lumina: " + (e.message || e)) };
+      }
+      await insertRow({ user_id: st.u, kind: "mcp", label: st.label, url: st.url, account: summary,
+        secret: seal(oauthSecret(tok, { token_url: st.tu, client_id: st.ci, client_secret: st.cs, resource: st.r })) }, replaceFor("mcp", st.url));
+      return { status: 200, html: page(st.label + " is connected", "Lumina can now use " + st.label + " when you ask. You can close this window.") };
+    }
   } catch (e) {
-    return { status: 502, html: page("Google wasn't connected", "Lumina couldn't save the connection. Try again.") };
+    console.warn("[lumina] connector callback (" + st.k + "): " + (e && e.message));
+    return { status: 400, html: page("Not connected", "The sign-in didn't finish: " + String(e.message || e).slice(0, 200) + " Try again from Settings → Connectors.") };
   }
-  return { status: 200, html: page("Google is connected", "Lumina can now read your Gmail, Drive and Calendar when you ask. You can close this tab.") };
+  return { status: 400, html: page("Not connected", "Unknown sign-in.") };
 }
 
 /* ---------------- tools for chat ---------------- */
 
 function safeName(s) { return String(s).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64); }
 
-/* -> { tools: [openai tool], run(name, args) -> string, labels: {name: "GitHub · x"}, failed: ["label: why"] } */
+/* -> { count, tools: [openai tool], run(name, args) -> string, labels, failed } */
 async function loadTools(account) {
   const rows = await listRows(account.id).catch(function () { return []; });
   const tools = [];
@@ -496,21 +756,22 @@ async function loadTools(account) {
   const labels = {};
   const failed = [];
   await Promise.all(rows.map(async function (row, i) {
-    let secret;
-    try { secret = open(row.secret); } catch (e) { failed.push(row.label + ": stored token can't be read (server key changed?)"); return; }
     const prefix = row.kind === "mcp" ? "mcp" + (i + 1) : row.kind;
     try {
+      const token = await access(row);
       if (row.kind === "google") {
         GOOGLE_TOOLS.forEach(function (t) {
           const name = safeName(prefix + "__" + t.name);
           tools.push({ type: "function", function: { name: name, description: t.description, parameters: t.parameters } });
           labels[name] = "Google · " + t.name;
-          runners[name] = async function (args) { return googleCall(await googleToken(row, secret), t.name, args); };
+          runners[name] = async function (args) { return googleCall(await access(row), t.name, args); };
         });
         return;
       }
-      const session = await mcpSession(mcpTarget(row, secret));
-      const list = await session.listTools();
+      const session = await mcpSession(mcpTarget(row, token));
+      let list = await session.listTools();
+      /* custom servers: read-only tools unless the user allowed actions */
+      if (row.kind === "mcp" && !row.allow_actions) list = list.filter(readOnly);
       list.forEach(function (t) {
         const name = safeName(prefix + "__" + t.name);
         tools.push({ type: "function", function: {
@@ -630,4 +891,7 @@ async function chatWithTools(o) {
   return true;
 }
 
-module.exports = { api: api, googleCallback: googleCallback, chatWithTools: chatWithTools, enabled: enabled, _seal: seal, _open: open, _checkPublicUrl: checkPublicUrl };
+module.exports = {
+  api: api, callback: callback, chatWithTools: chatWithTools, enabled: enabled, CATALOG: CATALOG,
+  _seal: seal, _open: open, _sealState: sealState, _openState: openState, _checkPublicUrl: checkPublicUrl
+};

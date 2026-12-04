@@ -144,7 +144,7 @@ const server = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization"
     });
     res.end();
@@ -195,16 +195,16 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
-  if (pathname === "/api/connectors" || pathname === "/api/connectors/google-callback") {
+  if (pathname === "/api/connectors" || pathname === "/api/connectors/callback") {
     const connectors = require("./connectors");
     const query = url.searchParams;
-    if (pathname === "/api/connectors/google-callback") {
-      connectors.googleCallback(query, req.headers)
+    if (pathname === "/api/connectors/callback") {
+      connectors.callback(query, req.headers)
         .then(function (r) { res.writeHead(r.status, { "Content-Type": "text/html; charset=utf-8" }); res.end(r.html); })
         .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
       return;
     }
-    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+    (req.method === "POST" || req.method === "PATCH" ? shared.readBody(req) : Promise.resolve(""))
       .then(function (raw) {
         let body;
         try { body = JSON.parse(raw || "{}"); }

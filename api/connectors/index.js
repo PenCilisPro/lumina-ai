@@ -8,7 +8,7 @@ const connectors = require("../../server/connectors");
 module.exports = async function handler(req, res) {
   try {
     let body = {};
-    if (req.method === "POST") {
+    if (req.method === "POST" || req.method === "PATCH") {
       try { body = JSON.parse((await shared.readBody(req)) || "{}"); }
       catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return; }
     }

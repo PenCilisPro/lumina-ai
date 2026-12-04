@@ -8,7 +8,7 @@
    Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes (the production build
    in tools/build.js sets it from the bundle hashes automatically).                                            */
-const VERSION = "lumina-v15";
+const VERSION = "lumina-v16";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/changelog.html",
   "/manifest.webmanifest", "/js/i18n.js",
