@@ -48,47 +48,18 @@
       return;
     }
 
-    /* words stay unbreakable so wrapping matches the final line exactly */
-    const chars = [];
-    /* words and characters come from Intl.Segmenter, so Thai, Chinese
-       and Japanese (no spaces between words) still wrap between words,
-       and Thai vowels / tone marks stay on their letter */
+    /* words fade in one after another (no typing). Words come from
+       Intl.Segmenter, so Thai, Chinese and Japanese still wrap between
+       words; <wbr> marks a break where there's no space. */
+    let n = 0;
     el.innerHTML = '<span class="gt" aria-hidden="true">' + LM.i18n.words(text).map(function (w) {
       if (/^\s+$/.test(w)) return " ";
-      /* <wbr>: a break opportunity between words that have no space */
-      return '<span class="gt-w">' + LM.i18n.graphemes(w).map(function (c) {
-        return '<span class="gt-c">' + LM.ui.escapeHtml(c) + "</span>";
-      }).join("") + "</span><wbr>";
-    }).join("") + '<span class="gt-caret"></span></span>';
-    el.querySelectorAll(".gt-c").forEach(function (c) { chars.push(c); });
-    const caret = el.querySelector(".gt-caret");
-    chars[0].before(caret);
-    el.classList.add("typing");
-
-    let i = 0;
-    function step() {
-      if (!el.isConnected) return;
-      const c = chars[i];
-      c.classList.add("on");
-      c.after(caret);
-      i++;
-      if (i >= chars.length) {
-        el.classList.remove("typing");
-        el.classList.add("typed");
-        return;
-      }
-      /* human cadence: quick letters, a breath after punctuation and spaces */
-      const prev = c.textContent;
-      let d = 34 + Math.random() * 26;
-      if (/[.?!。？！]/.test(prev)) d += 220;
-      else if (prev === ",") d += 120;
-      else if (!c.nextSibling || c.nextSibling === caret) d += 40; /* end of a word */
-      timer = setTimeout(step, d);
-    }
-    timer = setTimeout(step, 260);
+      return '<span class="gt-w" style="animation-delay:' + (120 + 70 * n++) + 'ms">' + LM.ui.escapeHtml(w) + "</span><wbr>";
+    }).join("") + "</span>";
+    el.classList.add("typed");
   }
 
-  /* the language pack loads after the page: retype the line in it */
+  /* the language pack loads after the page: show the line in it */
   document.addEventListener("lumina:i18n", function () {
     if (lastEl && lastEl.isConnected && lastEl.offsetParent !== null) play(lastEl, true);
   });

@@ -1391,7 +1391,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   left: 0;
   bottom: calc(100% + 10px);
   z-index: 85;
-  min-width: 248px;
+  min-width: 280px;
   padding: 6px;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -1665,4 +1665,23 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .tab-pill, .tabbar, .tab .icon { transition: none; }
+}
+
+/* "+" menu tool toggles (Search the web, Deep Think) */
+.attach-menu-sep { height: 1px; margin: 4px 8px; background: var(--border); }
+.attach-menu-tool .amt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+.attach-menu-tool .amt-text small { font-size: 12px; color: var(--text-muted); }
+.attach-menu-tool .amt-check { width: 16px; height: 16px; color: var(--accent-primary); opacity: 0; transition: opacity .15s ease; }
+.attach-menu-tool[aria-checked="true"] .amt-check { opacity: 1; }
+.attach-menu-tool[aria-checked="true"] > .icon { color: var(--accent-primary); }
+
+/* active tool chips in the composer: only shown while on, click to turn off */
+.pill-toggle[hidden] { display: none !important; }
+.pill-toggle.pill-on { height: 32px; padding: 0 8px 0 10px; animation: chipIn .22s cubic-bezier(.2,.7,.3,1) both; }
+.pill-toggle.pill-on .pill-x { width: 13px; height: 13px; opacity: .6; }
+.pill-toggle.pill-on:hover .pill-x { opacity: 1; }
+@keyframes chipIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pill-toggle.pill-on { animation: none; } }
+@media (max-width: 560px) {
+  .pill-toggle.pill-on { width: auto; padding: 0 8px; gap: 4px; }
 }

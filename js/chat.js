@@ -221,7 +221,6 @@
 
     if (msg.content) {
       html += LM.markdown.render(msg.content);
-      if (msg.streaming) html += streamCursor();
     }
 
     if (msg.stopped && !msg.streaming) {
@@ -243,11 +242,66 @@
 
   function renderAssistantContent(contentEl, footEl, msg) {
     contentEl.innerHTML = buildAssistantInner(msg);
+    /* the last words of a finished reply still fade in; then forget it */
+    if (fades.has(msg.id)) {
+      fadeNewText(contentEl, msg);
+      if (!msg.streaming) setTimeout(function () { fades.delete(msg.id); }, FADE_MS);
+    }
     footEl.innerHTML = msg.streaming ? "" : actionsHtml(msg);
   }
 
-  function streamCursor() {
-    return '<span class="stream-cursor" aria-hidden="true"></span>';
+  /* ================= fade-in streaming =================
+     Replies fade in as they arrive instead of typing out. The message is
+     re-rendered from markdown on every update, so after each render the
+     text that arrived in the last FADE_MS is wrapped in spans whose
+     animation is offset (negative delay) by how long ago it arrived:
+     a word keeps fading smoothly across re-renders rather than
+     restarting or popping in.                                         */
+  const FADE_MS = 650;
+  const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
+  const SKIP_FADE = ".think-block, .msg-via, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function fadeNewText(contentEl, msg) {
+    if (reduceMotion && reduceMotion.matches) return;
+    const nodes = [];
+    const walker = document.createTreeWalker(contentEl, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        return n.parentElement && n.parentElement.closest(SKIP_FADE) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let total = 0;
+    while (walker.nextNode()) { nodes.push([walker.currentNode, total]); total += walker.currentNode.nodeValue.length; }
+
+    const now = performance.now();
+    let st = fades.get(msg.id);
+    if (!st) { st = { last: 0, marks: [] }; fades.set(msg.id, st); }
+    if (total > st.last) st.marks.push({ from: st.last, to: total, t: now });
+    st.last = total;
+    st.marks = st.marks.filter(function (m) { return now - m.t < FADE_MS && m.from < total; });
+    if (!st.marks.length) return;
+
+    const first = st.marks[0].from;
+    nodes.forEach(function (pair) {
+      const node = pair[0], start = pair[1], end = start + node.nodeValue.length;
+      if (end <= first || !node.nodeValue.trim()) return;
+      const text = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let pos = start;
+      st.marks.forEach(function (m) {
+        const a = Math.max(m.from, pos), b = Math.min(m.to, end);
+        if (b <= a) return;
+        if (a > pos) frag.appendChild(document.createTextNode(text.slice(pos - start, a - start)));
+        const span = document.createElement("span");
+        span.className = "lm-fade";
+        span.style.animationDelay = -Math.round(now - m.t) + "ms";
+        span.textContent = text.slice(a - start, b - start);
+        frag.appendChild(span);
+        pos = b;
+      });
+      if (pos < end) frag.appendChild(document.createTextNode(text.slice(pos - start)));
+      node.parentNode.replaceChild(frag, node);
+    });
   }
 
   function renderAll() {
@@ -316,6 +370,7 @@
       if (!el) return;
       const contentEl = el.querySelector(".msg-content");
       contentEl.innerHTML = buildAssistantInner(msg);
+      fadeNewText(contentEl, msg);
       if (chat._stickBottom) scrollToBottom(true);
       if (msg.streaming) scheduleStreamRender(msg);
     };
@@ -755,26 +810,34 @@
       }
     });
 
-    /* web search toggle pill */
-    els.searchToggle.addEventListener("click", function () {
-      chat.webSearch = !chat.webSearch;
+    /* Web search and Deep Think are switched on from the "+" menu; while
+       on, each shows as a pill in the composer (click it to switch off) */
+    function syncToolPills() {
+      els.searchToggle.hidden = !chat.webSearch;
       els.searchToggle.classList.toggle("active", chat.webSearch);
       els.searchToggle.setAttribute("aria-pressed", chat.webSearch ? "true" : "false");
-    });
-
-    /* deep think toggle pill (per-session, like web search) */
-    els.deepToggle.addEventListener("click", function () {
-      chat.deepThink = !chat.deepThink;
+      els.deepToggle.hidden = !chat.deepThink;
       els.deepToggle.classList.toggle("active", chat.deepThink);
       els.deepToggle.setAttribute("aria-pressed", chat.deepThink ? "true" : "false");
-    });
+    }
+    function toggleSearch() { chat.webSearch = !chat.webSearch; syncToolPills(); }
+    function toggleDeep() { chat.deepThink = !chat.deepThink; syncToolPills(); }
+    els.searchToggle.addEventListener("click", toggleSearch);
+    els.deepToggle.addEventListener("click", toggleDeep);
+    syncToolPills();
 
     chat.tray = LM.attach.create({
       mount: document.getElementById("chat-attach"),
       tray: document.getElementById("attach-tray"),
       input: els.input,
       dropZone: document.getElementById("view-chat"),
-      onChange: refreshSendButton
+      onChange: refreshSendButton,
+      extras: [
+        { id: "search", label: "Search the web", desc: "Up-to-date answers with sources",
+          icon: '<svg class="icon"><use href="#i-globe"/></svg>', active: function () { return chat.webSearch; }, toggle: toggleSearch },
+        { id: "deep", label: "Deep Think", desc: "Slower, more thorough reasoning",
+          icon: '<svg class="icon"><use href="#i-bulb"/></svg>', active: function () { return chat.deepThink; }, toggle: toggleDeep }
+      ]
     });
     document.querySelectorAll("[data-attach-prompt]").forEach(function (btn) {
       btn.addEventListener("click", function () {

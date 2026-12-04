@@ -452,6 +452,14 @@
         (touch ? '<button type="button" role="menuitem" class="attach-menu-item" data-act="camera">' + ICON_CAMERA + "<span>Take a photo</span></button>" : "") +
         '<button type="button" role="menuitem" class="attach-menu-item" data-act="photos">' + ICON_IMAGE + "<span>Photo library</span></button>" +
         '<p class="attach-menu-note">Images, PDFs, code and text files</p>' +
+        /* optional tool toggles (chat: web search, Deep Think), so the
+           composer itself stays to "+", the model and send */
+        (opts.extras && opts.extras.length ? '<div class="attach-menu-sep" role="separator"></div>' +
+          opts.extras.map(function (x) {
+            return '<button type="button" role="menuitemcheckbox" aria-checked="false" class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
+              x.icon + '<span class="amt-text"><span>' + x.label + "</span>" + (x.desc ? "<small>" + x.desc + "</small>" : "") + "</span>" +
+              '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>';
+          }).join("") : "") +
       "</div>";
     opts.mount.appendChild(fileInput);
     opts.mount.appendChild(camInput);
@@ -468,6 +476,10 @@
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       opts.mount.classList.toggle("open", open);
       if (open) {
+        menu.querySelectorAll("[data-tool]").forEach(function (b) {
+          const x = opts.extras.find(function (e) { return e.id === b.dataset.tool; });
+          b.setAttribute("aria-checked", x && x.active() ? "true" : "false");
+        });
         requestAnimationFrame(function () { menu.classList.add("open"); items()[0].focus(); });
         document.addEventListener("pointerdown", onOutside, true);
       } else {
@@ -479,6 +491,14 @@
 
     btn.addEventListener("click", function () { setMenu(menu.hidden); });
     menu.addEventListener("click", function (e) {
+      const tool = e.target.closest("[data-tool]");
+      if (tool) {
+        setMenu(false);
+        const x = opts.extras.find(function (e2) { return e2.id === tool.dataset.tool; });
+        if (x) x.toggle();
+        if (opts.input) opts.input.focus();
+        return;
+      }
       const it = e.target.closest("[data-act]");
       if (!it) return;
       setMenu(false);
