@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["lumina-server", "lumina-tools"]
+# lumina-desktop (Tauri) needs WebKitGTK/WebView2 to build, so it is built
+# on its own: `cd rust/lumina-desktop && cargo build`
+exclude = ["lumina-desktop"]
+
+[workspace.package]
+version = "2.9.0"
+edition = "2021"
+license = "UNLICENSED"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
