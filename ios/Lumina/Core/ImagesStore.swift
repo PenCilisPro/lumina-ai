@@ -47,12 +47,12 @@ enum ImageAspect: String, CaseIterable, Identifiable {
 }
 
 enum ImageStyle: String, CaseIterable, Identifiable {
-    case none, photo, illustration, anime, threeD = "3d", watercolor, pixel
+    /// No Photo: Auto (the model's own look) is already photographic.
+    case none, illustration, anime, threeD = "3d", watercolor, pixel
     var id: String { rawValue }
     var label: LocalizedStringResource {
         switch self {
-        case .none: return "No style"
-        case .photo: return "Photo"
+        case .none: return "Auto"
         case .illustration: return "Illustration"
         case .anime: return "Anime"
         case .threeD: return "3D"

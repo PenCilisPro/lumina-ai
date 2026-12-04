@@ -48,7 +48,6 @@ const STATIC_ROUTES = [
   "/package.json", "package.json",
   "/assets/lumina-logo.svg", "assets/lumina-logo.svg",
   "/assets/styles/none.jpg", "assets/styles/none.jpg",
-  "/assets/styles/photo.jpg", "assets/styles/photo.jpg",
   "/assets/styles/illustration.jpg", "assets/styles/illustration.jpg",
   "/assets/styles/anime.jpg", "assets/styles/anime.jpg",
   "/assets/styles/3d.jpg", "assets/styles/3d.jpg",

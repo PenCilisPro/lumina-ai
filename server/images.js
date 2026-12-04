@@ -5,9 +5,11 @@
    signed in, their plan must include the "images" space, and every image
    spends PLANS.COST["lumina-image"] units of the daily budget.
 
-   Upstream: NVIDIA's hosted FLUX.1 [schnell] by default
-   (https://ai.api.nvidia.com/v1/genai/<model>). Point it at another
-   NVIDIA genai image model with LUMINA_IMAGE_MODEL=vendor/model.
+   Upstream (https://ai.api.nvidia.com/v1/genai/<model>):
+   - Square images: FLUX.2 [klein] 4B, Black Forest Labs' fastest model.
+     NVIDIA's hosted klein only takes 1024x1024 and no seed.
+   - Other shapes, and squares when klein fails: FLUX.1 [schnell].
+   Override with LUMINA_IMAGE_MODEL_FAST / LUMINA_IMAGE_MODEL.
    ========================================================================== */
 "use strict";
 
@@ -15,6 +17,7 @@ const shared = require("./shared");
 const PLANS = shared.PLANS;
 
 const GENAI_BASE = "https://ai.api.nvidia.com/v1/genai/";
+const FAST_MODEL = process.env.LUMINA_IMAGE_MODEL_FAST || "black-forest-labs/flux.2-klein-4b";
 const IMAGE_MODEL = process.env.LUMINA_IMAGE_MODEL || "black-forest-labs/flux.1-schnell";
 const COST_KEY = "lumina-image";
 const MAX_PROMPT = 1000;
@@ -34,7 +37,7 @@ const STYLES = {
   photo: "photorealistic photograph, natural light, sharp focus, high detail",
   illustration: "digital illustration, clean lines, rich color",
   anime: "anime style, cel shading, vibrant colors",
-  "3d": "3D render, soft studio lighting, octane render",
+  "3d": "stylized 3D animated film still, cartoon character with expressive eyes and rounded shapes, smooth shading, soft global illumination, Pixar-style render",
   watercolor: "watercolor painting, soft washes, paper texture",
   pixel: "pixel art, 16-bit, crisp pixels"
 };
@@ -99,17 +102,37 @@ async function generate(body, authHeader) {
 
   const size = SIZES[aspect];
   const fullPrompt = STYLES[style] ? prompt + ". " + STYLES[style] : prompt;
-  let r;
-  try {
-    r = await fetch(GENAI_BASE + IMAGE_MODEL, {
+  const call = function (model, body) {
+    return fetch(GENAI_BASE + model, {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ prompt: fullPrompt, width: size[0], height: size[1], seed: seed, steps: 4 })
+      body: JSON.stringify(body)
     });
-  } catch (e) {
-    return { status: 502, body: { error: { message: "Could not reach the image service. Try again in a moment." } } };
+  };
+  let r = null;
+  let text = "";
+  let usedSeed = seed;
+  /* squares: klein first (its schema rejects unknown fields, so no seed) */
+  if (aspect === "1:1" && FAST_MODEL) {
+    try {
+      r = await call(FAST_MODEL, { prompt: fullPrompt, width: 1024, height: 1024, steps: 4, cfg_scale: 0 });
+      text = await r.text();
+      if (!r.ok || /"finishReason"\s*:\s*"ERROR"/.test(text)) {
+        console.warn("[lumina] fast image model " + r.status + ", falling back: " + text.slice(0, 200));
+        r = null;
+      } else {
+        usedSeed = null;
+      }
+    } catch (e) { r = null; }
   }
-  const text = await r.text();
+  if (!r) {
+    try {
+      r = await call(IMAGE_MODEL, { prompt: fullPrompt, width: size[0], height: size[1], seed: seed, steps: 4 });
+      text = await r.text();
+    } catch (e) {
+      return { status: 502, body: { error: { message: "Could not reach the image service. Try again in a moment." } } };
+    }
+  }
   let data = null;
   try { data = JSON.parse(text); } catch (e) { data = null; }
   if (!r.ok) {
@@ -133,9 +156,9 @@ async function generate(body, authHeader) {
     height: size[1],
     aspect: aspect,
     style: style,
-    seed: typeof img.seed === "number" ? img.seed : seed,
+    seed: typeof img.seed === "number" ? img.seed : usedSeed,
     prompt: prompt
   } };
 }
 
-module.exports = { generate: generate, SIZES: SIZES, STYLES: STYLES, IMAGE_MODEL: IMAGE_MODEL };
+module.exports = { generate: generate, SIZES: SIZES, STYLES: STYLES, IMAGE_MODEL: IMAGE_MODEL, FAST_MODEL: FAST_MODEL };

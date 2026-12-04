@@ -20,8 +20,10 @@
     { id: "3:4", label: "Portrait", w: 3, h: 4 }
   ];
   const STYLES = [
-    { id: "none", label: "No style" },
-    { id: "photo", label: "Photo" },
+    /* "Auto" is the model's own look, which is already photographic, so
+       there's no separate Photo style (the server still accepts "photo"
+       from older apps) */
+    { id: "none", label: "Auto" },
     { id: "illustration", label: "Illustration" },
     { id: "anime", label: "Anime" },
     { id: "3d", label: "3D" },

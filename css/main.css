@@ -1569,6 +1569,8 @@ body[data-view="bot"] .topbar-model { display: none; }
   .tabbar.dragging .tab.hover { color: var(--text-primary); }
   .tabbar.dragging .tab.hover .icon { transform: scale(1.12); }
   .tabbar.dragging .tab:active { transform: none; }
+  /* toasts sit above the tab bar instead of on top of it */
+  body:has(#tabbar):not(.kb-open) .lumina-toast { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 72px); }
   /* no tab is current (a space without a tab): hide the pill */
   .tabbar.no-current:not(.dragging) .tab-pill { opacity: 0; }
   .tab-pill {
