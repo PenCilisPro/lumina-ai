@@ -2,17 +2,67 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/chat.js": {
-      "maxDuration": 60
+    "api/account/delete.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
     },
-    "api/tasks/tick.js": {
-      "maxDuration": 60
+    "api/chat.js": {
+      "maxDuration": 60,
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/connectors/google-callback.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/connectors/index.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/health.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/images.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/push.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/tasks/index.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/tasks/tick.js": {
+      "maxDuration": 60,
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/usage.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
     }
   },
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
     {
       "source": "/(js|css)/b-(.*)",
       "headers": [

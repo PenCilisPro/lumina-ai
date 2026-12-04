@@ -267,3 +267,4 @@ body.auth-body { background: var(--bg-primary); }
   text-decoration-color: var(--border-strong);
 }
 .field-label a:hover { color: var(--text-primary); }
+.auth-foot a { color: var(--text-secondary); }

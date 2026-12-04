@@ -61,6 +61,7 @@
     body.max_tokens = opts.maxTokens || LM.config.maxTokens;
     if (opts.web_search) body.web_search = true;
     if (opts.deep_think) body.deep_think = true;
+    if (opts.connectors) body.connectors = true;
     return body;
   }
 
@@ -191,7 +192,7 @@
         if (t) opts.onDelta(t);
         const r = extractReasoning(json);
         if (r && opts.onReason) opts.onReason(r);
-        if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status);
+        if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status, json);
       });
       return;
     }

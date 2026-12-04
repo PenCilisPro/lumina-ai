@@ -38,10 +38,30 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v2-6">
+      <div class="release-head">
+        <h2>Lumina Beta 2.6</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-04">December 4, 2026</time>
+      </div>
+
+      <h3>Connectors</h3>
+      <ul>
+        <li><strong>Connect your apps to chat.</strong> Settings → Connectors lets Lumina use your <strong>GitHub</strong> (repositories, issues, pull requests), your <strong>Google Workspace</strong> (Gmail, Drive and Calendar) and any remote <strong>MCP server</strong>. Ask something like "what are my open pull requests?" and Lumina looks it up, then tells you which service it used.</li>
+        <li>GitHub and Google are read-only: Lumina can't send, edit or delete anything there. Tokens are encrypted on the server and are never shown again. Disconnecting deletes them.</li>
+        <li>Included with Pro and above. Works in chat on the website and the desktop app.</li>
+      </ul>
+
+      <h3>Privacy and security</h3>
+      <ul>
+        <li>New <a href="https://lumina-ai-sooty-nine.vercel.app/privacy.html">Privacy Policy</a> and <a href="https://lumina-ai-sooty-nine.vercel.app/terms.html">Terms of Service</a>, linked from the sign-in page, the landing page and Settings.</li>
+        <li>Lumina's server is locked down: it refuses every request if its account system isn't set up (instead of letting anyone in), it no longer answers requests from other websites, and an endpoint that anyone could use to call the AI provider has been removed.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v2-55">
       <div class="release-head">
         <h2>Lumina Beta 2.55</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-04">December 4, 2026</time>
       </div>
 

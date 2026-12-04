@@ -62,7 +62,7 @@
       daily: 600,
       models: ALL,
       spaces: ALL,
-      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks"]
+      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks", "Connectors: GitHub, Google Workspace and MCP servers"]
     },
     max: {
       tasks: 25,
@@ -97,7 +97,7 @@
     return list === ALL || list.indexOf(item) >= 0;
   }
 
-  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" | "tasks" | "images" */
+  /* model ids are backend ids ("lumina-aurora"), spaces are "chat" | "code" | "bot" | "tasks" | "images" | "connectors" */
   function canUseModel(plan, modelId) { return allows(PLANS[normalize(plan)].models, modelId); }
   function canUseSpace(plan, space) { return allows(PLANS[normalize(plan)].spaces, space); }
 

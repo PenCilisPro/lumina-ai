@@ -114,8 +114,17 @@ function bearer(authHeader) {
 }
 
 /* -> { ok, status?, error?, account? }  account: { plan, email, token } */
+/* Without Supabase there are no accounts: that's only allowed on a local
+   dev server. On Vercel (or with LUMINA_REQUIRE_AUTH=1) a missing config
+   locks the API instead of opening it to everyone at the top plan.    */
+const OPEN_LOCAL = !GATED && !process.env.VERCEL && process.env.LUMINA_REQUIRE_AUTH !== "1";
+if (!GATED && !OPEN_LOCAL) console.error("[lumina] Supabase is not configured: the API refuses every request until SUPABASE_URL and SUPABASE_ANON_KEY are set.");
+
 async function identify(authHeader) {
-  if (!GATED) return { ok: true, account: { plan: "ultra", email: "", token: "", local: true } };
+  if (!GATED) {
+    if (OPEN_LOCAL) return { ok: true, account: { plan: "ultra", email: "", token: "", local: true } };
+    return { ok: false, status: 503, error: { message: "Lumina's server isn't configured. Please try again later.", code: "server_config" } };
+  }
   const token = bearer(authHeader);
   if (!token) return { ok: false, status: 401, error: { message: "Please sign in to use Lumina.", code: "sign_in" } };
   const user = await supabaseUser(token);
@@ -603,6 +612,28 @@ async function proxyChat(parsed, res, opts) {
     while (insertAt < payload.messages.length && payload.messages[insertAt].role === "system") insertAt++;
     payload.messages.splice(insertAt, 0, { role: "system", content: block });
     if (payload.stream) res.write(sseStatus("search_done"));
+  }
+
+  /* connectors (GitHub, Google, MCP): a tool loop instead of one call.
+     Returns false when the user has none, and the normal call runs. */
+  if (parsed.connectors && !vision) {
+    try {
+      const handled = await require("./connectors").chatWithTools({
+        account: account, model: parsed.model, payload: payload, res: res,
+        sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
+        callUpstream: function (body) {
+          return fetch(NVIDIA_BASE + "/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
+            body: JSON.stringify(body)
+          });
+        }
+      });
+      if (handled) return;
+    } catch (err) {
+      console.warn("[lumina] connectors failed: " + (err && err.stack || err));
+      if (res.headersSent) { res.write(sseStatus("upstream_error")); res.end(); return; }
+    }
   }
 
   function callUpstream() {

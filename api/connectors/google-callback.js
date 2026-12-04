@@ -1,0 +1,16 @@
+/* Lumina AI — Vercel serverless function: GET /api/connectors/google-callback
+   Google's OAuth redirect lands here (server/connectors.js). */
+"use strict";
+
+const connectors = require("../../server/connectors");
+
+module.exports = async function handler(req, res) {
+  let r;
+  try {
+    r = await connectors.googleCallback(new URL(req.url, "http://localhost").searchParams, req.headers);
+  } catch (err) {
+    r = { status: 500, html: "<!DOCTYPE html><p>Something went wrong. Try again from Settings → Connectors.</p>" };
+  }
+  res.writeHead(r.status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+  res.end(r.html);
+};

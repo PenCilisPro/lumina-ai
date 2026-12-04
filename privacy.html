@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/mobile.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="How Lumina AI collects, uses and protects your data">
+  <meta name="theme-color" content="#212121">
+  <title>Privacy Policy · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <style>
+    body { overflow: auto; }
+    .cl { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
+    .cl-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); text-decoration: none; font-size: 14px; padding: 8px 14px; border-radius: 999px; }
+    .cl-back:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .cl h1 { font-size: 30px; letter-spacing: -0.02em; margin: 18px 0 4px; }
+    .cl-lead { color: var(--text-secondary); margin: 0 0 28px; }
+    .release { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 18px; }
+    .release-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+    .release h2 { font-size: 20px; margin: 0; }
+    .release time { color: var(--text-muted); font-size: 13px; }
+    .tag { font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent-primary) 18%, transparent); color: var(--text-primary); }
+    .release h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 18px 0 6px; }
+    .release ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+    .release li { margin: 4px 0; }
+    .release li strong { color: var(--text-primary); }
+    .release code { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 5px; border-radius: 6px; background: var(--bg-hover); }
+    .legal { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; line-height: 1.65; }
+    .legal h2 { font-size: 18px; margin: 26px 0 8px; }
+    .legal h2:first-child { margin-top: 0; }
+    .legal p, .legal li { color: var(--text-secondary); }
+    .legal strong { color: var(--text-primary); }
+    .legal ul { padding-left: 20px; }
+    .legal li { margin: 5px 0; }
+    .legal a { color: var(--text-primary); }
+    .legal .todo { background: color-mix(in srgb, #f59e0b 22%, transparent); color: var(--text-primary); padding: 0 4px; border-radius: 4px; }
+    .legal-links { margin-top: 20px; font-size: 13px; color: var(--text-muted); }
+    .legal-links a { color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <main class="cl">
+    <a class="cl-back lg-card" href="index.html">&larr; Back to Lumina</a>
+    <h1>Privacy Policy</h1>
+    <p class="cl-lead">Last updated <time datetime="2026-12-04">December 4, 2026</time>.</p>
+    <article class="legal lg-card">
+
+  <h2>The short version</h2>
+  <ul>
+    <li>We collect what we need to run Lumina: your account, your chats (if you're signed in), and how much you use it.</li>
+    <li>What you type, attach or connect is sent to the AI model that answers you. We don't sell your data and don't use it for advertising.</li>
+    <li>We don't use your chats to train AI models.</li>
+    <li>You can delete your account, and everything stored with it, from Settings → Account at any time.</li>
+  </ul>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Account.</strong> Your email address and a password hash, kept by our login provider, Supabase. Your plan (Free, Pro, Max or Ultra) is stored with your account.</li>
+    <li><strong>Conversations.</strong> Chats are saved in your browser or app. While you're signed in, they're also saved to your account so they appear on all your devices. Small previews of attached photos are saved with them; full-size photos stay on the device that sent them.</li>
+    <li><strong>Usage.</strong> A count of how much of your daily limit you've used, per day. We don't keep a log of your messages on the server beyond your saved chats.</li>
+    <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription so we can send them.</li>
+    <li><strong>Connectors.</strong> If you connect GitHub, Google Workspace or an MCP server, we store the access token (encrypted) and the account name it belongs to. See "Connectors" below.</li>
+    <li><strong>Images.</strong> Generated images are saved only on your device. The prompt is sent to the image model to make the picture.</li>
+    <li><strong>Settings.</strong> Theme, language and similar choices are stored on your device.</li>
+    <li><strong>Technical logs.</strong> Our hosting provider keeps short-lived server logs (such as time, IP address and errors) to keep the service running and secure.</li>
+  </ul>
+  <p>We don't use advertising trackers or third-party analytics.</p>
+
+  <h2>Who processes your data</h2>
+  <ul>
+    <li><strong>NVIDIA</strong> runs the AI models (NVIDIA API, build.nvidia.com). Your messages, attachments and connector results are sent there to produce each answer and image.</li>
+    <li><strong>Supabase</strong> hosts accounts, saved chats, usage counts, scheduled tasks and connector tokens.</li>
+    <li><strong>Vercel</strong> hosts the website and the server that passes requests to the models.</li>
+    <li><strong>DuckDuckGo</strong> receives your search query (not your account) when you turn on web search.</li>
+    <li><strong>GitHub and Google</strong>, only if you connect them, receive requests made with your token when Lumina uses them for you.</li>
+    <li><strong>Your browser's push service</strong> (for example Apple, Google or Mozilla) delivers notifications if you turn them on.</li>
+  </ul>
+  <p>Each of these providers handles data under its own terms. Some of them process data outside your country, including in the United States.</p>
+
+  <h2>Connectors</h2>
+  <p>Connectors let Lumina read your GitHub, Gmail, Google Drive, Google Calendar or another MCP server when a question needs it. Lumina uses them only when you're chatting, and only to answer what you asked. What it reads is sent to the AI model as part of that answer and isn't stored separately. Tokens are encrypted before they're stored, and nobody can read them from the app. Disconnecting a connector deletes its token. For Google, it also revokes Lumina's access.</p>
+  <p>Lumina's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including its Limited Use requirements. We don't transfer Google data to others except to provide the feature you asked for, don't use it for ads, and don't let people read it.</p>
+
+  <h2>How long we keep it</h2>
+  <ul>
+    <li>Account, saved chats, scheduled tasks and connectors: until you delete them or your account.</li>
+    <li>Deleted chats leave a small marker with no content so your other devices learn about the delete.</li>
+    <li>Usage counts (one number per day): kept until you delete your account.</li>
+  </ul>
+
+  <h2>Your choices and rights</h2>
+  <ul>
+    <li><strong>Delete your account</strong> in Settings → Account. This deletes your account, saved chats, usage history, scheduled tasks, push subscriptions and connector tokens.</li>
+    <li><strong>Delete chats</strong> one by one, or all at once in Settings → Data controls.</li>
+    <li><strong>Disconnect a connector</strong> in Settings → Connectors.</li>
+    <li>Depending on where you live (for example under the GDPR or CCPA), you may have the right to access, correct, export or delete your data, or to object to how we use it. Email <span class="todo">[contact email]</span> and we'll respond within 30 days.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Lumina isn't meant for children under 13, or under the minimum age in your country, and we don't knowingly collect their data. If you think a child has given us data, email <span class="todo">[contact email]</span> and we'll delete it.</p>
+
+  <h2>Security</h2>
+  <p>Traffic is encrypted with HTTPS. AI provider keys stay on the server and never reach your browser. Database tables only let each person read their own rows, and connector tokens are encrypted. No system is perfectly secure, though. Don't paste passwords or other secrets into chats.</p>
+
+  <h2>Changes</h2>
+  <p>We'll update this page when we change how Lumina handles data, and change the date at the top. If a change is significant, we'll tell you in the app.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: <span class="todo">[contact email]</span>. Lumina AI is operated by <span class="todo">[operator name and country]</span>.</p>
+    </article>
+    <p class="legal-links"><a href="terms.html">Terms of Service</a> · <a href="changelog.html">Changelog</a></p>
+  </main>
+</body>
+</html>

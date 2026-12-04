@@ -143,6 +143,7 @@
 /* ---------------- inputs, textareas, ranges ---------------- */
 
 .settings-content input[type="text"],
+.settings-content input[type="password"],
 .settings-content textarea {
   padding: 10px 14px;
   border-radius: 12px;
@@ -155,6 +156,7 @@
 }
 
 .settings-content input[type="text"]:focus,
+.settings-content input[type="password"]:focus,
 .settings-content textarea:focus {
   outline: none;
   border-color: var(--accent-primary);
@@ -461,3 +463,15 @@
 @media (prefers-reduced-motion: reduce) {
   body[data-page="root"] .set-root, .settings-section.is-current { animation: none; }
 }
+
+/* ---------------- connectors ---------------- */
+.conn-row { gap: 14px; }
+.conn-row .conn-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-hover); color: var(--text-primary); }
+.conn-row .info { flex: 1; }
+.conn-row .info a { color: var(--text-primary); }
+.conn-form { gap: 8px; }
+.conn-form .btn { align-self: flex-start; }
+.settings-content .conn-form input[type="password"],
+.settings-content .conn-form input[type="text"] { width: 100%; }
+.conn-sub { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin: 22px 4px 8px; font-weight: 600; }
+.conn-note { margin-top: 14px; }

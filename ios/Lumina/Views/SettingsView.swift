@@ -324,6 +324,8 @@ struct AboutView: View {
                 Text(verbatim: "Beta \(SettingsView.version)").foregroundStyle(.secondary)
                 NavigationLink { ChangelogView() } label: { Text("What's new: changelog") }
                 Link("Lumina on the web", destination: LuminaConfig.backendURL)
+                Link("Privacy Policy", destination: LuminaConfig.backendURL.appendingPathComponent("privacy.html"))
+                Link("Terms of Service", destination: LuminaConfig.backendURL.appendingPathComponent("terms.html"))
                 Text("All AI requests go through Lumina's backend, which owns the provider credentials — no keys are stored in the app. Conversations are saved on this device and, while you're signed in, to your Lumina account so they appear on all your devices. Lumina Code sessions and bots stay on this device.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

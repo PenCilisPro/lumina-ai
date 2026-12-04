@@ -44,6 +44,9 @@ const STATIC_ROUTES = [
   "/landing.html", "landing.html",
   "/settings.html", "settings.html",
   "/changelog.html", "changelog.html",
+  "/privacy.html", "privacy.html",
+  "/terms.html", "terms.html",
+  "/js/connectors.js", "js/connectors.js",
   "/README.md", "README.md",
   "/package.json", "package.json",
   "/assets/lumina-logo.svg", "assets/lumina-logo.svg",
@@ -141,7 +144,7 @@ const server = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization"
     });
     res.end();
@@ -152,8 +155,7 @@ const server = http.createServer(function (req, res) {
     shared.sendJSON(res, 200, {
       ok: true,
       provider: "nvidia-nim",
-      keyConfigured: !!shared.getApiKey(),
-      models: Object.keys(shared.MODELS)
+      keyConfigured: !!shared.getApiKey()
     });
     return;
   }
@@ -189,6 +191,27 @@ const server = http.createServer(function (req, res) {
         return tasks.tasksApi(req.method, query, body, req.headers.authorization);
       })
       .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
+  if (pathname === "/api/connectors" || pathname === "/api/connectors/google-callback") {
+    const connectors = require("./connectors");
+    const query = url.searchParams;
+    if (pathname === "/api/connectors/google-callback") {
+      connectors.googleCallback(query, req.headers)
+        .then(function (r) { res.writeHead(r.status, { "Content-Type": "text/html; charset=utf-8" }); res.end(r.html); })
+        .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+      return;
+    }
+    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { return { status: 400, body: { error: { message: "Invalid JSON body" } } }; }
+        return connectors.api(req.method, query, body, req.headers.authorization, req.headers);
+      })
+      .then(function (r) { shared.sendJSON(res, r.status, r.body); })
       .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
     return;
   }

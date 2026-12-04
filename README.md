@@ -316,6 +316,29 @@ That's all: Supabase's `pg_cron` calls `POST /api/tasks/tick` every minute, and 
 tick secret and Web Push keys are generated and stored in the database
 (`lumina_settings`), so no other environment variables are needed.
 
+## Connectors (GitHub, Google Workspace, MCP)
+
+Settings → Connectors (Pro and above). Chat sends `connectors: true`; the
+server (`server/connectors.js`) gives the model the user's tools and runs
+its tool calls, up to 6 rounds. Each extra round spends the model's usage
+cost again.
+
+1. Run `supabase/migrations/20261204000000_lumina_connectors.sql`.
+2. In Vercel set `LUMINA_CONNECTOR_KEY` (`openssl rand -hex 32`) and
+   `SUPABASE_SERVICE_ROLE_KEY`. Without both, connectors stay off. Changing
+   the key later makes every stored token unreadable.
+3. Google (optional): create a Google Cloud OAuth client ("Web
+   application") with redirect URI
+   `https://<your-domain>/api/connectors/google-callback`, enable the Gmail,
+   Drive and Calendar APIs, and set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+   Gmail and Drive read scopes are *restricted*: until Google verifies the
+   app (including a security assessment), only test users you add can
+   connect, up to 100.
+
+GitHub uses GitHub's remote MCP server in read-only mode with the user's
+personal access token. Custom servers must be public `https://` MCP
+servers (Streamable HTTP). Lumina calls all of their tools without asking.
+
 ## iOS app
 
 A native SwiftUI app lives in [`ios/`](ios/README.md). Open

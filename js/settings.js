@@ -181,10 +181,12 @@
     window.addEventListener("hashchange", route);
     route();
     /* the account section un-hides once the session loads */
-    const acct = $("sec-account");
-    if (acct && window.MutationObserver) {
-      new MutationObserver(route).observe(acct, { attributes: true, attributeFilter: ["hidden"] });
-    }
+    ["sec-account", "sec-connectors"].forEach(function (id) {
+      const el = $(id);
+      if (el && window.MutationObserver) {
+        new MutationObserver(route).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    });
   }
 
   /* the grey value on the right of each list row */

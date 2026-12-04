@@ -513,6 +513,8 @@
         stream: !!settings().ai.streaming,
         web_search: !!chat.webSearch,
         deep_think: !!chat.deepThink,
+        /* Settings → Connectors: only sent while something is connected */
+        connectors: (function () { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } })(),
         signal: chat.controller.signal,
         onDelta: function (t) {
           if (!aiMsg.content && aiMsg.reasoning) {
@@ -527,8 +529,18 @@
           aiMsg.reasoning = (aiMsg.reasoning || "") + t;
           scheduleStreamRender(aiMsg);
         },
-        onStatus: function (s) {
+        onStatus: function (s, raw) {
           if (s === "searching_web") aiMsg.statusText = "Searching the web…";
+          else if (s === "connectors") aiMsg.statusText = "Checking your connectors…";
+          else if (s === "tool") {
+            aiMsg.statusText = "Using " + String((raw && raw.tool) || "a connector").slice(0, 80) + "…";
+            aiMsg.tools = (aiMsg.tools || []).concat(String((raw && raw.tool) || "")).slice(-20);
+          }
+          else if (s === "tools_done" && aiMsg.tools && aiMsg.tools.length) {
+            const used = aiMsg.tools.filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+            aiMsg.via = (aiMsg.via ? aiMsg.via + " · " : "") + "Used " + used.slice(0, 4).join(", ") + (used.length > 4 ? " and " + (used.length - 4) + " more" : "");
+            aiMsg.statusText = null;
+          }
           else if (s === "upstream_error") aiMsg.upstreamError = true;
           else aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);

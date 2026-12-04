@@ -234,6 +234,7 @@ body.landing-body {
 }
 
 .landing-footer p { margin: 0; font-size: 13px; color: var(--text-muted); }
+.landing-footer a { color: var(--text-secondary); }
 
 /* ---------------- small screens ---------------- */
 
