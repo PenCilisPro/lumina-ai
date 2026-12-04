@@ -130,6 +130,7 @@ struct ComposerView: View {
                 }
             }
             .pickerStyle(.inline)
+            .disabled(isStreaming)
             Divider()
             Button { showModels = true } label: {
                 Label {
@@ -146,7 +147,6 @@ struct ComposerView: View {
                 .frame(width: 40, height: 40)
                 .contentShape(Rectangle())
         }
-        .disabled(isStreaming)
         .accessibilityLabel("Tools")
     }
 

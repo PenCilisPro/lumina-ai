@@ -53,6 +53,7 @@ enum AppSheet: Identifiable {
     case usage
     case plans(String?)
     case changelog
+    case model
     case taskRun(String)
 
     var id: String {
@@ -61,6 +62,7 @@ enum AppSheet: Identifiable {
         case .usage: return "usage"
         case .plans(let r): return "plans" + (r ?? "")
         case .changelog: return "changelog"
+        case .model: return "model"
         case .taskRun(let id): return "run" + id
         }
     }
@@ -225,7 +227,7 @@ struct RootView: View {
             .accessibilityLabel("Open menu")
         }
         ToolbarItem(placement: .principal) {
-            spaceMenu
+            if router.tab == .chat { modelButton } else { spaceMenu }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: newItem) {
@@ -234,6 +236,41 @@ struct RootView: View {
             }
             .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
         }
+    }
+
+    /// The model of the open chat, with today's usage: opens the model
+    /// picker, where ChatGPT and Claude show their model name.
+    private var modelButton: some View {
+        Button { router.sheet = .model } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: LuminaModel.named(chatModel).shortName)
+                    .font(.headline)
+                    .lineLimit(1)
+                if let pct = account.usedPercent {
+                    Text(verbatim: "· \(pct)%")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                        .layoutPriority(1)
+                }
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: 240)
+        }
+        .disabled(store.isStreaming)
+        .accessibilityLabel("Model")
+    }
+
+    private var chatModel: String {
+        LuminaModel.named(store.conversation(router.chatID)?.model ?? settings.defaultModel).name
+    }
+
+    private func setChatModel(_ name: String) {
+        settings.defaultModel = name
+        store.setModel(name, for: router.chatID)
     }
 
     /// The open chat's name and today's usage, with ⌄: switches between
@@ -288,6 +325,11 @@ struct RootView: View {
         case .usage: UsageSheet()
         case .plans(let reason): PlansSheet(reason: reason)
         case .changelog: NavigationStack { ChangelogView() }
+        case .model:
+            ModelPickerView(current: chatModel, onPick: setChatModel,
+                            context: store.conversation(router.chatID).map { ContextEstimate($0.messages) })
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         case .taskRun(let id): TaskRunSheet(runID: id)
         }
     }

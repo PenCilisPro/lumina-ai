@@ -1,8 +1,9 @@
 # Lumina for iOS
 
 A native SwiftUI app (iPhone and iPad, iOS 17+) that does what the
-mobile website does, with the same look: the glass top bar with the
-chat's name and today's usage, the accent glow, the typed greeting, the
+mobile website does, in the layout of the Claude and ChatGPT apps and
+with the website's theme: the glass top bar with the
+model and today's usage, the accent glow, the typed greeting, the
 glass message box and the
 sidebar that slides in from the left. There is no tab bar, as in the
 Claude and ChatGPT apps: Lumina Code, Lumina Bot, Images and Scheduled
