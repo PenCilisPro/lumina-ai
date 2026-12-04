@@ -67,7 +67,7 @@ let win = null;
 
 /* ---------------- automatic updates ----------------
    The installed app checks GitHub Releases (package.json build.publish)
-   at launch and every 4 hours, downloads a newer version in the
+   at launch and every 10 minutes, downloads a newer version in the
    background, and installs it when Lumina restarts. Development runs
    (npm start) and macOS (needs a signed app) skip this.             */
 function setupUpdates() {
@@ -95,7 +95,7 @@ function setupUpdates() {
   autoUpdater.on("error", function (e) { console.warn("[lumina] update check failed: " + (e && e.message || e)); });
   function check() { autoUpdater.checkForUpdates().catch(function () { /* offline: try later */ }); }
   setTimeout(check, 8000);
-  setInterval(check, 4 * 60 * 60 * 1000);
+  setInterval(check, 10 * 60 * 1000);
 }
 
 function createWindow() {
