@@ -157,6 +157,13 @@
         '<form class="im-composer" novalidate>' +
           '<label class="im-sr" for="im-prompt">Describe your image</label>' +
           '<textarea id="im-prompt" rows="3" maxlength="' + MAX_PROMPT + '" placeholder="A lighthouse on a cliff at dusk, waves crashing, warm light in the window"></textarea>' +
+          '<div class="im-styles" role="radiogroup" aria-label="Style">' +
+            STYLES.map(function (s) {
+              return '<button type="button" class="im-style-card" role="radio" data-style="' + s.id + '" aria-checked="false">' +
+                '<img src="assets/styles/' + s.id + '.jpg" alt="" loading="lazy" decoding="async" width="256" height="256">' +
+                "<span>" + esc(s.label) + "</span></button>";
+            }).join("") +
+          "</div>" +
           '<div class="im-controls">' +
             '<div class="im-chips" role="radiogroup" aria-label="Shape">' +
               ASPECTS.map(function (a) {
@@ -164,9 +171,6 @@
                   '<i class="im-shape" style="aspect-ratio:' + a.w + "/" + a.h + '"></i><span>' + a.id + "</span></button>";
               }).join("") +
             "</div>" +
-            '<label class="im-style"><span class="im-sr">Style</span><select id="im-style">' +
-              STYLES.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("") +
-            "</select></label>" +
             '<button type="submit" class="btn btn-primary im-go">' + ICON.spark + "<span>Generate</span></button>" +
           "</div>" +
         "</form>" +
@@ -178,7 +182,9 @@
     root.querySelectorAll(".im-chip").forEach(function (c) {
       c.setAttribute("aria-checked", c.dataset.aspect === state.aspect ? "true" : "false");
     });
-    root.querySelector("#im-style").value = state.style;
+    root.querySelectorAll(".im-style-card").forEach(function (c) {
+      c.setAttribute("aria-checked", c.dataset.style === state.style ? "true" : "false");
+    });
     const go = root.querySelector(".im-go");
     go.disabled = !!state.pending;
     go.querySelector("span").textContent = state.pending ? "Generating…" : "Generate";
@@ -369,10 +375,11 @@
         form.requestSubmit();
       }
     });
-    root.querySelector("#im-style").addEventListener("change", function (e) { state.style = e.target.value; });
     root.addEventListener("click", function (e) {
       const chip = e.target.closest(".im-chip");
       if (chip) { state.aspect = chip.dataset.aspect; syncControls(); return; }
+      const card = e.target.closest(".im-style-card");
+      if (card) { state.style = card.dataset.style; syncControls(); return; }
       const idea = e.target.closest(".im-idea");
       if (idea) { input.value = idea.dataset.idea; input.focus(); return; }
       const t = e.target.closest(".im-tile[data-id]");

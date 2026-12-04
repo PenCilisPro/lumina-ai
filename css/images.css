@@ -36,6 +36,30 @@
 .im-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
 .im-chip[aria-checked="true"] { background: var(--text-primary); border-color: transparent; color: var(--bg-primary); }
 .im-shape { display: inline-block; height: 13px; max-width: 18px; border: 1.6px solid currentColor; border-radius: 3px; }
+/* style picker: a row of sample pictures (assets/styles, one fox per style) */
+.im-styles {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px; margin: 0 -2px;
+  scrollbar-width: none; scroll-snap-type: x proximity;
+}
+.im-styles::-webkit-scrollbar { display: none; }
+.im-style-card {
+  flex: 0 0 auto; width: 86px; padding: 0; scroll-snap-align: start;
+  display: flex; flex-direction: column; gap: 5px;
+  border: 0; background: none; color: var(--text-secondary); cursor: pointer;
+  font: 600 12px/1.2 var(--font-sans, inherit); text-align: center;
+}
+.im-style-card img {
+  display: block; width: 86px; height: 86px; object-fit: cover;
+  border-radius: 14px; border: 2px solid transparent; outline: 1px solid var(--border); outline-offset: -1px;
+  transition: border-color var(--dur-fast, 140ms) ease, transform var(--dur-fast, 140ms) ease;
+}
+.im-style-card:hover img { transform: translateY(-1px); }
+.im-style-card:hover { color: var(--text-primary); }
+.im-style-card[aria-checked="true"] { color: var(--text-primary); }
+.im-style-card[aria-checked="true"] img { border-color: var(--accent-primary); outline-color: transparent; }
+.im-style-card:focus-visible { outline: none; }
+.im-style-card:focus-visible img { border-color: var(--text-primary); }
+
 .im-style select {
   height: 34px; padding: 0 30px 0 12px;
   border: 1px solid var(--border); border-radius: 999px;

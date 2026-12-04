@@ -89,6 +89,8 @@ struct ImagesView: View {
                 .focused($focused)
                 .submitLabel(.return)
 
+            styleCards
+
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(ImageAspect.allCases) { a in
@@ -114,20 +116,6 @@ struct ImagesView: View {
             }
 
             HStack(spacing: 10) {
-                Menu {
-                    Picker("Style", selection: $style) {
-                        ForEach(ImageStyle.allCases) { s in Text(s.label).tag(s) }
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(style.label).font(.system(size: 14, weight: .semibold))
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .overlay(Capsule().strokeBorder(Theme.edge, lineWidth: 1))
-                }
                 Spacer(minLength: 0)
                 Button { start(prompt, aspect, style) } label: {
                     HStack(spacing: 6) {
@@ -142,6 +130,42 @@ struct ImagesView: View {
         }
         .padding(14)
         .card(radius: 22)
+    }
+
+    /// Styles as sample pictures: the same fox in each style
+    /// (Assets.xcassets/style-*), so you can see what a style does.
+    private var styleCards: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(ImageStyle.allCases) { s in
+                    let on = style == s
+                    Button { style = s } label: {
+                        VStack(spacing: 5) {
+                            Image("style-" + s.rawValue)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 78, height: 78)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .strokeBorder(on ? Theme.accent : Theme.edge, lineWidth: on ? 2.5 : 1)
+                                }
+                            Text(s.label)
+                                .font(.system(size: 12, weight: on ? .semibold : .medium))
+                                .foregroundStyle(on ? Theme.text : Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 78)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(s.label))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .animation(.easeOut(duration: 0.15), value: on)
+                }
+            }
+            .padding(.vertical, 2)
+        }
     }
 
     private var empty: some View {
