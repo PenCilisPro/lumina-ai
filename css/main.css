@@ -1391,7 +1391,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   left: 0;
   bottom: calc(100% + 10px);
   z-index: 85;
-  min-width: 280px;
+  min-width: 300px;
   padding: 6px;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -1684,4 +1684,15 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (prefers-reduced-motion: reduce) { .pill-toggle.pill-on { animation: none; } }
 @media (max-width: 560px) {
   .pill-toggle.pill-on { width: auto; padding: 0 8px; gap: 4px; }
+}
+
+/* Skill: picked from the "+" menu; its own composer button is hidden and
+   the picker panel opens from the composer's left */
+#thinking-dd > .pop-btn { display: none !important; }
+.composer-pills { position: relative; }
+#thinking-dd.pop { position: static; }
+#thinking-dd .pop-panel { left: 0; }
+.attach-menu-tool .amt-chev { width: 16px; height: 16px; color: var(--text-muted); }
+@media (max-width: 560px) {
+  #skill-chip .pill-text { display: inline-block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
 }

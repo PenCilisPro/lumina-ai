@@ -415,6 +415,13 @@
     els.skillCurrent.hidden = !skill;
     chat.thinkPop.btn.classList.toggle("has-skill", !!skill);
     chat.thinkPop.btn.setAttribute("aria-label", "Skill: " + (skill ? skill.label : "none"));
+    /* the Skill picker opens from the "+" menu; a chosen skill shows as a chip */
+    if (els.skillChip) {
+      els.skillChip.hidden = !skill;
+      els.skillChipLabel.textContent = skill ? skill.label : "";
+      els.skillChip.setAttribute("aria-label", skill ? skill.label + " skill is on. Turn off" : "Turn off skill");
+      els.skillChip.title = skill ? "Turn off " + skill.label : "";
+    }
   }
 
   function setThinking(level) {
@@ -454,6 +461,7 @@
     updateSkillControl();
     if (els.searchToggle) els.searchToggle.disabled = on;
     if (els.deepToggle) els.deepToggle.disabled = on;
+    if (els.skillChip) els.skillChip.disabled = on;
     if (chat.tray) chat.tray.disable(on);
     refreshSendButton();
   }
@@ -764,6 +772,8 @@
       thinkMount: document.getElementById("thinking-dd"),
       searchToggle: document.getElementById("websearch-toggle"),
       deepToggle: document.getElementById("deepthink-toggle"),
+      skillChip: document.getElementById("skill-chip"),
+      skillChipLabel: document.getElementById("skill-chip-label"),
       editBanner: document.getElementById("edit-banner"),
       editCancel: document.getElementById("edit-cancel"),
       apiNote: document.getElementById("api-note")
@@ -822,6 +832,7 @@
     }
     function toggleSearch() { chat.webSearch = !chat.webSearch; syncToolPills(); }
     function toggleDeep() { chat.deepThink = !chat.deepThink; syncToolPills(); }
+    els.skillChip.addEventListener("click", function () { if (!chat.generating) { setSkill(""); els.input.focus(); } });
     els.searchToggle.addEventListener("click", toggleSearch);
     els.deepToggle.addEventListener("click", toggleDeep);
     syncToolPills();
@@ -836,7 +847,11 @@
         { id: "search", label: "Search the web", desc: "Up-to-date answers with sources",
           icon: '<svg class="icon"><use href="#i-globe"/></svg>', active: function () { return chat.webSearch; }, toggle: toggleSearch },
         { id: "deep", label: "Deep Think", desc: "Slower, more thorough reasoning",
-          icon: '<svg class="icon"><use href="#i-bulb"/></svg>', active: function () { return chat.deepThink; }, toggle: toggleDeep }
+          icon: '<svg class="icon"><use href="#i-bulb"/></svg>', active: function () { return chat.deepThink; }, toggle: toggleDeep },
+        { id: "skill", label: "Use a skill",
+          desc: function () { const k = (LM.config.skills || {})[currentSkill()]; return k ? "On: " + k.label : "Study Coach, Code Reviewer and more"; },
+          icon: '<svg class="icon"><use href="#i-layers"/></svg>',
+          open: function () { if (!chat.generating) chat.thinkPop.setOpen(true); } }
       ]
     });
     document.querySelectorAll("[data-attach-prompt]").forEach(function (btn) {

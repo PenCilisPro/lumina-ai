@@ -456,9 +456,14 @@
            composer itself stays to "+", the model and send */
         (opts.extras && opts.extras.length ? '<div class="attach-menu-sep" role="separator"></div>' +
           opts.extras.map(function (x) {
-            return '<button type="button" role="menuitemcheckbox" aria-checked="false" class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
-              x.icon + '<span class="amt-text"><span>' + x.label + "</span>" + (x.desc ? "<small>" + x.desc + "</small>" : "") + "</span>" +
-              '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>';
+            /* x.toggle: an on/off tool (check mark); x.open: opens a picker (chevron) */
+            return '<button type="button" role="' + (x.open ? "menuitem" : "menuitemcheckbox") + '"' + (x.open ? ' aria-haspopup="true"' : ' aria-checked="false"') +
+              ' class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
+              x.icon + '<span class="amt-text"><span>' + x.label + "</span><small></small></span>" +
+              (x.open
+                ? '<svg class="amt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+                : '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>') +
+              "</button>";
           }).join("") : "") +
       "</div>";
     opts.mount.appendChild(fileInput);
@@ -478,7 +483,12 @@
       if (open) {
         menu.querySelectorAll("[data-tool]").forEach(function (b) {
           const x = opts.extras.find(function (e) { return e.id === b.dataset.tool; });
-          b.setAttribute("aria-checked", x && x.active() ? "true" : "false");
+          if (!x) return;
+          if (!x.open) b.setAttribute("aria-checked", x.active() ? "true" : "false");
+          const d = typeof x.desc === "function" ? x.desc() : (x.desc || "");
+          const small = b.querySelector("small");
+          small.textContent = d;
+          small.hidden = !d;
         });
         requestAnimationFrame(function () { menu.classList.add("open"); items()[0].focus(); });
         document.addEventListener("pointerdown", onOutside, true);
@@ -495,6 +505,12 @@
       if (tool) {
         setMenu(false);
         const x = opts.extras.find(function (e2) { return e2.id === tool.dataset.tool; });
+        if (x && x.open) {
+          /* after this click has finished, or its outside-click handler
+             would close the picker straight away */
+          setTimeout(x.open, 0);
+          return;
+        }
         if (x) x.toggle();
         if (opts.input) opts.input.focus();
         return;
