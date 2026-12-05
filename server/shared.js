@@ -185,7 +185,11 @@ const MODELS = {
      each persona is an implementation detail the UI never shows.     */
   "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE",      "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false, persona: "code" },
   "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false, persona: "code" },
-  "lumina-guard":     { label: "Lumina Guard 1.0", id: upstreamId("GUARD",     REASONING_MODEL),                         reasoning: true,  persona: "guard" }
+  /* Guard reviews code for security bugs, so it runs on the largest model
+     that answers reliably. Kimi (Eclipse) is stronger but was overloaded
+     (503) on most calls when this was set (2026-12-05). */
+  "lumina-guard":     { label: "Lumina Guard 1.0", id: upstreamId("GUARD", "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: REASONING_MODEL,
+                        reasoning: true, persona: "guard", minTokens: 12000 }
 };
 
 /* Effort for models without a native reasoning_effort control: the
