@@ -2,7 +2,7 @@
   "name": "lumina-desktop",
   "productName": "Lumina",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.5.5",
   "description": "Lumina AI for the desktop, with Lumina Code: an agent that edits files, runs commands and works with GitHub, Google Workspace and your screen.",
   "author": "Lumina",
   "main": "main.js",

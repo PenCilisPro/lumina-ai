@@ -7,7 +7,9 @@
 
    LM.context.estimate(messages, modelId, opts?)
      -> { tokens, window, pct, sent, dropped, parts }
-   opts: { tools: [schemas] | tokens, connectors: count }
+   opts: { tools: [schemas] | tokens, connectors: count, cap: messages }
+   (cap: how many recent messages the caller really sends; Lumina Code on
+   desktop sends more than the chat's `contextMessages`)
    parts splits `tokens` into messages, attachments, skill, system and
    tools, for the side pane's breakdown.                              */
 (function () {
@@ -42,7 +44,7 @@
     messages = (messages || []).filter(function (m) {
       return !m.error && ((typeof m.content === "string" && m.content) || (m.attachments && m.attachments.length));
     });
-    const cap = LM.config.contextMessages || 30;
+    const cap = (opts && opts.cap) || LM.config.contextMessages || 30;
     const sent = messages.slice(-cap);
 
     let chars = 0;

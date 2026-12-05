@@ -36,6 +36,8 @@
   const COMMANDS = [
     { cmd: "/model", args: "[name]", desc: "Switch model, or list them" },
     { cmd: "/clear", args: "", desc: "Start a new session" },
+    { cmd: "/usage", args: "", desc: "Show your daily limit, this session and the context window" },
+    { cmd: "/compact", args: "[focus]", desc: "Summarize this session to free context" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
   ].concat(DESKTOP ? [
     { cmd: "/folder", args: "", desc: "Choose the project folder" },
@@ -43,7 +45,8 @@
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
     { cmd: "/github", args: "[login|logout|status]", desc: "Connect GitHub" },
     { cmd: "/google", args: "[setup|login|logout|status]", desc: "Connect Google Workspace" },
-    { cmd: "/open", args: "[path]", desc: "Open the folder or a file" }
+    { cmd: "/open", args: "[path]", desc: "Open the folder or a file" },
+    { cmd: "/autocompact", args: "[on|off]", desc: "Compact automatically near the context limit" }
   ] : []);
 
   function models() { return LM.config.codeModels; }
@@ -108,7 +111,7 @@
   }
 
   function titleFor(s) {
-    const first = s.messages.find(function (m) { return m.role === "user"; });
+    const first = s.messages.find(function (m) { return m.role === "user" && !m.compact; });
     if (!first) return "New session";
     const text = first.content || (first.attachments && first.attachments[0] && first.attachments[0].name) || "";
     return text ? LM.markdown.titleFrom(text, 48) : "New session";
@@ -116,7 +119,7 @@
 
   function rememberPrompts() {
     code.history = code.session.messages
-      .filter(function (m) { return m.role === "user" && !m.toolResult; })
+      .filter(function (m) { return m.role === "user" && !m.toolResult && !m.compact; })
       .map(function (m) { return m.content; })
       .filter(Boolean);
   }
@@ -152,6 +155,7 @@
     els.output.innerHTML = "";
     code.session.messages.forEach(function (m) {
       if (m.toolResult || m.hidden) return;
+      if (m.compact) { compactNote(m); return; }
       if (m.role === "user") appendUser(m.content, m);
       else if (m.role === "assistant") appendAssistant(m);
     });
@@ -538,7 +542,7 @@
   code.contextEstimate = function () {
     /* desktop: the agent's tool schemas ride along with every request */
     return LM.context.estimate(code.session.messages, activeModelId(),
-      DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS } : null);
+      DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS, cap: LM.agent.MESSAGE_CAP } : null);
   };
 
   /* status bar: "≈3% context", the way a terminal agent shows it */
@@ -674,6 +678,10 @@
          the sidebar history */
       newSession();
       sysLine("Started a new session.");
+    } else if (cmd === "/usage") {
+      showUsage();
+    } else if (cmd === "/compact") {
+      compactSession(code.session, { focus: arg });
     } else if (cmd === "/help") {
       sysLine("Commands: " + COMMANDS.map(function (c) {
         return c.cmd + (c.args ? " " + c.args : "") + " — " + c.desc.toLowerCase();
@@ -701,6 +709,213 @@
     }
   }
 
+  /* ---------------- usage, /compact, /autocompact ---------------- */
+
+  const AUTO_PCT = 80;       /* /autocompact fires at this share of the window */
+  const AUTO_MIN_MESSAGES = 6;
+  let genStart = 0, genSess = null;
+
+  /* per-session counters, kept with the session: requests sent, usage units
+     spent (what the daily limit counts), and time spent generating */
+  function statsOf(sess) {
+    const st = sess.stats || (sess.stats = { requests: 0, units: 0, ms: 0, models: {} });
+    if (!st.models) st.models = {};
+    return st;
+  }
+
+  function noteRequest(sess, modelId) {
+    const st = statsOf(sess);
+    const cost = LM.plans.costOf(modelId);
+    st.requests++;
+    st.units += cost;
+    const m = st.models[modelId] || (st.models[modelId] = { requests: 0, units: 0 });
+    m.requests++;
+    m.units += cost;
+    if (sess.id === (code.session && code.session.id)) refreshContext();
+  }
+
+  function fmtDuration(ms) {
+    const s = Math.round(ms / 1000);
+    if (s < 60) return s + "s";
+    const m = Math.floor(s / 60);
+    return m < 60 ? m + "m " + (s % 60) + "s" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+  }
+
+  function modelNameById(id) {
+    const k = Object.keys(models()).find(function (x) { return models()[x].id === id; });
+    return k ? models()[k].name : id;
+  }
+
+  function usageRow(label, value, pct, warn) {
+    return '<div class="tu-row"><span class="tu-k">' + esc(label) + '</span>' +
+      (pct == null ? "" : '<span class="tu-bar' + (warn ? " warn" : "") + '"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></span>') +
+      '<span class="tu-v">' + esc(value) + "</span></div>";
+  }
+
+  async function showUsage() {
+    const card = document.createElement("div");
+    card.className = "term-card term-usage";
+    card.innerHTML = '<div class="tu-h">Usage</div><div class="tu-sec">Loading…</div>';
+    els.output.appendChild(card);
+    scrollBottom();
+    try { await LM.account.refresh(); } catch (e) { /* keep what the page already knows */ }
+
+    const A = LM.account.state, P = LM.plans, C = LM.context;
+    let html = '<div class="tu-h">Usage<span class="tu-chip">' + esc((P.PLANS[A.plan] || { label: A.plan }).label) + "</span></div>";
+
+    /* the daily limit: the only limit the backend enforces */
+    html += '<div class="tu-sec"><div class="tu-t">Daily limit</div>';
+    if (A.local) {
+      html += '<div class="tu-note">This install has no accounts, so messages are not metered.</div>';
+    } else {
+      const pct = LM.account.usedPct();
+      const left = Math.max(1, Math.ceil((A.resetsAt - Date.now()) / 60000));
+      const reset = left >= 60 ? Math.floor(left / 60) + " h" + (left % 60 ? " " + (left % 60) + " min" : "") : left + " min";
+      html += usageRow("Used today", pct == null ? "not tracked yet" : pct + "%", pct == null ? null : pct, pct >= 90);
+      html += '<div class="tu-note">Resets in ' + esc(reset) + " (00:00 UTC). Chat, Lumina Code and Lumina Bot share it; bigger models use it faster.</div>";
+    }
+    html += "</div>";
+
+    /* this session */
+    const st = statsOf(code.session);
+    html += '<div class="tu-sec"><div class="tu-t">This session</div>';
+    html += usageRow("Requests", String(st.requests)) +
+      usageRow("Usage units", String(st.units)) +
+      usageRow("Active", fmtDuration(st.ms + (genSess === code.session && code.generating ? Date.now() - genStart : 0)));
+    Object.keys(st.models).forEach(function (id) {
+      html += usageRow("· " + modelNameById(id), st.models[id].requests + " × " + P.costOf(id));
+    });
+    html += "</div>";
+
+    /* context window, biggest part first */
+    const c = code.contextEstimate();
+    html += '<div class="tu-sec"><div class="tu-t">Context window</div>' +
+      usageRow("≈" + C.fmtPct(c.pct) + " used", C.fmtTokens(c.tokens) + " / " + C.fmtTokens(c.window), c.pct, c.pct >= AUTO_PCT);
+    const labels = { messages: "Messages", attachments: "Attachments", tools: "Tools", skill: "Skill", system: "System prompt" };
+    Object.keys(c.parts).filter(function (k) { return c.parts[k]; })
+      .sort(function (a, b) { return c.parts[b] - c.parts[a]; })
+      .forEach(function (k) { html += usageRow(labels[k], "≈" + C.fmtTokens(c.parts[k]) + " · " + C.fmtPct(c.parts[k] / c.window * 100), c.parts[k] / c.window * 100); });
+    html += '<div class="tu-note">Estimated at about 4 characters per token. ' +
+      (c.pct >= 50 ? "/compact frees space. " : "") +
+      (DESKTOP ? "Auto-compact is " + (settings().code.autoCompact ? "on" : "off") + " (/autocompact)." : "") + "</div></div>";
+
+    card.innerHTML = html;
+    scrollBottom();
+  }
+
+  /* the session as plain text for the summarizer. Tool calls and results go
+     in as text, so the request needs no tools and no tool_call pairing. */
+  function transcriptOf(sess) {
+    const cut = function (t, n) { t = String(t || "").trim(); return t.length > n ? t.slice(0, n) + " …" : t; };
+    const vis = LM.agent && LM.agent.visible ? LM.agent.visible : function (x) { return x; };
+    const parts = [];
+    sess.messages.forEach(function (m) {
+      if (m.streaming || m.error || (m.hidden && !m.compact)) return;
+      if (m.compact) { parts.push("[Earlier summary]\n" + cut(m.content, 6000)); return; }
+      if (m.toolResult) {
+        const out = m.results && m.results.length ? m.results.map(function (r) { return r.content; }).join("\n") : m.content;
+        parts.push("Tool result: " + cut(out, 800));
+      } else if (m.role === "user") {
+        const names = (m.attachments || []).map(function (a) { return a.name; }).filter(Boolean);
+        parts.push("User: " + cut(m.content, 3000) + (names.length ? " [attached: " + names.join(", ") + "]" : ""));
+      } else if (m.role === "assistant") {
+        const calls = (m.tools || []).map(function (t) {
+          return t.call ? t.call.name + " " + cut(JSON.stringify(t.call.args || {}), 200) : "";
+        }).filter(Boolean);
+        parts.push("Assistant: " + cut(vis(m.raw || m.content || ""), 2000) + (calls.length ? "\n  tool calls: " + calls.join(" | ") : ""));
+      }
+    });
+    /* keep the newest part if it is too long for one request */
+    const LIMIT = 48000;
+    let total = 0, from = parts.length;
+    while (from > 0 && total + parts[from - 1].length < LIMIT) { total += parts[from - 1].length; from--; }
+    return (from > 0 ? "[" + from + " older entries left out]\n\n" : "") + parts.slice(from).join("\n\n");
+  }
+
+  function compactNote(m) {
+    const div = document.createElement("div");
+    div.className = "term-sys term-compact";
+    div.innerHTML = '<span class="term-sys-icon">✻</span><div>Conversation compacted. ' +
+      "<details><summary>View summary</summary><pre></pre></details></div>";
+    div.querySelector("pre").textContent = String(m.content || "").replace(/^\[Summary[^\]]*\]\s*/, "");
+    els.output.appendChild(div);
+    return div;
+  }
+
+  function autoCompactDue(sess) {
+    if (sess.messages.length < AUTO_MIN_MESSAGES) return false;
+    return code.contextEstimate().pct >= AUTO_PCT;
+  }
+
+  /* Replace the session with a summary. The sidebar keeps a copy of the
+     full session unless this was automatic (those would pile up). */
+  async function compactSession(sess, o) {
+    o = o || {};
+    if (code.generating) return false;
+    const usable = sess.messages.filter(function (m) { return !m.streaming && !m.error && !m.hidden; });
+    if (usable.length < 2) { if (!o.auto) sysLine("Nothing to compact yet."); return false; }
+
+    const before = code.contextEstimate();
+    const note = sysLine((o.auto ? "Context is almost full. " : "") + "Compacting the session… (Esc to cancel)");
+    code.userStopped = false;
+    setGenerating(true);
+    code.controller = new AbortController();
+    let summary = "";
+    let failed = "";
+    try {
+      const ask = "Summarize this coding session so work can continue from your summary alone. " +
+        "Use these headings: Goal, Done (files changed, commands run, results), Decisions and constraints, " +
+        "Open tasks and next step, Key facts (paths, names, errors, settings). Be specific and keep it under 500 words. " +
+        "Do not call tools." + (o.focus ? " Pay special attention to: " + o.focus + "." : "") +
+        "\n\n<session>\n" + transcriptOf(sess) + "\n</session>";
+      await LM.ai.stream({
+        messages: [{ role: "user", content: ask }],
+        model: activeModelId(),
+        thinking: "light",
+        temperature: 0.2,
+        maxTokens: 2048,
+        stream: true,
+        signal: code.controller.signal,
+        onDelta: function (t) { summary += t; }
+      });
+      if (LM.account) LM.account.noteMessage(activeModelId());
+      noteRequest(sess, activeModelId());
+    } catch (err) {
+      failed = err.name === "AbortError" ? "Compact cancelled. The session is unchanged."
+        : "Couldn't compact: " + ((err.luminaDescribe || LM.ai.describeError(err)).friendly.title) + " The session is unchanged.";
+    } finally {
+      code.controller = null;
+      setGenerating(false);
+    }
+    summary = summary.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    if (!failed && summary.length < 40) failed = "The model returned no summary. The session is unchanged.";
+    if (failed) { note.remove(); sysLine(failed); return false; }
+    if (code.session !== sess) { note.remove(); return false; }   /* switched away meanwhile */
+
+    if (!o.auto) {
+      const copy = JSON.parse(JSON.stringify(Object.assign({}, sess, { stats: undefined })));
+      copy.id = "code-" + ui.uid();
+      copy.title = (sess.title || "Session") + " (before compact)";
+      copy.pinned = false;
+      copy.updatedAt = (sess.updatedAt || Date.now()) - 1;
+      sessions.push(copy);
+    }
+    const now = Date.now();
+    const text = "Got it. I'll continue from that summary.";
+    sess.messages = [
+      { id: ui.uid(), role: "user", compact: true, createdAt: now,
+        content: "[Summary of the earlier conversation]\n\n" + summary },
+      { id: ui.uid(), role: "assistant", agent: true, hidden: true, createdAt: now, content: text, raw: text }
+    ];
+    save(sess);
+    replay();
+    const after = code.contextEstimate();
+    sysLine((o.auto ? "Auto-compacted" : "Compacted") + ": about " + LM.context.fmtTokens(before.tokens) + " → " +
+      LM.context.fmtTokens(after.tokens) + " tokens (" + LM.context.fmtPct(before.pct) + " → " + LM.context.fmtPct(after.pct) + " of the window)." +
+      (o.auto ? "" : " The full session is in the sidebar as “" + sess.title + " (before compact)”."));
+    return true;
+  }
+
   /* ---------------- desktop-only commands ---------------- */
 
   function desktopCommand(cmd, arg, parts) {
@@ -710,6 +925,15 @@
     if (cmd === "/cd") {
       if (!arg) { pickFolder(); return true; }
       b.setCwd(arg).then(function (d) { folderChanged(d); }).catch(function (e) { sysLine(cleanErr(e)); });
+      return true;
+    }
+    if (cmd === "/autocompact") {
+      const on = { on: true, off: false }[sub];
+      if (sub && on === undefined) { sysLine("Use /autocompact on or /autocompact off."); return true; }
+      LM.storage.updateSection("code", { autoCompact: on === undefined ? !settings().code.autoCompact : on });
+      sysLine(settings().code.autoCompact
+        ? "Auto-compact is on. When this session reaches about " + AUTO_PCT + "% of the context window, Lumina summarizes it before sending your next message (one extra request). Turns already running are never interrupted."
+        : "Auto-compact is off. Use /compact when the context fills up.");
       return true;
     }
     if (cmd === "/open") {
@@ -858,6 +1082,10 @@
       truncateAt(old);
     }
 
+    if (DESKTOP && settings().code.autoCompact && autoCompactDue(code.session)) {
+      await compactSession(code.session, { auto: true });
+    }
+
     if (text) code.history.push(text);
     code.histIdx = -1;
     const sess = code.session;
@@ -905,6 +1133,7 @@
         }
       });
       if (LM.account) LM.account.noteMessage(activeModelId());
+      noteRequest(sess, activeModelId());
       msg.streaming = false;
       if (!msg.content && msg.upstreamError) {
         msg.error = {
@@ -961,6 +1190,7 @@
         save: save,
         model: activeModelId,
         settings: settings,
+        onRequest: function (id) { noteRequest(sess, id); },
         setController: function (c) { code.controller = c; },
         stopped: function () { return code.userStopped; }
       });
@@ -995,6 +1225,8 @@
   }
 
   function setGenerating(on) {
+    if (on && !code.generating) { genStart = Date.now(); genSess = code.session; }
+    if (!on && code.generating && genSess) { statsOf(genSess).ms += Date.now() - genStart; genSess = null; }
     code.generating = on;
     if (code.skills) code.skills.render();
     els.term.classList.toggle("generating", on);

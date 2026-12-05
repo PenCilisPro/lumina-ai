@@ -44,7 +44,8 @@
     },
     code: {
       model: "code",           // Lumina Code tab model: "code" | "guard"
-      skill: ""                // skill that is on in Lumina Code ("" = none)
+      skill: "",               // skill that is on in Lumina Code ("" = none)
+      autoCompact: false       // desktop: /autocompact — compact a session near the context limit
     },
     bot: {
       skill: ""                // skill that is on in Lumina Bot ("" = none)

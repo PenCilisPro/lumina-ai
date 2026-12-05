@@ -383,6 +383,34 @@
 
 .term-sys-icon { color: var(--accent-primary); flex-shrink: 0; }
 
+.term-compact summary { cursor: pointer; display: inline; color: var(--accent-primary); }
+.term-compact pre { margin: 8px 0 0; white-space: pre-wrap; font: inherit; color: #b5b5be; max-height: 260px; overflow: auto; }
+
+/* /usage card */
+.term-card {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid #2f2f35;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12.5px;
+  color: #c9c9d1;
+  max-width: 560px;
+}
+.tu-h { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: #ececf1; margin-bottom: 4px; }
+.tu-chip { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 999px; border: 1px solid #3a3a42; color: #9a9aa4; }
+.tu-sec { padding: 9px 0 2px; border-top: 1px solid #26262c; margin-top: 8px; }
+.tu-h + .tu-sec { border-top: 0; margin-top: 0; }
+.tu-t { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #8a8a94; margin-bottom: 6px; }
+.tu-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.tu-k { flex: 0 0 150px; color: #b5b5be; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tu-v { margin-left: auto; font-variant-numeric: tabular-nums; color: #ececf1; white-space: nowrap; }
+.tu-bar { flex: 1; height: 6px; border-radius: 999px; background: #26262c; overflow: hidden; }
+.tu-bar i { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--accent-primary); }
+.tu-bar.warn i { background: #e0823d; }
+.tu-note { margin: 6px 0 8px; color: #8a8a94; font-size: 12px; line-height: 1.5; }
+@media (max-width: 560px) { .tu-k { flex-basis: 96px; } }
+
 .term-error {
   margin: 6px 0;
   padding: 8px 12px;

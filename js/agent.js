@@ -416,7 +416,7 @@
       return !m.streaming && (!m.error || m.raw || m.wire);
     });
     /* start at a real user prompt so a request never loses its question */
-    const cap = 80;
+    const cap = agent.MESSAGE_CAP;
     if (list.length > cap) {
       list = list.slice(-cap);
       while (list.length && (list[0].role !== "user" || list[0].toolResult)) list.shift();
@@ -468,7 +468,7 @@
 
   /* ---------------- the loop ----------------
      h: { sess, appendAssistant(msg), schedule(el,msg), renderInto(el,msg),
-          save(sess), setController(c), stopped(), model(), settings(),
+          save(sess), setController(c), stopped(), model(), settings(), onRequest(modelId),
           output, input, onStep() }                                      */
   agent.turn = async function (h) {
     const sess = h.sess;
@@ -515,6 +515,7 @@
         if (!(err.name === "AbortError" && cut)) { msg.streaming = false; throw Object.assign(err, { agentMsg: msg, agentEl: el }); }
       }
       if (LM.account) LM.account.noteMessage(h.model());
+      if (h.onRequest) h.onRequest(h.model());
       msg.streaming = false;
       msg.raw = cutHallucinated(msg.raw);
       if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
@@ -665,5 +666,6 @@
   };
 
   agent.bridge = bridge;
+  agent.MESSAGE_CAP = 80;      /* history messages sent per request */
   LM.agent = agent;
 })();
