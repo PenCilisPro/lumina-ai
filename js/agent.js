@@ -31,22 +31,67 @@
      auto  — nothing asks (the user's choice; shown in red)           */
   const MODES = ["ask", "edits", "auto"];
   const MODE_LABEL = { ask: "Ask before edits", edits: "Accept edits", auto: "Bypass permissions" };
+  const MODE_HINT = {
+    ask: "Asks before edits, commands, screen control and GitHub/Google changes.",
+    edits: "Edits inside the project folder run on their own; everything else still asks.",
+    auto: "Nothing asks. Only for folders you can afford to lose."
+  };
+  /* what you can set one by one: ask / allow / block */
+  const RISKS = [
+    { id: "edit", label: "Edit and create files", hint: "Inside the project folder" },
+    { id: "exec", label: "Run commands", hint: "Shell, git, builds, tests" },
+    { id: "computer", label: "Use mouse and keyboard", hint: "Click, type, press keys" },
+    { id: "screen", label: "See the screen", hint: "Take screenshots" },
+    { id: "edit-outside", label: "Edit files outside the folder", hint: "Anywhere else on this computer" },
+    { id: "read-outside", label: "Read files outside the folder", hint: "Anywhere else on this computer" },
+    { id: "net-write", label: "Change things on GitHub / Google", hint: "Create, update, delete" }
+  ];
+  const K_OVR = "lumina.code.overrides.v1";
+  let overrides = {};
   try { const m = localStorage.getItem(K_PERM); if (MODES.indexOf(m) >= 0) agent.mode = m; } catch (e) { /* ignore */ }
+  try {
+    const o = JSON.parse(localStorage.getItem(K_OVR) || "{}");
+    RISKS.forEach(function (r) { if (o && (o[r.id] === "ask" || o[r.id] === "allow" || o[r.id] === "block")) overrides[r.id] = o[r.id]; });
+  } catch (e) { /* ignore */ }
+  function saveOverrides() { try { localStorage.setItem(K_OVR, JSON.stringify(overrides)); } catch (e) { /* ignore */ } }
 
-  agent.modeLabel = function () { return MODE_LABEL[agent.mode]; };
+  agent.RISKS = RISKS;
+  agent.MODES = MODES;
+  agent.modeLabel = function () { return agent.isCustom() ? "Custom permissions" : MODE_LABEL[agent.mode]; };
+  agent.modeName = function (m) { return MODE_LABEL[m]; };
+  agent.modeHint = function (m) { return MODE_HINT[m]; };
+  agent.isCustom = function () { return Object.keys(overrides).length > 0; };
   agent.setMode = function (m) {
     if (MODES.indexOf(m) < 0) return;
     agent.mode = m;
+    overrides = {};          /* a preset replaces any one-by-one choices */
+    agent.granted = {};
+    saveOverrides();
     try { localStorage.setItem(K_PERM, m); } catch (e) { /* ignore */ }
   };
   agent.cycleMode = function () { agent.setMode(MODES[(MODES.indexOf(agent.mode) + 1) % MODES.length]); return agent.mode; };
 
-  function needsAsk(risk) {
-    if (agent.mode === "auto") return false;
-    if (risk === "read" || risk === "net-read" || risk === "unknown") return false;
-    if (risk === "edit" && agent.mode === "edits") return false;
-    return !agent.granted[risk];
+  /* "allow" | "ask" | "block" for a kind of action */
+  agent.policyFor = function (risk) {
+    if (risk === "read" || risk === "net-read" || risk === "unknown") return "allow";
+    if (overrides[risk]) return overrides[risk];
+    if (agent.mode === "auto") return "allow";
+    if (risk === "edit" && agent.mode === "edits") return "allow";
+    return agent.granted[risk] ? "allow" : "ask";
+  };
+  /* what the preset alone would do (so the menu can tell a real choice from the default) */
+  function presetFor(risk) {
+    if (agent.mode === "auto") return "allow";
+    if (risk === "edit" && agent.mode === "edits") return "allow";
+    return "ask";
   }
+  agent.setPolicy = function (risk, v) {
+    if (!RISKS.some(function (r) { return r.id === risk; }) || ["ask", "allow", "block"].indexOf(v) < 0) return;
+    if (v === presetFor(risk)) delete overrides[risk]; else overrides[risk] = v;
+    delete agent.granted[risk];
+    saveOverrides();
+  };
+  agent.shownPolicy = function (risk) { return overrides[risk] || presetFor(risk); };
 
   agent.refreshInfo = async function () {
     if (!bridge) return null;
@@ -324,6 +369,7 @@
     const info = await agent.refreshInfo();
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
 
+    let empties = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       const msg = { id: LM.ui.uid(), role: "assistant", content: "", raw: "", streaming: true, agent: true, tools: [] };
       sess.messages.push(msg);
@@ -341,6 +387,7 @@
           temperature: 0.3,
           maxTokens: Math.max(LM.config.maxTokens || 4096, 8192),
           stream: true,
+          agent: true,
           signal: ctl.signal,
           onDelta: function (t) {
             if (!msg.raw && msg.reasoning) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
@@ -364,7 +411,21 @@
       msg.raw = cutHallucinated(msg.raw);
       if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
 
-      const calls = agent.parse(msg.raw);
+      let calls = agent.parse(msg.raw);
+      /* some models put the whole reply in their reasoning stream */
+      if (!calls.length && !msg.content && msg.reasoning) {
+        const fromReasoning = cutHallucinated(msg.reasoning);
+        const rc = agent.parse(fromReasoning);
+        if (rc.length || agent.visible(fromReasoning)) { msg.raw = fromReasoning; msg.content = agent.visible(fromReasoning); calls = rc; }
+      }
+      /* nothing at all: try the step once more before telling the user */
+      if (!calls.length && !msg.content && empties < 1) {
+        empties++;
+        sess.messages.pop();
+        if (el && el.remove) el.remove();
+        step--;
+        continue;
+      }
       if (!calls.length) {
         if (!msg.content) msg.error = { title: "Empty response", detail: "The model returned nothing. Try again." };
         h.renderInto(el, msg);
@@ -388,7 +449,15 @@
         let d;
         try { d = await bridge.describe(call); } catch (e) { d = { risk: "unknown" }; }
         t.preview = d.preview || "";
-        if (needsAsk(d.risk)) {
+        const pol = agent.policyFor(d.risk);
+        if (pol === "block") {
+          const rk = RISKS.filter(function (r) { return r.id === d.risk; })[0];
+          t.status = "denied";
+          t.summary = "Blocked in your permission settings";
+          results.push(resultBlock(call, { ok: false, output: "Blocked: the user turned off \"" + (rk ? rk.label : d.risk) + "\" in Lumina's permission settings. Don't retry it. Tell the user it is off, and carry on a different way or stop." }));
+          continue;
+        }
+        if (pol === "ask") {
           h.setController({ abort: function () { if (t.cancelAsk) t.cancelAsk(); } });
           const v = await ask(h.output, t, d, h.input);
           if (v === "always") agent.granted[d.risk] = true;

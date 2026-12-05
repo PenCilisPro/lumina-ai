@@ -810,6 +810,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 #composer-area {
   position: relative;
+  z-index: 5;   /* above the greeting and suggestions: the composer's pop-ups open upward over them */
   flex-shrink: 0;
   width: 100%;
   max-width: 800px;

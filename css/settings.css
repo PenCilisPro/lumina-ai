@@ -544,3 +544,13 @@
 .sk-draft input, .sk-draft textarea { width: 100%; box-sizing: border-box; }
 .sk-count { font-size: 12px; color: var(--text-muted); text-align: right; }
 .sk-count.over { color: #f87171; }
+
+/* ---- connector brand marks, marketplace tabs ---- */
+.cn-ico.cn-brand { background: #fff; border: 1px solid rgba(0,0,0,0.08); }
+.cn-ico.cn-brand svg, .cn-ico.cn-brand img { width: 62%; height: 62%; object-fit: contain; display: block; }
+.cn-tag.cn-on { color: #22c55e; border-color: rgba(34,197,94,0.45); }
+.mk-tabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 12px; background: var(--bg-elevated, rgba(127,127,127,0.12)); }
+.mk-tab { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; padding: 7px 16px; border-radius: 9px; cursor: pointer; }
+.mk-tab:hover { color: var(--text-primary); }
+.mk-tab.on { background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.cn-browse { margin: 14px 0 6px; }

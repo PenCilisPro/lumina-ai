@@ -401,8 +401,88 @@
     if (!els.mode) return;
     els.mode.hidden = !DESKTOP;
     if (!DESKTOP) return;
-    els.mode.textContent = "⏵⏵ " + LM.agent.modeLabel().toLowerCase() + " (shift+tab)";
-    els.mode.dataset.mode = LM.agent.mode;
+    els.mode.textContent = "⏵⏵ " + LM.agent.modeLabel().toLowerCase() + " ▾";
+    els.mode.dataset.mode = LM.agent.isCustom() ? "custom" : LM.agent.mode;
+    els.mode.title = "Choose what Lumina may do on this computer (Shift+Tab cycles the presets)";
+    if (perm.el && !perm.el.hidden) paintPerm();
+  }
+
+  /* ---------------- permissions menu (desktop) ---------------- */
+
+  const perm = { el: null };
+
+  function paintPerm() {
+    const A = LM.agent;
+    const seg = function (risk, v, label) {
+      return '<button type="button" class="perm-seg' + (A.shownPolicy(risk) === v ? " on " + v : "") + '" data-risk="' + risk + '" data-v="' + v + '">' + label + "</button>";
+    };
+    perm.el.innerHTML =
+      '<div class="perm-title">Permissions</div>' +
+      '<div class="perm-presets">' + A.MODES.map(function (m) {
+        return '<button type="button" class="perm-preset' + (!A.isCustom() && A.mode === m ? " on" : "") + (m === "auto" ? " danger" : "") + '" data-mode="' + m + '"><b>' +
+          esc(A.modeName(m)) + "</b><span>" + esc(A.modeHint(m)) + "</span></button>";
+      }).join("") + "</div>" +
+      '<div class="perm-sub">One by one</div>' +
+      A.RISKS.map(function (r) {
+        return '<div class="perm-row"><div class="perm-info"><b>' + esc(r.label) + "</b><span>" + esc(r.hint) + "</span></div>" +
+          '<div class="perm-segs">' + seg(r.id, "ask", "Ask") + seg(r.id, "allow", "Allow") + seg(r.id, "block", "Block") + "</div></div>";
+      }).join("") +
+      '<p class="perm-foot">Reading files inside the project folder and fetching web pages never ask. Block means Lumina can\'t do it at all, and is told so. Saved on this computer.</p>';
+  }
+
+  function closePerm() {
+    if (!perm.el) return;
+    perm.el.hidden = true;
+    document.removeEventListener("mousedown", permOutside, true);
+    document.removeEventListener("keydown", permKey, true);
+  }
+  function permOutside(e) { if (!perm.el.contains(e.target) && e.target !== els.mode) closePerm(); }
+  function permKey(e) { if (e.key === "Escape") { e.stopPropagation(); closePerm(); } }
+
+  async function togglePerm() {
+    if (!perm.el) {
+      perm.el = document.createElement("div");
+      perm.el.className = "perm-pop";
+      perm.el.setAttribute("role", "dialog");
+      perm.el.setAttribute("aria-label", "Permissions");
+      perm.el.hidden = true;
+      els.term.appendChild(perm.el);
+      perm.el.addEventListener("click", async function (e) {
+        const pre = e.target.closest("[data-mode]");
+        if (pre) {
+          const m = pre.getAttribute("data-mode");
+          if (m === "auto" && LM.agent.mode !== "auto") {
+            const ok = await ui.modal.confirm({
+              title: "Bypass all permissions?",
+              body: "Lumina will run commands, edit any file and control your mouse and keyboard without asking. Something it reads (a web page, a file, an email) could trick it into doing harm. Use this only in folders and on computers you can afford to lose.",
+              confirmLabel: "Bypass permissions", danger: true
+            });
+            if (!ok) return;
+          }
+          LM.agent.setMode(m);
+        }
+        const sg = e.target.closest("[data-risk]");
+        if (sg) {
+          const v = sg.getAttribute("data-v");
+          if (v === "allow" && (sg.getAttribute("data-risk") === "exec" || sg.getAttribute("data-risk") === "computer") && LM.agent.shownPolicy(sg.getAttribute("data-risk")) !== "allow") {
+            const ok = await ui.modal.confirm({
+              title: "Always allow this?",
+              body: "Lumina will do this without asking each time.",
+              confirmLabel: "Allow", danger: true
+            });
+            if (!ok) return;
+          }
+          LM.agent.setPolicy(sg.getAttribute("data-risk"), v);
+        }
+        refreshMode();
+        paintPerm();
+      });
+    }
+    if (!perm.el.hidden) { closePerm(); return; }
+    paintPerm();
+    perm.el.hidden = false;
+    document.addEventListener("mousedown", permOutside, true);
+    document.addEventListener("keydown", permKey, true);
   }
 
   function refreshModel() {
@@ -861,6 +941,12 @@
       ctx: document.getElementById("code-ctx"),
       mode: document.getElementById("code-mode")
     };
+    if (els.mode && DESKTOP) {
+      els.mode.setAttribute("role", "button");
+      els.mode.tabIndex = 0;
+      els.mode.addEventListener("click", togglePerm);
+      els.mode.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePerm(); } });
+    }
     const brandMark = document.getElementById("code-lumi");
     if (brandMark) brandMark.innerHTML = lumi("lumi-sm");
 

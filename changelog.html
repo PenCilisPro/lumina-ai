@@ -38,10 +38,37 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v3-3">
+      <div class="release-head">
+        <h2>Lumina Beta 3.3</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Marketplace.</strong> Settings → Marketplace has two tabs, Connectors and Skills, each with search and categories. Skills include short ones written for Lumina and real SKILL.md files from github.com/anthropics/skills, downloaded from a fixed version so they can't change under you.</li>
+        <li><strong>Permissions you can click.</strong> In Lumina Code on the desktop app, click the permission label in the status bar. Pick a preset, or set Ask, Allow or Block separately for editing files, running commands, mouse and keyboard, screenshots, files outside the folder and GitHub/Google changes. Block means Lumina can't do it and is told so.</li>
+        <li><strong>Brand icons</strong> on every connector that has one: bundled with the app, nothing loaded from another site.</li>
+      </ul>
+
+      <h3>Changes</h3>
+      <ul>
+        <li><strong>Set up opens the page right away.</strong> For services that need an app of yours, the service's own page opens as soon as you click, with a small form for the client ID and secret. The steps are tucked under “Steps, redirect URL and other ways”.</li>
+        <li>Settings → Connectors now lists what you have connected; finding new ones moved to the Marketplace.</li>
+      </ul>
+
+      <h3>Fixes</h3>
+      <ul>
+        <li><strong>Lumina Code answered with code instead of editing files.</strong> The Code model's built-in “always paste complete code in fenced blocks” instruction was fighting the desktop agent's “use tools to change files” rules. The agent now sends its own instructions only.</li>
+        <li>An empty reply from the model is retried once before an error is shown, and a reply that arrives only in the model's reasoning stream is now used.</li>
+        <li>The skill menu in the message box no longer shows the greeting through it.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v3-2">
       <div class="release-head">
         <h2>Lumina Beta 3.2</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-05">December 5, 2026</time>
       </div>
 

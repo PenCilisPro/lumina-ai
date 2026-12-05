@@ -62,6 +62,7 @@
     if (opts.web_search) body.web_search = true;
     if (opts.deep_think) body.deep_think = true;
     if (opts.connectors) body.connectors = true;
+    if (opts.agent) body.agent = true;
     return body;
   }
 
@@ -79,6 +80,7 @@
     try {
       const ch = json.choices && json.choices[0];
       if (ch && ch.delta && typeof ch.delta.reasoning_content === "string") return ch.delta.reasoning_content;
+      if (ch && ch.delta && typeof ch.delta.reasoning === "string") return ch.delta.reasoning;
       return "";
     } catch (e) {
       return "";

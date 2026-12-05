@@ -68,6 +68,9 @@
         <a href="#sec-ai">AI</a>
         <a href="#sec-skills">Skills</a>
 
+        <span class="nav-h">Discover</span>
+        <a href="#sec-marketplace">Marketplace</a>
+
         <span class="nav-h" data-auth-signedin-only hidden>Integrations</span>
         <a href="#sec-connectors" data-auth-signedin-only hidden>Connectors</a>
 
@@ -126,6 +129,12 @@
               <svg class="icon set-ico"><use href="#i-spark"/></svg>
               <span class="set-label">AI</span>
               <span class="set-val" id="val-ai"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-marketplace">
+              <svg class="icon set-ico"><use href="#i-spark"/></svg>
+              <span class="set-label">Marketplace</span>
+              <span class="set-val"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
             <a class="set-item" href="#sec-skills">
@@ -297,6 +306,13 @@
           </div>
         </section>
 
+        <!-- ================= MARKETPLACE ================= -->
+        <section id="sec-marketplace" class="settings-section">
+          <h2>Marketplace</h2>
+          <p class="section-desc">Find connectors and skills to add to Lumina. Nothing is added until you click.</p>
+          <div id="market-root"></div>
+        </section>
+
         <!-- ================= SKILLS ================= -->
         <section id="sec-skills" class="settings-section">
           <h2>Skills</h2>
@@ -307,7 +323,7 @@
         <!-- ================= CONNECTORS ================= -->
         <section id="sec-connectors" class="settings-section" data-auth-signedin-only hidden>
           <h2>Connectors</h2>
-          <p class="section-desc">Connect your apps so Lumina can use them in chat. Click Connect and sign in on the service's own page. If a service needs you to create an app first, Lumina walks you through it. Included with Pro and above.</p>
+          <p class="section-desc">The apps Lumina can use in chat. Add more from the Marketplace: click Connect and sign in on the service's own page. If a service needs you to create an app first, its page opens straight away. Included with Pro and above.</p>
           <div id="conn-root"><p class="section-desc">Loading…</p></div>
         </section>
 
@@ -339,7 +355,7 @@
               <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s2)" mask="url(#lumina-m-s2)"/>
             </svg>
             <h3>Lumina AI</h3>
-            <p class="version" id="about-version">Beta 3.2</p>
+            <p class="version" id="about-version">Beta 3.3</p>
             <p class="version"><a href="changelog.html">What's new: changelog</a></p>
             <p class="version"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
             <p class="powered">Powered by <span id="about-provider">your backend</span></p>
@@ -372,8 +388,10 @@
   <script src="js/api.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
   <script src="js/skills-settings.js"></script>
+  <script src="js/market.js"></script>
   <script>
     (function () {
       "use strict";
@@ -382,6 +400,7 @@
       LM.settings.init();
       LM.connectors.init(document.getElementById("conn-root"));
       LM.skillsSettings.init(document.getElementById("skills-root"));
+      LM.market.init(document.getElementById("market-root"));
 
       /* Account deletion (App Store Guideline 5.1.1(v)) */
       const delBtn = document.getElementById("btn-delete-account");

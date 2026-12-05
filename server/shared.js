@@ -574,10 +574,13 @@ async function proxyChat(parsed, res, opts) {
   if (target.reasoning && parsed.reasoning_effort) {
     payload.reasoning_effort = parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
   }
-  if (!target.reasoning && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
+  if (!parsed.agent && !target.reasoning && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
     injectSystemPrompt(payload, EFFORT_PROMPTS[parsed.reasoning_effort]);
   }
-  injectPersona(payload, target.persona);
+  /* the desktop agent (js/agent.js) brings its own full instructions: the Code persona's
+     "always paste complete code in fenced blocks" would fight its tool-calling rules,
+     so the model answered with code in chat instead of editing files */
+  if (!parsed.agent) injectPersona(payload, target.persona);
 
   /* deep think: push reasoning to maximum on reasoning-capable models,
      raise the token budget to fit the longer chain of thought, and

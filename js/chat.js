@@ -893,7 +893,7 @@
         '<div class="think-panel">' +
           '<p class="tool-head">Skill</p>' +
           '<div class="tool-skills" role="menu" aria-label="Skill"></div>' +
-          '<a class="tool-link" href="settings.html#sec-skills">Install or manage skills…</a>' +
+          '<a class="tool-link" href="settings.html?market=skills#sec-marketplace">Find skills in the marketplace…</a>' +
         "</div>"
     });
     els.skillCurrent = chat.thinkPop.btn.querySelector("#skill-current");

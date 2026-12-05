@@ -542,3 +542,37 @@
 .term-mode { font-size: 11px; color: #8a8a94; white-space: nowrap; padding-right: 10px; }
 .term-mode[data-mode="edits"] { color: #c4b5fd; }
 .term-mode[data-mode="auto"] { color: #f87171; }
+.term-mode[data-mode="custom"] { color: #7dd3fc; }
+.term-mode { cursor: pointer; border-radius: 6px; }
+.term-mode:hover, .term-mode:focus-visible { color: #fff; outline: none; background: rgba(255,255,255,0.07); }
+
+/* permissions menu: opens above the status line */
+.perm-pop {
+  position: absolute; left: 12px; bottom: 44px; z-index: 40;
+  width: min(460px, calc(100% - 24px)); max-height: min(560px, calc(100% - 70px)); overflow-y: auto;
+  padding: 14px 14px 10px; border-radius: 12px;
+  background: #18181c; border: 1px solid #34343c; box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #d6d6dc;
+}
+.perm-pop[hidden] { display: none; }
+.perm-title { font-weight: 700; color: #fff; margin-bottom: 8px; }
+.perm-sub { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8a8a94; }
+.perm-presets { display: grid; gap: 6px; }
+.perm-preset { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid #34343c; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.perm-preset b { color: #fff; font-weight: 600; }
+.perm-preset span { color: #8a8a94; font-size: 11.5px; }
+.perm-preset:hover { background: rgba(255,255,255,0.05); }
+.perm-preset.on { border-color: var(--accent-primary, #7c6cff); background: rgba(124,108,255,0.12); }
+.perm-preset.danger.on { border-color: #f87171; background: rgba(248,113,113,0.12); }
+.perm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #26262c; }
+.perm-info { display: flex; flex-direction: column; min-width: 0; }
+.perm-info b { color: #e8e8ee; font-weight: 600; }
+.perm-info span { color: #8a8a94; font-size: 11.5px; }
+.perm-segs { display: flex; flex-shrink: 0; border: 1px solid #34343c; border-radius: 8px; overflow: hidden; }
+.perm-seg { padding: 5px 10px; border: 0; background: transparent; color: #a0a0aa; font: inherit; cursor: pointer; }
+.perm-seg + .perm-seg { border-left: 1px solid #34343c; }
+.perm-seg:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.perm-seg.on.ask { background: #3b3b46; color: #fff; }
+.perm-seg.on.allow { background: #1f4d36; color: #bbf7d0; }
+.perm-seg.on.block { background: #5a2222; color: #fecaca; }
+.perm-foot { margin: 10px 0 2px; font-size: 11.5px; color: #8a8a94; }
