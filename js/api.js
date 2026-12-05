@@ -63,6 +63,7 @@
     if (opts.deep_think) body.deep_think = true;
     if (opts.connectors) body.connectors = true;
     if (opts.agent) body.agent = true;
+    if (opts.tools && opts.tools.length) body.tools = opts.tools;
     return body;
   }
 
@@ -192,7 +193,8 @@
       function collect(list) {
         (list || []).forEach(function (tc, i) {
           const k = typeof tc.index === "number" ? tc.index : i;
-          const c = calls[k] || (calls[k] = { name: "", args: "" });
+          const c = calls[k] || (calls[k] = { id: "", name: "", args: "" });
+          if (tc.id && !c.id) c.id = tc.id;
           const f = tc.function || {};
           if (f.name) c.name += f.name;
           if (typeof f.arguments === "string") c.args += f.arguments;
@@ -201,6 +203,12 @@
       }
       function flushCalls() {
         if (!opts.agent) return;
+        /* the agent takes them with their ids (function calling) */
+        if (opts.onToolCalls) {
+          const list = calls.filter(function (c) { return c && c.name; });
+          if (list.length) opts.onToolCalls(list);
+          return;
+        }
         calls.forEach(function (c) {
           if (!c || !c.name) return;
           let args;

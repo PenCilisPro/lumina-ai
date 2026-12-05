@@ -110,11 +110,8 @@
         ". Google Workspace: " + (info.google && info.google.connected ? "connected" + (info.google.email ? " as " + info.google.email : "") : "not connected (tell the user to run /google login if needed)") + ".",
       "",
       "HOW TO USE TOOLS",
-      "Write a tool call exactly like this, on its own lines, with valid JSON (escape newlines in strings as \\n):",
-      "<tool_call>",
-      "{\"name\": \"read_file\", \"args\": {\"path\": \"src/app.js\"}}",
-      "</tool_call>",
-      "You may write several tool calls in one reply. After your tool calls, STOP writing and wait: the results come back in the next message inside <tool_result> tags. Never write <tool_result> yourself and never guess results.",
+      "You act on the computer only by calling the tools you have been given (function calling). Saying you will do something does nothing: call the tool in the same reply.",
+      "You may call several tools at once. Their results come back to you; never guess or invent results.",
       "When the task is complete, reply with a short summary and no tool call.",
       "",
       "TOOLS",
@@ -140,6 +137,39 @@
       "- Keep text between tool calls brief. Reply in the user's language."
     ].join("\n");
   }
+
+  /* ---------------- tool schemas (sent as API function calling) ---------------- */
+
+  function fn(name, description, props, required) {
+    return { type: "function", function: { name: name, description: description,
+      parameters: { type: "object", properties: props, required: required || [] } } };
+  }
+  const STR = function (d) { return { type: "string", description: d }; };
+  const NUM = function (d) { return { type: "integer", description: d }; };
+  const TOOLS = [
+    fn("read_file", "Read a text file. Output shows line numbers, which are not part of the file.",
+      { path: STR("File path, relative to the working directory or absolute"), offset: NUM("First line to read, from 1"), limit: NUM("Most lines to read") }, ["path"]),
+    fn("write_file", "Create a file or fully replace its contents. Prefer edit_file for changes to existing files.",
+      { path: STR("File path"), content: STR("The whole new file contents") }, ["path", "content"]),
+    fn("edit_file", "Replace exact text in a file. Read the file first; old_string must match exactly and be unique unless replace_all.",
+      { path: STR("File path"), old_string: STR("Exact text to replace"), new_string: STR("Replacement text"), replace_all: { type: "boolean", description: "Replace every occurrence" } }, ["path", "old_string", "new_string"]),
+    fn("list_dir", "List a folder.", { path: STR("Folder path; default the working directory") }),
+    fn("glob", "Find files by pattern, e.g. **/*.ts.", { pattern: STR("Glob pattern"), path: STR("Folder to search in") }, ["pattern"]),
+    fn("grep", "Search file contents with a regular expression.",
+      { pattern: STR("Regular expression"), path: STR("Folder or file"), glob: STR("Only files matching this glob"), ignore_case: { type: "boolean" } }, ["pattern"]),
+    fn("bash", "Run a shell command (git, builds, tests, package managers, gh). Never start servers or watchers that don't exit; never run interactive commands.",
+      { command: STR("The command"), timeout: NUM("Seconds, default 120, max 600"), cwd: STR("Folder to run in") }, ["command"]),
+    fn("web_fetch", "Fetch a web page or API as text.", { url: STR("https URL") }, ["url"]),
+    fn("github", "Call the GitHub REST API with the user's account.",
+      { method: STR("GET, POST, PATCH, PUT or DELETE"), path: STR("API path, e.g. /user/repos?per_page=20"), body: { type: "object", description: "JSON body" } }, ["method", "path"]),
+    fn("google", "Call Google Workspace REST APIs (Gmail, Drive, Docs, Sheets, Calendar) with the user's account.",
+      { method: STR("GET, POST, PATCH, PUT or DELETE"), url: STR("Full https URL on *.googleapis.com"), body: { type: "object", description: "JSON body" } }, ["method", "url"]),
+    fn("computer", "Use the screen, mouse and keyboard. Take a screenshot first and after actions. Prefer files, bash and APIs when they can do the job.",
+      { action: { type: "string", enum: ["screenshot", "click", "double_click", "right_click", "move", "scroll", "type", "key", "cursor_position"] },
+        x: NUM("X in pixels of the latest screenshot"), y: NUM("Y in pixels"), text: STR("Text to type"),
+        keys: STR("Keys, e.g. ctrl+s, enter, alt+tab"), direction: { type: "string", enum: ["up", "down"] }, amount: NUM("Scroll amount") }, ["action"])
+  ];
+  agent.TOOLS = TOOLS;
 
   /* ---------------- parsing the model's reply ---------------- */
 
@@ -175,6 +205,19 @@
     if (!obj || typeof obj.name !== "string") return { name: "_invalid", args: {}, error: "A tool call needs a \"name\" and \"args\"." };
     const args = obj.args || obj.arguments || obj.input || obj.parameters || {};
     return { name: obj.name, args: typeof args === "object" ? args : {} };
+  }
+
+  /* a function-calling call: arguments arrive as a JSON string */
+  function parseNative(name, argStr) {
+    const str = String(argStr || "").trim() || "{}";
+    let args;
+    try { args = JSON.parse(str); }
+    catch (e) {
+      try { args = JSON.parse(repairJson(str)); }
+      catch (e2) { return { name: "_invalid", args: {}, error: "Invalid JSON arguments for " + name + ": " + e2.message }; }
+    }
+    if (typeof args === "string") { try { args = JSON.parse(args); } catch (e) { args = {}; } }
+    return { name: String(name || ""), args: args && typeof args === "object" ? args : {} };
   }
 
   /* Qwen/Nemotron-style XML calls:
@@ -370,7 +413,7 @@
   async function buildMessages(sess, info) {
     /* skip the reply being written right now and failed requests */
     let list = sess.messages.filter(function (m) {
-      return !m.streaming && (!m.error || m.raw);
+      return !m.streaming && (!m.error || m.raw || m.wire);
     });
     /* start at a real user prompt so a request never loses its question */
     const cap = 80;
@@ -382,25 +425,41 @@
     list.forEach(function (m, i) { if (m.toolResult) resultIdx.push(i); });
     const keepFull = resultIdx.slice(-KEEP_FULL_RESULTS);
     const lastImage = resultIdx.filter(function (i) { return list[i].image; }).pop();
+    function shorten(c, i) {
+      c = String(c || "");
+      return keepFull.indexOf(i) < 0 && c.length > 1500 ? c.slice(0, 1500) + "\n… [older result shortened]" : c;
+    }
 
-    const plain = list.map(function (m, i) {
-      if (m.role === "assistant") return { role: "assistant", content: m.raw || m.content || "(no reply)" };
-      if (m.toolResult) {
-        let c = m.content;
-        if (keepFull.indexOf(i) < 0 && c.length > 1500) c = c.slice(0, 1500) + "\n… [older result shortened]";
-        return { role: "user", content: c, _image: i === lastImage ? m.image : null };
+    /* ordinary user turns go through attachments (files, pictures) */
+    const plainIdx = [];
+    list.forEach(function (m, i) { if (m.role === "user" && !m.toolResult) plainIdx.push(i); });
+    const built = await LM.attach.buildMessages(plainIdx.map(function (i) { return list[i]; }));
+    const builtFor = {};
+    plainIdx.forEach(function (i, k) { builtFor[i] = built[k]; });
+
+    const out = [];
+    list.forEach(function (m, i) {
+      if (builtFor[i]) { out.push(builtFor[i]); return; }
+      if (m.role === "assistant") {
+        if (m.wire && m.wire.length) {
+          out.push({ role: "assistant", content: agent.visible(m.raw || "") || "", tool_calls: m.wire });
+        } else {
+          out.push({ role: "assistant", content: m.raw || m.content || "(no reply)" });
+        }
+        return;
       }
-      return m;
-    });
-    const built = await LM.attach.buildMessages(plain.map(function (m) {
-      return m._image !== undefined ? { role: m.role, content: m.content } : m;
-    }));
-    plain.forEach(function (m, i) {
-      if (m._image) built[i] = { role: "user", content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: m._image } }] };
+      if (m.toolResult && m.results && m.results.length) {
+        m.results.forEach(function (r) { out.push({ role: "tool", tool_call_id: r.id, content: shorten(r.content, i) || "(empty result)" }); });
+      } else {
+        out.push({ role: "user", content: shorten(m.content, i) });
+      }
+      if (i === lastImage && m.image) {
+        out.push({ role: "user", content: [{ type: "text", text: "The screenshot from the last computer action:" }, { type: "image_url", image_url: { url: m.image } }] });
+      }
     });
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    built.unshift({ role: "system", content: systemPrompt(info) + (skill ? "\n\n" + skill : "") });
-    return built;
+    out.unshift({ role: "system", content: systemPrompt(info) + (skill ? "\n\n" + skill : "") });
+    return out;
   }
 
   function resultBlock(call, r) {
@@ -435,6 +494,8 @@
           maxTokens: Math.max(LM.config.maxTokens || 4096, 8192),
           stream: true,
           agent: true,
+          tools: TOOLS,
+          onToolCalls: function (list) { msg.native = list; },
           signal: ctl.signal,
           onDelta: function (t) {
             if (!msg.raw && msg.reasoning) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
@@ -458,7 +519,21 @@
       msg.raw = cutHallucinated(msg.raw);
       if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
 
-      let calls = agent.parse(msg.raw);
+      let calls = [];
+      /* function calling: calls arrive with ids, outside the text */
+      if (msg.native && msg.native.length) {
+        msg.wire = msg.native.map(function (c) {
+          return { id: c.id || "call_" + LM.ui.uid(), type: "function", function: { name: c.name, arguments: c.args || "{}" } };
+        });
+        calls = msg.wire.map(function (w) {
+          const c = parseNative(w.function.name, w.function.arguments);
+          c.id = w.id;
+          return c;
+        });
+        delete msg.native;
+      }
+      /* the text format: models that write their calls in the reply */
+      if (!calls.length) calls = agent.parse(msg.raw);
       /* some models put their tool calls in the reasoning stream */
       if (!calls.length && msg.reasoning) {
         const rc = agent.parse(cutHallucinated(msg.reasoning));
@@ -475,9 +550,8 @@
         if (said) sess.messages.push({ id: LM.ui.uid(), role: "assistant", agent: true, hidden: true, raw: said.slice(0, 2000), content: "" });
         sess.messages.push({
           id: LM.ui.uid(), role: "user", toolResult: true, nudge: true,
-          content: "<tool_result name=\"system\" ok=\"false\">\nYour last reply contained no <tool_call> block, so nothing was done on the computer. " +
-            "Do the task now: write the tool call(s) in the exact format from your instructions, e.g.\n<tool_call>\n{\"name\": \"write_file\", \"args\": {\"path\": \"hello.txt\", \"content\": \"hello world\"}}\n</tool_call>\n" +
-            "Don't describe what you will do. If the task really is finished, reply with a short summary instead.\n</tool_result>"
+          content: "Your last reply called no tool, so nothing was done on the computer. Do the task now by calling the tools " +
+            "(for example write_file with path and content). Don't describe what you will do. If the task really is finished, reply with a short summary instead."
         });
         step--;
         continue;
@@ -496,16 +570,27 @@
       }
 
       const results = [];
+      const native = [];
+      /* every call gets a result: with function calling the API refuses a
+         history where one is missing */
+      function addResult(call, r) {
+        results.push(resultBlock(call, r));
+        if (call.id) {
+          let out = String(r.output || "");
+          if (out.length > STORE_RESULT_CHARS) out = out.slice(0, STORE_RESULT_CHARS) + "\n… [cut]";
+          native.push({ id: call.id, name: call.name, content: (r.ok ? "" : "Error: ") + out });
+        }
+      }
       let image = null;
       let halted = null;
       for (const call of calls) {
         const t = { call: call, status: "pending" };
         msg.tools.push(t);
         h.renderInto(el, msg);
-        if (halted) { t.status = "stopped"; continue; }
+        if (halted) { t.status = "stopped"; addResult(call, { ok: false, output: "Not run: the user stopped the task." }); continue; }
         if (call.name === "_invalid") {
           t.status = "error"; t.summary = call.error;
-          results.push(resultBlock(call, { ok: false, output: call.error + " Write the call again as valid JSON." }));
+          addResult(call, { ok: false, output: call.error + " Call the tool again with valid JSON arguments." });
           continue;
         }
         let d;
@@ -516,7 +601,7 @@
           const rk = RISKS.filter(function (r) { return r.id === d.risk; })[0];
           t.status = "denied";
           t.summary = "Blocked in your permission settings";
-          results.push(resultBlock(call, { ok: false, output: "Blocked: the user turned off \"" + (rk ? rk.label : d.risk) + "\" in Lumina's permission settings. Don't retry it. Tell the user it is off, and carry on a different way or stop." }));
+          addResult(call, { ok: false, output: "Blocked: the user turned off \"" + (rk ? rk.label : d.risk) + "\" in Lumina's permission settings. Don't retry it. Tell the user it is off, and carry on a different way or stop." });
           continue;
         }
         if (pol === "ask") {
@@ -526,11 +611,11 @@
           if (v === "no" || v === "stop") {
             t.status = v === "no" ? "denied" : "stopped";
             halted = v;
-            results.push(resultBlock(call, { ok: false, output: "The user denied this tool call. Stop and wait for the user's instructions." }));
+            addResult(call, { ok: false, output: "The user denied this tool call. Stop and wait for the user's instructions." });
             continue;
           }
         }
-        if (h.stopped()) { t.status = "stopped"; halted = "stop"; continue; }
+        if (h.stopped()) { t.status = "stopped"; halted = "stop"; addResult(call, { ok: false, output: "Not run: the user stopped the task." }); continue; }
         t.status = "running";
         h.renderInto(el, msg);
         const id = LM.ui.uid();
@@ -543,7 +628,7 @@
         if (call.name === "bash" || call.name === "grep" || call.name === "glob" || (!r.ok && call.name !== "edit_file")) t.show = r.output;
         if (call.name === "edit_file" && !r.ok) t.show = r.output;
         if (r.image) { image = r.image; t.image = r.image; }
-        results.push(resultBlock(call, r));
+        addResult(call, r);
         h.renderInto(el, msg);
         if (h.stopped()) { halted = "stop"; }
       }
@@ -551,6 +636,7 @@
       let content = results.join("\n\n");
       if (content.length > STORE_RESULT_CHARS * 3) content = content.slice(0, STORE_RESULT_CHARS * 3) + "\n… [cut]";
       const resMsg = { id: LM.ui.uid(), role: "user", toolResult: true, content: content };
+      if (native.length) resMsg.results = native;
       if (image) resMsg.image = image;
       sess.messages.push(resMsg);
       /* screenshots stay out of saved sessions (too big for storage) */

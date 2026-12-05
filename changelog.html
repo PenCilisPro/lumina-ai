@@ -47,7 +47,7 @@
 
       <h3>Fixes</h3>
       <ul>
-        <li><strong>Lumina Code actually does the work.</strong> On the desktop app, Lumina Code could say “I'll use write_file… let me do that now” and then stop without touching your computer, showing its own planning as the answer. It now reads tool calls in every format the models send (including ones the AI provider split out of the text), and when a reply only describes a step it is sent back to do it. If it still takes no action, you get a clear “No action taken” note instead of a reply that looks done.</li>
+        <li><strong>Lumina Code actually does the work.</strong> On the desktop app, Lumina Code could say “I'll use write_file… let me do that now” and then stop without touching your computer, showing its own planning as the answer. Lumina Code now uses the AI model's built-in function calling: tools are sent with every request and the model calls them directly, instead of writing calls as text that sometimes got lost. If a reply only describes a step, the model is told nothing happened and asked to do it; if it still takes no action, you get a clear “No action taken” note instead of a reply that looks done. Models without function calling fall back to the old text format automatically.</li>
       </ul>
     </article>
 

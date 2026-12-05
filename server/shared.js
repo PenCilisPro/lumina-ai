@@ -220,9 +220,45 @@ function hasImageParts(messages) {
 }
 
 /* Keep only well-formed text / data-URL image parts; cap image count. */
+/* function calling (Lumina Code's desktop agent): an assistant turn's
+   tool_calls and the role "tool" results that answer them */
+function sanitizeToolCalls(list) {
+  return list.slice(0, 16).filter(function (c) {
+    return c && c.function && typeof c.function.name === "string";
+  }).map(function (c) {
+    const a = c.function.arguments;
+    return {
+      id: String(c.id || "").slice(0, 100),
+      type: "function",
+      function: { name: c.function.name.slice(0, 64), arguments: typeof a === "string" ? a : JSON.stringify(a || {}) }
+    };
+  });
+}
+
+function sanitizeTools(tools) {
+  if (!Array.isArray(tools)) return null;
+  const out = tools.slice(0, 32).filter(function (t) {
+    return t && t.type === "function" && t.function && typeof t.function.name === "string";
+  }).map(function (t) {
+    return { type: "function", function: {
+      name: t.function.name.slice(0, 64),
+      description: String(t.function.description || "").slice(0, 1000),
+      parameters: t.function.parameters && typeof t.function.parameters === "object" ? t.function.parameters : { type: "object", properties: {} }
+    } };
+  });
+  return out.length ? out : null;
+}
+
 function sanitizeMessages(messages, allowImages) {
   let images = 0;
   return messages.map(function (m) {
+    if (m && m.role === "tool") {
+      return { role: "tool", tool_call_id: String(m.tool_call_id || "").slice(0, 100), content: String(m.content || "") };
+    }
+    if (m && m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length) {
+      const calls = sanitizeToolCalls(m.tool_calls);
+      if (calls.length) return { role: "assistant", content: typeof m.content === "string" ? m.content : "", tool_calls: calls };
+    }
     const role = m && (m.role === "system" || m.role === "assistant") ? m.role : "user";
     if (!Array.isArray(m && m.content)) return { role: role, content: String((m && m.content) || "") };
     const parts = [];
@@ -245,6 +281,46 @@ function sanitizeMessages(messages, allowImages) {
     if (!allowImages || role !== "user") return { role: role, content: textBits.join("\n") };
     return { role: role, content: parts };
   });
+}
+
+/* For a model that refuses function calling: the same conversation in the
+   plain-text tool format js/agent.js also parses. */
+const AGENT_TEXT_TOOLS_PROMPT =
+  "TOOL CALL FORMAT (this overrides any mention of function calling): you call a tool by writing it in your reply exactly like this, " +
+  "on its own lines, with valid JSON (escape newlines in strings as \\n):\n" +
+  "<tool_call>\n{\"name\": \"write_file\", \"args\": {\"path\": \"hello.txt\", \"content\": \"hello world\"}}\n</tool_call>\n" +
+  "You may write several. Then STOP and wait: results come back in <tool_result> tags. Never write <tool_result> yourself. " +
+  "Available tools: ";
+
+function toTextToolProtocol(payload) {
+  const names = (payload.tools || []).map(function (t) {
+    const p = t.function.parameters && t.function.parameters.properties ? Object.keys(t.function.parameters.properties) : [];
+    return t.function.name + " {" + p.join(", ") + "}";
+  });
+  const nameOf = {};
+  const msgs = [];
+  payload.messages.forEach(function (m) {
+    if (m.role === "assistant" && m.tool_calls) {
+      const blocks = m.tool_calls.map(function (c) {
+        nameOf[c.id] = c.function.name;
+        let args;
+        try { args = JSON.parse(c.function.arguments || "{}"); } catch (e) { args = {}; }
+        return "<tool_call>\n" + JSON.stringify({ name: c.function.name, args: args }) + "\n</tool_call>";
+      });
+      msgs.push({ role: "assistant", content: ((m.content || "") + "\n" + blocks.join("\n")).trim() });
+    } else if (m.role === "tool") {
+      const block = "<tool_result name=\"" + (nameOf[m.tool_call_id] || "tool") + "\">\n" + m.content + "\n</tool_result>";
+      const last = msgs[msgs.length - 1];
+      if (last && last.role === "user" && last._results) last.content += "\n\n" + block;
+      else msgs.push({ role: "user", content: block, _results: true });
+    } else {
+      msgs.push(m);
+    }
+  });
+  payload.messages = msgs.map(function (m) { if (m._results) return { role: "user", content: m.content }; return m; });
+  delete payload.tools;
+  delete payload.tool_choice;
+  injectSystemPrompt(payload, AGENT_TEXT_TOOLS_PROMPT + names.join("; ") + ".");
 }
 
 const LUMINA_CODE_PROMPT =
@@ -581,6 +657,9 @@ async function proxyChat(parsed, res, opts) {
      "always paste complete code in fenced blocks" would fight its tool-calling rules,
      so the model answered with code in chat instead of editing files */
   if (!parsed.agent) injectPersona(payload, target.persona);
+  /* the desktop agent's tools go to the model as real function calling */
+  const agentTools = parsed.agent ? sanitizeTools(parsed.tools) : null;
+  if (agentTools) { payload.tools = agentTools; payload.tool_choice = "auto"; }
 
   /* deep think: push reasoning to maximum on reasoning-capable models,
      raise the token budget to fit the longer chain of thought, and
@@ -660,6 +739,17 @@ async function proxyChat(parsed, res, opts) {
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
+    }
+    /* a model that refuses function calling: same request, tools as text */
+    if ((upstream.status === 400 || upstream.status === 422) && payload.tools) {
+      const txt = await upstream.text();
+      if (/tool|function/i.test(txt)) {
+        console.warn("[lumina] " + payload.model + " refused tools (" + txt.slice(0, 160) + "); using the text tool format");
+        toTextToolProtocol(payload);
+        upstream = await callUpstream();
+      } else {
+        upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
+      }
     }
     /* some models reject reasoning_effort — retry here without it, so the
        client never re-sends (which would count the message twice) */
