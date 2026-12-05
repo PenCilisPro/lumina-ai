@@ -389,4 +389,6 @@ async function run(id, call, ctx) {
   }
 }
 
-module.exports = { describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };
+function busy() { return running.size > 0; }
+
+module.exports = { busy: busy, describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };

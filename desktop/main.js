@@ -68,35 +68,34 @@ let win = null;
 
 /* ---------------- automatic updates ----------------
    The installed app checks GitHub Releases (package.json build.publish)
-   at launch and every 4 hours, downloads a newer version in the
-   background, and installs it when Lumina restarts. Development runs
-   (npm start) and macOS (needs a signed app) skip this.             */
+   at launch and every 5 minutes, downloads a newer version in the
+   background, and restarts into it as soon as no command is running.
+   There is no prompt. Development runs (npm start), macOS (needs a
+   signed app) and the .zip build skip this.                         */
+const UPDATE_CHECK_MS = 5 * 60 * 1000;
+
 function setupUpdates() {
   if (!app.isPackaged || process.platform === "darwin" || process.env.LUMINA_NO_UPDATES) return;
   let autoUpdater;
   try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) { return; }
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
-  let asked = false;
-  autoUpdater.on("update-downloaded", function (info) {
-    if (asked || !win) return;
-    asked = true;
-    dialog.showMessageBox(win, {
-      type: "info",
-      title: "Update ready",
-      message: "Lumina " + info.version + " is ready to install.",
-      detail: "Restart Lumina to finish updating. If you choose Later, it updates the next time you close Lumina.",
-      buttons: ["Restart now", "Later"],
-      defaultId: 0,
-      cancelId: 1
-    }).then(function (r) {
-      if (r.response === 0) { tools.cancelAll(); autoUpdater.quitAndInstall(true, true); }
-    });
+  let installing = false;
+  autoUpdater.on("update-downloaded", function () {
+    if (installing) return;
+    installing = true;
+    /* never kill a running command mid-way: wait until the tools are idle */
+    (function tryInstall() {
+      if (tools.busy()) return setTimeout(tryInstall, 5000);
+      tools.cancelAll();
+      cursor.hide();
+      autoUpdater.quitAndInstall(true, true);
+    })();
   });
   autoUpdater.on("error", function (e) { console.warn("[lumina] update check failed: " + (e && e.message || e)); });
   function check() { autoUpdater.checkForUpdates().catch(function () { /* offline: try later */ }); }
-  setTimeout(check, 8000);
-  setInterval(check, 4 * 60 * 60 * 1000);
+  setTimeout(check, 3000);
+  setInterval(check, UPDATE_CHECK_MS);
 }
 
 function createWindow() {
