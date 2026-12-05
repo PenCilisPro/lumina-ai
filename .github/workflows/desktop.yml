@@ -45,6 +45,10 @@ jobs:
           v="$base.${{ github.run_number }}"
           npm version "$v" --no-git-tag-version --allow-same-version
           echo "v=$v" >> "$GITHUB_OUTPUT"
+          # the Beta number people see ("3.55") lives in js/config.js; the installer
+          # version stays 3.5.<run> because 3.55.x would sort above 3.6.x for auto-update
+          beta=$(node -p "require('fs').readFileSync('../js/config.js','utf8').match(/version:\s*\"([^\"]+)\"/)[1]")
+          echo "beta=$beta" >> "$GITHUB_OUTPUT"
       - name: Build installer
         working-directory: desktop
         run: npm run dist:win -- --publish never
@@ -63,7 +67,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: desktop-v${{ steps.ver.outputs.v }}
-          name: Lumina Desktop ${{ steps.ver.outputs.v }} (Windows)
+          name: Lumina Desktop Beta ${{ steps.ver.outputs.beta }} (build ${{ github.run_number }}, Windows)
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
