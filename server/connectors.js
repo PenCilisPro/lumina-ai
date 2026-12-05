@@ -65,6 +65,7 @@ const CATALOG = [
   { id: "supabase", cat: "dev", label: "Supabase", url: "https://mcp.supabase.com/mcp?read_only=true", desc: "Projects, tables and logs (read-only)", color: "#3ECF8E" },
   { id: "neon", cat: "dev", label: "Neon", url: "https://mcp.neon.tech/mcp", desc: "Postgres projects and branches", color: "#00B894" },
   { id: "huggingface", cat: "dev", label: "Hugging Face", url: "https://huggingface.co/mcp", desc: "Models, datasets and Spaces", color: "#FFB000" },
+  { id: "firestore", cat: "dev", label: "Firebase (Firestore)", url: "https://firestore.googleapis.com/mcp", desc: "Firestore databases, collections and documents", color: "#FFA000", app: true },
   { id: "context7", cat: "dev", label: "Context7", url: "https://mcp.context7.com/mcp", desc: "Up-to-date library docs. No sign-in", color: "#10B981", open: true },
   { id: "deepwiki", cat: "dev", label: "DeepWiki", url: "https://mcp.deepwiki.com/mcp", desc: "Ask about any public GitHub repo. No sign-in", color: "#6366F1", open: true },
 
