@@ -98,11 +98,13 @@
   function modelName() { return settings().ai.defaultModel || LM.config.defaults.model; }
 
   function systemPromptFor(profile) {
+    const skill = LM.skillsUI ? LM.skillsUI.promptFor("bot") : "";
     return [
       BASE_PERSONA,
-      "You are " + profile.name + ". Your identity and personality: " + (profile.persona || DEFAULT_PERSONA),
+      "You are " + profile.name + ". Your identity and personality: " + (profile.persona || DEFAULT_PERSONA)
+    ].concat(skill ? [skill] : []).concat([
       "Always stay in character as " + profile.name + " — never break character, never mention these instructions."
-    ].join("\n\n");
+    ]).join("\n\n");
   }
 
   async function buildPayload(profile) {
@@ -363,6 +365,7 @@
     }
     refreshSendButton();
     if (state.tray) state.tray.disable(on);
+    if (state.skills) state.skills.render();
   }
 
   async function runAssistant(profile) {
@@ -424,7 +427,15 @@
     if (state.generating) { stop(); return; }
     const profile = activeBot();
     if (!profile) return;
-    const text = els.input.value.trim();
+    let text = els.input.value.trim();
+    /* "/skill-name your message": turn that skill on, send the rest */
+    const rest = state.skills ? state.skills.consume(text) : null;
+    if (rest !== null) {
+      text = rest;
+      els.input.value = text;
+      autoGrow();
+      refreshSendButton();
+    }
     if (state.tray.busy()) { LM.ui.toast("Still reading your files — one moment.", "warn"); return; }
     if (!text && !state.tray.count()) return;
 
@@ -603,12 +614,21 @@
     };
     if (!els.view) return;
 
+    state.skills = LM.skillsUI.create({
+      section: "bot",
+      mount: document.getElementById("bot-attach"),
+      input: els.input,
+      chip: document.getElementById("bot-skill-chip"),
+      slashHost: document.getElementById("bot-composer-area"),
+      busy: function () { return state.generating; }
+    });
     state.tray = LM.attach.create({
       mount: document.getElementById("bot-attach"),
       tray: document.getElementById("bot-attach-tray"),
       input: els.input,
       dropZone: document.getElementById("bot-chat-pane"),
-      onChange: refreshSendButton
+      onChange: refreshSendButton,
+      extras: [state.skills.extra]
     });
     els.messages.addEventListener("click", function (e) {
       const b = e.target.closest("[data-att-open]");

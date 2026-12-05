@@ -196,7 +196,6 @@
     Object.keys(chat).forEach(function (n) { add(n, chat[n]); });
     const code = LM.config.codeModels || {};
     Object.keys(code).forEach(function (k) { add(code[k].name, code[k].id); });
-    add(t("One image (Images)"), "lumina-image");
     rows.sort(function (a, b) { return a[1] - b[1]; });
     return (
       '<section class="usage-block">' +

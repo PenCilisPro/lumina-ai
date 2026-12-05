@@ -62,7 +62,7 @@
       daily: 600,
       models: ALL,
       spaces: ALL,
-      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks", "Connectors: GitHub, Google Workspace and MCP servers"]
+      perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code and Lumina Bot", "Connectors: GitHub, Google Workspace and MCP servers"]
     },
     max: {
       tasks: 25,

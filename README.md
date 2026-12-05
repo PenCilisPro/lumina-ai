@@ -304,6 +304,8 @@ each user to their own rows and the newest edit wins. Run
 
 ## Scheduled tasks
 
+> The Scheduled page was removed from the web app in Beta 3.3. The `/api/tasks` backend and its `pg_cron` job below still exist and are not switched off.
+
 Users can schedule prompts (once, hourly, daily, weekdays, weekly) that run on the
 server even when the app is closed, with results on the Scheduled page and a Web
 Push notification. One-time setup:

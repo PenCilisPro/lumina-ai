@@ -1560,7 +1560,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 }
 
 /* ================= bottom tab bar (phones) =================
-   Chat · Code · Bot · Schedule. A floating pill above the home
+   Chat · Code · Bot. A floating pill above the home
    indicator; the highlight slides to the active tab. Hidden on wider
    screens (the top-bar switcher covers them) and while typing.       */
 
@@ -1576,7 +1576,7 @@ body[data-view="bot"] .topbar-model { display: none; }
     bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     height: var(--tab-h);
     padding: 5px;
     border-radius: 999px;
@@ -1603,7 +1603,7 @@ body[data-view="bot"] .topbar-model { display: none; }
     top: 5px;
     bottom: 5px;
     left: 5px;
-    width: calc((100% - 10px) / 5);
+    width: calc((100% - 10px) / 3);
     border-radius: 999px;
     background: var(--bg-hover);
     transform: translateX(calc(var(--tab-i) * 100%));

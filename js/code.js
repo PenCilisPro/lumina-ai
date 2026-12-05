@@ -455,6 +455,12 @@
       }
     } else if (DESKTOP && desktopCommand(cmd, arg, parts)) {
       /* handled */
+    } else if (LM.skills && LM.skills.get(cmd.slice(1))) {
+      /* "/skill-name [message]": turn the skill on, then send the rest */
+      const sk = LM.skills.get(cmd.slice(1));
+      code.skills.set(sk.id);
+      sysLine(sk.name + " is on.");
+      if (arg) send(arg);
     } else {
       sysLine("Unknown command " + cmd + " — try /help");
     }
@@ -589,14 +595,18 @@
     });
   }
 
-  function buildPayload(sess) {
+  async function buildPayload(sess) {
     const cap = LM.config.contextMessages || 30;
-    return LM.attach.buildMessages(sess.messages
+    const msgs = await LM.attach.buildMessages(sess.messages
       .filter(function (m) {
         return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
           (m.attachments && m.attachments.length));
       })
       .slice(-cap));
+    /* the skill that is on in Lumina Code */
+    const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
+    if (skill) msgs.unshift({ role: "system", content: skill });
+    return msgs;
   }
 
   async function send(text) {
@@ -740,6 +750,7 @@
 
   function setGenerating(on) {
     code.generating = on;
+    if (code.skills) code.skills.render();
     els.term.classList.toggle("generating", on);
     els.hint.textContent = on ? "Esc to stop" : HINT;
     if (code.modelDD) code.modelDD.disable(on);
@@ -796,6 +807,14 @@
     const v = els.input.value;
     const m = /^\/(\S*)$/.exec(v);
     cmdMatches = m ? COMMANDS.filter(function (c) { return c.cmd.indexOf("/" + m[1].toLowerCase()) === 0; }) : [];
+    /* skills follow the commands; a command wins a name clash */
+    if (m && LM.skills) {
+      const q = m[1].toLowerCase();
+      LM.skills.list().forEach(function (s) {
+        if (s.id.indexOf(q) !== 0 || COMMANDS.some(function (c) { return c.cmd === "/" + s.id; })) return;
+        cmdMatches.push({ cmd: "/" + s.id, args: "", desc: "Skill · " + (s.description || s.name), run: true });
+      });
+    }
     /* "/model " → offer model names */
     const mm = /^\/model\s+(\S*)$/i.exec(v);
     if (mm) {
@@ -879,12 +898,20 @@
       onEffort: function (k) { LM.storage.updateSection("ai", { thinking: k }); }
     });
 
+    code.skills = LM.skillsUI.create({
+      section: "code",
+      mount: document.getElementById("code-attach"),
+      input: els.input,
+      chip: document.getElementById("code-skill-chip"),
+      busy: function () { return code.generating; }
+    });
     code.tray = LM.attach.create({
       mount: document.getElementById("code-attach"),
       tray: document.getElementById("code-attach-tray"),
       input: els.input,
       dropZone: document.getElementById("code-term"),
-      onChange: function () { refreshSend(); }
+      onChange: function () { refreshSend(); },
+      extras: [code.skills.extra]
     });
     els.output.addEventListener("click", function (e) {
       const b = e.target.closest("[data-att-open]");

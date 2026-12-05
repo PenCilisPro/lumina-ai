@@ -526,7 +526,7 @@
     if (chat.generating) { stopGeneration(); return; }
     let text = els.input.value.trim();
     /* "/skill-name your message": turn that skill on, send the rest */
-    const cmd = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/i.exec(text);
+    const cmd = /^\/([a-z0-9:-]+)(?:\s+([\s\S]*))?$/i.exec(text);
     const named = cmd && LM.skills ? LM.skills.get(cmd[1].toLowerCase()) : null;
     if (named) {
       setSkill(named.id);

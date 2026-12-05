@@ -24,8 +24,7 @@
   <link rel="stylesheet" href="css/picker.css">
   <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/bot.css">
-  <link rel="stylesheet" href="css/tasks.css">
-  <link rel="stylesheet" href="css/images.css">
+  <link rel="stylesheet" href="css/skills.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/glass.css">
 </head>
@@ -89,13 +88,6 @@
           <svg class="icon"><use href="#i-compose"/></svg> <span id="new-chat-label">New chat</span>
           <kbd class="side-kbd" aria-hidden="true">Ctrl ⇧ O</kbd>
         </button>
-        <button id="tasks-btn" class="side-item" type="button">
-          <svg class="icon"><use href="#i-clock"/></svg> Scheduled
-          <span id="tasks-badge" class="side-badge" aria-label="new results" hidden></span>
-        </button>
-        <button id="images-btn" class="side-item" type="button">
-          <svg class="icon"><use href="#i-image"/></svg> Images
-        </button>
       </div>
 
       <div class="search-wrap">
@@ -156,16 +148,6 @@
               <button type="button" role="menuitemradio" class="space-opt" data-view="bot" aria-checked="false">
                 <span class="space-ico"><svg class="icon"><use href="#i-bot"/></svg></span>
                 <span class="space-text"><b>Lumina Bot</b><small>Characters you text like people</small></span>
-                <span class="space-badge" hidden></span>
-              </button>
-              <button type="button" role="menuitemradio" class="space-opt" data-view="tasks" aria-checked="false">
-                <span class="space-ico"><svg class="icon"><use href="#i-clock"/></svg></span>
-                <span class="space-text"><b>Scheduled</b><small>Tasks that run on their own</small></span>
-                <span class="space-badge" hidden></span>
-              </button>
-              <button type="button" role="menuitemradio" class="space-opt" data-view="images" aria-checked="false">
-                <span class="space-ico"><svg class="icon"><use href="#i-image"/></svg></span>
-                <span class="space-text"><b>Images</b><small>Turn a description into a picture</small></span>
                 <span class="space-badge" hidden></span>
               </button>
             </div>
@@ -283,6 +265,9 @@
             </button>
           </div>
           <div class="term-status">
+            <button id="code-skill-chip" class="term-skill" type="button" aria-label="Turn off skill" title="Turn off skill" hidden>
+              <svg class="icon"><use href="#i-layers"/></svg><span class="pill-text"></span><span class="term-skill-x" aria-hidden="true">×</span>
+            </button>
             <div id="code-model" class="term-model"></div>
             <span class="term-ctx" id="code-ctx"></span>
             <span class="term-mode" id="code-mode" hidden></span>
@@ -356,6 +341,9 @@
               </div>
               <div class="composer-bottom">
                 <div id="bot-attach"></div>
+                <button id="bot-skill-chip" class="pill-toggle pill-on active" type="button" aria-label="Turn off skill" title="Turn off skill" hidden>
+                  <svg class="icon"><use href="#i-layers"/></svg><span class="pill-text"></span><svg class="icon pill-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
                 <span class="bot-hint">Bots talk like people — casual, quick, no lectures.</span>
                 <button id="bot-send" class="send-btn" type="button" aria-label="Send message" disabled>
                   <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>
@@ -402,12 +390,6 @@
         </div>
       </div>
 
-      <!-- ============ scheduled tasks (js/tasks.js) ============ -->
-      <div id="view-tasks" class="view-tasks" hidden></div>
-
-      <!-- ============ image generation (js/images.js) ============ -->
-      <div id="view-images" class="view-images" hidden></div>
-
       <!-- ============ bottom tab bar (phones) ============ -->
       <nav id="tabbar" class="tabbar" aria-label="Switch Lumina">
         <span class="tab-pill" aria-hidden="true"></span>
@@ -419,12 +401,6 @@
         </button>
         <button type="button" class="tab" data-view="bot">
           <svg class="icon"><use href="#i-bot"/></svg><span>Bot</span><i class="tab-lock" hidden></i>
-        </button>
-        <button type="button" class="tab" data-view="tasks">
-          <svg class="icon"><use href="#i-clock"/></svg><span>Schedule</span><i class="tab-lock" hidden></i><b class="tab-badge" id="tab-tasks-badge" hidden></b>
-        </button>
-        <button type="button" class="tab" data-view="images">
-          <svg class="icon"><use href="#i-image"/></svg><span>Images</span><i class="tab-lock" hidden></i>
         </button>
       </nav>
 
@@ -446,7 +422,9 @@
   <script src="js/context.js"></script>
   <script src="js/account.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/skills-builtin.js"></script>
   <script src="js/skills.js"></script>
+  <script src="js/skills-ui.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/markdown.js"></script>
@@ -457,8 +435,6 @@
   <script src="js/agent.js"></script>
   <script src="js/code.js"></script>
   <script src="js/bot.js"></script>
-  <script src="js/tasks.js"></script>
-  <script src="js/images.js"></script>
   <script src="js/app.js"></script>
   <script>
     (function () {
@@ -480,8 +456,6 @@
         }
       } catch (e) { /* storage blocked */ }
       LM.account.init(session);
-      LM.tasks.init();
-      LM.images.init();
       Promise.resolve(session).then(function () { LM.sync.start(); });
     })();
   </script>

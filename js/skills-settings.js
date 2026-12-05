@@ -20,8 +20,8 @@
       html += '<div class="set-group">' + skills.map(function (s) {
         return '<div class="setting-row sk-row"><div class="info"><h3>' + esc(s.name) + ' <span class="sk-slash">/' + esc(s.id) + "</span></h3>" +
           (s.description ? "<p>" + esc(s.description) + "</p>" : "") +
-          (s.source ? '<div class="sk-src">' + esc(s.source) + "</div>" : "") + "</div>" +
-          '<div class="setting-control"><button type="button" class="btn" data-remove="' + esc(s.id) + '">Remove</button></div></div>';
+          (s.source && !s.builtin ? '<div class="sk-src">' + esc(s.source) + "</div>" : "") + "</div>" +
+          '<div class="setting-control">' + (s.builtin ? '<span class="sk-src">Built in</span>' : '<button type="button" class="btn" data-remove="' + esc(s.id) + '">Remove</button>') + "</div></div>";
       }).join("") + "</div>";
     }
 

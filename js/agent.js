@@ -307,7 +307,8 @@
     plain.forEach(function (m, i) {
       if (m._image) built[i] = { role: "user", content: [{ type: "text", text: m.content }, { type: "image_url", image_url: { url: m._image } }] };
     });
-    built.unshift({ role: "system", content: systemPrompt(info) });
+    const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
+    built.unshift({ role: "system", content: systemPrompt(info) + (skill ? "\n\n" + skill : "") });
     return built;
   }
 

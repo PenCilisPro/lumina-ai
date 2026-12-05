@@ -167,10 +167,11 @@
 
   /* ---------------- store ---------------- */
 
-  function list() { return load(); }
+  function builtins() { return LM.skillsBuiltin || []; }
+  function list() { return builtins().concat(load()); }
   function get(id) {
     if (!id) return null;
-    return load().filter(function (s) { return s.id === id; })[0] || null;
+    return list().filter(function (s) { return s.id === id; })[0] || null;
   }
 
   /* draft { name, description, prompt, source } -> the saved skill */
@@ -189,14 +190,14 @@
       if (all.length >= MAX_SKILLS) throw new Error("You can install up to " + MAX_SKILLS + " skills.");
       const base = slug(name);
       id = base;
-      for (let n = 2; all.some(function (s) { return s.id === id; }); n++) id = base + "-" + n;
+      for (let n = 2; all.concat(builtins()).some(function (s) { return s.id === id; }); n++) id = base + "-" + n;
     }
     const skill = { id: id, name: name, description: String(d.description || "").trim().slice(0, 200), prompt: prompt, source: source, added: same ? same.added : Date.now() };
     save(same ? all.map(function (s) { return s.id === id ? skill : s; }) : all.concat([skill]));
     return skill;
   }
 
-  function remove(id) { save(load().filter(function (s) { return s.id !== id; })); }
+  function remove(id) { if (builtins().some(function (s) { return s.id === id; })) return; save(load().filter(function (s) { return s.id !== id; })); }
 
   /* what goes into the system prompt for a skill */
   function promptFor(s) {
