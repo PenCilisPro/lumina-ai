@@ -666,6 +666,7 @@
   };
 
   agent.bridge = bridge;
+  agent.KEEP_FULL_RESULTS = KEEP_FULL_RESULTS;
   agent.MESSAGE_CAP = 80;      /* history messages sent per request */
   LM.agent = agent;
 })();

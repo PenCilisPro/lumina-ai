@@ -542,7 +542,7 @@
   code.contextEstimate = function () {
     /* desktop: the agent's tool schemas ride along with every request */
     return LM.context.estimate(code.session.messages, activeModelId(),
-      DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS, cap: LM.agent.MESSAGE_CAP } : null);
+      DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS, cap: LM.agent.MESSAGE_CAP, keepFull: LM.agent.KEEP_FULL_RESULTS } : null);
   };
 
   /* status bar: "≈3% context", the way a terminal agent shows it */
@@ -860,7 +860,7 @@
     code.userStopped = false;
     setGenerating(true);
     code.controller = new AbortController();
-    let summary = "";
+    let summary = "", reasoning = "";
     let failed = "";
     try {
       const ask = "Summarize this coding session so work can continue from your summary alone. " +
@@ -876,7 +876,8 @@
         maxTokens: 2048,
         stream: true,
         signal: code.controller.signal,
-        onDelta: function (t) { summary += t; }
+        onDelta: function (t) { summary += t; },
+        onReason: function (t) { reasoning += t; }
       });
       if (LM.account) LM.account.noteMessage(activeModelId());
       noteRequest(sess, activeModelId());
@@ -887,7 +888,8 @@
       code.controller = null;
       setGenerating(false);
     }
-    summary = summary.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    /* a model that answered only in its reasoning stream: use that */
+    summary = (summary.trim() ? summary : reasoning).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
     if (!failed && summary.length < 40) failed = "The model returned no summary. The session is unchanged.";
     if (failed) { note.remove(); sysLine(failed); return false; }
     if (code.session !== sess) { note.remove(); return false; }   /* switched away meanwhile */
@@ -899,6 +901,11 @@
       copy.pinned = false;
       copy.updatedAt = (sess.updatedAt || Date.now()) - 1;
       sessions.push(copy);
+    }
+    if (o.auto) {   /* no archive copy owns these files, so free them */
+      const ids = [];
+      sess.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { ids.push(a.id); }); });
+      if (ids.length) LM.attach.removeStored(ids);
     }
     const now = Date.now();
     const text = "Got it. I'll continue from that summary.";
@@ -1083,7 +1090,12 @@
     }
 
     if (DESKTOP && settings().code.autoCompact && autoCompactDue(code.session)) {
-      await compactSession(code.session, { auto: true });
+      const target = code.session;
+      await compactSession(target, { auto: true });
+      if (code.session !== target) {   /* switched sessions meanwhile: don't send into the other one */
+        if (!els.input.value) els.input.value = text;
+        return;
+      }
     }
 
     if (text) code.history.push(text);

@@ -9,7 +9,9 @@
      -> { tokens, window, pct, sent, dropped, parts }
    opts: { tools: [schemas] | tokens, connectors: count, cap: messages }
    (cap: how many recent messages the caller really sends; Lumina Code on
-   desktop sends more than the chat's `contextMessages`)
+   desktop sends more than the chat's `contextMessages`. keepFull: the
+   desktop agent shortens all but the newest N tool results to 1500
+   characters, so the estimate does too.)
    parts splits `tokens` into messages, attachments, skill, system and
    tools, for the side pane's breakdown.                              */
 (function () {
@@ -51,9 +53,14 @@
     let attChars = 0;
     let docChars = 0;
     let imageSeen = false;
+    const results = [];
+    sent.forEach(function (m, i) { if (m.toolResult) results.push(i); });
+    const shortened = opts && typeof opts.keepFull === "number"
+      ? results.slice(0, Math.max(0, results.length - opts.keepFull)) : [];
     for (let i = sent.length - 1; i >= 0; i--) {
       const m = sent[i];
-      chars += typeof m.content === "string" ? m.content.length : 0;
+      const len = typeof m.content === "string" ? m.content.length : 0;
+      chars += shortened.indexOf(i) >= 0 ? Math.min(len, 1530) : len;
       (m.attachments || []).forEach(function (a) {
         if (a.kind === "image") {
           if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN;
