@@ -84,9 +84,12 @@ function setupUpdates() {
   autoUpdater.on("update-downloaded", function () {
     if (installing) return;
     installing = true;
-    /* never kill a running command mid-way: wait until the tools are idle */
-    (function tryInstall() {
-      if (tools.busy()) return setTimeout(tryInstall, 5000);
+    /* never cut off work: wait until no command is running and no reply is streaming
+       (chat, bot and code all mark their composer with a .generating class) */
+    (async function tryInstall() {
+      let replying = false;
+      try { replying = !!(win && await win.webContents.executeJavaScript("!!document.querySelector('.generating')")); } catch (e) { /* page not ready: treat as idle */ }
+      if (tools.busy() || replying) return setTimeout(tryInstall, 5000);
       tools.cancelAll();
       cursor.hide();
       autoUpdater.quitAndInstall(true, true);
