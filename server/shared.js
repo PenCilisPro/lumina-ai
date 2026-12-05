@@ -168,10 +168,10 @@ const MODELS = {
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
   "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false, persona: "flash", maxTemperature: 0.7 },
-  /* Eclipse runs on the largest reasoning model the key can reach; if that
-     upstream errors or isn't available, the same request is retried on
-     the previous (smaller) reasoning model, so Eclipse never just fails. */
-  "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", "moonshotai/kimi-k3.1-pro"), fallbackId: REASONING_MODEL,
+  /* Eclipse runs on GLM 5.3 Flash; if that upstream errors or isn't
+     available, the same request is retried on the smaller reasoning
+     model, so Eclipse never just fails. */
+  "lumina-eclipse": { label: "Lumina Eclipse 1.0", id: upstreamId("ECLIPSE", "z-ai/glm-5.3-flash"), fallbackId: REASONING_MODEL,
                       reasoning: true, persona: "eclipse", minTokens: 12000 },
   /* Legacy models (Settings → "Show legacy models"). Aurora 2.0 is the
      upstream it last ran on. Eclipse 3.0 ran on openai/gpt-oss-20b, which
@@ -183,7 +183,9 @@ const MODELS = {
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
      each persona is an implementation detail the UI never shows.     */
-  "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE",      "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false, persona: "code" },
+  /* Kimi is often overloaded on NVIDIA (503 after a 15 s queue): the step
+     then runs on the 550B Nemotron, which Code used before. */
+  "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE", "moonshotai/kimi-k3.1-pro"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false, persona: "code" },
   "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false, persona: "code" },
   /* Guard reviews code for security bugs, so it runs on the largest model
      that answers reliably. Kimi (Eclipse) is stronger but was overloaded
