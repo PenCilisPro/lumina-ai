@@ -28,6 +28,8 @@
   const ICONS = {
     copy: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
     refresh: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>',
+    resend: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    speak: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
     edit: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     sparkle: '<svg class="icon think-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>'
   };
@@ -119,12 +121,15 @@
         '<div class="msg-actions">' +
           '<button type="button" class="msg-action" data-action="copy" data-id="' + msg.id + '" aria-label="Copy response" title="Copy">' + ICONS.copy + "</button>" +
           '<button type="button" class="msg-action" data-action="regenerate" data-id="' + msg.id + '" aria-label="Regenerate response" title="Regenerate">' + ICONS.refresh + "</button>" +
+          '<button type="button" class="msg-action" data-action="speak" data-id="' + msg.id + '" aria-label="Read aloud" title="Read aloud">' + ICONS.speak + "</button>" +
         "</div>"
       );
     }
     return (
       '<div class="msg-actions">' +
+        '<button type="button" class="msg-action" data-action="copy" data-id="' + msg.id + '" aria-label="Copy message" title="Copy">' + ICONS.copy + "</button>" +
         '<button type="button" class="msg-action" data-action="edit" data-id="' + msg.id + '" aria-label="Edit message" title="Edit">' + ICONS.edit + "</button>" +
+        '<button type="button" class="msg-action" data-action="resend" data-id="' + msg.id + '" aria-label="Resend message" title="Resend">' + ICONS.resend + "</button>" +
       "</div>"
     );
   }
@@ -689,6 +694,20 @@
     runAssistant();
   }
 
+  /* send the same message again: everything after it is replaced */
+  function resend(messageId) {
+    if (chat.generating) { ui.toast("Stop the current response first.", "warn"); return; }
+    const conv = chat.conversation;
+    if (!conv) return;
+    const idx = conv.messages.findIndex(function (m) { return m.id === messageId; });
+    if (idx < 0 || conv.messages[idx].role !== "user") return;
+    cancelEdit();
+    conv.messages = conv.messages.slice(0, idx + 1);
+    renderAll();
+    persist();
+    runAssistant();
+  }
+
   function startEdit(messageId) {
     if (chat.generating) { ui.toast("Stop the current response first.", "warn"); return; }
     const conv = chat.conversation;
@@ -763,6 +782,10 @@
       regenerate(id);
     } else if (action === "edit") {
       startEdit(id);
+    } else if (action === "resend") {
+      resend(id);
+    } else if (action === "speak") {
+      ui.speak(msg.content, actionBtn);
     }
   }
 
@@ -1002,8 +1025,9 @@
   }
 
   chat.contextEstimate = function () {
+    const n = LM.connectors && LM.connectors.active() && LM.connectors.list ? LM.connectors.list().length : 0;
     return LM.context.estimate(chat.conversation ? chat.conversation.messages : [],
-      (LM.config.models || {})[currentModelName()]);
+      (LM.config.models || {})[currentModelName()], n ? { connectors: n } : null);
   };
   chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
   chat.init = init;

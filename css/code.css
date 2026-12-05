@@ -576,3 +576,41 @@
 .perm-seg.on.allow { background: #1f4d36; color: #bbf7d0; }
 .perm-seg.on.block { background: #5a2222; color: #fecaca; }
 .perm-foot { margin: 10px 0 2px; font-size: 11.5px; color: #8a8a94; }
+
+/* ---------- prompt actions: copy / edit / resend ---------- */
+.term-user { position: relative; align-items: flex-start; }
+.term-user-text { flex: 1; min-width: 0; }
+.term-uacts { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 0.15s ease; flex-shrink: 0; }
+.term-user:hover .term-uacts, .term-user:focus-within .term-uacts, .term-user.is-editing .term-uacts { opacity: 1; }
+@media (hover: none) { .term-uacts { opacity: 0.7; } }
+.term-uacts button, .term-acts button {
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: #8a8a94; cursor: pointer;
+}
+.term-uacts button:hover, .term-acts button:hover { background: #222227; color: #e8e8ec; }
+.term-uacts .icon, .term-acts .icon { width: 15px; height: 15px; }
+.term-user.is-editing { outline: 1px dashed color-mix(in srgb, var(--accent-primary) 60%, transparent); outline-offset: 4px; border-radius: 4px; }
+
+/* ---------- after a turn: changed files, then actions ---------- */
+.term-turn-foot { margin: -8px 0 16px; }
+.term-files { border: 1px solid #2a2a2e; border-radius: 10px; background: #18181c; overflow: hidden; margin-bottom: 6px; }
+.tf-head { padding: 10px 14px; font-weight: 600; color: #e8e8ec; border-bottom: 1px solid #26262b; }
+.tf-list { list-style: none; margin: 0; padding: 6px 0; }
+.tf-list li { display: flex; align-items: center; gap: 8px; padding: 5px 14px; font-size: 13px; }
+.tf-list .icon { width: 14px; height: 14px; color: #8a8a94; flex-shrink: 0; }
+.tf-name { color: #e8e8ec; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-name.tf-new { color: #4ade80; }
+.tf-dir { color: #8a8a94; white-space: nowrap; }
+.tf-n { margin-left: auto; white-space: nowrap; }
+.tf-add { color: #4ade80; font-weight: 600; }
+.tf-del { color: #f87171; font-weight: 600; }
+.tf-view { border-top: 1px solid #26262b; }
+.tf-view > summary { padding: 9px 14px; cursor: pointer; color: #e8e8ec; font-size: 13px; list-style: none; }
+.tf-view > summary::-webkit-details-marker { display: none; }
+.tf-view > summary:hover { background: #1e1e23; }
+.tf-view[open] > summary { border-bottom: 1px solid #26262b; }
+.tf-view .tl-diff { margin: 0 14px 10px; }
+.tf-diff-file { padding: 8px 14px 4px; font-size: 12px; color: #8a8a94; }
+.term-acts { display: flex; align-items: center; gap: 2px; }
+.term-when { margin-left: 6px; font-size: 12px; color: #6e6e78; }
+.term-acts button.speaking, .msg-action.speaking { color: var(--accent-primary); }

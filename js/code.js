@@ -156,6 +156,7 @@
       else if (m.role === "assistant") appendAssistant(m);
     });
     renderWelcome();
+    decorateTurns();
     refreshContext();
     scrollBottom();
   }
@@ -223,11 +224,17 @@
     if (w) w.remove();
     const div = document.createElement("div");
     div.className = "term-user";
+    div._msg = msg;
     div.innerHTML =
       '<span class="term-prompt">❯</span>' +
       '<span class="term-user-text">' + esc(text || "") +
         (msg && msg.attachments ? LM.attach.renderInMessage(msg) : "") +
-      "</span>";
+      "</span>" +
+      (msg ? '<span class="term-uacts">' +
+        '<button type="button" data-uact="copy" title="Copy" aria-label="Copy prompt">' + I.copy + "</button>" +
+        '<button type="button" data-uact="edit" title="Edit" aria-label="Edit prompt">' + I.edit + "</button>" +
+        '<button type="button" data-uact="resend" title="Resend" aria-label="Resend prompt">' + I.resend + "</button>" +
+      "</span>" : "");
     els.output.appendChild(div);
     scrollBottom();
     return div;
@@ -236,11 +243,157 @@
   function appendAssistant(msg) {
     const div = document.createElement("div");
     div.className = "term-msg";
+    div._msg = msg;
     div.innerHTML = '<div class="term-msg-content"></div>';
     els.output.appendChild(div);
     renderInto(div, msg);
     scrollBottom();
     return div;
+  }
+
+  /* ---------------- per-turn footer and prompt actions ---------------- */
+
+  const SVG = function (d) { return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+  const I = {
+    copy: SVG('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
+    edit: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+    resend: SVG('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
+    speak: SVG('<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>'),
+    code: SVG('<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>')
+  };
+
+  /* files a turn changed, from its edit_file / write_file calls */
+  function changedFiles(msgs) {
+    const files = [];
+    msgs.forEach(function (m) {
+      (m.tools || []).forEach(function (t) {
+        if (t.status !== "done" || !t.call || (t.call.name !== "edit_file" && t.call.name !== "write_file")) return;
+        const a = t.call.args || {};
+        const path = String(a.path || "");
+        if (!path) return;
+        let f = files.find(function (x) { return x.path === path; });
+        if (!f) { f = { path: path, add: 0, del: 0, isNew: t.call.name === "write_file", diffs: [] }; files.push(f); }
+        const lines = function (v) { return v ? String(v).replace(/\r?\n$/, "").split(/\r?\n/).length : 0; };
+        /* counted from the call itself: the preview is cut at 40 lines */
+        if (t.call.name === "write_file") f.add += lines(a.content);
+        else {
+          const n = a.replace_all ? Math.max(1, Number(t.count) || 1) : 1;
+          f.add += lines(a.new_string) * n;
+          f.del += lines(a.old_string) * n;
+        }
+        if (t.preview) f.diffs.push(t.preview);
+      });
+    });
+    return files;
+  }
+
+  function filesCard(files) {
+    let add = 0, del = 0;
+    const rows = files.map(function (f) {
+      add += f.add; del += f.del;
+      const slash = f.path.replace(/\\/g, "/").lastIndexOf("/");
+      const name = f.path.slice(slash + 1), dir = slash > 0 ? f.path.slice(0, slash).replace(/\\/g, "/").split("/").pop() : "";
+      return '<li title="' + esc(f.path) + '">' + I.code + '<span class="tf-name' + (f.isNew ? " tf-new" : "") + '">' + esc(name) + "</span>" +
+        (dir ? '<span class="tf-dir">' + esc(dir) + "</span>" : "") +
+        '<span class="tf-n">' + (f.add ? '<b class="tf-add">+' + f.add + "</b>" : "") + (f.del ? ' <b class="tf-del">−' + f.del + "</b>" : "") + "</span></li>";
+    }).join("");
+    const diffs = files.map(function (f) {
+      return '<div class="tf-diff-file">' + esc(f.path) + "</div>" + f.diffs.map(function (d) {
+        return '<div class="tl-diff">' + d.split("\n").slice(0, 200).map(function (l) {
+          const k = l.charAt(0) === "+" ? "add" : l.charAt(0) === "-" ? "del" : "ctx";
+          return '<div class="tl-d tl-d-' + k + '">' + esc(l) + "</div>";
+        }).join("") + "</div>";
+      }).join("");
+    }).join("");
+    return '<div class="term-files">' +
+      '<div class="tf-head">' + esc((files.length === 1 ? "Changed 1 file" : "Changed " + files.length + " files")) + "</div>" +
+      '<ul class="tf-list">' + rows + "</ul>" +
+      '<details class="tf-view"><summary>View changes <b class="tf-add">+' + add + '</b> <b class="tf-del">−' + del + "</b></summary>" + diffs + "</details>" +
+    "</div>";
+  }
+
+  /* after each finished turn: what it changed, then copy / read aloud / when */
+  function decorateTurns() {
+    if (!els.output) return;
+    els.output.querySelectorAll(".term-turn-foot").forEach(function (n) { n.remove(); });
+    let group = [], last = null;
+    const flush = function () {
+      if (!last || !group.length || group.some(function (m) { return m.streaming; })) { group = []; last = null; return; }
+      const text = group.map(function (m) { return m.content || ""; }).filter(Boolean).pop() || "";
+      const files = changedFiles(group);
+      const ts = group[group.length - 1].createdAt;
+      const foot = document.createElement("div");
+      foot.className = "term-turn-foot";
+      foot._text = text;
+      foot.innerHTML = (files.length ? filesCard(files) : "") +
+        '<div class="term-acts">' +
+          (text ? '<button type="button" data-tact="copy" title="Copy" aria-label="Copy response">' + I.copy + "</button>" +
+                  '<button type="button" data-tact="speak" title="Read aloud" aria-label="Read aloud">' + I.speak + "</button>" : "") +
+          (ts ? '<span class="term-when" title="' + esc(new Date(ts).toLocaleString()) + '">' + esc(ui.timeAgo(ts)) + "</span>" : "") +
+        "</div>";
+      if (foot.querySelector("button, .term-files, .term-when")) last.after(foot);
+      group = []; last = null;
+    };
+    Array.prototype.forEach.call(els.output.children, function (n) {
+      if (n.classList.contains("term-user")) { flush(); return; }
+      if (n.classList.contains("term-msg") && n._msg) { group.push(n._msg); last = n; }
+    });
+    flush();
+  }
+
+  function cancelEditing() {
+    if (!code.editing) return;
+    code.editing = null;
+    els.output.querySelectorAll(".term-user.is-editing").forEach(function (n) { n.classList.remove("is-editing"); });
+    if (els.hint) els.hint.textContent = els.hint.dataset.idle || els.hint.textContent;
+  }
+
+  /* drop a prompt and everything after it; files already changed on disk stay changed */
+  function truncateAt(msg) {
+    const sess = code.session;
+    const i = sess.messages.indexOf(msg);
+    if (i < 0) return false;
+    sess.messages = sess.messages.slice(0, i);
+    save(sess);
+    replay();
+    return true;
+  }
+
+  function onOutputClick(e) {
+    const t = e.target.closest("[data-tact]");
+    if (t) {
+      const foot = t.closest(".term-turn-foot");
+      const text = foot ? foot._text : "";
+      if (t.dataset.tact === "copy") ui.copyText(text).then(function (ok) { ui.toast(ok ? "Copied to clipboard." : "Copy failed.", ok ? "ok" : "error"); });
+      else ui.speak(text, t);
+      return;
+    }
+    const u = e.target.closest("[data-uact]");
+    if (!u) return;
+    const line = u.closest(".term-user");
+    const msg = line && line._msg;
+    if (!msg) return;
+    const act = u.dataset.uact;
+    if (act === "copy") {
+      ui.copyText(msg.content || "").then(function (ok) { ui.toast(ok ? "Copied to clipboard." : "Copy failed.", ok ? "ok" : "error"); });
+      return;
+    }
+    if (code.generating) { ui.toast("Stop the current response first.", "warn"); return; }
+    if (act === "edit") {
+      cancelEditing();
+      code.editing = msg;
+      line.classList.add("is-editing");
+      setInput(msg.content || "");
+      if (els.hint) {
+        if (!els.hint.dataset.idle) els.hint.dataset.idle = els.hint.textContent;
+        els.hint.textContent = "Editing an earlier prompt — Enter sends it from there · Esc cancels";
+      }
+      els.input.focus();
+    } else if (act === "resend") {
+      cancelEditing();
+      const atts = msg.attachments;
+      if (truncateAt(msg)) send(msg.content || "", atts || []);
+    }
   }
 
   function buildInner(msg) {
@@ -383,7 +536,9 @@
   }
 
   code.contextEstimate = function () {
-    return LM.context.estimate(code.session.messages, activeModelId());
+    /* desktop: the agent's tool schemas ride along with every request */
+    return LM.context.estimate(code.session.messages, activeModelId(),
+      DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS } : null);
   };
 
   /* status bar: "≈3% context", the way a terminal agent shows it */
@@ -689,17 +844,25 @@
     return msgs;
   }
 
-  async function send(text) {
+  async function send(text, carry) {
     if (code.generating) return;
 
-    if (text.charAt(0) === "/") { handleCommand(text); return; }
+    if (!carry && text.charAt(0) === "/") { handleCommand(text); return; }
     if (code.tray.busy()) { sysLine("Still reading your files — one moment."); return; }
+
+    /* an edited earlier prompt replaces it and everything after it */
+    if (code.editing) {
+      const old = code.editing;
+      cancelEditing();
+      if (!carry && old.attachments) carry = old.attachments;
+      truncateAt(old);
+    }
 
     if (text) code.history.push(text);
     code.histIdx = -1;
     const sess = code.session;
-    const userMsg = { id: ui.uid(), role: "user", content: text };
-    const atts = await code.tray.take();
+    const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    const atts = carry || await code.tray.take();
     if (atts.length) userMsg.attachments = atts;
     sess.messages.push(userMsg);
     appendUser(text, userMsg);
@@ -769,8 +932,9 @@
         msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
       }
       renderInto(el, msg);
+      msg.createdAt = Date.now();
       save(sess);
-      if (code.session === sess) scrollBottom();
+      if (code.session === sess) { decorateTurns(); scrollBottom(); }
     }
   }
 
@@ -817,8 +981,10 @@
     } finally {
       code.controller = null;
       setGenerating(false);
+      const lastA = sess.messages.slice().reverse().find(function (m) { return m.role === "assistant"; });
+      if (lastA && !lastA.createdAt) lastA.createdAt = Date.now();
       save(sess);
-      if (code.session === sess) scrollBottom();
+      if (code.session === sess) { decorateTurns(); scrollBottom(); }
       if (!(LM.device && LM.device.mobile)) els.input.focus();
     }
   }
@@ -999,6 +1165,7 @@
       onChange: function () { refreshSend(); },
       extras: [code.skills.extra]
     });
+    els.output.addEventListener("click", onOutputClick);
     els.output.addEventListener("click", function (e) {
       const b = e.target.closest("[data-att-open]");
       if (!b) return;
@@ -1095,6 +1262,11 @@
 
     /* esc interrupts generation while the terminal is visible */
     document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && code.visible && code.editing && !code.generating && !e.defaultPrevented) {
+        cancelEditing();
+        setInput("");
+        return;
+      }
       if (e.key === "Escape" && code.visible && code.generating && !e.defaultPrevented) {
         e.preventDefault();
         stop();
