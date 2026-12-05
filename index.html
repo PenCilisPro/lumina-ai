@@ -469,6 +469,15 @@
       LM.code.init();
       LM.bot.init();
       LM.app.init();
+      /* a task handed over from Settings → Connectors: open Lumina Code with it ready, not sent */
+      try {
+        const handoff = sessionStorage.getItem("lumina.handoff.code");
+        if (handoff) {
+          sessionStorage.removeItem("lumina.handoff.code");
+          LM.app.switchView("code");
+          LM.code.prefill(handoff);
+        }
+      } catch (e) { /* storage blocked */ }
       LM.account.init(session);
       LM.tasks.init();
       LM.images.init();

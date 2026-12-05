@@ -375,6 +375,24 @@
 .set-group:has(.dd-menu:not([hidden])),
 .settings-section:has(.dd-menu:not([hidden])) { position: relative; z-index: 30; }
 
+/* ---------------- desktop: one page at a time ----------------
+   js/settings.js marks the open section .is-current from the URL hash and
+   highlights its link in the sidebar. */
+.nav-h {
+  display: block; margin: 14px 12px 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+.nav-h[hidden] { display: none; }
+@media (min-width: 861px) {
+  .settings-section { display: none; margin-bottom: 0; }
+  .settings-section.is-current:not([hidden]) { display: block; animation: setFade 0.22s ease both; }
+  .settings-content { max-width: 860px; }
+}
+@keyframes setFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .settings-section.is-current { animation: none; } }
+@media (max-width: 860px) { .nav-h { display: none; } }
+
 /* ---------------- phones: grouped list that drills into pages ----------------
    js/settings.js sets body[data-page] to "root" or a section id from the
    URL hash, so the iOS back swipe and the browser back button both work. */
@@ -487,6 +505,26 @@
 .cn-actions { display: flex; gap: 8px; }
 .cn-adv summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
 .cn-note { margin-top: 16px; }
+.cn-count { font-weight: 500; opacity: .7; margin-left: 4px; }
+.cn-tag { font-style: normal; font-weight: 600; font-size: 10.5px; letter-spacing: .02em; padding: 2px 7px; margin-left: 6px; border-radius: 999px; background: var(--bg-hover); color: var(--text-secondary); vertical-align: 1px; white-space: nowrap; }
+.cn-bar { display: flex; flex-direction: column; gap: 10px; margin: 22px 0 0; }
+.cn-bar input[type="search"] { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 14px; }
+.cn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cn-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer; }
+.cn-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+.cn-chip.on { background: var(--text-primary); color: var(--bg-primary); border-color: var(--text-primary); }
+.cn-empty { margin: 18px 4px; }
+.cn-head { display: flex; gap: 14px; align-items: flex-start; }
+.cn-head .info { flex: 1; min-width: 0; }
+.cn-steps { margin: 4px 0 2px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+.cn-copy { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-primary); min-width: 0; }
+.cn-copy span { flex: none; font-size: 12px; color: var(--text-muted); }
+.cn-copy code { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
+.cn-warn, .cn-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.cn-warn { color: var(--text-secondary); }
+.cn-setup input { width: 100%; box-sizing: border-box; }
+.cn-actions { flex-wrap: wrap; align-items: center; }
+.cn-actions a.btn { text-decoration: none; }
 @media (max-width: 600px) {
   .cn-grid { grid-template-columns: 1fr; }
   .cn-row { flex-direction: row; align-items: center; flex-wrap: wrap; }

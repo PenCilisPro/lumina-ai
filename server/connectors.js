@@ -47,20 +47,55 @@ const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar.readonly"
 ];
 const MAX_TOOLS = 64;
+const MAX_MCP = 30;
 const MAX_ROUNDS = 6;
 const RESULT_CHARS = 12000;
 const LOOP_BUDGET_MS = 42000;   /* Vercel stops the function at 60 s */
 const MCP_PROTOCOL = "2025-06-18";
 
-/* Services with their own remote MCP server and OAuth sign-in: one click,
-   no setup on our side. Supabase is asked for its read-only mode. */
+/* Services with their own remote MCP server. Every URL here was checked to
+   answer as an MCP server. cat: the group it is listed under in Settings.
+   app:true = the service doesn't let new apps register themselves, so the
+   user creates an OAuth app in its developer console first and pastes the
+   client ID and secret (Settings walks them through it). open:true = needs
+   no sign-in at all. Supabase is asked for its read-only mode. */
 const CATALOG = [
-  { id: "linear", label: "Linear", url: "https://mcp.linear.app/mcp", desc: "Issues, projects and cycles", color: "#5E6AD2" },
-  { id: "notion", label: "Notion", url: "https://mcp.notion.com/mcp", desc: "Pages, databases and notes", color: "#787774" },
-  { id: "sentry", label: "Sentry", url: "https://mcp.sentry.dev/mcp", desc: "Errors, issues and releases", color: "#7553FF" },
-  { id: "vercel", label: "Vercel", url: "https://mcp.vercel.com", desc: "Projects, deployments and logs", color: "#555555" },
-  { id: "supabase", label: "Supabase", url: "https://mcp.supabase.com/mcp?read_only=true", desc: "Projects, tables and logs (read-only)", color: "#3ECF8E" },
-  { id: "huggingface", label: "Hugging Face", url: "https://huggingface.co/mcp", desc: "Models, datasets and Spaces", color: "#FFB000" }
+  { id: "sentry", cat: "dev", label: "Sentry", url: "https://mcp.sentry.dev/mcp", desc: "Errors, issues and releases", color: "#7553FF" },
+  { id: "vercel", cat: "dev", label: "Vercel", url: "https://mcp.vercel.com", desc: "Projects, deployments and logs", color: "#555555" },
+  { id: "supabase", cat: "dev", label: "Supabase", url: "https://mcp.supabase.com/mcp?read_only=true", desc: "Projects, tables and logs (read-only)", color: "#3ECF8E" },
+  { id: "neon", cat: "dev", label: "Neon", url: "https://mcp.neon.tech/mcp", desc: "Postgres projects and branches", color: "#00B894" },
+  { id: "huggingface", cat: "dev", label: "Hugging Face", url: "https://huggingface.co/mcp", desc: "Models, datasets and Spaces", color: "#FFB000" },
+  { id: "context7", cat: "dev", label: "Context7", url: "https://mcp.context7.com/mcp", desc: "Up-to-date library docs. No sign-in", color: "#10B981", open: true },
+  { id: "deepwiki", cat: "dev", label: "DeepWiki", url: "https://mcp.deepwiki.com/mcp", desc: "Ask about any public GitHub repo. No sign-in", color: "#6366F1", open: true },
+
+  { id: "notion", cat: "productivity", label: "Notion", url: "https://mcp.notion.com/mcp", desc: "Pages, databases and notes", color: "#787774" },
+  { id: "airtable", cat: "productivity", label: "Airtable", url: "https://mcp.airtable.com/mcp", desc: "Bases, tables and records", color: "#18BFFF" },
+  { id: "dropbox", cat: "productivity", label: "Dropbox", url: "https://mcp.dropbox.com/mcp", desc: "Files and folders", color: "#0061FF" },
+  { id: "box", cat: "productivity", label: "Box", url: "https://mcp.box.com", desc: "Files, folders and search", color: "#0075C9", app: true },
+
+  { id: "linear", cat: "pm", label: "Linear", url: "https://mcp.linear.app/mcp", desc: "Issues, projects and cycles", color: "#5E6AD2" },
+  { id: "atlassian", cat: "pm", label: "Jira & Confluence", url: "https://mcp.atlassian.com/v1/mcp", desc: "Issues, pages and spaces", color: "#2684FF" },
+  { id: "monday", cat: "pm", label: "monday.com", url: "https://mcp.monday.com/mcp", desc: "Boards, items and updates", color: "#FF3D57" },
+  { id: "clickup", cat: "pm", label: "ClickUp", url: "https://mcp.clickup.com/mcp", desc: "Tasks, docs and goals", color: "#7B68EE" },
+  { id: "asana", cat: "pm", label: "Asana", url: "https://mcp.asana.com/v2/mcp", desc: "Tasks, projects and portfolios", color: "#F06A6A", app: true },
+
+  { id: "slack", cat: "comms", label: "Slack", url: "https://mcp.slack.com/mcp", desc: "Channels, messages and search", color: "#4A154B", app: true },
+  { id: "intercom", cat: "comms", label: "Intercom", url: "https://mcp.intercom.com/mcp", desc: "Conversations and contacts", color: "#1F8DED" },
+
+  { id: "figma", cat: "design", label: "Figma", url: "https://mcp.figma.com/mcp", desc: "Designs, components and variables", color: "#F24E1E" },
+  { id: "canva", cat: "design", label: "Canva", url: "https://mcp.canva.com/mcp", desc: "Designs and brand assets", color: "#00C4CC" },
+  { id: "webflow", cat: "design", label: "Webflow", url: "https://mcp.webflow.com/mcp", desc: "Sites, pages and CMS", color: "#146EF5" },
+  { id: "sanity", cat: "design", label: "Sanity", url: "https://mcp.sanity.io", desc: "Content and datasets", color: "#F36458" },
+
+  { id: "posthog", cat: "data", label: "PostHog", url: "https://mcp.posthog.com/mcp", desc: "Product analytics and flags", color: "#F54E00" },
+  { id: "amplitude", cat: "data", label: "Amplitude", url: "https://mcp.amplitude.com/mcp", desc: "Charts, events and cohorts", color: "#1E61F0" },
+  { id: "mixpanel", cat: "data", label: "Mixpanel", url: "https://mcp.mixpanel.com/mcp", desc: "Events, funnels and reports", color: "#7856FF" },
+
+  { id: "stripe", cat: "business", label: "Stripe", url: "https://mcp.stripe.com", desc: "Customers, payments and invoices", color: "#635BFF" },
+  { id: "hubspot", cat: "business", label: "HubSpot", url: "https://mcp.hubspot.com/", desc: "Contacts, companies and deals", color: "#FF7A59", app: true },
+  { id: "attio", cat: "business", label: "Attio", url: "https://mcp.attio.com/mcp", desc: "CRM records and lists", color: "#4B6BFB" },
+
+  { id: "exa", cat: "search", label: "Exa", url: "https://mcp.exa.ai/mcp", desc: "Web search built for AI. No sign-in", color: "#3B82F6", open: true }
 ];
 
 /* ---------------- config ---------------- */
@@ -383,7 +418,7 @@ function wellKnown(base, name) {
 }
 
 /* -> { authorize, token, client_id, client_secret, scope, resource } */
-async function discoverOAuth(mcpUrl, wwwAuth, redirectUri) {
+async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app) {
   const resource = (function () { const u = new URL(mcpUrl); u.hash = ""; return u.toString(); })();
   /* 1. protected-resource metadata (RFC 9728): which server signs us in */
   let prm = null;
@@ -408,10 +443,15 @@ async function discoverOAuth(mcpUrl, wwwAuth, redirectUri) {
     throw new Error("This server's sign-in doesn't support PKCE, so Lumina can't use it safely.");
   }
   /* 3. dynamic client registration (RFC 7591): Lumina introduces itself */
-  if (!as.registration_endpoint) throw new Error("This server doesn't let new apps register. Use a token from the service instead.");
-  const bad = await checkPublicUrl(as.registration_endpoint) || await checkPublicUrl(as.authorization_endpoint) || await checkPublicUrl(as.token_endpoint);
+  if (!as.registration_endpoint && !app) {
+    const e = new Error("This service doesn't let new apps register themselves, so you create an app in its developer console first.");
+    e.code = "app_required";
+    throw e;
+  }
+  const bad = (as.registration_endpoint && !app ? await checkPublicUrl(as.registration_endpoint) : null) || await checkPublicUrl(as.authorization_endpoint) || await checkPublicUrl(as.token_endpoint);
   if (bad) throw new Error(bad);
-  const reg = await fetch(as.registration_endpoint, {
+  /* your own app: use its client ID and secret instead of registering */
+  const reg = app ? { ok: true, json: async function () { return { client_id: app.id, client_secret: app.secret }; } } : await fetch(as.registration_endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -537,7 +577,17 @@ async function who(authHeader) {
   return { account: w.account };
 }
 
-const fail = function (status, message) { return { status: status, body: { error: { message: message } } }; };
+const fail = function (status, message, code) { return { status: status, body: { error: code ? { message: message, code: code } : { message: message } } }; };
+
+/* an app's client ID and secret, as pasted by the user */
+function readApp(a) {
+  if (!a || typeof a !== "object") return null;
+  const id = String(a.client_id || "").trim(), secret = String(a.client_secret || "").trim();
+  if (!id && !secret) return null;
+  if (!id || id.length > 300 || /\s/.test(id)) return { error: "That client ID doesn't look right." };
+  if (secret.length > 600 || /\s/.test(secret)) return { error: "That client secret doesn't look right." };
+  return { id: id, secret: secret };
+}
 const PAT = /^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/;
 
 function hostLabel(url) { try { return new URL(url).hostname.replace(/^(www|mcp|api)\./, ""); } catch (e) { return "MCP server"; } }
@@ -560,6 +610,7 @@ async function api(method, query, body, authHeader, headers) {
         google: !!(googleClient().id && googleClient().secret),
         github: githubApp().id && githubApp().secret ? "oauth" : "token",
         catalog: CATALOG,
+        redirect_uri: redirectUri,
         connectors: rows.map(publicView)
       } };
     }
@@ -598,18 +649,22 @@ async function api(method, query, body, authHeader, headers) {
         const row = await insertRow({ user_id: account.id, kind: "github", label: "GitHub", account: String(me.login || "").slice(0, 200), secret: seal(token) }, replaceFor("github"));
         return { status: 200, body: { connector: publicView(row) } };
       }
-      const g = githubApp();
-      if (!g.id || !g.secret) return fail(503, "GitHub sign-in isn't set up on this server yet.");
+      const mine = readApp(body.app);
+      if (mine && mine.error) return fail(400, mine.error);
+      const g = mine && mine.secret ? mine : githubApp();
+      if (!g.id || !g.secret) return fail(503, "GitHub sign-in isn't set up yet. Create a GitHub App and paste its client ID and secret.", "app_required");
       const u = new URL("https://github.com/login/oauth/authorize");
       u.searchParams.set("client_id", g.id);
       u.searchParams.set("redirect_uri", redirectUri);
-      u.searchParams.set("state", sealState({ u: account.id, k: "github" }));
+      u.searchParams.set("state", sealState(Object.assign({ u: account.id, k: "github" }, mine && mine.secret ? { ci: mine.id, cs: mine.secret } : {})));
       return { status: 200, body: { url: u.toString() } };
     }
 
     if (kind === "google") {
-      const g = googleClient();
-      if (!g.id || !g.secret) return fail(503, "Google sign-in isn't set up on this server yet.");
+      const mine = readApp(body.app);
+      if (mine && mine.error) return fail(400, mine.error);
+      const g = mine && mine.secret ? mine : googleClient();
+      if (!g.id || !g.secret) return fail(503, "Google sign-in isn't set up yet. Create an OAuth client and paste its client ID and secret.", "app_required");
       const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
       u.searchParams.set("client_id", g.id);
       u.searchParams.set("redirect_uri", redirectUri);
@@ -618,7 +673,7 @@ async function api(method, query, body, authHeader, headers) {
       u.searchParams.set("access_type", "offline");
       u.searchParams.set("prompt", "consent");
       u.searchParams.set("include_granted_scopes", "true");
-      u.searchParams.set("state", sealState({ u: account.id, k: "google" }));
+      u.searchParams.set("state", sealState(Object.assign({ u: account.id, k: "google" }, mine && mine.secret ? { ci: mine.id, cs: mine.secret } : {})));
       return { status: 200, body: { url: u.toString() } };
     }
 
@@ -629,7 +684,7 @@ async function api(method, query, body, authHeader, headers) {
       const bad = await checkPublicUrl(url);
       if (bad) return fail(400, bad);
       const rows = await listRows(account.id);
-      if (rows.filter(function (r) { return r.kind === "mcp" && r.url !== url; }).length >= 10) return fail(400, "You can connect up to 10 MCP servers.");
+      if (rows.filter(function (r) { return r.kind === "mcp" && r.url !== url; }).length >= MAX_MCP) return fail(400, "You can connect up to " + MAX_MCP + " MCP servers.");
       /* try it as it is: no sign-in needed, or a token was given */
       try {
         const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
@@ -640,8 +695,10 @@ async function api(method, query, body, authHeader, headers) {
         if (e.status !== 401 || token) return fail(400, "Couldn't connect: " + (e.message || e));
         /* it wants a sign-in: find its OAuth server and start one */
         let o;
-        try { o = await discoverOAuth(url, e.wwwAuth, redirectUri); }
-        catch (err) { return fail(400, "Couldn't start the sign-in: " + (err.message || err)); }
+        const mine = readApp(body.app);
+        if (mine && mine.error) return fail(400, mine.error);
+        try { o = await discoverOAuth(url, e.wwwAuth, redirectUri, mine && mine.secret ? mine : null); }
+        catch (err) { return fail(err.code === "app_required" ? 409 : 400, err.code === "app_required" ? err.message : "Couldn't start the sign-in: " + (err.message || err), err.code); }
         const p = pkce();
         const u = new URL(o.authorize);
         u.searchParams.set("response_type", "code");
@@ -689,19 +746,19 @@ async function callback(query, headers) {
   const redirectUri = callbackUrl(headers);
   try {
     if (st.k === "google") {
-      const g = googleClient();
+      const g = st.ci ? { id: st.ci, secret: st.cs } : googleClient();
       const tok = await tokenRequest("https://oauth2.googleapis.com/token", {
         grant_type: "authorization_code", code: code, client_id: g.id, client_secret: g.secret, redirect_uri: redirectUri
       }, true);
       let email = "";
       try { email = String((await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + tok.access_token } })).json()).email || ""); } catch (e) { /* fine */ }
       await insertRow({ user_id: st.u, kind: "google", label: "Google Workspace", account: email.slice(0, 200),
-        secret: seal(oauthSecret(tok, { token_url: "https://oauth2.googleapis.com/token", client_id: g.id })) }, replaceFor("google"));
+        secret: seal(oauthSecret(tok, { token_url: "https://oauth2.googleapis.com/token", client_id: g.id, client_secret: st.ci ? g.secret : "" })) }, replaceFor("google"));
       return { status: 200, html: page("Google is connected", "Lumina can now read your Gmail, Drive and Calendar when you ask. You can close this window.") };
     }
 
     if (st.k === "github") {
-      const g = githubApp();
+      const g = st.ci ? { id: st.ci, secret: st.cs, slug: "" } : githubApp();
       const tok = await tokenRequest("https://github.com/login/oauth/access_token", {
         code: code, client_id: g.id, client_secret: g.secret, redirect_uri: redirectUri
       }, true);
@@ -711,12 +768,12 @@ async function callback(query, headers) {
       };
       const me = await gh("/user");
       await insertRow({ user_id: st.u, kind: "github", label: "GitHub", account: String((me && me.login) || "").slice(0, 200),
-        secret: seal(oauthSecret(tok, { token_url: "https://github.com/login/oauth/access_token", client_id: g.id })) }, replaceFor("github"));
+        secret: seal(oauthSecret(tok, { token_url: "https://github.com/login/oauth/access_token", client_id: g.id, client_secret: st.ci ? g.secret : "" })) }, replaceFor("github"));
       /* a GitHub App only sees repositories it's installed on */
       const inst = await gh("/user/installations");
-      if (g.slug && inst && !inst.total_count) {
-        return { status: 200, html: page("One more step", "GitHub is connected. Now choose which repositories Lumina can read.",
-          { href: "https://github.com/apps/" + encodeURIComponent(g.slug) + "/installations/new", text: "Choose repositories" }) };
+      if (inst && !inst.total_count && (g.slug || st.ci)) {
+        return { status: 200, html: page("One more step", "GitHub is connected. Now install your app on the repositories Lumina can read (open your app, then Install App).",
+          { href: g.slug ? "https://github.com/apps/" + encodeURIComponent(g.slug) + "/installations/new" : "https://github.com/settings/apps", text: g.slug ? "Choose repositories" : "Open my GitHub Apps" }) };
       }
       return { status: 200, html: page("GitHub is connected", "Lumina can now read your repositories, issues and pull requests when you ask. You can close this window.") };
     }
@@ -751,7 +808,7 @@ function safeName(s) { return String(s).replace(/[^A-Za-z0-9_-]/g, "_").slice(0,
 /* -> { count, tools: [openai tool], run(name, args) -> string, labels, failed } */
 async function loadTools(account) {
   const rows = await listRows(account.id).catch(function () { return []; });
-  const tools = [];
+  const perRow = rows.map(function () { return []; });
   const runners = {};
   const labels = {};
   const failed = [];
@@ -762,7 +819,7 @@ async function loadTools(account) {
       if (row.kind === "google") {
         GOOGLE_TOOLS.forEach(function (t) {
           const name = safeName(prefix + "__" + t.name);
-          tools.push({ type: "function", function: { name: name, description: t.description, parameters: t.parameters } });
+          perRow[i].push({ type: "function", function: { name: name, description: t.description, parameters: t.parameters } });
           labels[name] = "Google · " + t.name;
           runners[name] = async function (args) { return googleCall(await access(row), t.name, args); };
         });
@@ -774,7 +831,7 @@ async function loadTools(account) {
       if (row.kind === "mcp" && !row.allow_actions) list = list.filter(readOnly);
       list.forEach(function (t) {
         const name = safeName(prefix + "__" + t.name);
-        tools.push({ type: "function", function: {
+        perRow[i].push({ type: "function", function: {
           name: name,
           description: (row.label + ": " + String(t.description || t.title || t.name)).slice(0, 500),
           parameters: t.inputSchema && t.inputSchema.type === "object" ? t.inputSchema : { type: "object", properties: {} }
@@ -786,9 +843,19 @@ async function loadTools(account) {
       failed.push(row.label + ": " + (e.message || e));
     }
   }));
+  /* share the tool budget fairly: one from each connector in turn, so a
+     chatty server can't crowd the others out */
+  const tools = [];
+  for (let k = 0; tools.length < MAX_TOOLS; k++) {
+    let any = false;
+    for (let r = 0; r < perRow.length && tools.length < MAX_TOOLS; r++) {
+      if (perRow[r][k]) { tools.push(perRow[r][k]); any = true; }
+    }
+    if (!any) break;
+  }
   return {
     count: rows.length,
-    tools: tools.slice(0, MAX_TOOLS),
+    tools: tools,
     labels: labels,
     failed: failed,
     run: async function (name, args) {

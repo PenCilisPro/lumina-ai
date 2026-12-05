@@ -58,11 +58,18 @@
       </a>
 
       <nav aria-label="Settings sections">
-        <a href="#sec-account">Account</a>
-        <a href="#sec-general" class="active">General</a>
+        <span class="nav-h" data-auth-signedin-only hidden>Account</span>
+        <a href="#sec-account" data-auth-signedin-only hidden>Account</a>
+
+        <span class="nav-h">Preferences</span>
+        <a href="#sec-general">General</a>
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
+
+        <span class="nav-h" data-auth-signedin-only hidden>Integrations</span>
         <a href="#sec-connectors" data-auth-signedin-only hidden>Connectors</a>
+
+        <span class="nav-h">Data &amp; info</span>
         <a href="#sec-chat">Data controls</a>
         <a href="#sec-about">About</a>
         <a href="privacy.html">Privacy Policy</a>
@@ -285,7 +292,7 @@
         <!-- ================= CONNECTORS ================= -->
         <section id="sec-connectors" class="settings-section" data-auth-signedin-only hidden>
           <h2>Connectors</h2>
-          <p class="section-desc">Connect your apps so Lumina can use them in chat. Click Connect, sign in, and you're done. Included with Pro and above.</p>
+          <p class="section-desc">Connect your apps so Lumina can use them in chat. Click Connect and sign in on the service's own page. If a service needs you to create an app first, Lumina walks you through it. Included with Pro and above.</p>
           <div id="conn-root"><p class="section-desc">Loading…</p></div>
         </section>
 
@@ -317,7 +324,7 @@
               <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s2)" mask="url(#lumina-m-s2)"/>
             </svg>
             <h3>Lumina AI</h3>
-            <p class="version" id="about-version">Beta 3.0</p>
+            <p class="version" id="about-version">Beta 3.1</p>
             <p class="version"><a href="changelog.html">What's new: changelog</a></p>
             <p class="version"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
             <p class="powered">Powered by <span id="about-provider">your backend</span></p>

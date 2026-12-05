@@ -24,7 +24,11 @@
     });
     let j = null;
     try { j = await res.json(); } catch (e) { /* not JSON */ }
-    if (!res.ok) throw new Error((j && j.error && j.error.message) || "Request failed (" + res.status + ").");
+    if (!res.ok) {
+      const err = new Error((j && j.error && j.error.message) || "Request failed (" + res.status + ").");
+      err.code = j && j.error && j.error.code;
+      throw err;
+    }
     return j || {};
   }
 
@@ -40,9 +44,23 @@
     return '<span class="cn-ico">' + SVG.plug + "</span>";
   }
 
+  const CATS = [
+    { id: "dev", label: "Developer tools" },
+    { id: "productivity", label: "Files & notes" },
+    { id: "pm", label: "Project management" },
+    { id: "comms", label: "Communication" },
+    { id: "design", label: "Design & content" },
+    { id: "data", label: "Analytics & data" },
+    { id: "business", label: "Business & payments" },
+    { id: "search", label: "Search & knowledge" }
+  ];
+
   let state = { enabled: false, connectors: [], catalog: [] };
   let root = null;
-  let open = ""; /* which inline form is open: "github-token" | "custom" */
+  let open = "";      /* "" | "github-token" | "custom" | "setup:<key>" */
+  let query = "";     /* the search box */
+  let filter = "all"; /* the category chip */
+  let customUrl = "", customLabel = "";
 
   function connectedFor(kind, url) {
     return state.connectors.find(function (c) { return c.kind === kind && (kind !== "mcp" || c.url === url); });
@@ -51,14 +69,201 @@
   /* the services you can add, Claude-style cards */
   function directory() {
     const items = [
-      { key: "github", kind: "github", label: "GitHub", desc: "Repositories, issues and pull requests",
-        note: state.github === "oauth" ? "" : "Connect with a token" },
-      { key: "google", kind: "google", label: "Google Workspace", desc: "Gmail, Drive and Calendar",
-        off: !state.google ? "Not set up on this server yet" : "" }
+      { key: "github", kind: "github", cat: "dev", label: "GitHub", desc: "Repositories, issues and pull requests",
+        app: state.github !== "oauth" },
+      { key: "google", kind: "google", cat: "productivity", label: "Google Workspace", desc: "Gmail, Drive and Calendar",
+        app: !state.google }
     ].concat((state.catalog || []).map(function (c) {
-      return { key: c.id, kind: "mcp", url: c.url, label: c.label, desc: c.desc, color: c.color };
+      return { key: c.id, kind: "mcp", url: c.url, cat: c.cat || "dev", label: c.label, desc: c.desc, color: c.color, app: !!c.app, open: !!c.open };
     }));
     return items.filter(function (it) { return !connectedFor(it.kind, it.url); });
+  }
+  function itemByKey(key) {
+    return directory().find(function (it) { return it.key === key; }) || null;
+  }
+
+  /* ---------------- setup guides (services that need your own app) ---------------- */
+
+  function redirect() { return state.redirect_uri || (location.origin + "/api/connectors/callback"); }
+  function siteOrigin() { try { return new URL(redirect()).origin; } catch (e) { return location.origin; } }
+  const SECRET_LINE = "Copy the client ID and generate a client secret, then paste both below.";
+
+  function guideFor(key) {
+    const it = itemByKey(key) || { label: key === "custom" ? "this service" : key };
+    const name = it.label;
+    const tag = Math.random().toString(36).slice(2, 6);
+    const g = {
+      github: {
+        title: "Create a GitHub App",
+        intro: "GitHub needs an app of yours so Lumina can sign in as you. The link below fills in the form with read-only permissions, and Lumina only ever gets what the app is allowed to see.",
+        link: "https://github.com/settings/apps/new?name=" + encodeURIComponent("Lumina " + tag) + "&url=" + encodeURIComponent(siteOrigin()) +
+          "&callback_urls[]=" + encodeURIComponent(redirect()) + "&public=false&webhook_active=false&contents=read&issues=read&pull_requests=read&actions=read",
+        linkText: "Open GitHub with the form filled in",
+        steps: [
+          "Check the form is filled in, then press Create GitHub App.",
+          "On the next page, press Generate a new client secret. " + SECRET_LINE,
+          "Choose Install App in the left menu and install it on the repositories you want Lumina to read."
+        ],
+        token: true
+      },
+      google: {
+        title: "Create a Google OAuth client",
+        intro: "Google needs an OAuth client from your own Google Cloud project. It takes about five minutes and is free.",
+        link: "https://console.cloud.google.com/apis/credentials/oauthclient",
+        linkText: "Open Google Cloud credentials",
+        steps: [
+          "Create or pick a project, then turn on the Gmail API, Google Drive API and Google Calendar API (APIs & Services → Library).",
+          "Set up the OAuth consent screen: choose External, and add your own Google address as a test user.",
+          "Create credentials → OAuth client ID → Web application, and add the redirect URL below as an Authorized redirect URI.",
+          SECRET_LINE
+        ],
+        note: "While the consent screen is in Testing, Google ends the sign-in after 7 days and you reconnect. Publishing the app removes that."
+      },
+      slack: {
+        title: "Create a Slack app",
+        intro: "Slack only lets apps you create (or your workspace approves) use its MCP server.",
+        link: "https://api.slack.com/apps?new_app=1",
+        linkText: "Open Slack app setup",
+        steps: [
+          "Create New App → From scratch, and pick your workspace.",
+          "OAuth & Permissions → Redirect URLs → add the redirect URL below.",
+          "Add the user token scopes you want Lumina to use, then install the app to your workspace.",
+          "Basic Information → App Credentials. " + SECRET_LINE
+        ]
+      },
+      asana: {
+        title: "Create an Asana app",
+        intro: "Asana doesn't let new apps register themselves, so create one in its developer console.",
+        link: "https://app.asana.com/0/my-apps",
+        linkText: "Open Asana developer console",
+        steps: [
+          "Create new app and give it a name.",
+          "OAuth → Redirect URLs → add the redirect URL below. Turn on MCP access if the console offers it.",
+          "Open the app's OAuth page. " + SECRET_LINE
+        ]
+      },
+      box: {
+        title: "Create a Box app",
+        intro: "Box doesn't let new apps register themselves, so create one in its developer console.",
+        link: "https://app.box.com/developers/console",
+        linkText: "Open Box developer console",
+        steps: [
+          "Create Platform App → Custom App → User Authentication (OAuth 2.0).",
+          "Configuration → OAuth 2.0 Redirect URI → add the redirect URL below.",
+          "In the same Configuration page. " + SECRET_LINE
+        ]
+      },
+      hubspot: {
+        title: "Create a HubSpot app",
+        intro: "HubSpot doesn't let new apps register themselves, so create one in a HubSpot developer account.",
+        link: "https://developers.hubspot.com/",
+        linkText: "Open HubSpot developers",
+        steps: [
+          "Create an app (choose the MCP auth app type if it's offered).",
+          "Auth tab → Redirect URL → add the redirect URL below, and add the scopes you want.",
+          "In the same Auth tab. " + SECRET_LINE
+        ]
+      },
+      custom: {
+        title: "Create an app on " + (customLabel || "the service"),
+        intro: "This server doesn't let new apps register themselves, so it needs an OAuth app of yours.",
+        link: "",
+        linkText: "",
+        steps: [
+          "Open the service's developer settings and create an OAuth app.",
+          "Add the redirect URL below as an allowed redirect.",
+          SECRET_LINE
+        ]
+      }
+    }[key] || null;
+    if (!g) return null;
+    g.name = name;
+    g.key = key;
+    return g;
+  }
+
+  /* the same steps, handed to Lumina Code to do with your mouse and keyboard */
+  function agentTask(g) {
+    return "Help me connect " + g.name + " to Lumina by creating its OAuth app.\n" +
+      (g.link ? "Open this page in my browser: " + g.link + "\n" : "") +
+      "I'm normally signed in there. If a sign-in, captcha or payment prompt appears, stop and tell me instead of continuing.\n" +
+      "Steps:\n" + g.steps.map(function (st, i) { return (i + 1) + ". " + st; }).join("\n") + "\n" +
+      "Use exactly this redirect/callback URL: " + redirect() + "\n" +
+      "When you have the client ID and client secret, switch back to the Lumina window, open Settings → Connectors, press Set up on " + g.name +
+      ", type both into the form there and press Connect. Don't repeat the secret in this chat and don't save it to any file.";
+  }
+
+  /* ---------------- render ---------------- */
+
+  function cardHtml(it) {
+    const tagText = it.app ? "Needs an app" : it.open ? "No sign-in" : "";
+    return '<div class="cn-card">' + icon(it.kind, it) +
+      '<div class="cn-text"><strong>' + esc(it.label) + (tagText ? ' <em class="cn-tag">' + esc(tagText) + "</em>" : "") +
+      "</strong><span>" + esc(it.desc) + "</span></div>" +
+      '<button type="button" class="btn ' + (it.app ? "" : "btn-primary ") + 'cn-go" data-connect="' + esc(it.key) + '">' + (it.app ? "Set up" : "Connect") + "</button></div>";
+  }
+
+  function renderList() {
+    const el = root && root.querySelector("#cn-list");
+    if (!el) return;
+    const q = query.trim().toLowerCase();
+    const all = directory().filter(function (it) {
+      return (filter === "all" || it.cat === filter) &&
+        (!q || (it.label + " " + it.desc).toLowerCase().indexOf(q) >= 0);
+    });
+    let html = "";
+    CATS.forEach(function (c) {
+      const here = all.filter(function (it) { return it.cat === c.id; });
+      if (!here.length) return;
+      html += '<h3 class="cn-sub">' + esc(c.label) + ' <span class="cn-count">' + here.length + "</span></h3><div class=\"cn-grid\">" + here.map(cardHtml).join("") + "</div>";
+    });
+    if (!html) html = '<p class="section-desc cn-empty">Nothing matches “' + esc(query) + '”. Try the custom connector below.</p>';
+    const showCustom = filter === "all" && (!q || "custom mcp server".indexOf(q) >= 0);
+    if (showCustom) {
+      html += '<h3 class="cn-sub">Anything else</h3><div class="cn-grid"><div class="cn-card cn-custom"><span class="cn-ico">' + SVG.plus +
+        '</span><div class="cn-text"><strong>Custom connector</strong><span>Any remote MCP server URL</span></div>' +
+        '<button type="button" class="btn cn-go" data-open="custom">Add</button></div></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function panelHtml() {
+    if (open === "github-token") {
+      return '<div class="set-group cn-form"><div class="setting-row column"><div class="info"><h3>Connect GitHub with a token</h3>' +
+        '<p>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with read-only access to the repositories you want, then paste it here.</p></div>' +
+        '<input type="password" data-f="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">' +
+        '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="github">Connect</button><button type="button" class="btn btn-ghost" data-open="">Cancel</button></div></div></div>';
+    }
+    if (open === "custom") {
+      return '<div class="set-group cn-form"><div class="setting-row column"><div class="info"><h3>Custom connector</h3>' +
+        "<p>Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.</p></div>" +
+        '<input type="text" data-f="url" inputmode="url" spellcheck="false" placeholder="https://example.com/mcp" aria-label="Server URL">' +
+        '<input type="text" data-f="label" maxlength="60" placeholder="Name (optional)" aria-label="Name">' +
+        '<details class="cn-adv"><summary>Use a token instead of signing in</summary><input type="password" data-f="token" autocomplete="off" placeholder="Bearer token" aria-label="Token"></details>' +
+        '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="custom">Connect</button><button type="button" class="btn btn-ghost" data-open="">Cancel</button></div></div></div>';
+    }
+    if (open.indexOf("setup:") === 0) {
+      const key = open.slice(6);
+      const g = guideFor(key);
+      if (!g) return "";
+      const it = itemByKey(key) || (key === "custom" ? { kind: "mcp", label: customLabel || "Custom" } : { kind: "mcp", label: g.name });
+      return '<div class="set-group cn-form cn-setup"><div class="setting-row column">' +
+        '<div class="cn-head">' + icon(it.kind, it) + '<div class="info"><h3>' + esc(g.title) + "</h3><p>" + esc(g.intro) + "</p></div></div>" +
+        '<ol class="cn-steps">' + g.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
+        '<div class="cn-copy"><span>Redirect URL</span><code>' + esc(redirect()) + '</code><button type="button" class="btn" data-copy>Copy</button></div>' +
+        (g.note ? '<p class="cn-warn">' + esc(g.note) + "</p>" : "") +
+        '<div class="cn-actions">' +
+        (g.link ? '<a class="btn btn-primary" href="' + esc(g.link) + '" target="_blank" rel="noopener">' + esc(g.linkText) + "</a>" : "") +
+        (desktop ? '<button type="button" class="btn" data-agent="' + esc(key) + '">Do it for me on this computer</button>' : "") +
+        "</div>" +
+        (desktop ? '<p class="cn-hint">Opens Lumina Code with this task ready (nothing runs until you press Enter). It uses your mouse and keyboard, and will be able to see the secret on screen.</p>' : "") +
+        '<input type="text" data-f="client_id" autocomplete="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID">' +
+        '<input type="password" data-f="client_secret" autocomplete="off" spellcheck="false" placeholder="Client secret" aria-label="Client secret">' +
+        '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="app:' + esc(key) + '">Connect</button>' +
+        (g.token ? '<button type="button" class="btn" data-open="github-token">Use a token instead</button>' : "") +
+        '<button type="button" class="btn btn-ghost" data-open="">Cancel</button></div></div></div>';
+    }
+    return "";
   }
 
   function render() {
@@ -68,10 +273,10 @@
         esc(state.reason || "Connectors aren't turned on for this server yet.") + "</p></div></div></div>";
       return;
     }
-    let html = "";
+    let html = '<div id="cn-panel">' + panelHtml() + "</div>";
 
     if (state.connectors.length) {
-      html += '<h3 class="cn-sub">Connected</h3><div class="set-group">';
+      html += '<h3 class="cn-sub">Connected <span class="cn-count">' + state.connectors.length + '</span></h3><div class="set-group">';
       state.connectors.forEach(function (c) {
         const cat = (state.catalog || []).find(function (x) { return x.url === c.url; });
         const sub = c.kind === "github" ? (c.account ? "@" + c.account : "") + " · read-only"
@@ -86,45 +291,27 @@
       html += "</div>";
     }
 
-    const dir = directory();
-    html += '<h3 class="cn-sub">' + (state.connectors.length ? "Add more" : "Connect a service") + '</h3><div class="cn-grid">';
-    dir.forEach(function (it) {
-      html += '<div class="cn-card">' + icon(it.kind, it) +
-        '<div class="cn-text"><strong>' + esc(it.label) + "</strong><span>" + esc(it.off || it.desc) + "</span></div>" +
-        '<button type="button" class="btn btn-primary cn-go" ' + (it.off ? "disabled " : "") +
-        'data-connect="' + esc(it.kind) + '" data-url="' + esc(it.url || "") + '" data-label="' + esc(it.label) + '">Connect</button></div>';
-    });
-    html += '<div class="cn-card cn-custom"><span class="cn-ico">' + SVG.plus + '</span><div class="cn-text"><strong>Custom connector</strong><span>Any remote MCP server URL</span></div>' +
-      '<button type="button" class="btn cn-go" data-open="custom">Add</button></div>';
-    html += "</div>";
-
-    if (open === "github-token") {
-      html += '<div class="set-group cn-form"><div class="setting-row column"><div class="info"><h3>Connect GitHub with a token</h3>' +
-        '<p>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> with read-only access to the repositories you want, then paste it here.</p></div>' +
-        '<input type="password" data-f="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">' +
-        '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="github">Connect</button><button type="button" class="btn btn-ghost" data-open="">Cancel</button></div></div></div>';
-    }
-    if (open === "custom") {
-      html += '<div class="set-group cn-form"><div class="setting-row column"><div class="info"><h3>Custom connector</h3>' +
-        "<p>Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.</p></div>" +
-        '<input type="text" data-f="url" inputmode="url" spellcheck="false" placeholder="https://example.com/mcp" aria-label="Server URL">' +
-        '<input type="text" data-f="label" maxlength="60" placeholder="Name (optional)" aria-label="Name">' +
-        '<details class="cn-adv"><summary>Use a token instead of signing in</summary><input type="password" data-f="token" autocomplete="off" placeholder="Bearer token" aria-label="Token"></details>' +
-        '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="custom">Connect</button><button type="button" class="btn btn-ghost" data-open="">Cancel</button></div></div></div>';
-    }
-
+    const chip = function (id, label) {
+      return '<button type="button" class="cn-chip' + (filter === id ? " on" : "") + '" data-filter="' + id + '">' + esc(label) + "</button>";
+    };
+    html += '<div class="cn-bar"><input type="search" id="cn-search" placeholder="Search services" aria-label="Search services" value="' + esc(query) + '" autocomplete="off">' +
+      '<div class="cn-chips">' + chip("all", "All") + CATS.map(function (c) { return chip(c.id, c.label); }).join("") + "</div></div>";
+    html += '<div id="cn-list"></div>';
     html += '<p class="section-desc cn-note">Lumina uses connectors in chat only when a question needs them, and tells you which one it used. ' +
       "GitHub and Google are read-only. Other services offer only the tools they mark read-only unless you turn on <strong>Allow actions</strong>; then Lumina can make changes there without asking each time. " +
-      "Sign-ins are encrypted on the server. Works on the website and in the desktop app.</p>";
+      "“Needs an app” services don't let apps sign themselves up, so Lumina walks you through creating one; the secret you paste is encrypted on the server. Works on the website and in the desktop app.</p>";
     root.innerHTML = html;
+    renderList();
     const first = root.querySelector(".cn-form input");
-    if (first) first.focus();
+    if (first) { first.focus(); }
+    const panel = root.querySelector(".cn-form");
+    if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   async function load() {
     try {
       const j = await call("GET");
-      state = { enabled: !!j.enabled, google: !!j.google, github: j.github || "token", catalog: j.catalog || [], connectors: j.connectors || [] };
+      state = { enabled: !!j.enabled, google: !!j.google, github: j.github || "token", catalog: j.catalog || [], connectors: j.connectors || [], redirect_uri: j.redirect_uri || "" };
     } catch (e) {
       state = { enabled: false, connectors: [], catalog: [], reason: e.message };
     }
@@ -157,6 +344,21 @@
   }
 
   async function onClick(e) {
+    const f = e.target.closest("[data-filter]");
+    if (f) { filter = f.getAttribute("data-filter"); render(); return; }
+    if (e.target.closest("[data-copy]")) {
+      try { await navigator.clipboard.writeText(redirect()); LM.ui.toast("Redirect URL copied.", "ok"); }
+      catch (err) { LM.ui.toast("Select the URL and copy it.", "error"); }
+      return;
+    }
+    const ag = e.target.closest("[data-agent]");
+    if (ag) {
+      const g = guideFor(ag.getAttribute("data-agent"));
+      if (!g) return;
+      try { sessionStorage.setItem("lumina.handoff.code", agentTask(g)); } catch (err) { LM.ui.toast("Couldn't hand the task over.", "error"); return; }
+      location.href = "index.html";
+      return;
+    }
     const t = e.target.closest("[data-connect],[data-remove],[data-open],[data-submit]");
     if (!t) return;
     if (t.hasAttribute("data-open")) { open = t.getAttribute("data-open"); render(); return; }
@@ -171,20 +373,36 @@
         return;
       }
       if (t.hasAttribute("data-connect")) {
-        const kind = t.getAttribute("data-connect");
-        if (kind === "github" && state.github !== "oauth") { open = "github-token"; render(); return; }
-        const j = await signIn(kind === "mcp" ? { kind: "mcp", url: t.getAttribute("data-url"), label: t.getAttribute("data-label") } : { kind: kind });
+        const it = itemByKey(t.getAttribute("data-connect"));
+        if (!it) return;
+        /* needs an app of your own: the guide first */
+        if (it.app) { open = "setup:" + it.key; render(); return; }
+        const j = await signIn(it.kind === "mcp" ? { kind: "mcp", url: it.url, label: it.label } : { kind: it.kind });
         if (j.connector) { LM.ui.toast(j.connector.label + " connected.", "ok"); await load(); }
         return;
       }
       const form = root.querySelector(".cn-form");
-      const val = function (f) { const i = form.querySelector('[data-f="' + f + '"]'); return i ? i.value.trim() : ""; };
+      const val = function (name) { const i = form.querySelector('[data-f="' + name + '"]'); return i ? i.value.trim() : ""; };
       const kind = t.getAttribute("data-submit");
       let j;
       if (kind === "github") j = await call("POST", "", { kind: "github", token: val("token") });
-      else {
+      else if (kind.indexOf("app:") === 0) {
+        const key = kind.slice(4);
+        if (!val("client_id") || !val("client_secret")) throw new Error("Paste both the client ID and the client secret.");
+        const app = { client_id: val("client_id"), client_secret: val("client_secret") };
+        const it = itemByKey(key);
+        if (key === "github" || key === "google") j = await signIn({ kind: key, app: app });
+        else j = await signIn({ kind: "mcp", url: it ? it.url : customUrl, label: it ? it.label : customLabel, app: app });
+      } else {
         if (!val("url")) throw new Error("Paste the server's URL first.");
-        j = await signIn({ kind: "mcp", url: val("url"), label: val("label"), token: val("token") });
+        customUrl = val("url");
+        customLabel = val("label");
+        try { j = await signIn({ kind: "mcp", url: customUrl, label: customLabel, token: val("token") }); }
+        catch (err) {
+          /* it doesn't let apps register: walk through making one */
+          if (err.code === "app_required") { open = "setup:custom"; render(); LM.ui.toast(err.message, "error"); return; }
+          throw err;
+        }
       }
       open = "";
       if (j.connector) { LM.ui.toast(j.connector.label + " connected.", "ok"); await load(); }
@@ -216,6 +434,9 @@
     if (!root) return;
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
+    root.addEventListener("input", function (e) {
+      if (e.target.id === "cn-search") { query = e.target.value; renderList(); }
+    });
     load();
     window.addEventListener("message", function (e) { if (e.origin === location.origin && e.data === "lumina-connectors") load(); });
     /* desktop: back from the system browser */

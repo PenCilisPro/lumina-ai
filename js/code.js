@@ -992,6 +992,8 @@
   code.init = init;
   code.setVisible = setVisible;
   code.focusInput = focusInput;
+  /* put a task in the box without sending it (used by Settings → Connectors) */
+  code.prefill = function (text) { if (els && els.input) { setInput(String(text || "")); focusInput(); } };
   code.stop = stop;
 
   LM.code = code;

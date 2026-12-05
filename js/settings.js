@@ -143,14 +143,20 @@
   let pushed = false;   // did we navigate inside this page (so back = history.back)?
 
   function route() {
-    const id = location.hash.slice(1);
-    const sec = id && document.getElementById(id);
-    const valid = sec && sec.classList.contains("settings-section") && !sec.hidden;
+    let id = location.hash.slice(1);
+    let sec = id && document.getElementById(id);
+    let valid = sec && sec.classList.contains("settings-section") && !sec.hidden;
+    /* desktop: always exactly one page open, so a bare URL opens General */
+    if (!valid && !phone.matches) { id = "sec-general"; sec = $(id); valid = !!sec; }
     document.querySelectorAll(".settings-section").forEach(function (x) { x.classList.toggle("is-current", x === sec && valid); });
     document.body.dataset.page = valid ? id : "root";
+    /* the sidebar follows the page */
+    document.querySelectorAll(".settings-nav a[href^='#']").forEach(function (a) {
+      a.classList.toggle("active", valid && a.getAttribute("href") === "#" + id);
+    });
 
     const left = $("set-left"), right = $("set-right"), title = $("set-title");
-    if (valid) {
+    if (valid && phone.matches) {
       const h2 = sec.querySelector("h2");
       title.textContent = h2 ? h2.textContent : ROOT_TITLE;
       left.href = "#";
@@ -164,7 +170,9 @@
       left.querySelector("use").setAttribute("href", "#i-close");
       right.hidden = false;
     }
-    if (phone.matches) window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+    const main = document.querySelector(".settings-main");
+    if (main) main.scrollTop = 0;
   }
 
   function bindPages() {
@@ -179,6 +187,7 @@
       if (a) pushed = true;
     });
     window.addEventListener("hashchange", route);
+    if (phone.addEventListener) phone.addEventListener("change", route);
     route();
     /* the account section un-hides once the session loads */
     ["sec-account", "sec-connectors"].forEach(function (id) {
@@ -202,21 +211,11 @@
     $("val-about").textContent = "Beta " + (LM.config.version || "");
   }
 
-  function bindNav() {
-    document.querySelectorAll(".settings-nav a").forEach(function (a) {
-      a.addEventListener("click", function () {
-        document.querySelectorAll(".settings-nav a").forEach(function (x) { x.classList.remove("active"); });
-        a.classList.add("active");
-      });
-    });
-  }
-
   function init() {
     buildDropdowns();
     bindAppearance();
     bindAI();
     bindChat();
-    bindNav();
     populate();
     updateSummaries();
     bindPages();
