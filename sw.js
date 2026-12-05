@@ -8,7 +8,7 @@
    Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes (the production build
    in tools/build.js sets it from the bundle hashes automatically).                                            */
-const VERSION = "lumina-v20";
+const VERSION = "lumina-v22";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/changelog.html",
   "/manifest.webmanifest", "/js/i18n.js",
@@ -17,7 +17,7 @@ const SHELL = [
   "/js/mobile.js", "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",
   "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/context.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
   "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/agent.js", "/js/code.js", "/js/bot.js", "/js/app.js",
-  "/js/settings.js", "/js/connectors.js", "/js/skills.js", "/js/skills-settings.js", "/js/brand-icons.js", "/js/market.js", "/privacy.html", "/terms.html", "/js/pwa.js", "/js/tasks.js", "/css/tasks.css", "/js/sync.js", "/js/images.js", "/css/images.css",
+  "/js/settings.js", "/js/connectors.js", "/js/skills.js", "/js/skills-settings.js", "/js/brand-icons.js", "/js/market.js", "/js/skills-builtin.js", "/js/skills-ui.js", "/css/skills.css", "/privacy.html", "/terms.html", "/js/pwa.js", "/js/sync.js",
   "/assets/lumina-logo.svg", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png",
   "/assets/icons/apple-touch-icon.png", "/assets/icons/favicon-32.png"
 ];

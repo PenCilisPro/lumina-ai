@@ -406,10 +406,10 @@
 
   /* ---------------- Lumina switcher (top bar) ---------------- */
 
-  const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot", tasks: "Scheduled", images: "Images" };
+  const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot" };
 
   /* phones: the top bar names the open chat or Code session and shows
-     today's usage, e.g. "Trip to Japan · 23%". Bot and Scheduled keep
+     today's usage, e.g. "Trip to Japan · 23%". Bot keeps
      the space name. Usage isn't shown where it isn't tracked.          */
   function renderTopTitle() {
     const btn = document.getElementById("space-btn");
@@ -447,7 +447,7 @@
 
   /* ---------------- bottom tab bar (phones) ---------------- */
 
-  const TAB_ORDER = ["chat", "code", "bot", "tasks", "images"];
+  const TAB_ORDER = ["chat", "code", "bot"];
 
   function renderTabbar() {
     const bar = document.getElementById("tabbar");
@@ -663,7 +663,6 @@
       }
       const item = e.target.closest(".conv-item");
       if (item) {
-        if (document.body.dataset.view === "tasks" || document.body.dataset.view === "images") switchView("chat");
         source().open(item.dataset.id);
       }
     });
@@ -704,8 +703,6 @@
     els.viewChat = document.getElementById("view-chat");
     els.viewCode = document.getElementById("view-code");
     els.viewBot = document.getElementById("view-bot");
-    els.viewTasks = document.getElementById("view-tasks");
-    els.viewImages = document.getElementById("view-images");
     initSpaceMenu();
     initTabbar();
 
@@ -732,13 +729,9 @@
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
     if (els.viewBot) els.viewBot.hidden = v !== "bot";
-    if (els.viewTasks) els.viewTasks.hidden = v !== "tasks";
-    if (els.viewImages) els.viewImages.hidden = v !== "images";
     document.body.dataset.view = v;
-    if (prev === "tasks" && v !== "tasks" && LM.tasks) LM.tasks.onHidden();
-    if (prev === "images" && v !== "images" && LM.images) LM.images.onHidden();
     if (prev !== v) {
-      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : v === "tasks" ? els.viewTasks : v === "images" ? els.viewImages : els.viewChat;
+      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : els.viewChat;
       if (shown) {
         shown.classList.remove("view-enter");
         void shown.offsetWidth;
@@ -753,10 +746,6 @@
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {
       LM.bot.onVisible();
-    } else if (v === "tasks") {
-      if (LM.tasks) LM.tasks.onVisible();
-    } else if (v === "images") {
-      if (LM.images) LM.images.onVisible();
     } else {
       const composerInput = document.getElementById("composer-input");
       if (composerInput && !(LM.device && LM.device.mobile)) composerInput.focus();

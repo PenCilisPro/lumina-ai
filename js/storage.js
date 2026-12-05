@@ -43,7 +43,11 @@
       backendUrl: ""           // optional override of config.backend.chatUrl
     },
     code: {
-      model: "code"            // Lumina Code tab model: "code" | "guard"
+      model: "code",           // Lumina Code tab model: "code" | "guard"
+      skill: ""                // skill that is on in Lumina Code ("" = none)
+    },
+    bot: {
+      skill: ""                // skill that is on in Lumina Bot ("" = none)
     }
   };
 
