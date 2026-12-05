@@ -350,6 +350,7 @@
     render();
     const v = document.getElementById("val-connectors");
     if (v) v.textContent = state.connectors.length ? String(state.connectors.length) : "";
+    listeners.forEach(function (fn) { try { fn(state); } catch (e) { /* ignore */ } });
   }
 
   /* Opens the service's sign-in page. The popup is opened before the
@@ -474,6 +475,14 @@
     catch (err) { box.checked = !on; LM.ui.toast(err.message, "error"); }
   }
 
+  /* the main page's side pane: who to tell when the list changes */
+  const listeners = [];
+  let pending = null;
+  function fetchList() {
+    if (!pending) pending = load().finally(function () { pending = null; });
+    return pending;
+  }
+
   let started = false;
   function mount(el, mode) {
     if (!el) return;
@@ -499,6 +508,15 @@
   LM.connectors = {
     init: init,
     initBrowse: initBrowse,
+    /* side pane (index.html) */
+    refresh: fetchList,
+    list: function () { return state.connectors.slice(); },
+    signedOut: function () { return !state.enabled && /sign in/i.test(state.reason || ""); },
+    iconHtml: function (c) {
+      const cat = (state.catalog || []).find(function (x) { return x.url === c.url; });
+      return icon(c.kind, cat || (c.kind === "mcp" ? null : c));
+    },
+    onChange: function (fn) { listeners.push(fn); },
     active: function () { try { return localStorage.getItem(K_HAS) === "1"; } catch (e) { return false; } }
   };
 })();

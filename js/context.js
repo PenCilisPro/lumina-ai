@@ -5,8 +5,11 @@
    prompts. Tokens are estimated (~4 characters each), so the UI always
    shows it as approximate.
 
-   LM.context.estimate(messages, modelId)
-     -> { tokens, window, pct, sent, dropped }                         */
+   LM.context.estimate(messages, modelId, opts?)
+     -> { tokens, window, pct, sent, dropped, parts }
+   opts: { tools: [schemas] | tokens, connectors: count }
+   parts splits `tokens` into messages, attachments, skill, system and
+   tools, for the side pane's breakdown.                              */
 (function () {
   "use strict";
   window.LM = window.LM || {};
@@ -15,13 +18,27 @@
   const SYSTEM_TOKENS = 700;     /* persona / skill / effort prompts */
   const IMAGE_TOKENS = 1500;     /* one image as the vision model sees it */
   const DOC_CHAR_BUDGET = 60000; /* matches attach.js LIMITS.maxPdfChars */
+  /* a connector's tool list as the model sees it. The real size depends on
+     the service; the server sends at most 64 tools (server/connectors.js
+     MAX_TOOLS), so the total is capped there. A guess, shown as one.     */
+  const CONNECTOR_TOKENS = 1200;
+  const CONNECTOR_CAP = 64 * 120;
 
   function windowFor(modelId) {
     const w = LM.config.contextWindows || {};
     return w[modelId] || w.default || 128000;
   }
 
-  function estimate(messages, modelId) {
+  function toolTokens(opts) {
+    if (!opts) return 0;
+    let t = 0;
+    if (Array.isArray(opts.tools)) t += Math.round(JSON.stringify(opts.tools).length / CHARS_PER_TOKEN);
+    else if (typeof opts.tools === "number") t += opts.tools;
+    if (opts.connectors) t += Math.min(CONNECTOR_CAP, opts.connectors * CONNECTOR_TOKENS);
+    return t;
+  }
+
+  function estimate(messages, modelId, opts) {
     messages = (messages || []).filter(function (m) {
       return !m.error && ((typeof m.content === "string" && m.content) || (m.attachments && m.attachments.length));
     });
@@ -29,6 +46,7 @@
     const sent = messages.slice(-cap);
 
     let chars = 0;
+    let attChars = 0;
     let docChars = 0;
     let imageSeen = false;
     for (let i = sent.length - 1; i >= 0; i--) {
@@ -36,12 +54,12 @@
       chars += typeof m.content === "string" ? m.content.length : 0;
       (m.attachments || []).forEach(function (a) {
         if (a.kind === "image") {
-          if (!imageSeen) chars += IMAGE_TOKENS * CHARS_PER_TOKEN;
+          if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN;
         } else {
           const guess = a.kind === "pdf" ? (a.pages || 1) * 2500 : (a.lines || 50) * 40;
           const take = Math.max(0, Math.min(guess, DOC_CHAR_BUDGET - docChars));
           docChars += take;
-          chars += take;
+          attChars += take;
         }
       });
       if ((m.attachments || []).some(function (a) { return a.kind === "image"; })) imageSeen = true;
@@ -53,9 +71,17 @@
       const sk = LM.skills && LM.storage && LM.skills.get(LM.storage.getSettings().ai.skill);
       if (sk) skillChars = sk.prompt.length;
     } catch (e) { /* estimate only */ }
-    const tokens = Math.round((chars + skillChars) / CHARS_PER_TOKEN) + (sent.length ? SYSTEM_TOKENS : 0);
+    const parts = {
+      messages: Math.round(chars / CHARS_PER_TOKEN),
+      attachments: Math.round(attChars / CHARS_PER_TOKEN),
+      skill: sent.length ? Math.round(skillChars / CHARS_PER_TOKEN) : 0,
+      system: sent.length ? SYSTEM_TOKENS : 0,
+      tools: sent.length ? toolTokens(opts) : 0
+    };
+    const tokens = parts.messages + parts.attachments + parts.skill + parts.system + parts.tools;
     const win = windowFor(modelId);
     return {
+      parts: parts,
       tokens: tokens,
       window: win,
       pct: Math.min(100, Math.round((tokens / win) * 1000) / 10),

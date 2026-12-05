@@ -57,6 +57,44 @@
   /* ---------------- toast ---------------- */
   let toastEl = null, toastTimer = null;
 
+  /* read text aloud with the browser's voice; pressing again stops it */
+  let speaking = null;
+  ui.speak = function (text, btn) {
+    const synth = window.speechSynthesis;
+    if (!synth) { ui.toast("Read aloud isn't available in this browser.", "error"); return; }
+    const was = speaking;
+    synth.cancel();
+    if (was) { was.classList.remove("speaking"); speaking = null; if (was === btn) return; }
+    const plain = String(text || "")
+      .replace(/```[\s\S]*?```/g, " code block. ")
+      .replace(/`([^`]*)`/g, "$1")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[#*_>~|]+/g, " ")
+      .trim();
+    if (!plain) return;
+    const u = new SpeechSynthesisUtterance(plain);
+    try { u.lang = document.documentElement.lang || navigator.language; } catch (e) { /* default voice */ }
+    const done = function () { if (speaking === btn && btn) btn.classList.remove("speaking"); if (speaking === btn) speaking = null; };
+    u.onend = done; u.onerror = done;
+    if (btn) { btn.classList.add("speaking"); speaking = btn; }
+    synth.speak(u);
+  };
+
+  /* "3 days ago" */
+  ui.timeAgo = function (ts) {
+    if (!ts) return "";
+    const s = Math.round((ts - Date.now()) / 1000);
+    const a = Math.abs(s);
+    let rtf;
+    try { rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: "auto" }); } catch (e) { return ""; }
+    if (a < 45) return rtf.format(0, "second");
+    if (a < 3600) return rtf.format(Math.round(s / 60), "minute");
+    if (a < 86400) return rtf.format(Math.round(s / 3600), "hour");
+    if (a < 2592000) return rtf.format(Math.round(s / 86400), "day");
+    if (a < 31536000) return rtf.format(Math.round(s / 2592000), "month");
+    return rtf.format(Math.round(s / 31536000), "year");
+  };
+
   ui.toast = function (message, kind) {
     if (!toastEl || !document.body.contains(toastEl)) {
       toastEl = document.createElement("div");
