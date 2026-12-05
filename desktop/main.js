@@ -12,6 +12,7 @@ const fs = require("fs");
 const tools = require("./lib/tools");
 const secrets = require("./lib/secrets");
 const google = require("./lib/google");
+const cursor = require("./lib/cursor");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -135,7 +136,7 @@ function createWindow() {
   });
 
   win.loadURL(ORIGIN + "/index.html");
-  win.on("closed", function () { win = null; });
+  win.on("closed", function () { win = null; cursor.hide(); });
 }
 
 /* ---------------- IPC: everything the renderer may ask for ----------------
@@ -219,6 +220,6 @@ if (!app.requestSingleInstanceLock()) {
     setupUpdates();
     app.on("activate", function () { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
-  app.on("window-all-closed", function () { tools.cancelAll(); if (process.platform !== "darwin") app.quit(); });
+  app.on("window-all-closed", function () { tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
 }
 

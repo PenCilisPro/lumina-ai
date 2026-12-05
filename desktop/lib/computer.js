@@ -9,6 +9,7 @@
 
 const { desktopCapturer, screen } = require("electron");
 const { execFile } = require("child_process");
+const cursor = require("./cursor");
 
 const SHOT_MAX_W = 1280;
 let lastShot = null;   /* { w, h, physW, physH, ox, oy } */
@@ -24,6 +25,7 @@ function display() {
 }
 
 async function screenshot() {
+  cursor.hide();   /* keep the overlay out of the picture the model sees */
   const d = display();
   const scale = Math.min(1, SHOT_MAX_W / d.physW);
   const w = Math.round(d.physW * scale), h = Math.round(d.physH * scale);
@@ -176,7 +178,9 @@ async function act(a) {
   const pt = needsPoint ? toScreen(a.x, a.y) : { x: 0, y: 0 };
   const fn = process.platform === "win32" ? winAct : process.platform === "darwin" ? macAct : linuxAct;
   try {
+    if (needsPoint) await cursor.glide(pt.x, pt.y);   /* show where it is going before it acts */
     const out = await fn(a, pt);
+    if (/click/.test(a.action)) cursor.pulse(pt.x, pt.y);
     /* give the UI a moment to react before the next screenshot */
     await new Promise(function (r) { setTimeout(r, 350); });
     return { ok: true, output: (out ? out + "\n" : "") + "Done: " + describe(a) + ". Take a screenshot to see the result.", summary: "Done" };
@@ -186,4 +190,4 @@ async function act(a) {
   }
 }
 
-module.exports = { act: act, describe: describe };
+module.exports = { act: act, describe: describe, hideCursor: cursor.hide };
