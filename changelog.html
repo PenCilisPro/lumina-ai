@@ -38,10 +38,22 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v3-4">
+      <div class="release-head">
+        <h2>Lumina Beta 3.4</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>Fixes</h3>
+      <ul>
+        <li><strong>Lumina Code actually does the work.</strong> On the desktop app, Lumina Code could say “I'll use write_file… let me do that now” and then stop without touching your computer, showing its own planning as the answer. It now reads tool calls in every format the models send (including ones the AI provider split out of the text), and when a reply only describes a step it is sent back to do it. If it still takes no action, you get a clear “No action taken” note instead of a reply that looks done.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v3-35">
       <div class="release-head">
         <h2>Lumina Beta 3.35</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-05">December 5, 2026</time>
       </div>
 

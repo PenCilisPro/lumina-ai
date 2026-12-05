@@ -151,7 +151,7 @@
   function replay() {
     els.output.innerHTML = "";
     code.session.messages.forEach(function (m) {
-      if (m.toolResult) return;
+      if (m.toolResult || m.hidden) return;
       if (m.role === "user") appendUser(m.content, m);
       else if (m.role === "assistant") appendAssistant(m);
     });

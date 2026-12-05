@@ -183,10 +183,40 @@
         throw e;
       }
 
+      /* Some upstreams parse the model's tool calls out of the text into
+         OpenAI-style tool_calls, even though Lumina sends no "tools". The
+         agent only reads text, so those calls vanished and the model looked
+         like it said "Let me do that now" and stopped. Turn them back into
+         the <tool_call> text the agent parses. */
+      const calls = [];
+      function collect(list) {
+        (list || []).forEach(function (tc, i) {
+          const k = typeof tc.index === "number" ? tc.index : i;
+          const c = calls[k] || (calls[k] = { name: "", args: "" });
+          const f = tc.function || {};
+          if (f.name) c.name += f.name;
+          if (typeof f.arguments === "string") c.args += f.arguments;
+          else if (f.arguments && typeof f.arguments === "object") c.args += JSON.stringify(f.arguments);
+        });
+      }
+      function flushCalls() {
+        if (!opts.agent) return;
+        calls.forEach(function (c) {
+          if (!c || !c.name) return;
+          let args;
+          try { args = JSON.parse(c.args || "{}"); } catch (e) { args = null; }
+          const body = args ? JSON.stringify({ name: c.name, args: args }) : '{"name": ' + JSON.stringify(c.name) + ', "args": ' + (c.args || "{}") + "}";
+          opts.onDelta("\n<tool_call>\n" + body + "\n</tool_call>\n");
+        });
+      }
+
       if (!opts.stream) {
         const data = await res.json();
         const text = extractFull(data);
         if (text) opts.onDelta(text);
+        const m = data && data.choices && data.choices[0] && data.choices[0].message;
+        if (m) collect(m.tool_calls);
+        flushCalls();
         return;
       }
       await readSSE(res, function (json) {
@@ -194,8 +224,11 @@
         if (t) opts.onDelta(t);
         const r = extractReasoning(json);
         if (r && opts.onReason) opts.onReason(r);
+        const ch = json.choices && json.choices[0];
+        if (ch && ch.delta && ch.delta.tool_calls) collect(ch.delta.tool_calls);
         if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status, json);
       });
+      flushCalls();
       return;
     }
   }

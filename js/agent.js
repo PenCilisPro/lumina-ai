@@ -177,19 +177,63 @@
     return { name: obj.name, args: typeof args === "object" ? args : {} };
   }
 
+  /* Qwen/Nemotron-style XML calls:
+     <function=write_file><parameter=path>a.txt</parameter>...</function> */
+  function parseXmlFunctions(text) {
+    const out = [];
+    const re = /<function=([\w.-]+)>([\s\S]*?)(?:<\/function>|$)/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const args = {};
+      const pr = /<parameter=([\w.-]+)>\n?([\s\S]*?)\n?<\/parameter>/g;
+      let p;
+      while ((p = pr.exec(m[2]))) {
+        let v = p[2];
+        if (/^(true|false|null|-?\d+(\.\d+)?)$/.test(v.trim())) { try { v = JSON.parse(v.trim()); } catch (e) { /* keep text */ } }
+        args[p[1]] = v;
+      }
+      out.push({ name: m[1], args: args });
+    }
+    return out;
+  }
+
+  /* one block's body: a JSON object, a JSON array of them, or XML functions */
+  function parseBody(body) {
+    if (/<function=/.test(body)) {
+      const x = parseXmlFunctions(body);
+      if (x.length) return x;
+    }
+    const s = String(body).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    if (s.charAt(0) === "[") {
+      let arr = null;
+      try { arr = JSON.parse(s); } catch (e) { try { arr = JSON.parse(repairJson(s)); } catch (e2) { arr = null; } }
+      if (Array.isArray(arr)) return arr.map(function (o) { return parseOne(JSON.stringify(o)); });
+    }
+    return [parseOne(body)];
+  }
+
   agent.parse = function (raw) {
     const text = cutHallucinated(raw);
-    const calls = [];
-    const re = /<tool_call>([\s\S]*?)<\/tool_call>/g;
+    let calls = [];
+    const re = /<(tool_call|TOOLCALL)>([\s\S]*?)<\/\1>/g;
     let m;
-    while ((m = re.exec(text))) calls.push(parseOne(m[1]));
+    while ((m = re.exec(text))) calls = calls.concat(parseBody(m[2]));
     /* a reply that ended inside an unclosed call (cut off) */
-    const lastOpen = text.lastIndexOf("<tool_call>");
-    if (lastOpen >= 0 && text.indexOf("</tool_call>", lastOpen) < 0) {
-      const c = parseOne(text.slice(lastOpen + 11));
-      if (c.name !== "_invalid") calls.push(c);
+    const lastOpen = Math.max(text.lastIndexOf("<tool_call>"), text.lastIndexOf("<TOOLCALL>"));
+    if (lastOpen >= 0 && !/<\/(tool_call|TOOLCALL)>/.test(text.slice(lastOpen))) {
+      parseBody(text.slice(text.indexOf(">", lastOpen) + 1)).forEach(function (c) { if (c.name !== "_invalid") calls.push(c); });
     }
+    /* XML function calls written without the <tool_call> wrapper */
+    if (!calls.length && /<function=/.test(text)) calls = parseXmlFunctions(text);
     return calls;
+  };
+
+  /* a reply that says it is about to act but holds no tool call */
+  const TOOL_WORDS = /\b(read_file|write_file|edit_file|list_dir|glob|grep|bash|web_fetch|github|google|computer|tool)\b/i;
+  const INTENT = /\b(let me|i'll|i will|i need to|i'm going to|i am going to|now i)\b/i;
+  agent.announcesAction = function (text) {
+    const t = String(text || "");
+    return INTENT.test(t) && (TOOL_WORDS.test(t) || /\b(create|write|edit|run|read|open|make)\b/i.test(t));
   };
 
   function cutHallucinated(raw) {
@@ -199,9 +243,11 @@
 
   /* what the user sees of a reply: the text without the tool-call blocks */
   agent.visible = function (raw) {
-    let t = cutHallucinated(raw).replace(/<tool_call>[\s\S]*?<\/tool_call>/g, "");
-    const open = t.indexOf("<tool_call>");
+    let t = cutHallucinated(raw).replace(/<(tool_call|TOOLCALL)>[\s\S]*?<\/\1>/g, "");
+    const open = Math.max(t.indexOf("<tool_call>"), t.indexOf("<TOOLCALL>"));
     if (open >= 0) t = t.slice(0, open);
+    const fn = t.indexOf("<function=");
+    if (fn >= 0) t = t.slice(0, fn);
     t = t.replace(/<(?:t(?:o(?:o(?:l(?:_(?:c(?:a(?:l(?:l)?)?)?)?)?)?)?)?)?$/, "");
     return t.replace(/\n{3,}/g, "\n\n").trim();
   };
@@ -370,7 +416,7 @@
     const info = await agent.refreshInfo();
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
 
-    let empties = 0;
+    let nudges = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       const msg = { id: LM.ui.uid(), role: "assistant", content: "", raw: "", streaming: true, agent: true, tools: [] };
       sess.messages.push(msg);
@@ -413,22 +459,37 @@
       if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
 
       let calls = agent.parse(msg.raw);
-      /* some models put the whole reply in their reasoning stream */
-      if (!calls.length && !msg.content && msg.reasoning) {
-        const fromReasoning = cutHallucinated(msg.reasoning);
-        const rc = agent.parse(fromReasoning);
-        if (rc.length || agent.visible(fromReasoning)) { msg.raw = fromReasoning; msg.content = agent.visible(fromReasoning); calls = rc; }
+      /* some models put their tool calls in the reasoning stream */
+      if (!calls.length && msg.reasoning) {
+        const rc = agent.parse(cutHallucinated(msg.reasoning));
+        if (rc.length) calls = rc;
       }
-      /* nothing at all: try the step once more before telling the user */
-      if (!calls.length && !msg.content && empties < 1) {
-        empties++;
+      /* The model planned an action ("I'll use write_file… let me do that now")
+         but wrote no tool call, so nothing would happen. Don't show that as the
+         answer: tell the model and run the step again (twice at most). */
+      if (!calls.length && nudges < 2 && (!msg.content || agent.announcesAction(msg.content))) {
+        nudges++;
         sess.messages.pop();
         if (el && el.remove) el.remove();
+        const said = msg.content || msg.reasoning || "";
+        if (said) sess.messages.push({ id: LM.ui.uid(), role: "assistant", agent: true, hidden: true, raw: said.slice(0, 2000), content: "" });
+        sess.messages.push({
+          id: LM.ui.uid(), role: "user", toolResult: true, nudge: true,
+          content: "<tool_result name=\"system\" ok=\"false\">\nYour last reply contained no <tool_call> block, so nothing was done on the computer. " +
+            "Do the task now: write the tool call(s) in the exact format from your instructions, e.g.\n<tool_call>\n{\"name\": \"write_file\", \"args\": {\"path\": \"hello.txt\", \"content\": \"hello world\"}}\n</tool_call>\n" +
+            "Don't describe what you will do. If the task really is finished, reply with a short summary instead.\n</tool_result>"
+        });
         step--;
         continue;
       }
+      /* last resort: a model that answered only in its reasoning stream */
+      if (!calls.length && !msg.content && msg.reasoning) {
+        const v = agent.visible(cutHallucinated(msg.reasoning));
+        if (v) { msg.raw = v; msg.content = v; }
+      }
       if (!calls.length) {
         if (!msg.content) msg.error = { title: "Empty response", detail: "The model returned nothing. Try again." };
+        else if (agent.announcesAction(msg.content)) msg.error = { title: "No action taken", detail: "The model described a step but never called a tool, so nothing changed on your computer. Try again or pick another model." };
         h.renderInto(el, msg);
         h.save(sess);
         return;
