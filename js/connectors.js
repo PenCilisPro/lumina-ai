@@ -164,6 +164,19 @@
           "In the same Auth tab. " + SECRET_LINE
         ]
       },
+      firestore: {
+        title: "Create a Google OAuth client for Firebase",
+        intro: "Firebase's hosted MCP server covers Firestore only (Auth, Storage, Hosting and the rest aren't offered remotely), and Google doesn't let new apps register themselves. Use a Google Cloud project that has your Firestore database.",
+        link: "https://console.cloud.google.com/apis/credentials/oauthclient",
+        linkText: "Open Google Cloud credentials",
+        steps: [
+          "Pick the project that holds your Firestore database, then enable the Firestore API and the Firestore MCP API (APIs & Services → Library).",
+          "Set up the OAuth consent screen: choose External, and add your own Google address as a test user.",
+          "Create credentials → OAuth client ID → Web application, and add the redirect URL below as an Authorized redirect URI.",
+          SECRET_LINE
+        ],
+        note: "Your Google account needs a Firestore IAM role (for example Cloud Datastore Viewer) on the project, and only Native mode databases work. While the consent screen is in Testing, Google ends the sign-in after 7 days."
+      },
       custom: {
         title: "Create an app on " + (customLabel || "the service"),
         intro: "This server doesn't let new apps register themselves, so it needs an OAuth app of yours.",
