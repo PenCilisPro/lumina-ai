@@ -37,6 +37,7 @@
     <symbol id="i-data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
     <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></symbol>
   </svg>
 
@@ -65,6 +66,7 @@
         <a href="#sec-general">General</a>
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
+        <a href="#sec-skills">Skills</a>
 
         <span class="nav-h" data-auth-signedin-only hidden>Integrations</span>
         <a href="#sec-connectors" data-auth-signedin-only hidden>Connectors</a>
@@ -124,6 +126,12 @@
               <svg class="icon set-ico"><use href="#i-spark"/></svg>
               <span class="set-label">AI</span>
               <span class="set-val" id="val-ai"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-skills">
+              <svg class="icon set-ico"><use href="#i-layers"/></svg>
+              <span class="set-label">Skills</span>
+              <span class="set-val" id="val-skills"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
             <a class="set-item" href="#sec-connectors" data-auth-signedin-only hidden>
@@ -289,6 +297,13 @@
           </div>
         </section>
 
+        <!-- ================= SKILLS ================= -->
+        <section id="sec-skills" class="settings-section">
+          <h2>Skills</h2>
+          <p class="section-desc">A skill is a saved set of instructions Lumina follows while it's on. Install your own, then turn one on from the “+” menu in the message box, or type <code>/</code> and its name.</p>
+          <div id="skills-root"></div>
+        </section>
+
         <!-- ================= CONNECTORS ================= -->
         <section id="sec-connectors" class="settings-section" data-auth-signedin-only hidden>
           <h2>Connectors</h2>
@@ -324,7 +339,7 @@
               <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s2)" mask="url(#lumina-m-s2)"/>
             </svg>
             <h3>Lumina AI</h3>
-            <p class="version" id="about-version">Beta 3.1</p>
+            <p class="version" id="about-version">Beta 3.2</p>
             <p class="version"><a href="changelog.html">What's new: changelog</a></p>
             <p class="version"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
             <p class="powered">Powered by <span id="about-provider">your backend</span></p>
@@ -352,11 +367,13 @@
   <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/skills.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/connectors.js"></script>
+  <script src="js/skills-settings.js"></script>
   <script>
     (function () {
       "use strict";
@@ -364,6 +381,7 @@
       LM.auth.gate("app");   /* no-op while Supabase is unconfigured */
       LM.settings.init();
       LM.connectors.init(document.getElementById("conn-root"));
+      LM.skillsSettings.init(document.getElementById("skills-root"));
 
       /* Account deletion (App Store Guideline 5.1.1(v)) */
       const delBtn = document.getElementById("btn-delete-account");

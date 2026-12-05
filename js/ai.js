@@ -9,8 +9,8 @@
     if (settings.ai.systemPrompt && settings.ai.systemPrompt.trim()) {
       parts.push(settings.ai.systemPrompt.trim());
     }
-    const skill = (LM.config.skills || {})[settings.ai.skill];
-    if (skill && skill.prompt) parts.push(skill.prompt);
+    const skill = LM.skills && LM.skills.get(settings.ai.skill);
+    if (skill) parts.push(LM.skills.promptFor(skill));
     parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
     if (settings.ai.responseLength === "concise") {

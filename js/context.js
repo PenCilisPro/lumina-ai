@@ -47,7 +47,13 @@
       if ((m.attachments || []).some(function (a) { return a.kind === "image"; })) imageSeen = true;
     }
 
-    const tokens = Math.round(chars / CHARS_PER_TOKEN) + (sent.length ? SYSTEM_TOKENS : 0);
+    /* an installed skill's instructions ride along with every message */
+    let skillChars = 0;
+    try {
+      const sk = LM.skills && LM.storage && LM.skills.get(LM.storage.getSettings().ai.skill);
+      if (sk) skillChars = sk.prompt.length;
+    } catch (e) { /* estimate only */ }
+    const tokens = Math.round((chars + skillChars) / CHARS_PER_TOKEN) + (sent.length ? SYSTEM_TOKENS : 0);
     const win = windowFor(modelId);
     return {
       tokens: tokens,

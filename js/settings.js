@@ -209,6 +209,8 @@
     const len = s.ai.responseLength || "balanced";
     $("val-ai").textContent = t(len.charAt(0).toUpperCase() + len.slice(1));
     $("val-about").textContent = "Beta " + (LM.config.version || "");
+    const n = LM.skills ? LM.skills.list().length : 0;
+    if ($("val-skills")) $("val-skills").textContent = n ? String(n) : "";
   }
 
   function init() {

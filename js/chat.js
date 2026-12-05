@@ -55,11 +55,15 @@
     return settings().ai.skill || "";
   }
 
+  /* the installed skill that is on, or null (a removed skill counts as none) */
+  function activeSkill() {
+    return LM.skills ? LM.skills.get(currentSkill()) : null;
+  }
+
   function skillOptions() {
-    const skills = LM.config.skills || {};
     const opts = [{ value: "", label: "No skill", desc: "Chat without a skill" }];
-    Object.keys(skills).forEach(function (k) {
-      opts.push({ value: k, label: skills[k].label, desc: skills[k].desc });
+    (LM.skills ? LM.skills.list() : []).forEach(function (s) {
+      opts.push({ value: s.id, label: s.name, desc: s.description });
     });
     return opts;
   }
@@ -410,17 +414,17 @@
   function updateThinkingControl() {
     if (chat.modelDD) chat.modelDD.refresh();
     if (!chat.thinkPop) return;
-    const skill = (LM.config.skills || {})[currentSkill()];
-    els.skillCurrent.textContent = skill ? skill.label : "";
+    const skill = activeSkill();
+    els.skillCurrent.textContent = skill ? skill.name : "";
     els.skillCurrent.hidden = !skill;
     chat.thinkPop.btn.classList.toggle("has-skill", !!skill);
-    chat.thinkPop.btn.setAttribute("aria-label", "Skill: " + (skill ? skill.label : "none"));
+    chat.thinkPop.btn.setAttribute("aria-label", "Skill: " + (skill ? skill.name : "none"));
     /* the Skill picker opens from the "+" menu; a chosen skill shows as a chip */
     if (els.skillChip) {
       els.skillChip.hidden = !skill;
-      els.skillChipLabel.textContent = skill ? skill.label : "";
-      els.skillChip.setAttribute("aria-label", skill ? skill.label + " skill is on. Turn off" : "Turn off skill");
-      els.skillChip.title = skill ? "Turn off " + skill.label : "";
+      els.skillChipLabel.textContent = skill ? skill.name : "";
+      els.skillChip.setAttribute("aria-label", skill ? skill.name + " skill is on. Turn off" : "Turn off skill");
+      els.skillChip.title = skill ? "Turn off " + skill.name : "";
     }
   }
 
@@ -438,7 +442,8 @@
         '" data-skill="' + ui.escapeHtml(o.value) + '"' + (chat.generating ? " disabled" : "") + ">" +
         '<span class="tool-opt-label">' + ui.escapeHtml(o.label) + "</span>" +
         '<span class="tool-opt-desc">' + ui.escapeHtml(o.desc || "") + "</span></button>";
-    }).join("");
+    }).join("") + (LM.skills && LM.skills.list().length ? "" :
+      '<p class="tool-empty">No skills installed yet. Install one from a file or a link, then type <b>/</b> and its name to use it.</p>');
     updateThinkingControl();
   }
 
@@ -519,7 +524,17 @@
 
   async function handleSend() {
     if (chat.generating) { stopGeneration(); return; }
-    const text = els.input.value.trim();
+    let text = els.input.value.trim();
+    /* "/skill-name your message": turn that skill on, send the rest */
+    const cmd = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/i.exec(text);
+    const named = cmd && LM.skills ? LM.skills.get(cmd[1].toLowerCase()) : null;
+    if (named) {
+      setSkill(named.id);
+      text = (cmd[2] || "").trim();
+      els.input.value = text;
+      closeSlash();
+      if (!text && !chat.tray.count()) { autoGrow(); refreshSendButton(); return; }
+    }
     if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
     if (!text && !chat.tray.count()) return;
     if (LM.account && !LM.account.canModel(currentModelName())) {
@@ -751,7 +766,78 @@
     }
   }
 
+  /* ---------------- "/" menu: type / then a skill's name ---------------- */
+
+  const slash = { el: null, items: [], idx: 0 };
+
+  function closeSlash() {
+    if (slash.el) slash.el.hidden = true;
+    slash.items = [];
+  }
+
+  function paintSlash() {
+    if (!slash.el) return;
+    Array.prototype.forEach.call(slash.el.querySelectorAll(".slash-item"), function (b, i) {
+      b.classList.toggle("on", i === slash.idx);
+      b.setAttribute("aria-selected", i === slash.idx ? "true" : "false");
+      if (i === slash.idx && b.scrollIntoView) b.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  /* only while the whole message so far is "/" plus a few letters */
+  function updateSlash() {
+    if (!slash.el || !LM.skills) return;
+    const m = /^\/([^\s/]*)$/.exec(els.input.value);
+    if (!m || chat.generating || chat.editingMessageId) { closeSlash(); return; }
+    const q = m[1].toLowerCase();
+    const all = LM.skills.list();
+    slash.items = all.filter(function (s) {
+      return !q || s.id.indexOf(q) === 0 || s.name.toLowerCase().indexOf(q) >= 0;
+    });
+    slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
+    const esc = ui.escapeHtml;
+    let html = '<p class="slash-head">Skills</p>';
+    if (slash.items.length) {
+      html += slash.items.map(function (s, i) {
+        return '<button type="button" class="slash-item" role="option" data-i="' + i + '">' +
+          '<span class="slash-name">/' + esc(s.id) + "</span>" +
+          '<span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
+      }).join("");
+    } else {
+      html += '<p class="slash-empty">' + (all.length ? "No skill matches “/" + esc(q) + "”." : "No skills installed yet.") + "</p>";
+    }
+    html += '<a class="slash-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+    slash.el.innerHTML = html;
+    slash.el.hidden = false;
+    paintSlash();
+  }
+
+  function pickSlash(i) {
+    const s = slash.items[i];
+    if (!s) return;
+    setSkill(s.id);
+    els.input.value = "";
+    autoGrow();
+    refreshSendButton();
+    closeSlash();
+    els.input.focus();
+  }
+
   function onInputKeydown(e) {
+    if (slash.el && !slash.el.hidden) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (slash.items.length) {
+          e.preventDefault();
+          slash.idx = (slash.idx + (e.key === "ArrowDown" ? 1 : -1) + slash.items.length) % slash.items.length;
+          paintSlash();
+        }
+        return;
+      }
+      if ((e.key === "Enter" && !e.shiftKey && !e.isComposing) || e.key === "Tab") {
+        if (slash.items.length) { e.preventDefault(); pickSlash(slash.idx); return; }
+      }
+      if (e.key === "Escape") { e.preventDefault(); closeSlash(); return; }
+    }
     const enterToSend = settings().general.enterToSend;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       if (enterToSend) { e.preventDefault(); handleSend(); }
@@ -807,6 +893,7 @@
         '<div class="think-panel">' +
           '<p class="tool-head">Skill</p>' +
           '<div class="tool-skills" role="menu" aria-label="Skill"></div>' +
+          '<a class="tool-link" href="settings.html#sec-skills">Install or manage skills…</a>' +
         "</div>"
     });
     els.skillCurrent = chat.thinkPop.btn.querySelector("#skill-current");
@@ -849,7 +936,7 @@
         { id: "deep", label: "Deep Think", desc: "Slower, more thorough reasoning",
           icon: '<svg class="icon"><use href="#i-bulb"/></svg>', active: function () { return chat.deepThink; }, toggle: toggleDeep },
         { id: "skill", label: "Use a skill",
-          desc: function () { const k = (LM.config.skills || {})[currentSkill()]; return k ? "On: " + k.label : "Study Coach, Code Reviewer and more"; },
+          desc: function () { const k = activeSkill(); return k ? "On: " + k.name : "Type / to pick one, or install more"; },
           icon: '<svg class="icon"><use href="#i-layers"/></svg>',
           open: function () { if (!chat.generating) chat.thinkPop.setOpen(true); } }
       ]
@@ -862,7 +949,22 @@
       });
     });
 
-    els.input.addEventListener("input", function () { autoGrow(); refreshSendButton(); });
+    /* the "/" skill menu sits just above the message box */
+    slash.el = document.createElement("div");
+    slash.el.className = "slash-menu";
+    slash.el.setAttribute("role", "listbox");
+    slash.el.setAttribute("aria-label", "Skills");
+    slash.el.hidden = true;
+    els.composerArea.appendChild(slash.el);
+    slash.el.addEventListener("mousedown", function (e) {
+      const b = e.target.closest(".slash-item");
+      if (b) { e.preventDefault(); pickSlash(parseInt(b.dataset.i, 10)); }
+      else e.preventDefault();   /* keep focus in the box so the link below still gets its click */
+    });
+    els.input.addEventListener("blur", function () { setTimeout(closeSlash, 120); });
+    if (LM.skills) LM.skills.onChange(function () { updateSkillControl(); updateSlash(); });
+
+    els.input.addEventListener("input", function () { autoGrow(); refreshSendButton(); slash.idx = 0; updateSlash(); });
     els.input.addEventListener("keydown", onInputKeydown);
     els.send.addEventListener("click", handleSend);
     els.messages.addEventListener("click", onMessagesClick);
