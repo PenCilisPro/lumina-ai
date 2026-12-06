@@ -12,6 +12,7 @@ const { execFile } = require("child_process");
 const cursor = require("./cursor");
 
 const SHOT_MAX_W = 1280;
+let acting = false;    /* true while we send input ourselves */
 let lastShot = null;   /* { w, h, physW, physH, ox, oy } */
 
 function display() {
@@ -189,6 +190,7 @@ async function act(a) {
   }
   const pt = needsPoint ? toScreen(a.x, a.y) : { x: 0, y: 0 };
   const fn = process.platform === "win32" ? winAct : process.platform === "darwin" ? macAct : linuxAct;
+  acting = true;   /* our own synthesized keys (Esc) must not trip the stop shortcut */
   try {
     if (needsPoint) await cursor.glide(pt.x, pt.y);   /* show where it is going before it acts */
     const out = await fn(a, pt);
@@ -199,7 +201,7 @@ async function act(a) {
   } catch (e) {
     const hint = process.platform === "linux" ? " (needs xdotool)" : process.platform === "darwin" ? " (needs cliclick: brew install cliclick, and Accessibility permission)" : "";
     return { ok: false, output: "Computer action failed" + hint + ": " + e.message };
-  }
+  } finally { acting = false; }
 }
 
-module.exports = { act: act, describe: describe, start: cursor.start, stop: cursor.hide };
+module.exports = { act: act, describe: describe, start: cursor.start, stop: cursor.hide, isActing: function () { return acting; } };

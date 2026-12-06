@@ -198,6 +198,7 @@ on("desktop:cancel", function (e, id) { tools.cancel(id); return true; });
 let minimizedForComputer = false;
 function endComputer() {
   try { globalShortcut.unregister("Escape"); } catch (e) { /* ignore */ }
+  try { if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(true); } catch (e) { /* ignore */ }
   computer.stop();
   if (minimizedForComputer && win && !win.isDestroyed()) {
     if (win.isMinimized()) win.restore();
@@ -207,10 +208,13 @@ function endComputer() {
 }
 on("desktop:computerBegin", async function () {
   await computer.start();
+  /* a minimized window is throttled: keep the agent loop running at full speed */
+  try { if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(false); } catch (e) { /* ignore */ }
   /* Lumina is out of sight, so Esc (anywhere) stops the task and brings it back */
   try {
     if (!globalShortcut.isRegistered("Escape")) {
       globalShortcut.register("Escape", function () {
+        if (computer.isActing()) return;   /* the model pressing Esc itself */
         tools.cancelAll();
         endComputer();
         if (win && !win.isDestroyed()) win.webContents.send("desktop:computerStop");
