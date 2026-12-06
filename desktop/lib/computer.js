@@ -25,7 +25,11 @@ function display() {
 }
 
 async function screenshot() {
-  cursor.hide();   /* keep the overlay out of the picture the model sees */
+  await cursor.hideForShot();   /* keep the glow and cursor out of the picture the model sees */
+  try { return await capture(); } finally { cursor.showAfterShot(); }
+}
+
+async function capture() {
   const d = display();
   const scale = Math.min(1, SHOT_MAX_W / d.physW);
   const w = Math.round(d.physW * scale), h = Math.round(d.physH * scale);
@@ -171,10 +175,18 @@ async function act(a) {
   if (ACTIONS.indexOf(a.action) < 0) return { ok: false, output: "Unknown computer action. Use one of: " + ACTIONS.join(", ") };
   if (a.action === "screenshot") {
     const s = await screenshot();
-    return { ok: true, output: "Screenshot " + s.width + "x" + s.height + " (coordinates for clicks are in these pixels).", image: s.dataUrl, summary: s.width + "×" + s.height };
+    return { ok: true, output: "Screenshot " + s.width + "x" + s.height + ". Click coordinates are pixels of this picture: x 0-" + (s.width - 1) + ", y 0-" + (s.height - 1) + ".", image: s.dataUrl, summary: s.width + "×" + s.height };
   }
   const needsPoint = ["move", "click", "double_click", "right_click", "scroll"].indexOf(a.action) >= 0;
   if (needsPoint && (a.x == null || a.y == null)) return { ok: false, output: a.action + " needs x and y (screenshot pixels)." };
+  if (needsPoint) {
+    /* a point outside the picture means the model is guessing the screen size: tell it, don't click somewhere random */
+    if (!lastShot) return { ok: false, output: "Take a screenshot first: coordinates are pixels in the latest screenshot." };
+    const x = Number(a.x), y = Number(a.y);
+    if (!(x >= 0 && x < lastShot.w && y >= 0 && y < lastShot.h)) {
+      return { ok: false, output: "(" + a.x + ", " + a.y + ") is outside the screenshot, which is " + lastShot.w + "x" + lastShot.h + ". Valid x is 0-" + (lastShot.w - 1) + ", valid y is 0-" + (lastShot.h - 1) + ". Pick a point inside the picture you were given." };
+    }
+  }
   const pt = needsPoint ? toScreen(a.x, a.y) : { x: 0, y: 0 };
   const fn = process.platform === "win32" ? winAct : process.platform === "darwin" ? macAct : linuxAct;
   try {
@@ -190,4 +202,4 @@ async function act(a) {
   }
 }
 
-module.exports = { act: act, describe: describe, hideCursor: cursor.hide };
+module.exports = { act: act, describe: describe, start: cursor.start, stop: cursor.hide };

@@ -125,7 +125,7 @@
       "- web_fetch {url} — fetch a web page or API as text.",
       "- github {method, path, body?} — GitHub REST API, e.g. {\"method\":\"GET\",\"path\":\"/user/repos?per_page=20\"}, or POST /repos/{owner}/{repo}/pulls.",
       "- google {method, url, body?} — Google Workspace REST APIs with the user's account. Full https URLs on *.googleapis.com: Gmail (gmail.googleapis.com/gmail/v1/users/me/...), Drive (www.googleapis.com/drive/v3/files), Docs (docs.googleapis.com/v1/documents), Sheets (sheets.googleapis.com/v4/spreadsheets), Calendar (www.googleapis.com/calendar/v3/...).",
-      "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the screen. Actions: screenshot, click, double_click, right_click, move, scroll (direction up/down), type (text), key (keys like \"ctrl+s\", \"enter\", \"alt+tab\"), cursor_position. Coordinates are pixels in the latest screenshot. Take a screenshot first and after actions to check the result. Prefer files, bash and APIs over the screen when they can do the job.",
+      "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the screen. Actions: screenshot, click, double_click, right_click, move, scroll (direction up/down), type (text), key (keys like \"ctrl+s\", \"enter\", \"alt+tab\"), cursor_position. Coordinates are pixels in the latest screenshot. Take a screenshot first and after actions to check the result. Every x,y must lie inside the latest screenshot (its size is printed with it); never guess the screen size. Lumina's own window is minimized while you use the screen, so screenshots show the user's real desktop. To open an app, prefer bash (Windows: start notepad; macOS: open -a Notes; Linux: xdg-open or the app name) and then screenshot to confirm. Finish the whole task the user asked for before you stop; don't loop on screenshots. Prefer files, bash and APIs over the screen when they can do the job.",
       "",
       "WORKING RULES",
       "- Work in the working directory; use relative paths there.",
@@ -363,8 +363,11 @@
 
   /* ---------------- approval prompt ---------------- */
 
+  function isScreenRisk(r) { return r === "screen" || r === "computer"; }
+
   function ask(output, t, d, onKeyTarget) {
     return new Promise(function (resolve) {
+      const one = isScreenRisk(d.risk);   /* screen control: a single yes covers the whole session */
       const box = document.createElement("div");
       box.className = "tl-ask";
       const always = {
@@ -381,9 +384,12 @@
         '<div class="tl-ask-detail">' + esc(d.detail || "") + "</div>" +
         (d.preview ? diffHtml(d.preview) : "") +
         '<div class="tl-ask-q">Do you want to proceed?</div>' +
-        '<button type="button" class="tl-opt is-on" data-v="yes"><span>❯</span> 1. Yes</button>' +
-        '<button type="button" class="tl-opt" data-v="always"><span>❯</span> 2. ' + esc(always) + "</button>" +
-        '<button type="button" class="tl-opt" data-v="no"><span>❯</span> 3. No, and tell Lumina what to do differently <i>(esc)</i></button>';
+        (one
+          ? '<button type="button" class="tl-opt is-on" data-v="yes"><span>❯</span> 1. Yes, allow screen, mouse and keyboard for this session</button>' +
+            '<button type="button" class="tl-opt" data-v="no"><span>❯</span> 2. No, and tell Lumina what to do differently <i>(esc)</i></button>'
+          : '<button type="button" class="tl-opt is-on" data-v="yes"><span>❯</span> 1. Yes</button>' +
+            '<button type="button" class="tl-opt" data-v="always"><span>❯</span> 2. ' + esc(always) + "</button>" +
+            '<button type="button" class="tl-opt" data-v="no"><span>❯</span> 3. No, and tell Lumina what to do differently <i>(esc)</i></button>');
       output.appendChild(box);
       box.scrollIntoView({ block: "end" });
       const opts = Array.prototype.slice.call(box.querySelectorAll(".tl-opt"));
@@ -395,8 +401,9 @@
       }
       function hilite() { opts.forEach(function (o, i) { o.classList.toggle("is-on", i === idx); }); }
       function key(e) {
-        if (e.key === "1" || e.key === "2" || e.key === "3") { e.preventDefault(); e.stopPropagation(); pick(opts[Number(e.key) - 1].dataset.v); }
-        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); idx = (idx + (e.key === "ArrowDown" ? 1 : 2)) % 3; hilite(); }
+        const n = opts.length;
+        if (/^[1-9]$/.test(e.key) && Number(e.key) <= n) { e.preventDefault(); e.stopPropagation(); pick(opts[Number(e.key) - 1].dataset.v); }
+        else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); idx = (idx + (e.key === "ArrowDown" ? 1 : n - 1)) % n; hilite(); }
         else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); pick(opts[idx].dataset.v); }
         else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); pick("no"); }
       }
@@ -471,6 +478,11 @@
           save(sess), setController(c), stopped(), model(), settings(), onRequest(modelId),
           output, input, onStep() }                                      */
   agent.turn = async function (h) {
+    try { return await runTurn(h); }
+    finally { if (bridge && bridge.computerEnd) { try { await bridge.computerEnd(); } catch (e) { /* ignore */ } } }
+  };
+
+  async function runTurn(h) {
     const sess = h.sess;
     const info = await agent.refreshInfo();
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
@@ -606,9 +618,12 @@
           continue;
         }
         if (pol === "ask") {
+          if (bridge.computerEnd) { try { await bridge.computerEnd(); } catch (e) { /* ignore */ } }   /* bring Lumina back so the question is visible */
           h.setController({ abort: function () { if (t.cancelAsk) t.cancelAsk(); } });
           const v = await ask(h.output, t, d, h.input);
-          if (v === "always") agent.granted[d.risk] = true;
+          if (v === "always" || (v === "yes" && isScreenRisk(d.risk))) agent.granted[d.risk] = true;
+          /* seeing the screen and using mouse/keyboard are one thing to the user: ask once */
+          if ((v === "always" || v === "yes") && isScreenRisk(d.risk)) { agent.granted.screen = true; agent.granted.computer = true; }
           if (v === "no" || v === "stop") {
             t.status = v === "no" ? "denied" : "stopped";
             halted = v;
@@ -619,6 +634,8 @@
         if (h.stopped()) { t.status = "stopped"; halted = "stop"; addResult(call, { ok: false, output: "Not run: the user stopped the task." }); continue; }
         t.status = "running";
         h.renderInto(el, msg);
+        /* screen control: glow on, Lumina steps aside so screenshots show the desktop */
+        if (call.name === "computer" && bridge.computerBegin) { try { await bridge.computerBegin(); } catch (e) { /* cosmetic */ } }
         const id = LM.ui.uid();
         t.runId = id;
         h.setController({ abort: function () { bridge.cancel(id); } });
@@ -652,7 +669,7 @@
     sess.messages.push(note);
     h.appendAssistant(note);
     h.save(sess);
-  };
+  }
 
   /* screenshots are kept in memory only */
   agent.stripForStorage = function (messages) {

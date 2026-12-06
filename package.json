@@ -1,7 +1,7 @@
 {
   "name": "lumina-ai",
   "private": true,
-  "version": "3.5.5",
+  "version": "3.6.0",
   "description": "Lumina AI — chat frontend + bundled NVIDIA NIM backend",
   "scripts": {
     "start": "node server/server.js",

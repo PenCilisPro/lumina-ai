@@ -1428,6 +1428,11 @@
       else submit();
     });
 
+    /* Esc pressed anywhere while Lumina is out of the way during screen control */
+    if (DESKTOP && LM.agent.bridge && LM.agent.bridge.onComputerStop) {
+      LM.agent.bridge.onComputerStop(function () { if (code.generating) stop(); });
+    }
+
     els.clear.addEventListener("click", function () { handleCommand("/clear"); els.input.focus(); });
 
     els.input.addEventListener("input", function () {

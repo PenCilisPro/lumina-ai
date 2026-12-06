@@ -5,7 +5,7 @@
    - Runs Lumina Code's tools (lib/tools.js) for the renderer over IPC.  */
 "use strict";
 
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, nativeTheme } = require("electron");
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, nativeTheme, globalShortcut } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -13,6 +13,7 @@ const tools = require("./lib/tools");
 const secrets = require("./lib/secrets");
 const google = require("./lib/google");
 const cursor = require("./lib/cursor");
+const computer = require("./lib/computer");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -191,6 +192,40 @@ on("desktop:describe", function (e, call) { return tools.describe(call, cwd); })
 on("desktop:run", function (e, id, call) { return tools.run(id, call, { cwd: cwd, win: win }); });
 on("desktop:cancel", function (e, id) { tools.cancel(id); return true; });
 
+/* Computer use: Lumina steps out of the way (so screenshots show the real
+   desktop), the neon edge glow goes up, and everything comes back when the
+   task ends or a question needs answering. */
+let minimizedForComputer = false;
+function endComputer() {
+  try { globalShortcut.unregister("Escape"); } catch (e) { /* ignore */ }
+  computer.stop();
+  if (minimizedForComputer && win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+  minimizedForComputer = false;
+}
+on("desktop:computerBegin", async function () {
+  await computer.start();
+  /* Lumina is out of sight, so Esc (anywhere) stops the task and brings it back */
+  try {
+    if (!globalShortcut.isRegistered("Escape")) {
+      globalShortcut.register("Escape", function () {
+        tools.cancelAll();
+        endComputer();
+        if (win && !win.isDestroyed()) win.webContents.send("desktop:computerStop");
+      });
+    }
+  } catch (e) { /* no shortcut: the task can still be stopped from the window */ }
+  if (win && !win.isMinimized()) {
+    win.minimize();
+    minimizedForComputer = true;
+    await new Promise(function (r) { setTimeout(r, 600); });   /* let the minimize animation finish */
+  }
+  return true;
+});
+on("desktop:computerEnd", function () { endComputer(); return true; });
+
 on("desktop:secretSet", function (e, key, value) {
   if (["github_token", "google_client_id", "google_client_secret"].indexOf(key) < 0) throw new Error("Unknown setting");
   secrets.set(key, value ? String(value).trim() : "");
@@ -222,6 +257,7 @@ if (!app.requestSingleInstanceLock()) {
     setupUpdates();
     app.on("activate", function () { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
+  app.on("will-quit", function () { try { globalShortcut.unregisterAll(); } catch (e) { /* ignore */ } });
   app.on("window-all-closed", function () { tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
 }
 

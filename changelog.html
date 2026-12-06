@@ -38,10 +38,30 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v3-6">
+      <div class="release-head">
+        <h2>Lumina Beta 3.6</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-06">December 6, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Neon edge glow and Lumina's own cursor (desktop app).</strong> While Lumina Code controls your computer, a neon blue and purple glow runs around the edge of the screen and a Lumina cursor glides to each click. It stays up for the whole task and goes away when the task ends.</li>
+        <li><strong>One approval for the screen.</strong> Seeing the screen and using the mouse and keyboard are now a single question. Say yes once and it covers both for the rest of the session.</li>
+        <li><strong>Esc stops it.</strong> Lumina steps out of the way while it uses your screen, so Esc (pressed anywhere) stops the task and brings the window back.</li>
+      </ul>
+
+      <h3>Fixed</h3>
+      <ul>
+        <li>Screen tasks no longer stall on screenshots of Lumina's own window: the window is minimized during the task, so Lumina sees your real desktop and can open apps.</li>
+        <li>A click outside the screenshot (the model guessing a bigger screen, like y=975 on a 1280×720 picture) is now refused with the valid range instead of landing nowhere, so the model corrects itself.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v3-55">
       <div class="release-head">
         <h2>Lumina Beta 3.55</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-05">December 5, 2026</time>
       </div>
 
