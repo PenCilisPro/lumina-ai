@@ -29,16 +29,18 @@ const PAGE = "<!doctype html><meta charset=utf-8><style>" +
   "body.on #g{opacity:1}body.off #g,body.off #c,body.off .r{visibility:hidden}" +
   "#c{position:fixed;left:0;top:0;opacity:0;transform:translate(-100px,-100px);will-change:transform;" +
   "transition:transform " + GLIDE_MS + "ms cubic-bezier(.22,.8,.3,1),opacity .2s}" +
-  "#c svg{display:block;filter:drop-shadow(0 0 6px rgba(99,102,241,.9)) drop-shadow(0 2px 4px rgba(0,0,0,.45))}" +
-  "#c b{position:absolute;left:18px;top:20px;font:600 11px/1 system-ui,sans-serif;color:#fff;" +
+  "#c svg{display:block;margin:-14px 0 0 -20px;filter:drop-shadow(0 0 6px rgba(99,102,241,.9)) drop-shadow(0 2px 4px rgba(0,0,0,.45))}" +
+  "#c b{position:absolute;left:6px;top:14px;font:600 11px/1 system-ui,sans-serif;color:#fff;" +
   "background:linear-gradient(90deg,#22d3ee,#a855f7);padding:4px 8px;border-radius:999px;white-space:nowrap;" +
   "box-shadow:0 0 10px rgba(99,102,241,.7)}" +
   ".r{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #22d3ee;" +
   "box-shadow:0 0 8px #a855f7;animation:r .5s ease-out forwards}" +
   "@keyframes r{to{transform:scale(3.2);opacity:0}}" +
   "</style><body><div id=g></div><div id=c><svg width=22 height=26 viewBox='0 0 22 26'>" +
-  "<defs><linearGradient id=k x1=0 y1=0 x2=1 y2=1><stop offset=0 stop-color='#22d3ee'/><stop offset=1 stop-color='#a855f7'/></linearGradient></defs>" +
-  "<path d='M2 1.5v19l5.2-4.6 3.4 7.6 3.1-1.4-3.4-7.5 7-.3z' fill='url(#k)' stroke='#fff' stroke-width='1.6' stroke-linejoin='round'/>" +
+  "<defs><linearGradient id=k x1=0 y1=0 x2=1 y2=1><stop offset=0 stop-color='#2b2a78'/><stop offset=1 stop-color='#5b21b6'/></linearGradient>" +
+  "<linearGradient id=e x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color='#22d3ee'/><stop offset=.5 stop-color='#6366f1'/><stop offset=1 stop-color='#c026d3'/></linearGradient></defs>" +
+  "<path d='M2 1.5L20 14 9.5 16.2 4.2 24.5 2 23z' fill='url(#k)' stroke='#fff' stroke-width='1.6' stroke-linejoin='round'/>" +
+  "<path d='M2 1.5L5.6 4v17.6l-1.4 2.9L2 23z' fill='url(#e)'/>" +
   "</svg><b>Lumina</b></div><script>" +
   "var c=document.getElementById('c');" +
   "window.glow=function(){document.body.className='on'};" +
