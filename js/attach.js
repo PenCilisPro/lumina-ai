@@ -180,7 +180,7 @@
     }
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
-    v.muted = true; v.preload = "auto"; v.playsInline = true; v.src = url;
+    v.muted = true; v.preload = "metadata"; v.playsInline = true; v.src = url; /* "auto" buffers the whole file */
     try {
       await new Promise(function (ok, no) {
         v.onloadedmetadata = ok;
@@ -194,7 +194,9 @@
       c.width = cw * 2; c.height = ch * 2;
       const ctx = c.getContext("2d");
       for (let i = 0; i < 4; i++) {
-        await new Promise(function (ok) { v.onseeked = ok; v.currentTime = d * (i + 0.5) / 4; });
+        /* 4 s cap per seek so a stubborn file can't hang the chip */
+        await new Promise(function (ok) { v.onseeked = ok; setTimeout(ok, 4000); v.currentTime = d * (i + 0.5) / 4; });
+        item.progress = (i + 1) / 4; if (item.onProgress) item.onProgress();
         ctx.drawImage(v, (i % 2) * cw, Math.floor(i / 2) * ch, cw, ch);
       }
       finishImage(item, c);
@@ -207,10 +209,20 @@
      ponytail: English-biased tiny model; swap the model id for accuracy. */
   const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
   let asrPromise = null;
+  let asrProgress = null; /* download progress sink for the chip currently loading */
   function loadAsr() {
     if (!asrPromise) {
-      asrPromise = import(TRANSFORMERS).then(function (tf) {
-        return tf.pipeline("automatic-speech-recognition", "Xenova/whisper-tiny");
+      const cb = function (p) { if (asrProgress && p.status === "progress") asrProgress(p.progress / 100); };
+      asrPromise = import(TRANSFORMERS).then(async function (tf) {
+        const make = function (opts) {
+          return tf.pipeline("automatic-speech-recognition", "Xenova/whisper-tiny", Object.assign({ progress_callback: cb }, opts));
+        };
+        /* WebGPU is several times faster than wasm; fall back if it can't start */
+        if (navigator.gpu) {
+          try { return await make({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
+          catch (e) { /* wasm below */ }
+        }
+        return make({});
       });
       asrPromise.catch(function () { asrPromise = null; });
     }
@@ -228,12 +240,22 @@
       ac.close();
     } catch (e) { throw new Error("Your browser can't decode this audio. Try MP3 or WAV."); }
     let asr;
+    const tick = function (f) { item.progress = f; if (item.onProgress) item.onProgress(); };
+    asrProgress = tick;
     try { asr = await loadAsr(); }
     catch (e) { throw new Error("Couldn't load the speech model. Check your connection and try again."); }
-    const out = await asr(pcm, { chunk_length_s: 30, stride_length_s: 5 });
-    const text = String(out && out.text || "").trim();
+    finally { asrProgress = null; item.progress = 0; }
+    /* 30 s slices give a live percentage; only the first 15 min are transcribed */
+    const SLICE = 30 * 16000, end = Math.min(pcm.length, 15 * 60 * 16000);
+    let text = "";
+    for (let o = 0; o < end; o += SLICE) {
+      const out = await asr(pcm.subarray(o, Math.min(o + SLICE, end)));
+      text += " " + String(out && out.text || "").trim();
+      tick(Math.min(1, (o + SLICE) / end));
+    }
+    text = text.trim();
     if (!text) throw new Error("No speech found in this audio.");
-    item.truncated = text.length > LIMITS.maxTextChars;
+    item.truncated = text.length > LIMITS.maxTextChars || pcm.length > end;
     item.payload = text.slice(0, LIMITS.maxTextChars);
     item.lines = 1;
     item.bytes = item.payload.length;
@@ -327,7 +349,7 @@
   function chipHtml(it) {
     let sub;
     if (it.status === "reading") {
-      sub = it.kind === "pdf" ? "Reading" + (it.progress ? " " + Math.round(it.progress * 100) + "%" : "…") : "Preparing…";
+      sub = (it.kind === "pdf" ? "Reading" : "Preparing") + (it.progress ? " " + Math.round(it.progress * 100) + "%" : "…");
     } else if (it.status === "error") {
       sub = it.error;
     } else {
