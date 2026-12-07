@@ -22,6 +22,7 @@
     maxImageInput: 25 * 1024 * 1024,
     maxPdfInput: 30 * 1024 * 1024,
     maxVideoInput: 200 * 1024 * 1024,
+    maxAudioInput: 60 * 1024 * 1024,
     maxPdfPages: 80,
     maxPdfChars: 60000,
     maxTextInput: 2 * 1024 * 1024,
@@ -198,6 +199,44 @@
       }
       finishImage(item, c);
     } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* audio → transcript via Whisper-tiny running in the browser (transformers.js,
+     loaded from a CDN on first use, ~40 MB model cached afterwards). The
+     transcript is attached as a text file, so no server route is needed.
+     ponytail: English-biased tiny model; swap the model id for accuracy. */
+  const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+  let asrPromise = null;
+  function loadAsr() {
+    if (!asrPromise) {
+      asrPromise = import(TRANSFORMERS).then(function (tf) {
+        return tf.pipeline("automatic-speech-recognition", "Xenova/whisper-tiny");
+      });
+      asrPromise.catch(function () { asrPromise = null; });
+    }
+    return asrPromise;
+  }
+
+  async function readAudio(item, file) {
+    if (file.size > LIMITS.maxAudioInput) {
+      throw new Error("This audio is over " + fmtBytes(LIMITS.maxAudioInput) + ". Try a shorter clip.");
+    }
+    let pcm;
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      pcm = (await ac.decodeAudioData(await file.arrayBuffer())).getChannelData(0);
+      ac.close();
+    } catch (e) { throw new Error("Your browser can't decode this audio. Try MP3 or WAV."); }
+    let asr;
+    try { asr = await loadAsr(); }
+    catch (e) { throw new Error("Couldn't load the speech model. Check your connection and try again."); }
+    const out = await asr(pcm, { chunk_length_s: 30, stride_length_s: 5 });
+    const text = String(out && out.text || "").trim();
+    if (!text) throw new Error("No speech found in this audio.");
+    item.truncated = text.length > LIMITS.maxTextChars;
+    item.payload = text.slice(0, LIMITS.maxTextChars);
+    item.lines = 1;
+    item.bytes = item.payload.length;
   }
 
   let pdfjsPromise = null;
@@ -446,7 +485,7 @@
     return files.get(id);
   }
 
-  const ACCEPT = "image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
+  const ACCEPT = "image/*,audio/mpeg,.mp3,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
   const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
 
@@ -485,7 +524,7 @@
           '<span>Add photos &amp; files</span><kbd>' + (isMac ? "⌘U" : "Ctrl+U") + "</kbd></button>" +
         (touch ? '<button type="button" role="menuitem" class="attach-menu-item" data-act="camera">' + ICON_CAMERA + "<span>Take a photo</span></button>" : "") +
         '<button type="button" role="menuitem" class="attach-menu-item" data-act="photos">' + ICON_IMAGE + "<span>Photo library</span></button>" +
-        '<p class="attach-menu-note">Images, short videos, PDFs, code and text files</p>' +
+        '<p class="attach-menu-note">Images, short videos, mp3s, PDFs, code and text files</p>' +
         /* optional tool toggles (chat: web search, Deep Think), so the
            composer itself stays to "+", the model and send */
         (opts.extras && opts.extras.length ? '<div class="attach-menu-sep" role="separator"></div>' +
@@ -606,11 +645,8 @@
       const rejected = [];
       incoming.forEach(function (file) {
         const video = /^video\//.test(file.type) || /\.(mp4|webm|mov)$/i.test(file.name || "");
-        if (/^audio\//.test(file.type) || /\.(mp3|wav|m4a)$/i.test(file.name || "")) {
-          LM.ui && LM.ui.toast("Audio isn't supported yet: no transcription backend.", "warn");
-          return;
-        }
-        const kind = video || isImage(file) ? "image" : isPdf(file) ? "pdf" : isText(file) ? "text" : null;
+        const audio = /^audio\//.test(file.type) || /\.(mp3|wav|m4a)$/i.test(file.name || "");
+        const kind = audio ? "text" : video || isImage(file) ? "image" : isPdf(file) ? "pdf" : isText(file) ? "text" : null;
         if (!kind) { rejected.push(file.name || "file"); return; }
         if (t.items.length >= LIMITS.maxFiles) {
           LM.ui && LM.ui.toast("Up to " + LIMITS.maxFiles + " files per message.", "warn");
@@ -623,7 +659,7 @@
         const item = { id: uid(), kind: kind, name: file.name || (kind === "image" ? "photo.jpg" : "file"), size: file.size, status: "reading" };
         item.onProgress = render;
         t.items.push(item);
-        (kind === "pdf" ? readPdf(item, file) : video ? readVideo(item, file) : kind === "image" ? readImage(item, file) : readText(item, file))
+        (kind === "pdf" ? readPdf(item, file) : audio ? readAudio(item, file) : video ? readVideo(item, file) : kind === "image" ? readImage(item, file) : readText(item, file))
           .then(function () {
             if (usedBytes() + item.bytes > LIMITS.budget) {
               throw new Error("Too much to send in one message. Remove a file and try again.");
