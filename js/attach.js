@@ -21,6 +21,7 @@
     thumbSide: 320,
     maxImageInput: 25 * 1024 * 1024,
     maxPdfInput: 30 * 1024 * 1024,
+    maxVideoInput: 200 * 1024 * 1024,
     maxPdfPages: 80,
     maxPdfChars: 60000,
     maxTextInput: 2 * 1024 * 1024,
@@ -156,6 +157,10 @@
     let bmp;
     try { bmp = await decodeImage(file); }
     catch (e) { throw new Error("Your browser can't open this image format. Try JPG, PNG or WebP."); }
+    finishImage(item, bmp);
+  }
+
+  function finishImage(item, bmp) {
     let full = drawScaled(bmp, LIMITS.imageSide, 0.85);
     if (full.url.length > 1.4 * 1024 * 1024) full = drawScaled(bmp, 1280, 0.75);
     const thumb = drawScaled(bmp, LIMITS.thumbSide, 0.72);
@@ -164,6 +169,35 @@
     item.thumb = thumb.url;
     item.w = full.w; item.h = full.h;
     item.bytes = full.url.length;
+  }
+
+  /* video → one 2×2 contact sheet of evenly spaced frames, sent as an image.
+     ponytail: 4 frames, no audio track; the vision model sees stills only. */
+  async function readVideo(item, file) {
+    if (file.size > LIMITS.maxVideoInput) {
+      throw new Error("This video is over " + fmtBytes(LIMITS.maxVideoInput) + ". Try a shorter clip.");
+    }
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.muted = true; v.preload = "auto"; v.playsInline = true; v.src = url;
+    try {
+      await new Promise(function (ok, no) {
+        v.onloadedmetadata = ok;
+        v.onerror = function () { no(new Error("Your browser can't play this video format.")); };
+      });
+      const d = v.duration;
+      if (!isFinite(d) || d <= 0) throw new Error("Can't read this video's length. Try an MP4.");
+      const k = Math.min(1, 768 / Math.max(v.videoWidth, v.videoHeight));
+      const cw = Math.round(v.videoWidth * k), ch = Math.round(v.videoHeight * k);
+      const c = document.createElement("canvas");
+      c.width = cw * 2; c.height = ch * 2;
+      const ctx = c.getContext("2d");
+      for (let i = 0; i < 4; i++) {
+        await new Promise(function (ok) { v.onseeked = ok; v.currentTime = d * (i + 0.5) / 4; });
+        ctx.drawImage(v, (i % 2) * cw, Math.floor(i / 2) * ch, cw, ch);
+      }
+      finishImage(item, c);
+    } finally { URL.revokeObjectURL(url); }
   }
 
   let pdfjsPromise = null;
@@ -412,7 +446,7 @@
     return files.get(id);
   }
 
-  const ACCEPT = "image/*,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
+  const ACCEPT = "image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
   const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
 
@@ -451,7 +485,7 @@
           '<span>Add photos &amp; files</span><kbd>' + (isMac ? "⌘U" : "Ctrl+U") + "</kbd></button>" +
         (touch ? '<button type="button" role="menuitem" class="attach-menu-item" data-act="camera">' + ICON_CAMERA + "<span>Take a photo</span></button>" : "") +
         '<button type="button" role="menuitem" class="attach-menu-item" data-act="photos">' + ICON_IMAGE + "<span>Photo library</span></button>" +
-        '<p class="attach-menu-note">Images, PDFs, code and text files</p>' +
+        '<p class="attach-menu-note">Images, short videos, PDFs, code and text files</p>' +
         /* optional tool toggles (chat: web search, Deep Think), so the
            composer itself stays to "+", the model and send */
         (opts.extras && opts.extras.length ? '<div class="attach-menu-sep" role="separator"></div>' +
@@ -571,7 +605,12 @@
       if (!incoming.length || t.disabled) return;
       const rejected = [];
       incoming.forEach(function (file) {
-        const kind = isPdf(file) ? "pdf" : isImage(file) ? "image" : isText(file) ? "text" : null;
+        const video = /^video\//.test(file.type) || /\.(mp4|webm|mov)$/i.test(file.name || "");
+        if (/^audio\//.test(file.type) || /\.(mp3|wav|m4a)$/i.test(file.name || "")) {
+          LM.ui && LM.ui.toast("Audio isn't supported yet: no transcription backend.", "warn");
+          return;
+        }
+        const kind = video || isImage(file) ? "image" : isPdf(file) ? "pdf" : isText(file) ? "text" : null;
         if (!kind) { rejected.push(file.name || "file"); return; }
         if (t.items.length >= LIMITS.maxFiles) {
           LM.ui && LM.ui.toast("Up to " + LIMITS.maxFiles + " files per message.", "warn");
@@ -584,7 +623,7 @@
         const item = { id: uid(), kind: kind, name: file.name || (kind === "image" ? "photo.jpg" : "file"), size: file.size, status: "reading" };
         item.onProgress = render;
         t.items.push(item);
-        (kind === "pdf" ? readPdf(item, file) : kind === "image" ? readImage(item, file) : readText(item, file))
+        (kind === "pdf" ? readPdf(item, file) : video ? readVideo(item, file) : kind === "image" ? readImage(item, file) : readText(item, file))
           .then(function () {
             if (usedBytes() + item.bytes > LIMITS.budget) {
               throw new Error("Too much to send in one message. Remove a file and try again.");
