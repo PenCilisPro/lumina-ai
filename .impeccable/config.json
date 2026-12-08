@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "cli.html"
+        ],
+        "createdAt": "2026-12-08T10:56:26.849Z",
+        "reason": "Claude: cli.html reuses the existing login.html .auth-bg backdrop from css/auth.css so the CLI handoff matches the sign-in page it follows; the halo is the site's established auth design, not new to this page"
+      }
+    ]
+  }
+}
