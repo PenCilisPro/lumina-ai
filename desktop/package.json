@@ -32,6 +32,12 @@
       "web/**",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "build/bin",
+        "to": "bin"
+      }
+    ],
     "win": {
       "target": [
         "nsis",

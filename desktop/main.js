@@ -138,7 +138,7 @@ function createWindow() {
     cb(["clipboard-sanitized-write", "clipboard-read", "notifications", "media"].indexOf(perm) >= 0);
   });
 
-  win.loadURL(ORIGIN + "/index.html");
+  win.loadURL(ORIGIN + "/index.html" + (argCwd(process.argv) ? "?view=code" : "")); /* started by `lumina`: open Lumina Code */
   win.on("closed", function () { win = null; cursor.hide(); });
 }
 
@@ -160,7 +160,15 @@ function on(name, fn) {
   });
 }
 
-let cwd = null;
+/* `lumina` in a terminal (build/bin/lumina.cmd) passes the folder it was typed in */
+function argCwd(argv) {
+  const a = (argv || []).find(function (x) { return x.indexOf("--cwd=") === 0; });
+  if (!a) return null;
+  const d = a.slice(6).replace(/"/g, "");
+  try { return fs.statSync(d).isDirectory() ? path.resolve(d) : null; } catch (e) { return null; }
+}
+
+let cwd = argCwd(process.argv);
 
 on("desktop:info", function () {
   return {
