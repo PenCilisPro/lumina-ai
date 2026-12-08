@@ -6,6 +6,10 @@ import Foundation
 enum LuminaConfig {
     static let backendURL = URL(string: "https://lumina-ai-sooty-nine.vercel.app")!
     static let supabaseURL = URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
+    /// Where Supabase sends "Continue with Google" back to. List it in
+    /// Supabase → Authentication → URL Configuration → Redirect URLs.
+    static let authCallbackScheme = "lumina"
+    static let authCallbackURL = "lumina://auth-callback"
     static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmbHVvemN2dXdsbWhybGp5ZnRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0OTM3NjcsImV4cCI6MjEwNjA2OTc2N30.neBMOJPUKuLj5OByU0zL_hXKvDKJeqdFpvAqUwO7yeQ"
 
     /// How many recent messages are sent as context (js/config.js).

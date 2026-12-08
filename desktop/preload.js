@@ -23,5 +23,8 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   githubCheck: call("desktop:githubCheck"),
   googleConnect: call("desktop:googleConnect"),
   googleDisconnect: call("desktop:googleDisconnect"),
+  authRedirectUrl: call("desktop:authRedirectUrl"),
+  authGoogle: call("desktop:authGoogle"),
+  authCancel: call("desktop:authCancel"),
   openPath: call("desktop:openPath")
 });
