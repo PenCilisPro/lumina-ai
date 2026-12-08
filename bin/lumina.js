@@ -160,86 +160,100 @@ const LUMI = [
   "..##########...",
   "...########....",
   "....######.....",
-  "....#....#....."
+  "....#....#.....",
+  "..............."
 ];
-/* the Lumina logo's crescent, top right (where the reference puts its logo) */
-const MOON = [
-  "....######..",
-  "..######....",
-  ".#####......",
-  ".####.......",
-  "#####.......",
-  "####........",
-  "####........",
-  "#####.......",
-  ".####.......",
-  ".#####......",
-  "..######....",
-  "....######.."
-];
-const CLOUD_A = [
-  "........#######.......",
-  "....###.#########.....",
-  "..#####################",
-  "#######################",
-  "#######################"
-];
-const CLOUD_B = [
-  ".......#####.......",
-  "....###########....",
-  "...#############...",
-  "###################"
-];
-const SW = 58, SH = 22;
-const STARS = [[27, 1, 1], [33, 4, 0], [1, 6, 0], [24, 7, 1], [55, 3, 1], [49, 9, 0], [31, 10, 1], [56, 7, 0]];
 
-function scene() {
-  const px = [];
-  for (let y = 0; y < SH; y++) px.push(new Array(SW).fill(null));
-  function stamp(map, ox, oy, color) {
-    map.forEach(function (row, y) {
-      for (let x = 0; x < row.length; x++) {
-        const c = color(row[x], x, y, map);
-        if (c && oy + y < SH && ox + x < SW) px[oy + y][ox + x] = c;
-      }
-    });
-  }
-  const cloud = function (ch, x, y) { return ch === "#" ? ((x + y) % 2 ? [74, 74, 88] : [58, 58, 70]) : null; };
-  stamp(CLOUD_A, 2, 1, cloud);
-  stamp(CLOUD_B, 26, 14, cloud);
-  stamp(MOON, 42, 1, function (ch, x, y) {
-    if (ch !== "#") return null;
-    return x > 2 && (x + y) % 2 ? [196, 190, 240] : [236, 234, 255];   /* dithered shading on the inner edge */
-  });
-  stamp(LUMI, 6, SH - LUMI.length, function (ch, x, y, map) {
+/* two pixels per character cell with half blocks, 24-bit colour */
+function lumiLines() {
+  const W = LUMI[0].length, H = LUMI.length;
+  const color = function (x, y) {
+    const ch = LUMI[y][x];
     if (ch === "*") return [255, 255, 255];
     if (ch === "o") return [20, 20, 28];
     if (ch !== "#") return null;
-    const t = (x + y) / (map[0].length + map.length);
+    const t = (x + y) / (W + H);
     return BLUE.map(function (b, i) { return Math.round(b + (PURPLE[i] - b) * t); });
-  });
-
+  };
   const out = [];
-  for (let r = 0; r < SH / 2; r++) {
+  for (let y = 0; y < H; y += 2) {
     let line = "";
-    for (let x = 0; x < SW; x++) {
-      const top = px[2 * r][x], bot = px[2 * r + 1][x];
-      const star = STARS.find(function (s) { return s[0] === x && s[1] === r; });
-      if (!top && !bot) line += star ? (star[2] ? BOLD + "*" + R : DIM + "*" + R) : " ";
+    for (let x = 0; x < W; x++) {
+      const top = color(x, y), bot = color(x, y + 1);
+      if (!top && !bot) line += " ";
       else if (top && bot) line += rgb(top) + bgc(bot) + "▀" + R;
       else if (top) line += rgb(top) + "▀" + R;
       else line += rgb(bot) + "▄" + R;
     }
-    out.push(line);
+    out.push(line);                        /* full width, so centring keeps the rows aligned */
   }
-  return out.join("\n");
+  while (!out[out.length - 1].replace(/\x1b\[[0-9;]*m/g, "").trim()) out.pop();
+  return out;
 }
 
-function banner() {
-  const rule = dim("┄".repeat(SW));
-  console.log(paint(PURPLE, "Welcome to Lumina Code") + " " + dim("v1.0"));
-  if (!TTY) return;
-  console.log(rule + "\n" + scene() + "\n" + rule + "\n");
+const vis = function (t) { return t.replace(/\x1b\[[0-9;]*m/g, "").length; };
+function fit(t, w) {                       /* pad or cut to w visible columns */
+  if (vis(t) <= w) return t + " ".repeat(w - vis(t));
+  let out = "", n = 0;
+  for (const part of t.split(/(\x1b\[[0-9;]*m)/)) {
+    if (/^\x1b/.test(part)) { out += part; continue; }
+    for (const ch of part) { if (n >= w - 1) break; out += ch; n++; }
+  }
+  return out + R + "…";
+}
+const center = function (t, w) { const pad = Math.max(0, Math.floor((w - vis(t)) / 2)); return fit(" ".repeat(pad) + t, w); };
+
+/* Claude Code-style start box: Lumi and the account on the left, tips on the right */
+function banner(info) {
+  if (!TTY) { console.log("Lumina Code v1.0" + (info.email ? " · " + info.email : "")); return; }
+  const total = Math.min(process.stdout.columns || 80, 110);
+  const B = function (t) { return paint(PURPLE, t); };
+  const left = [
+    "",
+    BOLD + (info.email ? "Welcome back!" : "Welcome to Lumina Code") + R,
+    ""
+  ].concat(lumiLines(), [
+    "",
+    dim("Lumina Code 1.0" + (info.plan ? " · " + info.plan : "")),
+    info.email ? dim(info.email) : "",
+    dim(process.cwd())
+  ]).filter(function (l, i, a) { return l !== "" || i < 3 || a[i - 1] !== ""; });
+  const right = [
+    paint(PURPLE, "Tips for getting started"),
+    "Ask Lumina Code to build, debug, refactor or explain",
+    "Run " + paint(BLUE, "lumina app") + " to open the desktop app in this folder",
+    "\u0000rule",
+    paint(PURPLE, "Commands"),
+    "/clear starts over · /exit quits",
+    "lumina logout signs out"
+  ];
+  const title = " Lumina Code " + dim("v1.0") + " ";
+  if (total < 76) {                        /* narrow window: one column */
+    const w = total - 4;
+    console.log(B("╭─") + title + B("─".repeat(Math.max(0, total - 3 - vis(title))) + "╮"));
+    left.forEach(function (l) { console.log(B("│") + " " + center(l, w) + " " + B("│")); });
+    console.log(B("╰" + "─".repeat(total - 2) + "╯") + "\n");
+    return;
+  }
+  const lw = Math.floor((total - 7) * 0.45), rw = total - 7 - lw;
+  const rows = Math.max(left.length, right.length + 1);
+  console.log(B("╭─") + title + B("─".repeat(lw + 1 - vis(title)) + "┬" + "─".repeat(rw + 2) + "╮"));
+  for (let i = 0; i < rows; i++) {
+    let r = i === 0 ? "" : right[i - 1] || "";
+    if (r === "\u0000rule") r = dim("─".repeat(rw));
+    console.log(B("│") + " " + center(left[i] || "", lw) + " " + B("│") + " " + fit(r, rw) + " " + B("│"));
+  }
+  console.log(B("╰" + "─".repeat(lw + 2) + "┴" + "─".repeat(rw + 2) + "╯") + "\n");
+}
+
+/* plan and email for the box; quiet on any failure */
+async function account(t) {
+  if (!t) return {};
+  try {
+    const r = await fetch(base + "/api/usage", { headers: { Authorization: "Bearer " + t }, signal: AbortSignal.timeout(2500) });
+    const j = await r.json();
+    return { email: j.email || "", plan: j.plan ? j.plan.charAt(0).toUpperCase() + j.plan.slice(1) + " plan" : "" };
+  } catch (e) { return {}; }
 }
 
 /* arrow-key picker; resolves to the chosen index */
@@ -310,10 +324,13 @@ async function main() {
   const once = args.join(" ").trim();
   if (once) { await ask([{ role: "user", content: once }]); return; }
 
-  banner();
-  if (TTY && !local && !(await token()) && !(await signInScreen())) return;
-  console.log(dim(" " + MODEL + " · " + process.cwd()));
-  console.log(dim(" /clear to reset · /exit to quit") + "\n");
+  let t = await token();
+  if (TTY && !local && !t) {
+    banner({});
+    if (!(await signInScreen())) return;
+    t = await token();
+  }
+  banner(await account(t));
 
   const history = [];
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: paint(BLUE, "❯ ") });

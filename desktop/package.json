@@ -9,7 +9,7 @@
   "scripts": {
     "prepare-web": "node scripts/prepare-web.js",
     "start": "npm run prepare-web && electron .",
-    "dist:win": "npm run prepare-web && electron-builder --win --x64",
+    "dist:win": "npm run prepare-web && node scripts/fetch-node.js && electron-builder --win --x64",
     "dist:mac": "npm run prepare-web && electron-builder --mac",
     "dist:linux": "npm run prepare-web && electron-builder --linux AppImage"
   },
@@ -51,7 +51,13 @@
         "nsis",
         "zip"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "build/node",
+          "to": "node"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
