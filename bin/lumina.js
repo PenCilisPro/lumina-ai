@@ -134,6 +134,174 @@ async function ask(messages) {
   return out;
 }
 
+/* ---------- welcome screen ---------- */
+
+const TTY = !!(process.stdout.isTTY && process.stdin.isTTY);
+const rgb = function (c) { return "\x1b[38;2;" + c.join(";") + "m"; };
+const bgc = function (c) { return "\x1b[48;2;" + c.join(";") + "m"; };
+const R = "\x1b[0m", DIM = "\x1b[2m", BOLD = "\x1b[1m";
+const BLUE = [59, 130, 246], PURPLE = [139, 92, 246];
+const paint = function (c, t) { return TTY ? rgb(c) + t + R : t; };
+const dim = function (t) { return TTY ? DIM + t + R : t; };
+
+/* Lumi, the mascot. Same drawing as LUMI_MAP in js/code.js: keep in sync. */
+const LUMI = [
+  "...............",
+  "....###.....*..",
+  "...###.....***.",
+  "..####......*..",
+  ".######........",
+  ".######........",
+  "#######........",
+  "########.......",
+  "##o##o#####....",
+  ".#o##o#######..",
+  ".############..",
+  "..##########...",
+  "...########....",
+  "....######.....",
+  "....#....#....."
+];
+/* the Lumina logo's crescent, top right (where the reference puts its logo) */
+const MOON = [
+  "....######..",
+  "..######....",
+  ".#####......",
+  ".####.......",
+  "#####.......",
+  "####........",
+  "####........",
+  "#####.......",
+  ".####.......",
+  ".#####......",
+  "..######....",
+  "....######.."
+];
+const CLOUD_A = [
+  "........#######.......",
+  "....###.#########.....",
+  "..#####################",
+  "#######################",
+  "#######################"
+];
+const CLOUD_B = [
+  ".......#####.......",
+  "....###########....",
+  "...#############...",
+  "###################"
+];
+const SW = 58, SH = 22;
+const STARS = [[27, 1, 1], [33, 4, 0], [1, 6, 0], [24, 7, 1], [55, 3, 1], [49, 9, 0], [31, 10, 1], [56, 7, 0]];
+
+function scene() {
+  const px = [];
+  for (let y = 0; y < SH; y++) px.push(new Array(SW).fill(null));
+  function stamp(map, ox, oy, color) {
+    map.forEach(function (row, y) {
+      for (let x = 0; x < row.length; x++) {
+        const c = color(row[x], x, y, map);
+        if (c && oy + y < SH && ox + x < SW) px[oy + y][ox + x] = c;
+      }
+    });
+  }
+  const cloud = function (ch, x, y) { return ch === "#" ? ((x + y) % 2 ? [74, 74, 88] : [58, 58, 70]) : null; };
+  stamp(CLOUD_A, 2, 1, cloud);
+  stamp(CLOUD_B, 26, 14, cloud);
+  stamp(MOON, 42, 1, function (ch, x, y) {
+    if (ch !== "#") return null;
+    return x > 2 && (x + y) % 2 ? [196, 190, 240] : [236, 234, 255];   /* dithered shading on the inner edge */
+  });
+  stamp(LUMI, 6, SH - LUMI.length, function (ch, x, y, map) {
+    if (ch === "*") return [255, 255, 255];
+    if (ch === "o") return [20, 20, 28];
+    if (ch !== "#") return null;
+    const t = (x + y) / (map[0].length + map.length);
+    return BLUE.map(function (b, i) { return Math.round(b + (PURPLE[i] - b) * t); });
+  });
+
+  const out = [];
+  for (let r = 0; r < SH / 2; r++) {
+    let line = "";
+    for (let x = 0; x < SW; x++) {
+      const top = px[2 * r][x], bot = px[2 * r + 1][x];
+      const star = STARS.find(function (s) { return s[0] === x && s[1] === r; });
+      if (!top && !bot) line += star ? (star[2] ? BOLD + "*" + R : DIM + "*" + R) : " ";
+      else if (top && bot) line += rgb(top) + bgc(bot) + "▀" + R;
+      else if (top) line += rgb(top) + "▀" + R;
+      else line += rgb(bot) + "▄" + R;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
+function banner() {
+  const rule = dim("┄".repeat(SW));
+  console.log(paint(PURPLE, "Welcome to Lumina Code") + " " + dim("v1.0"));
+  if (!TTY) return;
+  console.log(rule + "\n" + scene() + "\n" + rule + "\n");
+}
+
+/* arrow-key picker; resolves to the chosen index */
+function choose(options) {
+  return new Promise(function (resolve) {
+    let i = 0;
+    const lines = options.length * 2;
+    function draw(first) {
+      if (!first) process.stdout.write("\x1b[" + lines + "A");
+      options.forEach(function (o, k) {
+        const on = k === i;
+        process.stdout.write("\x1b[2K " + (on ? paint(BLUE, "❯") : " ") + " " + dim((k + 1) + ".") + " " +
+          (on ? paint([147, 197, 253], o[0]) : o[0]) + dim(" · " + o[1]) + "\n\n");
+      });
+    }
+    readline.emitKeypressEvents(process.stdin);
+    process.stdin.setRawMode(true);
+    process.stdin.resume();
+    draw(true);
+    function onKey(str, key) {
+      key = key || {};
+      if (key.ctrl && key.name === "c") { process.stdin.setRawMode(false); done(130); }
+      const n = parseInt(str, 10);
+      if (key.name === "up" || key.name === "k") i = (i + options.length - 1) % options.length;
+      else if (key.name === "down" || key.name === "j") i = (i + 1) % options.length;
+      else if (n >= 1 && n <= options.length) i = n - 1;
+      else if (key.name === "return") {
+        process.stdin.removeListener("keypress", onKey);
+        process.stdin.setRawMode(false);
+        process.stdin.pause();
+        resolve(i);
+        return;
+      } else return;
+      draw(false);
+    }
+    process.stdin.on("keypress", onKey);
+  });
+}
+
+function openBrowser(url) {
+  const cmd = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]]
+    : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
+  try { spawn(cmd[0], cmd[1], { stdio: "ignore", detached: true }).unref(); } catch (e) { /* print the link below */ }
+}
+
+/* returns false when the user has to finish something outside the terminal */
+async function signInScreen() {
+  console.log(" Lumina Code works with your Lumina account: Free, Pro, Max or Ultra.\n");
+  console.log(" Select login method:\n");
+  const pick = await choose([
+    ["Lumina account", "email and password"],
+    ["Create an account", "opens Lumina in your browser"]
+  ]);
+  if (pick === 1) {
+    openBrowser(HOSTED + "/login.html");
+    console.log(" Finish signing up at " + HOSTED + "/login.html, then run " + paint(BLUE, "lumina login") + ".");
+    return false;
+  }
+  await login();
+  return true;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args[0] === "login") return login();
@@ -142,14 +310,18 @@ async function main() {
   const once = args.join(" ").trim();
   if (once) { await ask([{ role: "user", content: once }]); return; }
 
+  banner();
+  if (TTY && !local && !(await token()) && !(await signInScreen())) return;
+  console.log(dim(" " + MODEL + " · " + process.cwd()));
+  console.log(dim(" /clear to reset · /exit to quit") + "\n");
+
   const history = [];
-  console.log("Lumina Code · " + MODEL + " · /clear to reset, /exit to quit");
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: "> " });
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: paint(BLUE, "❯ ") });
   rl.prompt();
   for await (const line of rl) {
     const text = line.trim();
     if (text === "/exit" || text === "/quit") break;
-    if (text === "/clear") { history.length = 0; console.log("(cleared)"); }
+    if (text === "/clear") { history.length = 0; console.log(dim("(cleared)")); }
     else if (text) {
       history.push({ role: "user", content: text });
       try { history.push({ role: "assistant", content: await ask(history) }); }
