@@ -38,10 +38,219 @@
     <h1>Changelog</h1>
     <p class="cl-lead">What's new in Lumina AI. Lumina is in beta.</p>
 
+    <article class="release lg-card" id="v3-65">
+      <div class="release-head">
+        <h2>Lumina Beta 3.65</h2>
+        <span class="tag">Latest</span>
+        <time datetime="2026-12-08">December 8, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Continue with Google.</strong> Sign in or create your Lumina account with Google on the website, the desktop app and the iPhone app. The first time, it creates the account; after that, it signs you in. In the desktop app, Google opens in your browser and Lumina picks up the sign-in when you finish there.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-6">
+      <div class="release-head">
+        <h2>Lumina Beta 3.6</h2>
+        <time datetime="2026-12-06">December 6, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Neon edge glow and Lumina's own cursor (desktop app).</strong> While Lumina Code controls your computer, a neon blue and purple glow runs around the edge of the screen and a Lumina cursor glides to each click. It stays up for the whole task and goes away when the task ends.</li>
+        <li><strong>One approval for the screen.</strong> Seeing the screen and using the mouse and keyboard are now a single question. Say yes once and it covers both for the rest of the session.</li>
+        <li><strong>Esc stops it.</strong> Lumina steps out of the way while it uses your screen, so Esc (pressed anywhere) stops the task and brings the window back.</li>
+      </ul>
+
+      <h3>Fixed</h3>
+      <ul>
+        <li>Screen tasks no longer stall on screenshots of Lumina's own window: the window is minimized during the task, so Lumina sees your real desktop and can open apps.</li>
+        <li>A click outside the screenshot (the model guessing a bigger screen, like y=975 on a 1280×720 picture) is now refused with the valid range instead of landing nowhere, so the model corrects itself.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-55">
+      <div class="release-head">
+        <h2>Lumina Beta 3.55</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>/usage in Lumina Code.</strong> Type <code>/usage</code> to see your daily limit and when it resets, what this session has used (requests, usage units, active time, per model), and what is filling the context window, biggest part first. The daily limit is the only limit Lumina enforces, so there are no 5-hour or weekly bars. Context numbers are estimates.</li>
+        <li><strong>/compact.</strong> Summarizes the session with the current model and continues from the summary, which frees context. Add a focus, like <code>/compact keep the database schema</code>. It counts as one request, Esc cancels it, and the full session stays in the sidebar as “… (before compact)”.</li>
+        <li><strong>/autocompact (desktop app).</strong> Turn it on and Lumina compacts a session once it reaches about 80% of the context window, just before it sends your next message. It never interrupts a turn that is already running, so a very long single turn can still fill the window. Off by default; <code>/autocompact off</code> turns it off.</li>
+      </ul>
+
+      <h3>Fixed</h3>
+      <ul>
+        <li>The context pane and the context meter in the desktop app now count the 80 messages the agent really sends, not 30, and count older tool results the way the agent shortens them.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-5">
+      <div class="release-head">
+        <h2>Lumina Beta 3.5</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Context pane.</strong> Lumina and Lumina Code have a pane on the right showing how much of the model's context window the next message would use, split into messages, attachments, tools, skill and system prompt, plus free space. It also lists your connected connectors. Toggle it from the top bar; it shows on wide windows only. The numbers are estimates (about 4 characters per token), and a connector's tools are counted as a fixed allowance because their real size depends on the service.</li>
+        <li><strong>Changed files.</strong> After a Lumina Code turn that edits files, a card lists each file with lines added and removed, and “View changes” shows the diffs.</li>
+        <li><strong>Copy, edit and resend your messages.</strong> In Lumina and Lumina Code, hover a message you sent to copy it, edit it, or send it again. Editing or resending replaces everything after that message. In Lumina Code, files the agent already changed on your computer stay changed.</li>
+        <li><strong>Read aloud.</strong> Replies can be read out with your browser's voice, and Lumina Code turns show when they happened.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-4">
+      <div class="release-head">
+        <h2>Lumina Beta 3.4</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>Fixes</h3>
+      <ul>
+        <li><strong>Lumina Code actually does the work.</strong> On the desktop app, Lumina Code could say “I'll use write_file… let me do that now” and then stop without touching your computer, showing its own planning as the answer. Lumina Code now uses the AI model's built-in function calling: tools are sent with every request and the model calls them directly, instead of writing calls as text that sometimes got lost. If a reply only describes a step, the model is told nothing happened and asked to do it; if it still takes no action, you get a clear “No action taken” note instead of a reply that looks done. Models without function calling fall back to the old text format automatically.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-35">
+      <div class="release-head">
+        <h2>Lumina Beta 3.35</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Marketplace.</strong> Settings → Marketplace has two tabs, Connectors and Skills, each with search and categories. Skills include short ones written for Lumina and real SKILL.md files from github.com/anthropics/skills, downloaded from a fixed version so they can't change under you.</li>
+        <li><strong>Permissions you can click.</strong> In Lumina Code on the desktop app, click the permission label in the status bar. Pick a preset, or set Ask, Allow or Block separately for editing files, running commands, mouse and keyboard, screenshots, files outside the folder and GitHub/Google changes. Block means Lumina can't do it and is told so.</li>
+        <li><strong>Brand icons</strong> on every connector that has one: bundled with the app, nothing loaded from another site.</li>
+      </ul>
+
+      <h3>Changes</h3>
+      <ul>
+        <li><strong>Set up opens the page right away.</strong> For services that need an app of yours, the service's own page opens as soon as you click, with a small form for the client ID and secret. The steps are tucked under “Steps, redirect URL and other ways”.</li>
+        <li>Settings → Connectors now lists what you have connected; finding new ones moved to the Marketplace.</li>
+      </ul>
+
+      <h3>Fixes</h3>
+      <ul>
+        <li><strong>Lumina Code answered with code instead of editing files.</strong> The Code model's built-in “always paste complete code in fenced blocks” instruction was fighting the desktop agent's “use tools to change files” rules. The agent now sends its own instructions only.</li>
+        <li>An empty reply from the model is retried once before an error is shown, and a reply that arrives only in the model's reasoning stream is now used.</li>
+        <li>The skill menu in the message box no longer shows the greeting through it.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-3">
+      <div class="release-head">
+        <h2>Lumina Beta 3.3</h2>
+                <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Skills in Lumina Code and Lumina Bot.</strong> Open the “+” in either one and choose Skills, or type <code>/</code> and a skill's name. The skill that is on shows as a chip you can click to turn it off. Each space remembers its own skill, so one in Code doesn't change Chat or Bot.</li>
+        <li><strong>Two skills come built in:</strong> <code>/caveman</code> (very short replies) and <code>/impeccable:impeccable</code> (design, critique and polish for frontends). They appear in every skills menu and can't be removed. Impeccable here is the instructions only; its scripts don't run in Lumina.</li>
+      </ul>
+
+      <h3>Removed</h3>
+      <ul>
+        <li><strong>Scheduled and Images are gone</strong> from the menu, the sidebar and the phone tab bar. Scheduled tasks you already made are not shown anymore.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-25">
+      <div class="release-head">
+        <h2>Lumina Beta 3.25</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Firebase (Firestore) connector.</strong> Settings → Connectors → Firebase (Firestore) lets Lumina read your Firestore databases through Google's hosted MCP server. It needs your own Google OAuth client (the setup guide walks through it). It's available on the web and desktop apps; only Firestore is offered, because Firebase's other tools run locally and have no hosted server.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-2">
+      <div class="release-head">
+        <h2>Lumina Beta 3.2</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>Install your own skills.</strong> Settings → Skills adds a skill from a file (a SKILL.md, or a .zip or .skill package), from a link (a GitHub folder, repository or SKILL.md, or any direct link), or from text you type or paste. You review the instructions before they are saved. Lumina uses a skill's instructions only: scripts and other files in a package are not run.</li>
+        <li><strong>Type / to use a skill.</strong> In the message box, type <code>/</code> and a skill's name to pick it, or write <code>/name your message</code> to turn it on and send in one go. You can still pick one from the “+” menu → Use a skill, and the chip above the box turns it off.</li>
+      </ul>
+
+      <h3>Changes</h3>
+      <ul>
+        <li>The built-in skills (Grok Mode, Study Coach, Code Reviewer, Writing Assistant, Research Analyst, Math Tutor, Brainstorm) are gone. If one was on, it is now off; install it again from Settings → Skills if you still want it.</li>
+        <li>Skills live in this browser, not on your account, so they don't follow you to other devices yet.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-1">
+      <div class="release-head">
+        <h2>Lumina Beta 3.1</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>New</h3>
+      <ul>
+        <li><strong>31 connectors, in categories.</strong> Settings → Connectors now lists GitHub, Google Workspace and 29 more services grouped as Developer tools, Files &amp; notes, Project management, Communication, Design &amp; content, Analytics &amp; data, Business &amp; payments and Search &amp; knowledge, with search and category filters. New: Neon, Dropbox, Box, Jira &amp; Confluence, monday.com, ClickUp, Asana, Slack, Intercom, Figma, Canva, Webflow, Sanity, PostHog, Amplitude, Mixpanel, Stripe, HubSpot, Attio, Context7, DeepWiki and Exa. Most connect in one click; Context7, DeepWiki and Exa need no sign-in at all.</li>
+        <li><strong>Guided setup when a service needs your own app.</strong> GitHub and Google (until the server has its own app), Slack, Asana, Box and HubSpot don't let apps sign themselves up. Pressing Set up shows the steps, a link to the service's developer page (GitHub's is pre-filled with read-only permissions), and a copy button for the redirect URL. Paste the client ID and secret and you sign in as usual. In the Windows app, Do it for me on this computer opens Lumina Code with the whole task ready to run.</li>
+        <li><strong>Settings is now separate pages.</strong> On computers each section opens on its own page, and the sidebar groups them under Preferences, Integrations and Data &amp; info, like the list on phones.</li>
+      </ul>
+
+      <h3>Changes</h3>
+      <ul>
+        <li>When many connectors are on, each one now gets a fair share of the tools Lumina can use in a reply instead of the first few using them all up. You can connect up to 30 custom or catalog MCP servers (was 10).</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v3-0">
+      <div class="release-head">
+        <h2>Lumina Beta 3.0</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>Changes</h3>
+      <ul>
+        <li><strong>The Windows app updates itself right away.</strong> It checks for a new version every 5 minutes, downloads it in the background and restarts into it as soon as no command is running and no reply is being written, with no prompt. Updating from an older version still needs one restart on your side.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v2-95">
+      <div class="release-head">
+        <h2>Lumina Beta 2.95</h2>
+        <time datetime="2026-12-05">December 5, 2026</time>
+      </div>
+
+      <h3>Changes</h3>
+      <ul>
+        <li><strong>Lumina Code has a cursor.</strong> In the Windows app, when Lumina Code uses your screen, a Lumina cursor glides to the spot first and pulses when it clicks, so you can see what it is doing. It never takes focus or blocks your mouse, and it disappears a few seconds after the last action. Editing files and running commands already worked; they still ask first, depending on your permission mode.</li>
+      </ul>
+    </article>
+
+    <article class="release lg-card" id="v2-9">
+      <div class="release-head">
+        <h2>Lumina Beta 2.9</h2>
+        <time datetime="2026-12-04">December 4, 2026</time>
+      </div>
+
+      <h3>Changes</h3>
+      <ul>
+        <li><strong>Lumina in Rust.</strong> The backend and the desktop app now also exist as Rust programs (in the rust/ folder of the repository). The Rust backend answers every request the same way the current one does, and the desktop app uses Tauri instead of Electron. Nothing you use today changes: the website and the Windows app keep running on the existing versions until the Rust ones are deployed.</li>
+      </ul>
+    </article>
+
     <article class="release lg-card" id="v2-8">
       <div class="release-head">
         <h2>Lumina Beta 2.8</h2>
-        <span class="tag">Latest</span>
         <time datetime="2026-12-04">December 4, 2026</time>
       </div>
 
@@ -109,7 +318,7 @@
 
       <h3>Privacy and security</h3>
       <ul>
-        <li>New <a href="https://lumina-ai-sooty-nine.vercel.app/privacy.html">Privacy Policy</a> and <a href="https://lumina-ai-sooty-nine.vercel.app/terms.html">Terms of Service</a>, linked from the sign-in page, the landing page and Settings.</li>
+        <li>New <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms of Service</a>, linked from the sign-in page, the landing page and Settings.</li>
         <li>Lumina's server is locked down: it refuses every request if its account system isn't set up (instead of letting anyone in), it no longer answers requests from other websites, and an endpoint that anyone could use to call the AI provider has been removed.</li>
       </ul>
     </article>
@@ -241,6 +450,38 @@
         <time datetime="2026-12-02">December 2, 2026</time>
       </div>
 
+      <h3>Lumina for the desktop</h3>
+      <ul>
+        <li><strong>Lumina is now a desktop app.</strong> Chat, Lumina Code, Lumina Bot, Scheduled and Settings all ship inside the app and run from your computer; only your messages go to Lumina's servers, as on the web.</li>
+        <li>Sign in with the same account. Your chats sync as before.</li>
+      </ul>
+
+      <h3>Lumina Code works on your computer</h3>
+      <ul>
+        <li><strong>In the desktop app, Lumina Code is an agent.</strong> Pick a project folder and ask: it reads and searches your files, edits them, runs commands (tests, builds, git) and checks its own work, step by step, right in the terminal.</li>
+        <li>Every step shows as a line like <code>⏺ Update(src/app.js)</code> with its result and a diff of what changed.</li>
+        <li><strong>You stay in control.</strong> Before an edit, a command, a GitHub or Google change, or touching the screen, Lumina Code asks: Yes, Yes for the rest of the session, or No. <b>Shift+Tab</b> (or <code>/permissions</code>) switches between Ask before edits, Accept edits and Bypass permissions.</li>
+        <li><strong>GitHub</strong>: <code>/github login</code> with a personal access token. Lumina Code can then use the GitHub API and the <code>gh</code> command, and git works with your existing setup.</li>
+        <li><strong>Google Workspace</strong>: <code>/google setup</code> and <code>/google login</code> connect Gmail, Drive, Docs, Sheets and Calendar through your own Google Cloud app.</li>
+        <li><strong>Computer use</strong>: Lumina Code can take screenshots and use the mouse and keyboard when a task needs an app on your screen. It always asks first unless you bypass permissions.</li>
+        <li>New commands: <code>/folder</code>, <code>/cd</code>, <code>/open</code>, <code>/permissions</code>, <code>/github</code>, <code>/google</code>. Tokens are stored encrypted on your computer and never sent to Lumina or the model.</li>
+      </ul>
+
+      <h3>A new app icon</h3>
+      <ul>
+        <li>The Lumina icon is now a white crescent moon, centered on the blue-to-purple Lumina gradient: on the desktop, on your home screen, in the browser tab and in the iPhone app.</li>
+      </ul>
+
+      <h3>Updates install themselves</h3>
+      <ul>
+        <li>The desktop app now checks for new versions, downloads them in the background and installs them when you restart Lumina. Install it once; no more reinstalling.</li>
+      </ul>
+
+      <h3>Meet Lumi</h3>
+      <ul>
+        <li>Lumina Code has a mascot: Lumi, the crescent moon from the Lumina logo as a little pixel character, with a twinkling star. It greets you in a new welcome box (on the web too) and bounces in the terminal header while Lumina Code works.</li>
+      </ul>
+
       <h3>The iPhone app does everything the website does</h3>
       <ul>
         <li><strong>The iPhone app is now a complete native Lumina.</strong> Chat, Lumina Code, Lumina Bot and Scheduled all work in the app instead of opening the website.</li>
@@ -254,7 +495,7 @@
         <li>The sign-in screen has the website's look, with show password, confirm password and password reset.</li>
         <li>Spaces your plan doesn't include show a lock and open Plans.</li>
       </ul>
-      <h3>Still website-only</h3>
+      <h3>Still website-only on iPhone</h3>
       <ul>
         <li>Notifications while the app is fully closed: the website uses web push, which an iPhone app can't receive. Tasks still run on time.</li>
         <li>Some messages that only exist in the app are in English for now.</li>

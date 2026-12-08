@@ -80,6 +80,25 @@ Notes:
 
 ---
 
+### Continue with Google
+
+The login page, the desktop app and the iOS app have a **Continue with Google**
+button (signs in, or creates the account on first use). It stays inert, with
+a "not turned on yet" message, until Google is enabled on the Supabase project:
+
+1. Google Cloud Console → APIs & Services → Credentials → **Create OAuth client ID** →
+   *Web application*. Authorized redirect URI:
+   `https://<project-ref>.supabase.co/auth/v1/callback`.
+2. Supabase → Authentication → Providers → **Google**: enable, paste the client ID and secret.
+3. Supabase → Authentication → URL Configuration → **Redirect URLs**, add:
+   - `https://<your-site>/login.html` (website, mobile web)
+   - `http://127.0.0.1:43823/auth/callback` (desktop app: Google opens in the
+     browser and returns to a one-shot local server, `desktop/lib/oauth.js`)
+   - `lumina://auth-callback` (iOS app, `ASWebAuthenticationSession` + PKCE)
+
+A redirect URL missing from that list makes Supabase fall back to the Site URL,
+so the desktop app waits (5 minutes, or click the button again to cancel).
+
 ## Backend contract
 
 Lumina sends an **OpenAI chat-completions compatible** request — most existing proxy/gateway implementations work unchanged:

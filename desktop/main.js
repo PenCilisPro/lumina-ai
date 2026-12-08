@@ -14,6 +14,7 @@ const secrets = require("./lib/secrets");
 const google = require("./lib/google");
 const cursor = require("./lib/cursor");
 const computer = require("./lib/computer");
+const oauth = require("./lib/oauth");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -238,6 +239,15 @@ on("desktop:secretSet", function (e, key, value) {
 on("desktop:githubCheck", function () { return tools.githubWhoAmI(); });
 on("desktop:googleConnect", function () { return google.connect(); });
 on("desktop:googleDisconnect", function () { google.disconnect(); return true; });
+
+/* "Continue with Google" for the Lumina account (lib/oauth.js) */
+on("desktop:authRedirectUrl", function () { return oauth.redirectUrl(); });
+on("desktop:authGoogle", function (e, authUrl) {
+  return oauth.signIn(authUrl, function () {
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
+  });
+});
+on("desktop:authCancel", function () { oauth.cancel(); return true; });
 on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));
   return shell.openPath(full);
@@ -262,6 +272,6 @@ if (!app.requestSingleInstanceLock()) {
     app.on("activate", function () { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
   app.on("will-quit", function () { try { globalShortcut.unregisterAll(); } catch (e) { /* ignore */ } });
-  app.on("window-all-closed", function () { tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
+  app.on("window-all-closed", function () { oauth.cancel(); tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
 }
 

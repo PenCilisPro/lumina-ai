@@ -16,6 +16,7 @@
   const CDN_FALLBACK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
   const LOGIN_PAGE = "login.html";
   const LANDING_PAGE = "landing.html";
+  const NEXT_KEY = "lm-auth-next";   /* where to go after the Google round trip */
 
   let client = null;
   let clientPromise = null;
@@ -95,7 +96,9 @@
       "email rate limit exceeded": "Too many emails sent. Please wait a minute and try again.",
       "over_request_rate_limit": "Too many attempts. Please wait a moment and try again.",
       "user banned": "This account has been disabled.",
-      "signups not allowed": "New sign-ups are currently disabled on this server."
+      "signups not allowed": "New sign-ups are currently disabled on this server.",
+      "provider is not enabled": "Google sign-in isn't turned on for Lumina yet. Use email and password for now.",
+      "code verifier": "Google sign-in expired. Please try again."
     };
     const lower = raw.toLowerCase();
     for (const key in map) {
@@ -121,6 +124,70 @@
     const res = await c.auth.signInWithPassword({ email: email, password: password });
     if (res.error) throw res.error;
     return res.data;
+  }
+
+  /* "Continue with Google": signs in, or creates the account on first use.
+     Website / mobile web: the page goes to Google and comes back to
+       login.html, where detectSessionInUrl picks up the session.
+     Desktop app: Google won't sign in inside an embedded window, so the
+       page opens in the browser and returns to a loopback server in the
+       main process (desktop/lib/oauth.js) with a PKCE code, which is
+       swapped for a session here. Resolves with the session on desktop;
+       on the web the page navigates away instead.                       */
+  /* Supabase answers an /authorize for a disabled provider with a bare
+     JSON error page, so ask first. Unknown (offline) counts as enabled. */
+  async function googleEnabled() {
+    try {
+      const cfg = LM.supabaseConfig;
+      const r = await fetch(cfg.url.replace(/\/+$/, "") + "/auth/v1/settings", { headers: { apikey: cfg.anonKey } });
+      if (!r.ok) return true;
+      const j = await r.json();
+      return !(j && j.external && j.external.google === false);
+    } catch (e) {
+      return true;
+    }
+  }
+
+  async function signInWithGoogle(next) {
+    const c = await requireClient();
+    if (!(await googleEnabled())) throw new Error("Google sign-in isn't turned on for Lumina yet. Use email and password for now.");
+    const desk = window.luminaDesktop;
+    if (desk && desk.authGoogle) {
+      /* A separate PKCE client on the same storage: the app's own client
+         keeps the implicit flow that password-reset links rely on.       */
+      const pkce = window.supabase.createClient(LM.supabaseConfig.url, LM.supabaseConfig.anonKey, {
+        auth: { flowType: "pkce", persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      const start = await pkce.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: await desk.authRedirectUrl(), skipBrowserRedirect: true, queryParams: { prompt: "select_account" } }
+      });
+      if (start.error) throw start.error;
+      const back = await desk.authGoogle(start.data.url);
+      if (!back || !back.ok) {
+        const e = new Error((back && back.error) || "Google sign-in did not finish.");
+        if (back && back.cancelled) e.cancelled = true;
+        throw e;
+      }
+      const res = await pkce.auth.exchangeCodeForSession(back.code);
+      if (res.error) throw res.error;
+      return res.data.session;
+    }
+    try { if (next) sessionStorage.setItem(NEXT_KEY, next); } catch (e) { /* storage blocked */ }
+    const res = await c.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: (LM.supabaseConfig || {}).redirectTo || location.origin + "/" + LOGIN_PAGE,
+        queryParams: { prompt: "select_account" }
+      }
+    });
+    if (res.error) throw res.error;
+    return null;
+  }
+
+  function cancelGoogle() {
+    const desk = window.luminaDesktop;
+    if (desk && desk.authCancel) desk.authCancel();
   }
 
   async function signOut() {
@@ -189,12 +256,16 @@
      page "auth": redirect to the app when already signed in
                   (skipped while a password-recovery link is being used).  */
 
+  function safeNext(v) { return v && v.charAt(0) === "/" && v.charAt(1) !== "/" ? v : null; }
+
   function nextPage() {
+    let stored = null;
+    try { stored = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch (e) { /* storage blocked */ }
     try {
-      const next = new URLSearchParams(location.search).get("next");
-      if (next && next.charAt(0) === "/" && next.charAt(1) !== "/") return next;
+      const next = safeNext(new URLSearchParams(location.search).get("next"));
+      if (next) return next;
     } catch (e) { /* ignore malformed URLs */ }
-    return "index.html";
+    return safeNext(stored) || "index.html";
   }
 
   function bindSignOutButtons() {
@@ -255,6 +326,9 @@
     gate: gate,
     signUp: signUp,
     signIn: signIn,
+    signInWithGoogle: signInWithGoogle,
+    cancelGoogle: cancelGoogle,
+    nextPage: nextPage,
     signOut: signOut,
     deleteAccount: deleteAccount,
     requestPasswordReset: requestPasswordReset,

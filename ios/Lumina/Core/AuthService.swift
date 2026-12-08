@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+import AuthenticationServices
+import CryptoKit
+import UIKit
 
 struct AuthSession: Codable {
     var accessToken: String
@@ -10,8 +13,8 @@ struct AuthSession: Codable {
     var name: String? = nil
 }
 
-/// Email + password sign-in against Supabase Auth's REST API (the same
-/// project the website uses). The session lives in the Keychain.
+/// Email + password and Google sign-in against Supabase Auth's REST API
+/// (the same project the website uses). The session lives in the Keychain.
 @MainActor
 @Observable
 final class AuthService {
@@ -45,6 +48,45 @@ final class AuthService {
     func signIn(email: String, password: String) async throws {
         let json = try await supabase("auth/v1/token", query: ["grant_type": "password"],
                                       body: ["email": email, "password": password])
+        guard let s = Self.parseSession(json) else { throw APIError.message(String(localized: "Sign-in failed. Please try again.")) }
+        store(s)
+    }
+
+    /// "Continue with Google": signs in, or creates the account on first
+    /// use. Google's page opens in a system sign-in sheet
+    /// (ASWebAuthenticationSession), Supabase sends it back to
+    /// lumina://auth-callback with a PKCE code, and the code is swapped for
+    /// a session here. Throws CancellationError when the user closes the sheet.
+    func signInWithGoogle() async throws {
+        let verifier = Self.randomURLSafe(byteCount: 48)
+        let challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
+        var comps = URLComponents(url: LuminaConfig.supabaseURL.appendingPathComponent("auth/v1/authorize"),
+                                  resolvingAgainstBaseURL: false)!
+        comps.queryItems = [
+            URLQueryItem(name: "provider", value: "google"),
+            URLQueryItem(name: "redirect_to", value: LuminaConfig.authCallbackURL),
+            URLQueryItem(name: "code_challenge", value: challenge),
+            URLQueryItem(name: "code_challenge_method", value: "s256"),
+            URLQueryItem(name: "prompt", value: "select_account")
+        ]
+        let callback = try await WebSignIn.run(url: comps.url!, scheme: LuminaConfig.authCallbackScheme)
+
+        // Supabase reports errors in the query or the fragment.
+        var params: [String: String] = [:]
+        let parsed = URLComponents(url: callback, resolvingAgainstBaseURL: false)
+        for item in parsed?.queryItems ?? [] { params[item.name] = item.value ?? "" }
+        if let fragment = parsed?.fragment, let frag = URLComponents(string: "?" + fragment) {
+            for item in frag.queryItems ?? [] where params[item.name] == nil { params[item.name] = item.value ?? "" }
+        }
+        guard let code = params["code"], !code.isEmpty else {
+            let reason = params["error_description"] ?? params["error"]
+            if let reason, reason.localizedCaseInsensitiveContains("provider is not enabled") {
+                throw APIError.message(String(localized: "Google sign-in isn't turned on for Lumina yet. Use email and password for now."))
+            }
+            throw APIError.message(reason ?? String(localized: "Google sign-in did not finish. Please try again."))
+        }
+        let json = try await supabase("auth/v1/token", query: ["grant_type": "pkce"],
+                                      body: ["auth_code": code, "code_verifier": verifier])
         guard let s = Self.parseSession(json) else { throw APIError.message(String(localized: "Sign-in failed. Please try again.")) }
         store(s)
     }
@@ -154,6 +196,19 @@ final class AuthService {
                            expiresAt: Date().addingTimeInterval(expiresIn), email: email, name: name)
     }
 
+    private static func randomURLSafe(byteCount: Int) -> String {
+        var bytes = [UInt8](repeating: 0, count: byteCount)
+        _ = SecRandomCopyBytes(kSecRandomDefault, byteCount, &bytes)
+        return base64URL(Data(bytes))
+    }
+
+    private static func base64URL(_ data: Data) -> String {
+        data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
     /// The `sub` claim of a JWT (no signature check: it's our own token).
     static func subject(of jwt: String) -> String? {
         let parts = jwt.split(separator: ".")
@@ -163,5 +218,44 @@ final class AuthService {
         guard let data = Data(base64Encoded: b64),
               let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         return json["sub"] as? String
+    }
+}
+
+/// Runs one ASWebAuthenticationSession and returns the callback URL.
+/// Shares cookies with Safari, so an existing Google sign-in is reused.
+@MainActor
+private final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private var session: ASWebAuthenticationSession?
+    private static var current: WebSignIn?   // kept alive until the sheet closes
+
+    static func run(url: URL, scheme: String) async throws -> URL {
+        let runner = WebSignIn()
+        current = runner
+        defer { current = nil }
+        return try await withCheckedThrowingContinuation { cont in
+            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, error in
+                if let callback {
+                    cont.resume(returning: callback)
+                } else if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
+                    cont.resume(throwing: CancellationError())
+                } else {
+                    cont.resume(throwing: error ?? APIError.message(String(localized: "Google sign-in did not finish. Please try again.")))
+                }
+            }
+            s.presentationContextProvider = runner
+            s.prefersEphemeralWebBrowserSession = false
+            runner.session = s
+            if !s.start() {
+                cont.resume(throwing: APIError.message(String(localized: "Could not open Google sign-in.")))
+            }
+        }
+    }
+
+    nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        MainActor.assumeIsolated {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+            return scene?.keyWindow ?? scene?.windows.first ?? ASPresentationAnchor()
+        }
     }
 }

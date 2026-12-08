@@ -16,6 +16,7 @@ struct AuthView: View {
     @State private var confirm = ""
     @State private var showPassword = false
     @State private var busy = false
+    @State private var googleBusy = false
     @State private var error: String?
     @State private var info: String?
     @FocusState private var focus: Field?
@@ -51,6 +52,14 @@ struct AuthView: View {
             }
 
             if mode != .forgot {
+                googleButton
+                HStack(spacing: 12) {
+                    Rectangle().fill(Theme.borderStrong).frame(height: 1)
+                    Text("or").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Rectangle().fill(Theme.borderStrong).frame(height: 1)
+                }
+                .accessibilityHidden(true)
+
                 HStack(spacing: 4) {
                     tab("Sign in", .signIn)
                     tab("Create account", .signUp)
@@ -124,6 +133,44 @@ struct AuthView: View {
         }
         .padding(22)
         .glass(RoundedRectangle(cornerRadius: 26, style: .continuous), tint: 0.6)
+    }
+
+    /// Signs in, or creates the account the first time (same as the website).
+    private var googleButton: some View {
+        Button {
+            Task { await google() }
+        } label: {
+            HStack(spacing: 10) {
+                if googleBusy {
+                    ProgressView().tint(Theme.text)
+                } else {
+                    Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18)
+                }
+                Text("Continue with Google").font(.system(size: 16, weight: .semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(Theme.elevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy || googleBusy)
+    }
+
+    private func google() async {
+        guard !busy, !googleBusy else { return }
+        googleBusy = true
+        error = nil
+        info = nil
+        defer { googleBusy = false }
+        do {
+            try await auth.signInWithGoogle()
+        } catch is CancellationError {
+            // closed the sheet: nothing to say
+        } catch {
+            self.error = APIError.describe(error)
+        }
     }
 
     private var title: LocalizedStringKey {
