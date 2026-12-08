@@ -36,6 +36,14 @@
       {
         "from": "build/bin",
         "to": "bin"
+      },
+      {
+        "from": "../bin/lumina.js",
+        "to": "cli/lumina.js"
+      },
+      {
+        "from": "../js/supabase-config.js",
+        "to": "cli/supabase-config.js"
       }
     ],
     "win": {

@@ -1,5 +1,5 @@
 ; Put `lumina` on the user's PATH so typing it in cmd / PowerShell / Windows
-; Terminal opens Lumina Code in the current folder (build/bin/lumina.cmd,
+; Terminal starts a Lumina Code chat (`lumina app` opens the window; build/bin/lumina.cmd,
 ; shipped as resources\bin). Per-user PATH, no admin needed.
 !include "WordFunc.nsh"
 !insertmacro WordReplace

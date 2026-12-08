@@ -47,7 +47,9 @@ npm link        # or: npm install -g .
 
 Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer. In-session: `/clear`, `/exit`.
 
-It starts the local server in this repo on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
+The Windows desktop installer puts the same command on your PATH (it runs on the app's bundled Node, nothing else to install). First run `lumina login` (email + password; Google-only accounts need a password set first), then `lumina`. `lumina app` opens the desktop window in the current folder instead.
+
+From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
 
 ## Sign in with Supabase
 
