@@ -37,6 +37,18 @@ Think, create, and explore with Lumina.
 
 ---
 
+## `lumina` command (cmd, PowerShell, any terminal)
+
+From the repo root, once (needs Node 18+):
+
+```bash
+npm link        # or: npm install -g .
+```
+
+Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer. In-session: `/clear`, `/exit`.
+
+It starts the local server in this repo on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
+
 ## Sign in with Supabase
 
 Lumina ships with a public landing page (`landing.html`) and an email + password

@@ -3,6 +3,9 @@
   "private": true,
   "version": "3.6.0",
   "description": "Lumina AI — chat frontend + bundled NVIDIA NIM backend",
+  "bin": {
+    "lumina": "bin/lumina.js"
+  },
   "scripts": {
     "start": "node server/server.js",
     "build": "node tools/build.js"
