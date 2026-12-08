@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Sign in to Lumina Code · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <meta name="theme-color" content="#212121">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<!-- `lumina` (bin/lumina.js) opens login.html?next=/cli.html?port=..&state=..
+     After sign-in this page asks once, then hands the session to the CLI's
+     one-shot listener on 127.0.0.1. Host is fixed and the port checked, so
+     this can't be turned into an open redirect.                          -->
+<body class="auth-body">
+  <div class="auth-bg" aria-hidden="true"></div>
+  <main class="auth-wrap">
+    <section class="auth-card" aria-label="Sign in to Lumina Code">
+      <h1 class="auth-title">Sign in to Lumina Code</h1>
+      <p class="auth-sub" id="cli-sub">Checking your account…</p>
+      <div id="cli-actions" hidden>
+        <button id="cli-go" class="btn btn-primary auth-submit" type="button">Continue in the terminal</button>
+        <p class="auth-sub" style="margin-top:12px">Only continue if you just ran <code>lumina</code> on this computer.</p>
+      </div>
+    </section>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var port = Number(q.get("port"));
+    var state = q.get("state") || "";
+    var sub = document.getElementById("cli-sub");
+    if (!(port >= 1024 && port <= 65535 && Number.isInteger(port)) || !/^[A-Za-z0-9_-]{16,64}$/.test(state)) {
+      sub.textContent = "This sign-in link is broken. Run lumina again in your terminal.";
+      return;
+    }
+    LM.auth.getSession().then(function (session) {
+      if (!session) {                       /* not signed in yet: sign in, then come back here */
+        location.replace("login.html?next=" + encodeURIComponent(location.pathname + location.search));
+        return;
+      }
+      sub.textContent = "Signed in as " + ((session.user && session.user.email) || "your account") + ".";
+      document.getElementById("cli-actions").hidden = false;
+      document.getElementById("cli-go").addEventListener("click", function () {
+        var h = new URLSearchParams({
+          state: state,
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+          expires_in: String(session.expires_in || 3600)
+        });
+        location.replace("http://127.0.0.1:" + port + "/callback#" + h.toString());
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

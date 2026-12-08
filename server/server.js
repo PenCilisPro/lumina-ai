@@ -41,6 +41,7 @@ const STATIC_ROUTES = [
   "/", "index.html",
   "/index.html", "index.html",
   "/login.html", "login.html",
+  "/cli.html", "cli.html",
   "/landing.html", "landing.html",
   "/settings.html", "settings.html",
   "/changelog.html", "changelog.html",

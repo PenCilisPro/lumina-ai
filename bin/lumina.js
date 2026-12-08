@@ -47,10 +47,67 @@ async function grant(type, body) {
   });
   const j = await r.json().catch(function () { return {}; });
   if (!r.ok || !j.access_token) throw new Error(j.error_description || j.msg || "Sign-in failed (" + r.status + ")");
-  const auth = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) };
+  return saveAuth(j);
+}
+
+function saveAuth(j) {
+  const auth = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (Number(j.expires_in) || 3600) };
   fs.mkdirSync(path.dirname(AUTH_FILE), { recursive: true });
   fs.writeFileSync(AUTH_FILE, JSON.stringify(auth), { mode: 0o600 });
   return auth;
+}
+
+/* Browser sign-in: open login.html?next=/cli.html?port&state. After sign-in,
+   cli.html sends the browser to http://127.0.0.1:<port>/callback#tokens; that
+   page posts the fragment back here, and the state proves it's our round trip. */
+const DONE_PAGE = '<!doctype html><meta charset="utf-8"><title>Lumina Code</title>' +
+  '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#131316;color:#e4e4ea;font:16px system-ui,sans-serif">' +
+  '<div style="text-align:center"><div style="font-size:40px">&#127769;</div><h1 style="font-size:22px;margin:12px 0 6px" id="t">Finishing sign-in…</h1>' +
+  '<p style="color:#9a9aa6" id="s"></p></div><script>' +
+  'var h=location.hash.slice(1);history.replaceState(null,"","/callback");' +
+  'fetch("/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:h}).then(function(r){' +
+  'document.getElementById("t").textContent=r.ok?"You\'re signed in to Lumina Code":"Sign-in didn\'t go through";' +
+  'document.getElementById("s").textContent=r.ok?"You can close this tab and go back to your terminal.":"Run lumina again in your terminal.";});' +
+  '</script>';
+
+function browserLogin(signup) {
+  const http = require("http");
+  const state = require("crypto").randomBytes(24).toString("base64url");
+  const site = local ? HOSTED : base;
+  return new Promise(function (resolve, reject) {
+    const srv = http.createServer(function (req, res) {
+      const u = new URL(req.url, "http://127.0.0.1");
+      if (req.method === "GET" && u.pathname === "/callback") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+        res.end(DONE_PAGE);
+        return;
+      }
+      if (req.method === "POST" && u.pathname === "/token") {
+        let body = "";
+        req.on("data", function (d) { if (body.length < 16384) body += d; });
+        req.on("end", function () {
+          const p = new URLSearchParams(body);
+          if (p.get("state") !== state || !p.get("access_token") || !p.get("refresh_token")) {
+            res.writeHead(400); res.end(); return;
+          }
+          saveAuth({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in") });
+          res.writeHead(204); res.end();
+          clearTimeout(timer); srv.close(); resolve();
+        });
+        return;
+      }
+      res.writeHead(404); res.end();
+    });
+    const timer = setTimeout(function () { srv.close(); reject(new Error("Sign-in timed out. Run lumina again.")); }, 10 * 60 * 1000);
+    srv.listen(0, "127.0.0.1", function () {
+      const next = "/cli.html?port=" + srv.address().port + "&state=" + state;
+      const url = site + "/login.html?" + (signup ? "mode=signup&" : "") + "next=" + encodeURIComponent(next);
+      openBrowser(url);
+      console.log(" Opening your browser to " + (signup ? "create your account" : "sign in") + "…");
+      console.log(dim(" If it didn't open, go to: " + url));
+      console.log(dim(" Waiting for you to finish in the browser (Ctrl+C to cancel)") + "\n");
+    });
+  });
 }
 
 async function token() {
@@ -294,31 +351,33 @@ function choose(options) {
 }
 
 function openBrowser(url) {
-  const cmd = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]]
+  /* not `cmd /c start`: cmd would split the URL at its & */
+  const cmd = process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
     : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
-  try { spawn(cmd[0], cmd[1], { stdio: "ignore", detached: true }).unref(); } catch (e) { /* print the link below */ }
+  try { spawn(cmd[0], cmd[1], { stdio: "ignore", detached: true }).on("error", function () { /* link is printed */ }).unref(); }
+  catch (e) { /* link is printed */ }
 }
 
-/* returns false when the user has to finish something outside the terminal */
 async function signInScreen() {
   console.log(" Lumina Code works with your Lumina account: Free, Pro, Max or Ultra.\n");
   console.log(" Select login method:\n");
   const pick = await choose([
-    ["Lumina account", "email and password"],
-    ["Create an account", "opens Lumina in your browser"]
+    ["Lumina account", "sign in with your browser"],
+    ["Create an account", "sign up in your browser"]
   ]);
-  if (pick === 1) {
-    openBrowser(HOSTED + "/login.html");
-    console.log(" Finish signing up at " + HOSTED + "/login.html, then run " + paint(BLUE, "lumina login") + ".");
-    return false;
-  }
-  await login();
+  await browserLogin(pick === 1);
+  console.log(paint(BLUE, " ✔") + " Signed in.\n");
   return true;
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args[0] === "login") return login();
+  if (args[0] === "login") {
+    if (args[1] === "--password") return login();   /* for machines without a browser */
+    await browserLogin(false);
+    console.log("Signed in. Run `lumina` to start.");
+    return;
+  }
   if (args[0] === "logout") { try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ } console.log("Signed out."); return; }
   await ensureBackend();
   const once = args.join(" ").trim();
