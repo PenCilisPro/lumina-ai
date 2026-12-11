@@ -85,6 +85,7 @@ const STATIC_ROUTES = [
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
   "/css/glass.css", "css/glass.css",
+  "/css/phone.css", "css/phone.css",
   "/js/i18n.js", "js/i18n.js",
   "/js/i18n/th.js", "js/i18n/th.js",
   "/js/config.js", "js/config.js",

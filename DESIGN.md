@@ -271,6 +271,16 @@ On wide screens an empty chat centres heading, composer and suggestion chips as 
 
 Spacing runs on a 4px base with 6/8/10/12/16/24/32 as the working steps; sidebar rows breathe at 8-10px, message rows at 12px vertical with 14px gaps. Every edge that meets a device bezel adds `env(safe-area-inset-*)`: top bar top, sidebar footer bottom, composer area bottom, landing nav and footer.
 
+### Phones (`css/phone.css`, Dec 2026)
+
+Phones and tablets run the same Quiet Standard as desktop, tuned for one thumb. `js/mobile.js` sets `<html data-ui="phone">` on mobile devices; the older Liquid Glass look (`css/glass.css`: colour orbs behind frosted, accent-tinted surfaces) broke the no-orbs and three-moments rules and is now only an opt-in preview (`?ui=glass`).
+- **Chrome:** a flush, solid 52px top bar (plus the status-bar inset) and a flush bottom tab bar (56px plus the home-indicator inset) with a hairline top edge and a soft elevated pill on the current tab. Neither floats or casts a shadow.
+- **Touch:** every row and action is at least 44px tall (40px for icon actions under an answer and composer tools); the send button is 40px.
+- **Conversation:** 16px gutters; user bubbles in solid `--bubble` at 20px radius, max 84%; tables keep their columns and scroll sideways; code blocks keep a slim header with a pill Copy button.
+- **Empty chat:** the greeting sits in the open space and the four suggestions form a 2x2 grid of left-aligned 52px cards just above the composer, within thumb reach.
+- **Drawer:** solid `--bg-secondary`, min(320px, 86vw), 44px rows, 16px search field, the row menu always visible (touch has no hover).
+- **Settings:** grouped lists on `--bg-primary` cards over the `--bg-app` page, 52px rows, 16px radius.
+
 The landing page is one centred column (max 1120px nav, 760px hero, 880px features) with a live replica of the chat screen as its picture and features set as a ruled two-column definition list that stacks under 700px.
 
 ## Elevation & Depth
@@ -359,6 +369,7 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **Do** make phone text fields at least 16px and pad every bezel-facing edge with `env(safe-area-inset-*)`.
 - **Do** collapse composer tools to 36px icon circles under 560px rather than letting the composer grow a third row.
 - **Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers).
+- **Do** give phones the same solid shell as desktop (`data-ui="phone"`); glass and blur on phones are an opt-in preview, not the default.
 
 ### Don't:
 - **Don't** put gradient fills on text, headings, icons or ordinary buttons; the primary button is inverted text colour, not the gradient.
