@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The sidebar from the mobile website: brand, New chat, Scheduled, Images,
+/// The sidebar from the mobile website: brand, New chat, Scheduled, Library,
 /// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
-/// Older), and the account button at the bottom. While Lumina Code is
+/// Older), Get Lumina Bot and the account button at the bottom. While Lumina Code is
 /// open it lists Code sessions instead, as on the website.
 struct DrawerView: View {
     @Environment(AuthService.self) private var auth
@@ -34,11 +34,10 @@ struct DrawerView: View {
                 }
                 onClose()
             }
-            actionRow("Images", icon: "photo.on.rectangle") {
-                if account.canUse(space: "images") { router.sheet = .images } else {
-                    router.upgrade(String(localized: "Images is included with Pro and above."))
-                }
-                onClose()
+            // Skills, connectors and the skills marketplace. Images moved
+            // into the Creations tab.
+            actionRow("Library", icon: "books.vertical") {
+                open(.library)
             }
             searchField
             list
@@ -225,6 +224,7 @@ struct DrawerView: View {
     private var footer: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.edge).frame(height: 1)
+            getBotRow
             Menu {
                 Section(auth.email) {
                     if let pct = account.usedPercent {
@@ -271,6 +271,31 @@ struct DrawerView: View {
             }
             .accessibilityLabel("Account")
         }
+    }
+
+    /// Lumina Bot left the tab bar for its own app; this is the way to it.
+    private var getBotRow: some View {
+        Button { open(.getBot) } label: {
+            HStack(spacing: 12) {
+                Icon("face.smiling", size: 19)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Get Lumina Bot")
+                        .font(.system(size: 15, weight: .medium))
+                    Text("Your companion, now its own app")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                Icon("arrow.up.right.square", size: 16)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func open(_ sheet: AppSheet) {

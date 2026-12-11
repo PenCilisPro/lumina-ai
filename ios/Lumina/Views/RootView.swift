@@ -1,19 +1,18 @@
 import SwiftUI
 import Combine
 
-/// The Luminas: the tabs of the system tab bar, the website's space
-/// switcher, and the sidebar's Scheduled / Images rows.
+/// The Luminas: the tabs of the system tab bar and the space switcher.
+/// Lumina Bot is its own app now (ios-bot/), so it isn't a tab here.
 enum AppTab: String, CaseIterable, Identifiable {
-    case chat, code, bot, tasks, images
+    case chat, code, creations, tasks
     var id: Self { self }
 
     var label: LocalizedStringKey {
         switch self {
         case .chat: return "Chat"
         case .code: return "Code"
-        case .bot: return "Bot"
+        case .creations: return "Creations"
         case .tasks: return "Schedule"
-        case .images: return "Images"
         }
     }
 
@@ -21,9 +20,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "Lumina"
         case .code: return "Lumina Code"
-        case .bot: return "Lumina Bot"
+        case .creations: return "Lumina Creations"
         case .tasks: return String(localized: "Scheduled")
-        case .images: return String(localized: "Images")
         }
     }
 
@@ -31,9 +29,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "Chat, search, photos and PDFs"
         case .code: return "Terminal for building and debugging"
-        case .bot: return "Characters you text like people"
+        case .creations: return "Pages, code, documents and images Lumina made"
         case .tasks: return "Tasks that run on their own"
-        case .images: return "Turn a description into a picture"
         }
     }
 
@@ -41,9 +38,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "bubble.left"
         case .code: return "apple.terminal"
-        case .bot: return "face.smiling"
+        case .creations: return "square.on.circle"
         case .tasks: return "clock"
-        case .images: return "photo.on.rectangle"
         }
     }
 }
@@ -55,7 +51,8 @@ enum AppSheet: Identifiable {
     case plans(String?)
     case changelog
     case taskRun(String)
-    case images
+    case library
+    case getBot
 
     var id: String {
         switch self {
@@ -64,7 +61,8 @@ enum AppSheet: Identifiable {
         case .plans(let r): return "plans" + (r ?? "")
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
-        case .images: return "images"
+        case .library: return "library"
+        case .getBot: return "getBot"
         }
     }
 }
@@ -85,6 +83,9 @@ final class AppRouter {
         case "chat", "attach", "models": chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case "settings": sheet = .settings
+        case let s where s.hasPrefix("creations"): tab = .creations
+        case let s where s.hasPrefix("library"): sheet = .library
+        case "get-bot": sheet = .getBot
         case let s where s.hasPrefix("code"): tab = .code
         default: break
         }
@@ -104,10 +105,11 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(CodeStore.self) private var code
-    @Environment(BotStore.self) private var bots
     @Environment(TasksService.self) private var tasks
     @Environment(ImagesStore.self) private var images
     @Environment(SyncService.self) private var sync
+    @Environment(SkillStore.self) private var skills
+    @Environment(ConnectorStore.self) private var connectors
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var router = AppRouter()
@@ -144,7 +146,8 @@ struct RootView: View {
                 .environment(settings)
                 .environment(account)
                 .environment(code)
-                .environment(bots)
+                .environment(skills)
+                .environment(connectors)
                 .environment(tasks)
                 .environment(images)
                 .environment(sync)
@@ -201,8 +204,7 @@ struct RootView: View {
     /// open the plans sheet instead of switching.
     private var tabView: some View {
         TabView(selection: tabSelection) {
-            // Images opens from the sidebar as a sheet, not from the tab bar.
-            ForEach(AppTab.allCases.filter { $0 != .images }) { t in
+            ForEach(AppTab.allCases) { t in
                 NavigationStack {
                     screen(t)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -234,9 +236,8 @@ struct RootView: View {
         switch t {
         case .chat: ChatView()
         case .code: CodeView()
-        case .bot: BotView()
+        case .creations: CreationsView()
         case .tasks: TasksView()
-        case .images: ImagesView()
         }
     }
 
@@ -265,7 +266,7 @@ struct RootView: View {
     }
 
     /// The open chat's name and today's usage, with ⌄: switches between
-    /// Lumina, Code, Bot, Scheduled and Images.
+    /// Lumina, Code, Creations and Scheduled.
     private var spaceMenu: some View {
         Menu {
             ForEach(AppTab.allCases) { t in
@@ -317,7 +318,8 @@ struct RootView: View {
         case .plans(let reason): PlansSheet(reason: reason)
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
-        case .images: ImagesSheet()
+        case .library: LibrarySheet()
+        case .getBot: GetBotSheet()
         }
     }
 
@@ -330,7 +332,7 @@ struct RootView: View {
             return String(localized: "New chat")
         case .code:
             return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
-        case .bot, .tasks, .images:
+        case .creations, .tasks:
             return router.tab.name
         }
     }
@@ -338,7 +340,7 @@ struct RootView: View {
     /// ✎ in the navigation bar: a new chat, or a new Code session.
     private func newItem() {
         switch router.tab {
-        case .chat, .bot, .tasks, .images:
+        case .chat, .creations, .tasks:
             if router.tab != .chat { router.tab = .chat }
             router.chatID = nil
         case .code:
@@ -400,31 +402,12 @@ func space(_ t: AppTab) -> String {
     switch t {
     case .chat: return "chat"
     case .code: return "code"
-    case .bot: return "bot"
+    // Everyone can see what Lumina made; making images is still Pro.
+    case .creations: return "chat"
     case .tasks: return "tasks"
-    case .images: return "images"
     }
 }
 
 func hideKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-}
-
-/// Images, opened from the sidebar now that it isn't in the tab bar.
-private struct ImagesSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ImagesView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { AmbientBackground() }
-                .navigationTitle("Images")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
-                }
-        }
-        .tint(Theme.accent)
-    }
 }

@@ -66,3 +66,13 @@ for screen in code code-add code-connectors code-skills code-market code-model; 
   shot lumina-dark "$screen" -set.codeSkill frontend-design
 done
 shot light code-add -set.codeSkill frontend-design
+
+# Creations (the tab that replaced Bot), a page opened from it, a document,
+# Images inside it, the sidebar with Library and Get Lumina Bot, and Library.
+for screen in creations creations-page creations-doc creations-images library library-connectors library-skills get-bot; do
+  shot lumina-dark "$screen"
+done
+for screen in creations creations-page drawer library; do
+  shot light "$screen"
+done
+shot midnight creations
