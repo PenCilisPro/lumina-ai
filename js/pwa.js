@@ -10,7 +10,7 @@
 
   const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true ||
-    !!window.luminaDesktop;                       /* the desktop app (desktop/) */
+    !!window.luminaDesktop;                       /* the desktop app (rust/lumina-desktop) */
   const ua = navigator.userAgent || "";
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
@@ -45,7 +45,7 @@
   function buttons() { return Array.prototype.slice.call(document.querySelectorAll("[data-install-app]")); }
   function show(on) { buttons().forEach(function (b) { b.hidden = !on; }); }
 
-  /* the desktop app (desktop/) ships its files; no service worker there */
+  /* the desktop app (rust/lumina-desktop) ships its files; no service worker there */
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !window.luminaDesktop) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("/sw.js").catch(function () { /* offline support is optional */ });

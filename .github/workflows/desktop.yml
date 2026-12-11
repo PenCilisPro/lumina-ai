@@ -1,17 +1,14 @@
-# Builds the Lumina desktop app (desktop/) for Windows on every push that
-# touches it, and on demand (Actions → "Desktop app" → Run workflow).
-# Every build gets its own version, 2.0.<run number>.
-# Pushes to main and manual runs also publish a GitHub Release: installed
-# copies of Lumina find it there and update themselves. Pushes to other
-# branches only build (download from the run's "Lumina-Windows" artifact),
-# so unfinished work never reaches people's computers.
+# Builds the Rust/Tauri desktop app (rust/lumina-desktop) on Windows and
+# Linux on every push that touches it, and on demand (Actions → "Desktop
+# app" → Run workflow). Build-only: it publishes no GitHub Release and no
+# update feed. The Electron app (desktop/) that used to publish releases
+# was removed.
 name: Desktop app
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "desktop/**"
       - "js/**"
       - "css/**"
       - "assets/**"
@@ -21,64 +18,9 @@ on:
       - ".github/workflows/desktop.yml"
 
 permissions:
-  contents: write   # to publish the installer as a GitHub Release
+  contents: read
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install build tools
-        run: |
-          npm ci --no-audit --no-fund
-          cd desktop
-          npm ci --no-audit --no-fund
-      - name: Set version
-        id: ver
-        shell: bash
-        working-directory: desktop
-        run: |
-          base=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
-          v="$base.${{ github.run_number }}"
-          npm version "$v" --no-git-tag-version --allow-same-version
-          echo "v=$v" >> "$GITHUB_OUTPUT"
-      - name: Build installer
-        working-directory: desktop
-        run: npm run dist:win -- --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Lumina-Windows
-          path: |
-            desktop/out/*.exe
-            desktop/out/*.zip
-            desktop/out/latest.yml
-          if-no-files-found: error
-      # A Release gives a plain download link (github.com/<repo>/releases)
-      # and is where installed copies look for updates (latest.yml).
-      - name: Publish release
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: desktop-v${{ steps.ver.outputs.v }}
-          name: Lumina Desktop ${{ steps.ver.outputs.v }} (Windows)
-          target_commitish: ${{ github.sha }}
-          make_latest: true
-          body: |
-            Download **Lumina-${{ steps.ver.outputs.v }}-win-x64.exe** and run it to install Lumina.
-            Installed copies update themselves: Lumina downloads new versions in the background and installs them when you restart it.
-            The **.zip** (unzip and run **Lumina.exe**) does not update itself.
-
-            Windows may show "Windows protected your PC" because the app isn't code-signed yet:
-            click **More info → Run anyway**.
-          files: |
-            desktop/out/*.exe
-            desktop/out/*.exe.blockmap
-            desktop/out/*.zip
-            desktop/out/latest.yml
-
   # Rust/Tauri build. Build-only: no release and no auto-update feed until a
   # Tauri updater signing key exists (cargo tauri signer generate).
   tauri:

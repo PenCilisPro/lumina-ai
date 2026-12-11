@@ -5,7 +5,6 @@
      lumina login|logout sign in to your Lumina account (email + password)
    Backend, first match wins: LUMINA_URL; this repo's local server (started on
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
-   Shipped with the desktop app as resources/cli (run by its bundled Node).
    ponytail: chat only, no file/shell tools; add when you want an agent loop. */
 "use strict";
 
@@ -278,7 +277,6 @@ function banner(info) {
   const right = [
     paint(PURPLE, "Tips for getting started"),
     "Ask Lumina Code to build, debug, refactor or explain",
-    "Run " + paint(BLUE, "lumina app") + " to open the desktop app in this folder",
     "\u0000rule",
     paint(PURPLE, "Commands"),
     "/clear starts over · /exit quits",

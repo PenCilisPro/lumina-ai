@@ -47,7 +47,7 @@ npm link        # or: npm install -g .
 
 Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer. In-session: `/clear`, `/exit`.
 
-The Windows desktop installer puts the same command on your PATH (it runs on the app's bundled Node, nothing else to install). Run `lumina`: signed out, it offers to sign in or create an account in your browser (password or Google), then brings you back to the terminal. `lumina login` does the same; `lumina login --password` signs in without a browser. `lumina app` opens the desktop window in the current folder instead.
+Run `lumina`: signed out, it offers to sign in or create an account in your browser (password or Google), then brings you back to the terminal. `lumina login` does the same; `lumina login --password` signs in without a browser.
 
 From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
 
@@ -96,7 +96,7 @@ Notes:
 
 ### Continue with Google
 
-The login page, the desktop app and the iOS app have a **Continue with Google**
+The login page and the iOS app have a **Continue with Google**
 button (signs in, or creates the account on first use). It stays inert, with
 a "not turned on yet" message, until Google is enabled on the Supabase project:
 
@@ -106,12 +106,12 @@ a "not turned on yet" message, until Google is enabled on the Supabase project:
 2. Supabase → Authentication → Providers → **Google**: enable, paste the client ID and secret.
 3. Supabase → Authentication → URL Configuration → **Redirect URLs**, add:
    - `https://<your-site>/login.html` (website, mobile web)
-   - `http://127.0.0.1:43823/auth/callback` (desktop app: Google opens in the
-     browser and returns to a one-shot local server, `desktop/lib/oauth.js`)
    - `lumina://auth-callback` (iOS app, `ASWebAuthenticationSession` + PKCE)
 
-A redirect URL missing from that list makes Supabase fall back to the Site URL,
-so the desktop app waits (5 minutes, or click the button again to cancel).
+A redirect URL missing from that list makes Supabase fall back to the Site URL.
+
+The Rust desktop app (`rust/lumina-desktop`) has no Google sign-in of its own
+yet: the Electron app did it with a loopback server, which was removed with it.
 
 ## Backend contract
 
