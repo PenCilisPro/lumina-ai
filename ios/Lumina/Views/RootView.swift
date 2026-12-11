@@ -85,6 +85,7 @@ final class AppRouter {
         case "chat", "attach", "models": chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case "settings": sheet = .settings
+        case let s where s.hasPrefix("code"): tab = .code
         default: break
         }
     }

@@ -41,6 +41,10 @@ enum Icons {
         "clock": "clock",
         "magnifyingglass": "search",
         "paperclip": "paperclip",
+        "square.grid.2x2": "blocks",
+        "arrow.down.circle": "download",
+        "link": "link",
+        "doc.on.clipboard": "clipboard-paste",
     ]
 
     /// A plain `Image` for places that only take one (tab items, labels).
