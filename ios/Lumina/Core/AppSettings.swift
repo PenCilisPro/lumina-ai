@@ -19,6 +19,10 @@ final class AppSettings {
     var responseLength: String { didSet { save("responseLength", responseLength) } }
     /// Lumina Code: "code" | "fast" | "guard"
     var codeModel: String { didSet { save("codeModel", codeModel) } }
+    /// The skill that's on in Lumina Code (an id from SkillStore), or "".
+    var codeSkill: String { didSet { save("codeSkill", codeSkill) } }
+    /// Lumina Code may read from the user's connectors.
+    var codeConnectors: Bool { didSet { save("codeConnectors", codeConnectors) } }
 
     private let d = UserDefaults.standard
 
@@ -35,6 +39,8 @@ final class AppSettings {
         systemPrompt = d.string(forKey: "set.systemPrompt") ?? ""
         responseLength = d.string(forKey: "set.responseLength") ?? "balanced"
         codeModel = d.string(forKey: "set.codeModel") ?? "code"
+        codeSkill = d.string(forKey: "set.codeSkill") ?? ""
+        codeConnectors = d.object(forKey: "set.codeConnectors") as? Bool ?? true
         Theme.apply(theme: theme, accent: accent)
     }
 
@@ -59,7 +65,7 @@ final class AppSettings {
     }
 
     func reset() {
-        for key in ["theme", "accent", "defaultModel", "effort", "skill", "showLegacyModels", "systemPrompt", "responseLength", "codeModel"] {
+        for key in ["theme", "accent", "defaultModel", "effort", "skill", "showLegacyModels", "systemPrompt", "responseLength", "codeModel", "codeSkill", "codeConnectors"] {
             d.removeObject(forKey: "set." + key)
         }
     }

@@ -38,11 +38,12 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifi
   --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 
-shot() { # theme screen
+shot() { # theme screen [extra launch arguments]
   local theme="$1" screen="$2"
+  shift 2
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme "$theme" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme "$theme" "$@" >/dev/null
   # the greeting types itself in and sheets slide up: let them settle
   sleep 6
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
@@ -58,3 +59,10 @@ done
 for screen in welcome chat attach; do
   shot midnight "$screen"
 done
+
+# Lumina Code: the terminal with a skill on, the + sheet, connectors,
+# skills, the skills marketplace, and the model and effort sheet.
+for screen in code code-add code-connectors code-skills code-market code-model; do
+  shot lumina-dark "$screen" -set.codeSkill frontend-design
+done
+shot light code-add -set.codeSkill frontend-design

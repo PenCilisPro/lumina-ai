@@ -52,3 +52,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Built-in skills
+
+`Lumina/Resources/skills-catalog.json` is generated from the website's
+`js/skills-builtin.js` and `js/market.js`. The Impeccable skill there is an
+instructions-only copy of a skill published under the Apache License 2.0,
+as noted in `js/skills-builtin.js`. Skills from the marketplace that point
+at GitHub are downloaded on install, from a fixed commit, and keep the
+licence of their own repository.

@@ -16,6 +16,8 @@ struct LuminaApp: App {
     @State private var tasks = TasksService()
     @State private var images = ImagesStore()
     @State private var sync = SyncService()
+    @State private var skills = SkillStore()
+    @State private var connectors = ConnectorStore()
 
     var body: some Scene {
         WindowGroup {
@@ -35,6 +37,8 @@ struct LuminaApp: App {
             .environment(tasks)
             .environment(images)
             .environment(sync)
+            .environment(skills)
+            .environment(connectors)
             .environment(language)
             .environment(\.locale, language.locale)
             // A new language rebuilds the interface, like the website reloading.

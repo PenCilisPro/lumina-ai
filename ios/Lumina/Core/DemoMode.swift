@@ -6,8 +6,10 @@ import Foundation
 /// Launched with `-LuminaDemo YES`, the app skips sign-in with a stand-in
 /// session, shows sample chats held in memory (nothing is written to disk
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
-/// welcome, chat, drawer, settings, attach or models. `-set.theme light`
-/// picks the theme, as the Settings screen would.
+/// welcome, chat, drawer, settings, attach or models, or in Lumina Code:
+/// code, code-add (the + sheet), code-connectors, code-skills, code-market
+/// or code-model. `-set.theme light` picks the theme, as the Settings
+/// screen would; `-set.codeSkill <id>` turns a skill on in Code.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
