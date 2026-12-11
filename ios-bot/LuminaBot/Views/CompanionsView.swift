@@ -62,7 +62,7 @@ struct CompanionsView: View {
             .sheet(item: $editingGroup) { g in GroupEditor(group: g).sheetBackground() }
             .task {
                 // Screenshot mode: open the editor for a new companion or group.
-                guard DemoMode.screen == "companion-edit" || DemoMode.screen == "group-edit" else { return }
+                guard ["companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen) else { return }
                 try? await Task.sleep(for: .milliseconds(700))
                 if DemoMode.screen == "group-edit" { creatingGroup = true } else { creating = true }
             }
@@ -162,7 +162,7 @@ struct CompanionsView: View {
     }
 }
 
-/// Name, vibe and colour for a companion you make.
+/// Name, vibe, face and colour for a companion you make.
 struct CompanionEditor: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(\.dismiss) private var dismiss
@@ -171,14 +171,16 @@ struct CompanionEditor: View {
     @State private var name = ""
     @State private var vibe = ""
     @State private var color = 0
+    @State private var face = 0
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
                 Section {
                     HStack {
                         Spacer()
-                        AvatarView(companion: preview, mood: .happy, size: 120)
+                        AvatarView(companion: preview, mood: .idle, size: 120)
                         Spacer()
                     }
                     .listRowBackground(Color.clear)
@@ -194,6 +196,26 @@ struct CompanionEditor: View {
                 } footer: {
                     Text("For example: \"A chill older sister who roasts me a little but always has my back.\"")
                 }
+                Section("Face") {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+                        ForEach(FaceStyle.all.indices, id: \.self) { i in
+                            Button { face = i } label: {
+                                AvatarView(companion: Companion(id: "face-\(i)", name: FaceStyle.all[i].name, vibe: "",
+                                                                color: color, face: i),
+                                           mood: .idle, size: 56, animate: false)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 2)
+                                    .background(RoundedRectangle(cornerRadius: 14)
+                                        .strokeBorder(Theme.text, lineWidth: face == i ? 2 : 0))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: FaceStyle.all[i].name))
+                            .accessibilityAddTraits(face == i ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .id("face")
                 Section("Colour") {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 12) {
                         ForEach(Companion.colors.indices, id: \.self) { i in
@@ -214,6 +236,14 @@ struct CompanionEditor: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .task {
+                // Screenshot mode: show the face and colour pickers.
+                guard DemoMode.screen == "companion-look" else { return }
+                face = 7
+                try? await Task.sleep(for: .milliseconds(500))
+                proxy.scrollTo("face", anchor: .top)
+            }
+            }
             .navigationTitle(companion == nil ? "New companion" : "Edit companion")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -228,6 +258,7 @@ struct CompanionEditor: View {
                     name = companion.name
                     vibe = companion.vibe
                     color = companion.color
+                    face = companion.face ?? 0
                 }
             }
         }
@@ -235,7 +266,7 @@ struct CompanionEditor: View {
     }
 
     private var preview: Companion {
-        Companion(id: companion?.id ?? "preview", name: name.isEmpty ? "?" : name, vibe: vibe, color: color)
+        Companion(id: companion?.id ?? "preview", name: name.isEmpty ? "?" : name, vibe: vibe, color: color, face: face)
     }
 
     private func save() {
@@ -245,9 +276,10 @@ struct CompanionEditor: View {
             c.name = name
             c.vibe = finalVibe
             c.color = color
+            c.face = face
             companions.update(c)
         } else {
-            companions.create(name: name, vibe: finalVibe, color: color)
+            companions.create(name: name, vibe: finalVibe, color: color, face: face)
         }
         dismiss()
     }

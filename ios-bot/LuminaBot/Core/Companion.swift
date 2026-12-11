@@ -10,6 +10,8 @@ struct Companion: Codable, Identifiable, Equatable {
     /// Index into `Companion.colors`.
     var color: Int
     var builtIn: Bool = false
+    /// Index into `FaceStyle.all`; nil (older saves) is the classic face.
+    var face: Int? = nil
 
     /// Body gradients. The first is Lumina's own blue to violet.
     static let colors: [(a: UInt32, b: UInt32)] = [
@@ -155,10 +157,10 @@ final class CompanionStore {
     var active: Companion { all.first { $0.id == activeID } ?? Companion.presets[0] }
 
     @discardableResult
-    func create(name: String, vibe: String, color: Int) -> Companion {
+    func create(name: String, vibe: String, color: Int, face: Int = 0) -> Companion {
         let c = Companion(id: newID(), name: String(name.trimmingCharacters(in: .whitespaces).prefix(24)),
                           vibe: String(vibe.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400)),
-                          color: color)
+                          color: color, face: face)
         custom.append(c)
         activeID = c.id
         save()

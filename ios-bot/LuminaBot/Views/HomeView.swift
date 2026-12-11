@@ -20,7 +20,7 @@ struct HomeView: View {
     @State private var connectors = ConnectorStore()
     @State private var calling = ["call", "call-thai", "group-call"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
-    @State private var showCompanions = ["companions", "companion-edit", "group-edit"].contains(DemoMode.screen)
+    @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
     /// The message held down, with its menu open.
     @State private var selected: BotMessage? = nil
