@@ -11,6 +11,7 @@ struct LuminaBotApp: App {
     @State private var companions = CompanionStore()
     @State private var todos = TodoStore()
     @State private var chat = ChatStore()
+    @State private var device = DeviceStore()
 
     var body: some Scene {
         WindowGroup {
@@ -27,6 +28,7 @@ struct LuminaBotApp: App {
             .environment(companions)
             .environment(todos)
             .environment(chat)
+            .environment(device)
             // Theme colours are static: rebuild the screen when they change.
             .id(settings.theme + "/" + settings.accent)
             .preferredColorScheme(settings.theme == "light" ? .light : .dark)

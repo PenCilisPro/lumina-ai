@@ -21,11 +21,15 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var error: ReplyError? = nil
     /// Photos and files sent with a message you wrote.
     var attachments: [Attachment]? = nil
+    /// Calendar events, reminders, alarms and timers the companion
+    /// proposed; each waits for a tap on Add.
+    var proposals: [DeviceProposal]? = nil
 
     var hasAttachments: Bool { !(attachments ?? []).isEmpty }
 
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
-         notes: [String]? = nil, attachments: [Attachment]? = nil) {
+         notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil) {
+        self.proposals = (proposals?.isEmpty ?? true) ? nil : proposals
         self.attachments = (attachments?.isEmpty ?? true) ? nil : attachments
         self.role = role
         self.text = text
@@ -47,6 +51,8 @@ final class ChatStore {
     /// When the last reply finished, for the avatar's happy face.
     private(set) var finishedAt: Date? = nil
     private var task: Task<Void, Never>? = nil
+    /// The phone's Calendar, Reminders and alarms; set by RootView.
+    var device: DeviceStore? = nil
 
     static let historyCap = 30
     static let storeCap = 300
@@ -59,7 +65,8 @@ final class ChatStore {
 
     init() {
         if demo {
-            threads["lumi"] = DemoMode.screen == "home" ? [] : DemoMode.messages()
+            threads["lumi"] = DemoMode.screen == "home" ? [] :
+                (DemoMode.screen == "device" ? DemoMode.deviceMessages() : DemoMode.messages())
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
@@ -115,12 +122,12 @@ final class ChatStore {
         let asChat = history.map { m in
             ChatMessage(role: m.role == .user ? .user : .assistant, content: m.raw, attachments: m.attachments)
         }
-        var system = Self.systemPrompt(companion, todos: todos)
+        var system = Self.systemPrompt(companion, todos: todos, device: device)
         if let skill = BotSkill.key(settings.skill) {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name and personality while you use it, and keep using the to-do markers above."
         }
         if voice {
-            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud."
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
@@ -150,18 +157,22 @@ final class ChatStore {
                                           })
             let parsed = ActionParser.parse(r.text)
             var notes: [String] = []
+            var proposals: [DeviceProposal] = []
             if r.error == nil && !r.cancelled {
                 notes = self.apply(parsed.actions, todos: todos)
+                proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
+                    .prefix(6).map { $0 }
             }
             self.edit(reply.id, in: cid) { m in
                 m.raw = r.text
                 m.text = parsed.text
                 if !notes.isEmpty { m.notes = notes }
+                if !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
                     if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
                 } else if let e = r.error {
                     m.error = APIError.reply(e)
-                } else if parsed.text.isEmpty && notes.isEmpty {
+                } else if parsed.text.isEmpty && notes.isEmpty && proposals.isEmpty {
                     m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
                 }
             }
@@ -200,9 +211,34 @@ final class ChatStore {
                 if let item = todos.complete(matching: title) {
                     notes.append(String(localized: "Done: ") + item.title)
                 }
+            case .propose:
+                continue
             }
         }
         return notes
+    }
+
+    /// Add or Not now on a proposal. Only Add touches the phone.
+    func resolve(_ proposalID: String, message: String, companion cid: String, accept: Bool) {
+        guard let device, let m = threads[cid]?.first(where: { $0.id == message }),
+              let p = m.proposals?.first(where: { $0.id == proposalID }), p.status == .pending || p.status == .failed else { return }
+        func set(_ q: DeviceProposal) {
+            edit(message, in: cid) { msg in
+                guard let i = msg.proposals?.firstIndex(where: { $0.id == proposalID }) else { return }
+                msg.proposals?[i] = q
+            }
+            persist()
+        }
+        guard accept else {
+            var q = p
+            q.status = .declined
+            set(q)
+            return
+        }
+        var busy = p
+        busy.status = .working
+        set(busy)
+        Task { set(await device.perform(p)) }
     }
 
     private func edit(_ id: String, in cid: String, _ change: (inout BotMessage) -> Void) {
@@ -221,7 +257,7 @@ final class ChatStore {
 
     // MARK: - Prompt
 
-    static func systemPrompt(_ c: Companion, todos: TodoStore, now: Date = Date()) -> String {
+    static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, now: Date = Date()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE yyyy-MM-dd HH:mm"
@@ -247,6 +283,17 @@ final class ChatStore {
         [[todo: short title]] adds one with no date
         [[done: title of an open to-do]] marks it done
         Only add a to-do when they ask you to or clearly say yes to your suggestion, and only mark one done when they say it's done. Never invent a time they didn't give or agree to. Don't mention the markers.
+
+        Their iPhone:
+        \(device?.promptContext(now: now) ?? "You can't see their iPhone calendar or Reminders.")
+
+        You can also propose changes to their iPhone with these markers. Each one shows an Add button under your reply and nothing happens until they tap it, so say what you're proposing in your own words:
+        [[event: title | YYYY-MM-DD HH:mm | YYYY-MM-DD HH:mm]] a Calendar event with start and end (end optional, one hour by default)
+        [[event: title | YYYY-MM-DD]] an all-day event
+        [[reminder: title | YYYY-MM-DD HH:mm]] an item in their Reminders app (the date is optional)
+        [[alarm: YYYY-MM-DD HH:mm | label]] an alarm that rings like the Clock app's
+        [[timer: minutes | label]] a timer, for example [[timer: 10 | Pasta]]
+        Use a to-do for their list in this app. Use reminder only when they mention the Reminders app, event when they want something in their calendar, and alarm or timer when they ask to be woken or for a timer. You can't see or change the Clock app's own alarms. Use the calendar above to spot clashes and free time, and mention a clash before you propose an event.
 
         If something is serious (their safety, health or an emergency), drop the act and be sincere and helpful.
         """

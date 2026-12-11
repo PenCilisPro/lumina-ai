@@ -49,10 +49,10 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
-for screen in home chat attach connectors skills models call tasks todo-edit companions companion-edit settings settings-bottom signin; do
+for screen in home chat device attach connectors skills models call tasks todo-edit companions companion-edit settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done
-for screen in home chat attach connectors models call tasks settings settings-bottom; do
+for screen in home chat device attach connectors models call tasks settings settings-device settings-bottom; do
   shot light "$screen"
 done
 for screen in chat; do

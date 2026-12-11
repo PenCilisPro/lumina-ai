@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the keys Xcode generates from the build settings.
+	     AlarmKit's key has no INFOPLIST_KEY_ build setting, so it lives here. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Lumina Bot sets alarms and timers you confirm in the chat, so they ring like Clock alarms.</string>
+</dict>
+</plist>

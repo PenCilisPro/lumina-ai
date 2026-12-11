@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(AccountState.self) private var account
     @Environment(CompanionStore.self) private var companions
     @Environment(ChatStore.self) private var chat
+    @Environment(DeviceStore.self) private var device
 
     @State private var showCompanions = false
     @State private var confirmDelete = false
@@ -51,7 +52,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Brain")
                 } footer: {
-                    Text(verbatim: settings.modelInfo.summary + ". " + String(localized: "Comet is quick and on the free plan; bigger models use your daily limit faster."))
+                    Text(verbatim: settings.modelInfo.summary + ". " + String(localized: "Flash is quick and on the free plan; bigger models need Pro and use your daily limit faster."))
                 }
 
                 Section {
@@ -76,6 +77,30 @@ struct SettingsView: View {
                 .onChange(of: settings.eveningOn) { _, _ in reschedule() }
                 .onChange(of: settings.morningMinutes) { _, _ in reschedule() }
                 .onChange(of: settings.eveningMinutes) { _, _ in reschedule() }
+
+                Section {
+                    accessRow("Calendar", icon: "calendar", access: device.calendar) { await device.askCalendar() }
+                    accessRow("Reminders", icon: "checklist", access: device.reminders) { await device.askReminders() }
+                    accessRow("Alarms", icon: "alarm", access: device.alarms) { await device.askAlarms() }
+                    ForEach(device.setAlarms) { a in
+                        HStack {
+                            Image(systemName: a.timer ? "timer" : "alarm").foregroundStyle(Theme.muted)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: a.label.isEmpty ? String(localized: "Alarm") : a.label)
+                                Text(verbatim: DeviceProposal.dayText(a.at) + ", " + a.at.formatted(date: .omitted, time: .shortened))
+                                    .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer()
+                            Button("Cancel", role: .destructive) { device.cancelAlarm(a) }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                } header: {
+                    Text("iPhone")
+                } footer: {
+                    Text(deviceFooter)
+                }
+                .id("device")
 
                 Section("Look") {
                     Picker("Theme", selection: $settings.theme) {
@@ -125,9 +150,15 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .task {
                 // Screenshot mode: show the bottom half of this screen.
-                guard DemoMode.screen == "settings-bottom" else { return }
-                try? await Task.sleep(for: .milliseconds(400))
-                proxy.scrollTo("version", anchor: .bottom)
+                switch DemoMode.screen {
+                case "settings-bottom":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("version", anchor: .bottom)
+                case "settings-device":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("device", anchor: .top)
+                default: break
+                }
             }
             }
             .background(AmbientBackground())
@@ -155,6 +186,40 @@ struct SettingsView: View {
             }
         }
         .tint(Theme.accent)
+    }
+
+    /// One line per permission: On, an Allow button, or where to turn it on.
+    @ViewBuilder
+    private func accessRow(_ title: LocalizedStringKey, icon: String, access: DeviceStore.Access,
+                           ask: @escaping () async -> Void) -> some View {
+        HStack {
+            Label(title, systemImage: icon)
+            Spacer()
+            switch access {
+            case .allowed:
+                Text("On").foregroundStyle(Theme.muted)
+            case .unknown:
+                Button("Allow") { Task { await ask() } }.buttonStyle(.borderless)
+            case .denied:
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(.borderless)
+            case .unavailable:
+                Text("Notification").foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    private var deviceFooter: String {
+        var s = String(localized: "With Calendar and Reminders on, your next 7 days of events and your open reminders go to Lumina's server with each message, so \(companions.active.name) can plan around them. Nothing is added until you tap Add.")
+        s += " "
+        if device.alarms == .unavailable {
+            s += String(localized: "Alarms need iOS 26 to ring like a Clock alarm; on this iPhone they arrive as a notification, which stays quiet in silent mode.")
+        } else {
+            s += String(localized: "Apps can't see or change the Clock app's alarms, so only alarms and timers set here are listed.")
+        }
+        return s
     }
 
     private func timeBinding(_ key: ReferenceWritableKeyPath<BotSettings, Int>) -> Binding<Date> {

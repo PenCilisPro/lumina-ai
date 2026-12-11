@@ -10,12 +10,13 @@ struct RootView: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
+    @Environment(DeviceStore.self) private var device
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: BotTab = {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
-        case "settings", "settings-bottom": return .you
+        case "settings", "settings-bottom", "settings-device": return .you
         default: return .bot
         }
     }()
@@ -35,7 +36,9 @@ struct RootView: View {
         }
         .tint(Theme.accent)
         .task {
+            chat.device = device
             guard !DemoMode.isOn else { return }
+            await device.refresh()
             await account.refresh(auth: auth)
             if settings.morningOn || settings.eveningOn {
                 if await Notifier.requestPermission() {
@@ -48,7 +51,10 @@ struct RootView: View {
         // spends the same daily limit. Read it again whenever we come back.
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, !DemoMode.isOn else { return }
-            Task { await account.refresh(auth: auth) }
+            Task {
+                await device.refresh()
+                await account.refresh(auth: auth)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openCheckIn)) { note in
             if let kind = note.object as? String { runCheckIn(kind) }
