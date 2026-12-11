@@ -24,7 +24,7 @@ enum Theme {
 
     private static let palettes: [String: Palette] = [
         "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0x9b9b9b, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
-        "midnight": Palette(app: 0x0a0a0c, background: 0x111114, bubble: 0x1d1d22, text: 0xe6e6eb, textSecondary: 0x9b9ba6, muted: 0x6b6b77, edgeBase: 0xffffff, edgeAlpha: 0.07, strongAlpha: 0.14, dark: true),
+        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x76767c, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
         "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x62857f, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
         "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x7670a3, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
         "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x6e6e6e, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
@@ -52,7 +52,10 @@ enum Theme {
     static var text: Color { Color(hex: palette.text) }
     static var textSecondary: Color { Color(hex: palette.textSecondary) }
     static var muted: Color { Color(hex: palette.muted) }
-    static var codeBackground: Color { palette.dark ? Color(hex: 0x0d0d0d) : Color(hex: 0xf6f6f6) }
+    static var codeBackground: Color {
+        if palette.background == 0x000000 { return Color(hex: 0x111113) }  // Midnight: a step off pure black
+        return palette.dark ? Color(hex: 0x0d0d0d) : Color(hex: 0xf6f6f6)
+    }
     static var accent: Color { Color(hex: accentA) }
     static var accentSecondary: Color { Color(hex: accentB) }
     static var elevated: Color { Color(hex: palette.edgeBase).opacity(palette.dark ? 0.055 : 0.045) }
@@ -217,5 +220,15 @@ struct LuminaLogo: View {
             .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+/// Buttons that shrink a touch while held, and spring back.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }

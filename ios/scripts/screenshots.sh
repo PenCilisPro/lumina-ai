@@ -55,3 +55,6 @@ done
 for screen in welcome chat attach; do
   shot light "$screen"
 done
+for screen in welcome chat attach; do
+  shot midnight "$screen"
+done

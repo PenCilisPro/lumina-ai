@@ -74,9 +74,12 @@ struct ChatView: View {
                                     onUpgrade: { router.upgrade() })
                             .id(m.id)
                             .opacity(editingID != nil && isAfterEdit(m, in: conv) ? 0.45 : 1)
+                            .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
+                                                    removal: .opacity))
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
+                .animation(.spring(response: 0.42, dampingFraction: 0.86), value: conv.messages.count)
                 .padding(.horizontal, 12)
                 .padding(.top, 14)
                 .padding(.bottom, 16)
@@ -203,7 +206,7 @@ struct WelcomeView: View {
                         .card(radius: 18)
                         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
                 }
             }
             .padding(.horizontal, 16)

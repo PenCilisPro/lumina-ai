@@ -19,6 +19,9 @@ struct AttachButton<Label: View>: View {
     var tools: AnyView? = nil
     /// Screenshot mode: start with the sheet open.
     var demoOpen = false
+    /// Set to show your own menu instead of the sheet; the menu opens a
+    /// picker through `trigger`.
+    var onTap: (() -> Void)? = nil
     @ViewBuilder var label: () -> Label
 
     @State private var showSheet = false
@@ -34,7 +37,7 @@ struct AttachButton<Label: View>: View {
     private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
 
     var body: some View {
-        Button { showSheet = true } label: { label() }
+        Button { if let onTap { onTap() } else { showSheet = true } } label: { label() }
         .disabled(disabled || busy)
         .accessibilityLabel("Add photos and files")
         .onAppear { if demoOpen && DemoMode.screen == "attach" { showSheet = true } }

@@ -55,6 +55,7 @@ enum AppSheet: Identifiable {
     case plans(String?)
     case changelog
     case taskRun(String)
+    case images
 
     var id: String {
         switch self {
@@ -63,6 +64,7 @@ enum AppSheet: Identifiable {
         case .plans(let r): return "plans" + (r ?? "")
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
+        case .images: return "images"
         }
     }
 }
@@ -198,7 +200,8 @@ struct RootView: View {
     /// open the plans sheet instead of switching.
     private var tabView: some View {
         TabView(selection: tabSelection) {
-            ForEach(AppTab.allCases) { t in
+            // Images opens from the sidebar as a sheet, not from the tab bar.
+            ForEach(AppTab.allCases.filter { $0 != .images }) { t in
                 NavigationStack {
                     screen(t)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -311,6 +314,7 @@ struct RootView: View {
         case .plans(let reason): PlansSheet(reason: reason)
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
+        case .images: ImagesSheet()
         }
     }
 
@@ -401,4 +405,23 @@ func space(_ t: AppTab) -> String {
 
 func hideKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Images, opened from the sidebar now that it isn't in the tab bar.
+private struct ImagesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ImagesView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { AmbientBackground() }
+                .navigationTitle("Images")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                }
+        }
+        .tint(Theme.accent)
+    }
 }

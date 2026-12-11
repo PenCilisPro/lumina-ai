@@ -35,7 +35,7 @@ struct DrawerView: View {
                 onClose()
             }
             actionRow("Images", icon: "photo.on.rectangle") {
-                if account.canUse(space: "images") { router.tab = .images } else {
+                if account.canUse(space: "images") { router.sheet = .images } else {
                     router.upgrade(String(localized: "Images is included with Pro and above."))
                 }
                 onClose()

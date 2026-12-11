@@ -1,8 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The message box: attachments, the text, then + (photos, files and the
-/// tools), chips for the tools that are on, the model picker and send / stop.
+/// The message box: a rounded pill with + on the left, the text, and send /
+/// stop on the right. + opens a small menu above it (camera, photos, files,
+/// then web search, Deep Think, skill and model). Tools that are on show as
+/// chips above the pill.
 struct ComposerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
@@ -25,75 +27,86 @@ struct ComposerView: View {
 
     @State private var busy = false
     @State private var showModels = DemoMode.screen == "models"
+    @State private var menuOpen = DemoMode.screen == "attach"
     @FocusState private var focused: Bool
 
     private var canSend: Bool {
         !busy && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
     }
+    private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
+    private var hasChips: Bool { webSearch || deepThink || Skill.key(settings.skill) != nil }
+
+    static let spring = Animation.spring(response: 0.34, dampingFraction: 0.84)
 
     var body: some View {
-        VStack(spacing: 6) {
-            if editing { editBanner }
+        VStack(spacing: 8) {
+            if editing { editBanner.transition(.move(edge: .bottom).combined(with: .opacity)) }
 
-            VStack(alignment: .leading, spacing: 10) {
-                AttachTray(attachments: $attachments, busy: busy)
+            if hasChips {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        if webSearch { chip("Search", icon: "globe") { webSearch = false } }
+                        if deepThink { chip("Deep Think", icon: "lightbulb") { deepThink = false } }
+                        if let s = Skill.key(settings.skill) {
+                            chip(LocalizedStringKey(s.label), icon: "square.stack.3d.up") { settings.skill = "" }
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
 
-                TextField("Ask anything", text: $draft, axis: .vertical)
-                    .font(.system(size: 17))
-                    .foregroundStyle(Theme.text)
-                    .tint(Theme.accent)
-                    .lineLimit(1...7)
-                    .focused($focused)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 6)
+            VStack(alignment: .leading, spacing: 6) {
+                if !attachments.isEmpty {
+                    AttachTray(attachments: $attachments, busy: busy)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
+                }
 
-                HStack(spacing: 6) {
+                HStack(alignment: .bottom, spacing: 6) {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
-                                 disabled: isStreaming, tools: AnyView(toolsCard), demoOpen: true) {
-                        Image(systemName: "plus").circleButton()
+                                 disabled: isStreaming,
+                                 onTap: { withAnimation(Self.spring) { menuOpen.toggle() } }) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 20, weight: .regular))
+                            .foregroundStyle(Theme.text)
+                            .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                            .frame(width: 42, height: 42)
+                            .background(Circle().fill(Theme.surface))
                     }
 
-                    // Tools that are on show as chips; tap one to turn it off.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            if webSearch { chip("Search", icon: "globe") { webSearch = false } }
-                            if deepThink { chip("Deep Think", icon: "lightbulb") { deepThink = false } }
-                            if let s = Skill.key(settings.skill) {
-                                chip(LocalizedStringKey(s.label), icon: "square.stack.3d.up") { settings.skill = "" }
-                            }
-                        }
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-
-                    Button { showModels = true } label: {
-                        HStack(spacing: 4) {
-                            Text(verbatim: LuminaModel.named(model).shortName)
-                                .font(.system(size: 15, weight: .medium))
-                                .lineLimit(1)
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                        }
+                    TextField("Ask Lumina", text: $draft, axis: .vertical)
+                        .font(.system(size: 17))
                         .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 6)
-                        .frame(height: 40)
-                        .contentShape(Rectangle())
-                    }
-                    .disabled(isStreaming)
-                    .accessibilityLabel("Model")
+                        .tint(Theme.accent)
+                        .lineLimit(1...6)
+                        .focused($focused)
+                        .padding(.vertical, 10)
+                        .padding(.leading, 4)
 
                     SendButton(canSend: canSend, isStreaming: isStreaming, onSend: onSend, onStop: onStop)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(10)
-            .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .padding(6)
+            .background {
+                RoundedRectangle(cornerRadius: 27, style: .continuous)
+                    .fill(Theme.raised)
+                    .shadow(color: .black.opacity(Theme.isDark ? 0.25 : 0.07), radius: 16, y: 6)
+            }
             .overlay {
-                if focused {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(Theme.borderStrong, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 27, style: .continuous)
+                    .strokeBorder(focused ? Theme.borderStrong : Theme.edge, lineWidth: 1)
+            }
+            .overlay(alignment: .topLeading) {
+                if menuOpen {
+                    attachMenu
+                        .alignmentGuide(.top) { d in d[.bottom] + 10 }
+                        .transition(.scale(scale: 0.86, anchor: .bottomLeading).combined(with: .opacity))
                 }
             }
+            .zIndex(1)
 
             Text("Lumina can make mistakes. Check important info.")
                 .font(.system(size: 11))
@@ -101,13 +114,24 @@ struct ComposerView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 10)
         .padding(.bottom, 4)
         .frame(maxWidth: 780)
-        .animation(.easeOut(duration: 0.15), value: focused)
-        .animation(.easeOut(duration: 0.15), value: editing)
+        .background {
+            // Tapping anywhere outside the open menu closes it.
+            if menuOpen {
+                Color.black.opacity(0.001)
+                    .frame(width: 3000, height: 3000)
+                    .onTapGesture { withAnimation(Self.spring) { menuOpen = false } }
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: focused)
+        .animation(Self.spring, value: editing)
+        .animation(Self.spring, value: hasChips)
+        .animation(Self.spring, value: attachments.count)
         .sensoryFeedback(.selection, trigger: webSearch)
         .sensoryFeedback(.selection, trigger: deepThink)
+        .sensoryFeedback(.impact(weight: .light), trigger: menuOpen)
         .sheet(isPresented: $showModels) {
             ModelPickerView(current: model, onPick: onModel, context: context)
                 .environment(settings)
@@ -117,6 +141,7 @@ struct ComposerView: View {
                 .presentationDragIndicator(.visible)
         }
         .onChange(of: editing) { _, on in if on { focused = true } }
+        .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(Self.spring) { menuOpen = false } } }
     }
 
     private var editBanner: some View {
@@ -137,15 +162,31 @@ struct ComposerView: View {
         .card(radius: 16)
     }
 
-    /// The + sheet's tools: web search, Deep Think and the skill.
-    private var toolsCard: some View {
-        VStack(spacing: 0) {
-            AttachToolToggle(title: "Search the web", detail: "Up-to-date answers with sources",
-                             icon: "globe", isOn: $webSearch)
-            Divider().overlay(Theme.edge).padding(.leading, 50)
-            AttachToolToggle(title: "Deep Think", detail: "Slower, more thorough reasoning",
-                             icon: "lightbulb", isOn: $deepThink)
-            Divider().overlay(Theme.edge).padding(.leading, 50)
+    // MARK: + menu
+
+    private func close() { withAnimation(Self.spring) { menuOpen = false } }
+
+    private func pick(_ source: AttachSource) {
+        close()
+        // Let the menu finish closing before the picker slides up.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
+    }
+
+    private var attachMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if hasCamera { MenuRow(title: "Camera", icon: "camera") { pick(.camera) } }
+            MenuRow(title: "Photos", icon: "photo") { pick(.photos) }
+            MenuRow(title: "Files", icon: "doc") { pick(.files) }
+
+            Rectangle().fill(Theme.edge).frame(height: 1)
+                .padding(.vertical, 6).padding(.horizontal, 18)
+
+            MenuRow(title: "Search the web", icon: "globe", checked: webSearch) {
+                withAnimation(.snappy) { webSearch.toggle() }
+            }
+            MenuRow(title: "Deep Think", icon: "lightbulb", checked: deepThink) {
+                withAnimation(.snappy) { deepThink.toggle() }
+            }
             Menu {
                 Picker("Skill", selection: Binding(get: { settings.skill }, set: { settings.skill = $0 })) {
                     Text("No skill").tag("")
@@ -155,34 +196,32 @@ struct ComposerView: View {
                 }
                 .pickerStyle(.inline)
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "square.stack.3d.up")
-                        .font(.system(size: 17))
-                        .foregroundStyle(settings.skill.isEmpty ? Theme.textSecondary : Theme.accent)
-                        .frame(width: 24)
-                    Text("Skill").font(.system(size: 16)).foregroundStyle(Theme.text)
-                    Spacer()
-                    Text(verbatim: Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 52)
-                .contentShape(Rectangle())
+                MenuRowLabel(title: "Skills", icon: "square.stack.3d.up",
+                             detail: Skill.key(settings.skill)?.label)
             }
-            .accessibilityLabel("Skill")
-            .accessibilityValue(Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
+            .buttonStyle(MenuRowStyle())
+            MenuRow(title: "Model", icon: "cpu", detail: LuminaModel.named(model).shortName) {
+                close()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { showModels = true }
+            }
         }
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.vertical, 8)
+        .frame(width: 272)
+        .background {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(Theme.raised)
+                .shadow(color: .black.opacity(Theme.isDark ? 0.45 : 0.14), radius: 30, y: 12)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(Theme.edge, lineWidth: 1)
+        }
+        .environment(\.colorScheme, Theme.scheme)
     }
 
-    /// An active tool in the message box, with ✕ to turn it off.
+    /// An active tool above the message box, with ✕ to turn it off.
     private func chip(_ title: LocalizedStringKey, icon: String, off: @escaping () -> Void) -> some View {
-        Button(action: off) {
+        Button { withAnimation(Self.spring) { off() } } label: {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 13))
                 Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
@@ -190,12 +229,75 @@ struct ComposerView: View {
             }
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 10)
-            .frame(height: 32)
+            .frame(height: 30)
             .background(Capsule().fill(Theme.accent.opacity(0.12)))
         }
         .buttonStyle(.plain)
+        .transition(.scale(scale: 0.8).combined(with: .opacity))
         .accessibilityLabel(title)
         .accessibilityHint("Turns it off")
+    }
+}
+
+/// A row of the + menu: icon, title, and a value or a tick on the right.
+struct MenuRow: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var detail: String? = nil
+    var checked: Bool? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            MenuRowLabel(title: title, icon: icon, detail: detail, checked: checked)
+        }
+        .buttonStyle(MenuRowStyle())
+        .accessibilityAddTraits(checked == true ? .isSelected : [])
+    }
+}
+
+struct MenuRowLabel: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var detail: String? = nil
+    var checked: Bool? = nil
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(checked == true ? Theme.accent : Theme.text)
+                .frame(width: 26)
+            Text(title)
+                .font(.system(size: 17))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            if let detail {
+                Text(verbatim: detail)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+            }
+            if checked == true {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 48)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A soft highlight while a menu row is held down.
+struct MenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Theme.hover.opacity(configuration.isPressed ? 1 : 0))
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -213,7 +315,7 @@ struct SendButton: View {
                     Image(systemName: "stop.fill")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Theme.onText)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 42, height: 42)
                         .background(Circle().fill(Theme.text))
                 }
                 .accessibilityLabel("Stop generating")
@@ -222,16 +324,17 @@ struct SendButton: View {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(canSend ? Theme.onText : Theme.muted)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(canSend ? Theme.text : Theme.elevated))
-                        .overlay(Circle().strokeBorder(canSend ? Color.clear : Theme.edge, lineWidth: 1))
+                        .frame(width: 42, height: 42)
+                        .background(Circle().fill(canSend ? Theme.text : Theme.surface))
+                        .scaleEffect(canSend ? 1 : 0.9)
                 }
                 .disabled(!canSend)
                 .accessibilityLabel("Send message")
             }
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.15), value: canSend)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: canSend)
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isStreaming)
     }
 }
 
