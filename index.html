@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/skills.css">
   <link rel="stylesheet" href="css/tasks.css">
   <link rel="stylesheet" href="css/images.css">
+  <link rel="stylesheet" href="css/creations.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/glass.css">
 </head>
@@ -459,6 +460,7 @@
   <script src="js/app.js"></script>
   <script src="js/tasks.js"></script>
   <script src="js/images.js"></script>
+  <script src="js/creations.js"></script>
   <script>
     (function () {
       "use strict";
@@ -471,7 +473,7 @@
       LM.app.init();
       LM.sidepane.init();
       LM.tasks.init();      /* desktop app only: Scheduled */
-      LM.images.init();     /* desktop app only: Images */
+      LM.creations.init();  /* desktop app only: Creations, with Images inside */
       /* a task handed over from Settings → Connectors: open Lumina Code with it ready, not sent */
       try {
         const handoff = sessionStorage.getItem("lumina.handoff.code");

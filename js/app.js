@@ -440,7 +440,7 @@
     els.spaceOpts.forEach(function (o) {
       const v = o.dataset.view;
       o.setAttribute("aria-checked", v === cur ? "true" : "false");
-      const locked = LM.account && !LM.account.canSpace(v);
+      const locked = spaceLocked(v);
       const badge = o.querySelector(".space-badge");
       badge.hidden = !locked;
       badge.textContent = locked ? LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label : "";
@@ -465,7 +465,7 @@
       const v = t.dataset.view;
       if (v === cur) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
       const lock = t.querySelector(".tab-lock");
-      const locked = v !== "chat" && LM.account && !LM.account.canSpace(v);
+      const locked = v !== "chat" && spaceLocked(v);
       if (lock) lock.hidden = !locked;
       t.classList.toggle("locked", !!locked);
       t.setAttribute("aria-label", t.textContent.trim() + (locked ? " (" + LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label + ")" : ""));
@@ -717,7 +717,7 @@
       renderSpaceMenu();
       renderTopTitle();
       const v = document.body.dataset.view || "chat";
-      if (v !== "chat" && !LM.account.canSpace(v)) switchView("chat");
+      if (v !== "chat" && spaceLocked(v)) switchView("chat");
     });
 
     refreshSidebar();
@@ -725,7 +725,7 @@
 
   function switchView(v) {
     if (!els.viewChat || !els.viewCode) return;
-    if (v !== "chat" && LM.account && !LM.account.canSpace(v)) {
+    if (v !== "chat" && spaceLocked(v)) {
       const need = LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label;
       LM.account.upgrade(SPACE_NAMES[v] + " is included with " + need + " and above.");
       return;
@@ -763,9 +763,16 @@
 
   /* add a space: its view element, a row in the space menu and hooks.
      opts: { label, hint, icon (symbol id), el, onVisible, onHidden }   */
+  /* a registered view with { free: true } is open on every plan; the
+     feature inside it does its own plan check (Images in Creations does) */
+  function spaceLocked(v) {
+    if (EXTRA[v] && EXTRA[v].free) return false;
+    return !!(LM.account && !LM.account.canSpace(v));
+  }
+
   function registerView(v, opts) {
     SPACE_NAMES[v] = opts.label;
-    EXTRA[v] = { el: opts.el, onVisible: opts.onVisible, onHidden: opts.onHidden };
+    EXTRA[v] = { el: opts.el, onVisible: opts.onVisible, onHidden: opts.onHidden, free: !!opts.free };
     opts.el.hidden = (document.body.dataset.view || "chat") !== v;
     const menu = document.getElementById("space-menu");
     if (menu && !menu.querySelector('.space-opt[data-view="' + v + '"]')) {

@@ -366,16 +366,21 @@
     if (viewer && viewer.open) viewer.close();
   }
 
-  function init() {
-    if (!DESKTOP || !LM.app || !LM.app.registerView) return;
+  /* Images lives inside Creations (js/creations.js), which calls
+     init({ embed: true }) and places the returned element itself. */
+  function init(opts) {
+    if (!DESKTOP || !LM.app || !LM.app.registerView) return null;
+    const embed = !!(opts && opts.embed);
     root = document.createElement("div");
     root.id = "view-images";
     root.className = "view-images";
     root.hidden = true;
-    document.querySelector("main.main").insertBefore(root, document.getElementById("tabbar"));
-    LM.app.registerView("images", { label: "Images", hint: "Turn a description into a picture", icon: "i-image", el: root, onVisible: onVisible, onHidden: onHidden });
+    if (!embed) {
+      document.querySelector("main.main").insertBefore(root, document.getElementById("tabbar"));
+      LM.app.registerView("images", { label: "Images", hint: "Turn a description into a picture", icon: "i-image", el: root, onVisible: onVisible, onHidden: onHidden });
+    }
     const actions = document.querySelector(".side-actions");
-    if (actions && !document.getElementById("images-btn")) {
+    if (!embed && actions && !document.getElementById("images-btn")) {
       const b = document.createElement("button");
       b.id = "images-btn";
       b.className = "side-item";
@@ -413,7 +418,18 @@
     const btn = document.getElementById("images-btn");
     if (btn) btn.addEventListener("click", function () { LM.app.switchView("images"); LM.app.closeDrawer(); });
     render();
+    return root;
   }
 
-  LM.images = { init: init, onVisible: onVisible, onHidden: onHidden };
+  /* for Creations: the saved images, newest first, and a way to open one */
+  async function list() {
+    if (!state.loaded) { try { await load(); } catch (e) { return []; } }
+    return state.items.slice();
+  }
+  function openById(id) {
+    const item = state.items.find(function (i) { return i.id === id; });
+    if (item) openViewer(item);
+  }
+
+  LM.images = { init: init, onVisible: onVisible, onHidden: onHidden, list: list, open: openById };
 })();
