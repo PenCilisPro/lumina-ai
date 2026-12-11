@@ -77,6 +77,16 @@ final class AppRouter {
     /// Open chat (nil = new chat).
     var chatID: String? = nil
 
+    init() {
+        // Screenshot mode opens the screen being captured.
+        switch DemoMode.screen {
+        case "chat", "attach", "models": chatID = DemoMode.chatID
+        case "drawer": chatID = DemoMode.chatID; drawerOpen = true
+        case "settings": sheet = .settings
+        default: break
+        }
+    }
+
     func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
 }
 

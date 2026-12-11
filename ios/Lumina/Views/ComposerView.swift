@@ -25,7 +25,7 @@ struct ComposerView: View {
     let onStop: () -> Void
 
     @State private var busy = false
-    @State private var showModels = false
+    @State private var showModels = DemoMode.screen == "models"
     @FocusState private var focused: Bool
 
     private var canSend: Bool {

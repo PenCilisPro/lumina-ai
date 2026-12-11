@@ -1,0 +1,51 @@
+name: iOS screenshots
+
+# Builds the iOS app for the Simulator and captures its main screens in
+# screenshot mode (no sign-in, sample chats). The PNGs are uploaded as the
+# "ios-screenshots" artifact. Nothing is signed or published.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-quiet-standard]
+    paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode (the app uses the iOS 26 SDK)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Build for the Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
+            -sdk iphonesimulator -arch arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SYMROOT="$PWD/build" build | tail -n 60
+
+      - name: Capture screens
+        run: ios/scripts/screenshots.sh build/Debug-iphonesimulator/Lumina.app shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: shots
+          if-no-files-found: warn
