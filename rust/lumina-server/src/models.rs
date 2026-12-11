@@ -52,7 +52,11 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
             fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), persona: Some("code"),
             ..m("lumina-code", "Lumina Code 1.0", upstream("CODE", "moonshotai/kimi-k3.1-pro"))
         },
-        Model { persona: Some("code"), ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b")) },
+        // GPT-OSS 120B, with the 30B Nemotron Lightning model as fallback.
+        Model {
+            fallback_id: Some("nvidia/nemotron-3.5-lightning-30b-a3b"), persona: Some("code"),
+            ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", "openai/gpt-oss-120b"))
+        },
         // Guard runs on the largest model that answers reliably, with the
         // reasoning model as its fallback.
         Model {

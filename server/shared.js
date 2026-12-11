@@ -356,7 +356,10 @@ const MODELS = {
   /* Kimi is often overloaded on NVIDIA (503 after a 15 s queue): the step
      then runs on the 550B Nemotron, which Code used before. */
   "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE", "moonshotai/kimi-k3.1-pro"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false, persona: "code" },
-  "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false, persona: "code" },
+  /* Code Fast runs on GPT-OSS 120B. NVIDIA has been reported to answer
+     it with 410 "end of life" since 2026-09; the step then runs on the
+     30B Nemotron Lightning model Code Fast used before. */
+  "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "openai/gpt-oss-120b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "code" },
   /* Guard reviews code for security bugs, so it runs on the largest model
      that answers reliably. Kimi (Eclipse) is stronger but was overloaded
      (503) on most calls when this was set (2026-12-05). */

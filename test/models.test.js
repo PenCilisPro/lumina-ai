@@ -90,3 +90,9 @@ test("no model is described as the smartest or most capable (PRODUCT.md)", funct
     assert.doesNotMatch(d, /smartest|most capable|best model/i, d);
   }
 });
+
+test("Code Fast runs on GPT-OSS 120B and falls back to the 30B Lightning model", function () {
+  const m = MODELS["lumina-code-fast"];
+  if (!process.env.LUMINA_MODEL_CODE_FAST) assert.equal(m.id, "openai/gpt-oss-120b");
+  assert.equal(m.fallbackId, "nvidia/nemotron-3.5-lightning-30b-a3b");
+});
