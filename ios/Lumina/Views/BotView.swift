@@ -353,7 +353,12 @@ struct BlobShape: Shape {
         var hx = (0..<4).map { (radii.count > $0 ? radii[$0] : 50) / 100 * w }
         var vy = (0..<4).map { (radii.count > $0 + 4 ? radii[$0 + 4] : 50) / 100 * h }
         // CSS: scale everything down if adjacent radii overlap.
-        let f = min(1, w / (hx[0] + hx[1]), w / (hx[3] + hx[2]), h / (vy[0] + vy[3]), h / (vy[1] + vy[2]))
+        // Split up: as one expression Xcode 26's type checker gives up on it.
+        let top: CGFloat = w / (hx[0] + hx[1])
+        let bottom: CGFloat = w / (hx[3] + hx[2])
+        let left: CGFloat = h / (vy[0] + vy[3])
+        let right: CGFloat = h / (vy[1] + vy[2])
+        let f: CGFloat = min(1, min(min(top, bottom), min(left, right)))
         hx = hx.map { $0 * f }
         vy = vy.map { $0 * f }
         let k: CGFloat = 0.5523
