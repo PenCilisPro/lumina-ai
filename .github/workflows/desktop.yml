@@ -33,6 +33,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Keychain libraries (lumina-tools secrets)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev libdbus-1-dev
       - name: Rust tests (server + tools; the tool tests shell out to sh, so Linux only)
         run: cargo test --manifest-path rust/Cargo.toml
 
