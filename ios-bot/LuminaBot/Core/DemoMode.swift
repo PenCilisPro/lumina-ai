@@ -7,8 +7,8 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings, settings-bottom, attach, connectors, skills, models, call, todo-edit,
-/// companion-edit or signin. `-set.theme light` picks the theme.
+/// settings, settings-bottom, settings-device, device, attach, connectors,
+/// skills, models, call, todo-edit, companion-edit or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -70,6 +70,58 @@ enum DemoMode {
             BotMessage(role: .assistant,
                        text: "Done, it's on your list for Friday at noon so you still have Saturday as backup. Want me to throw out a few gift ideas?",
                        raw: "", createdAt: ago(2), notes: ["Added: Gift for mom · Fri 12:00"])
+        ]
+    }
+
+    /// A sample week for the Calendar, Reminders and alarm screens.
+    static func device(now: Date = Date()) -> (events: [DeviceStore.Event], reminders: [DeviceStore.Reminder],
+                                               alarms: [DeviceStore.AlarmEntry]) {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        func at(_ dayOffset: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let d = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
+            return cal.date(bySettingHour: hour, minute: minute, second: 0, of: d) ?? d
+        }
+        let events = [
+            DeviceStore.Event(title: "Team standup", start: at(1, 10), end: at(1, 10, 30), allDay: false, calendar: "Work"),
+            DeviceStore.Event(title: "Lunch with Mai", start: at(1, 12, 30), end: at(1, 13, 30), allDay: false, calendar: "Home"),
+            DeviceStore.Event(title: "Football, 5-a-side", start: at(2, 19), end: at(2, 20, 30), allDay: false, calendar: "Home")
+        ]
+        let reminders = [
+            DeviceStore.Reminder(title: "Pick up dry cleaning", due: at(1, 18), allDay: false, list: "Reminders"),
+            DeviceStore.Reminder(title: "Pay the electricity bill", due: at(3, 0), allDay: true, list: "Reminders")
+        ]
+        let alarms = [
+            DeviceStore.AlarmEntry(id: "demo-alarm", label: "Gym", at: at(1, 6, 30), timer: false)
+        ]
+        return (events, reminders, alarms)
+    }
+
+    /// The chat on the `device` screen: the companion proposes an event, a
+    /// reminder and an alarm, each waiting for Add.
+    static func deviceMessages(now: Date = Date()) -> [BotMessage] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        func at(_ dayOffset: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            let d = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
+            return cal.date(bySettingHour: hour, minute: minute, second: 0, of: d) ?? d
+        }
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        var done = DeviceProposal(kind: .timer, title: "Pasta", seconds: 600)
+        done.status = .added
+        return [
+            BotMessage(role: .user, text: "set a 10 min timer for the pasta", raw: "", createdAt: ago(30)),
+            BotMessage(role: .assistant, text: "Here's your pasta timer.", raw: "", createdAt: ago(30), proposals: [done]),
+            BotMessage(role: .user,
+                       text: "book the dentist tomorrow at 4, remind me to bring my insurance card, and wake me at 6:30",
+                       raw: "", createdAt: ago(2)),
+            BotMessage(role: .assistant,
+                       text: "Tomorrow at 4 is free, right after lunch with Mai. Tap Add on each one you want.",
+                       raw: "", createdAt: ago(1), proposals: [
+                        DeviceProposal(kind: .event, title: "Dentist", start: at(1, 16), end: at(1, 17)),
+                        DeviceProposal(kind: .reminder, title: "Bring insurance card to the dentist", start: at(1, 15)),
+                        DeviceProposal(kind: .alarm, title: "Wake up", start: at(1, 6, 30))
+                       ])
         ]
     }
 }

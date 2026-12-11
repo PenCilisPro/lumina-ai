@@ -19,7 +19,7 @@ it again after every reply and whenever you come back to the app.
 | --- | --- |
 | Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model. The phone button calls the companion: you talk, it answers out loud (Apple speech recognition and the phone's voices, on the device), and every turn lands in the chat |
 | Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
-| You | Pick or make a companion, the model, check-in times, theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
+| You | Pick or make a companion, the model, check-in times, iPhone access (Calendar, Reminders, Alarms, and the alarms Lumina Bot set, with Cancel), theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
 | Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour |
 
 How the companion changes your list: its reply ends with markers like
@@ -27,6 +27,18 @@ How the companion changes your list: its reply ends with markers like
 The app hides them, applies them, and shows "Added: …" or "Done: …" under
 the message (`Core/ActionParser.swift`). The system prompt is in
 `Core/ChatStore.swift`.
+
+Calendar, Reminders and Clock (`Core/DeviceStore.swift`): once you allow
+them, your next 7 days of events and your open reminders go to Lumina's
+server with each message so the companion can plan around them. When it
+wants to change something it writes `[[event: …]]`, `[[reminder: …]]`,
+`[[alarm: …]]` or `[[timer: …]]`, and the app shows a card with Add and
+Not now. Nothing is written until you tap Add. Alarms and timers use
+AlarmKit on iOS 26, so they ring through silent mode like Clock alarms;
+before iOS 26 they're a plain notification. iOS gives apps no access to
+the Clock app's own alarms, so the companion only sees the ones it set,
+and a timer has no live countdown on the Lock Screen (that needs a widget
+extension).
 
 Avatar moods: idle (blinks, looks around), listening (you're typing),
 thinking (ring spins), talking (mouth moves while the reply streams),
@@ -96,5 +108,5 @@ with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
   deleted. Syncing needs a Supabase table and a migration.
 - Signing in here doesn't sign you in to the main Lumina app (separate
   Keychain). Sharing needs an App Group and a paid Apple developer team.
-- No voice, no photos in chat, no translations yet (English only).
+- No translations yet (English only).
 - Only tested in the Simulator.

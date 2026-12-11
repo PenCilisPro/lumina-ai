@@ -4,16 +4,22 @@ import Foundation
 ///   [[todo: Call the dentist | 2026-12-12 18:00]]
 ///   [[todo: Read chapter 4]]
 ///   [[done: invoice]]
-/// The app hides them and shows what changed under the message.
+/// and proposes changes to the phone, which wait for a tap on Add:
+///   [[event: Dinner with Mai | 2026-12-12 19:00 | 2026-12-12 21:00]]
+///   [[reminder: Pay rent | 2026-12-15 09:00]]
+///   [[alarm: 2026-12-12 06:30 | Gym]]
+///   [[timer: 10 | Pasta]]   (minutes)
+/// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
         case add(title: String, due: Date?, allDay: Bool)
         case done(title: String)
+        case propose(DeviceProposal)
     }
 
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]
-        let p = #"\[\[\s*(todo|done)\s*:\s*([^\]|]+?)\s*(?:\|\s*([^\]]*?)\s*)?\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer)\s*:\s*([^\]]*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -23,17 +29,36 @@ enum ActionParser {
         var actions: [Action] = []
         for m in regex.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
             let kind = ns.substring(with: m.range(at: 1)).lowercased()
-            let title = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !title.isEmpty else { continue }
-            if kind == "done" {
-                actions.append(.done(title: title))
-            } else {
-                var due: Date? = nil
-                var allDay = false
-                if m.range(at: 3).location != NSNotFound {
-                    (due, allDay) = date(ns.substring(with: m.range(at: 3)))
-                }
-                actions.append(.add(title: title, due: due, allDay: allDay))
+            let fields = ns.substring(with: m.range(at: 2)).split(separator: "|", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard let first = fields.first, !first.isEmpty else { continue }
+            let second = fields.count > 1 ? fields[1] : ""
+            switch kind {
+            case "done":
+                actions.append(.done(title: first))
+            case "todo":
+                let (due, allDay) = date(second)
+                actions.append(.add(title: first, due: due, allDay: allDay))
+            case "event":
+                let (start, allDay) = date(second)
+                guard let start else { continue }
+                let end = fields.count > 2 ? date(fields[2]).0 : nil
+                actions.append(.propose(DeviceProposal(kind: .event, title: first, start: start,
+                                                       end: allDay ? nil : (end.flatMap { $0 > start ? $0 : nil } ?? start.addingTimeInterval(3600)),
+                                                       allDay: allDay)))
+            case "reminder":
+                let (due, allDay) = date(second)
+                actions.append(.propose(DeviceProposal(kind: .reminder, title: first, start: due, allDay: allDay)))
+            case "alarm":
+                // [[alarm: when | label]]; a bare "06:30" means the next 06:30.
+                guard let at = date(first).0 ?? nextTime(first) else { continue }
+                actions.append(.propose(DeviceProposal(kind: .alarm, title: second.isEmpty ? String(localized: "Alarm") : second, start: at)))
+            case "timer":
+                guard let minutes = Double(first.replacingOccurrences(of: ",", with: ".")), minutes > 0, minutes <= 24 * 60 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .timer, title: second.isEmpty ? String(localized: "Timer") : second,
+                                                       seconds: Int((minutes * 60).rounded()))))
+            default:
+                continue
             }
         }
         return (visible(raw), actions)
@@ -52,6 +77,14 @@ enum ActionParser {
         // Tidy the blank lines the markers leave behind.
         while out.contains("\n\n\n") { out = out.replacingOccurrences(of: "\n\n\n", with: "\n\n") }
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// "06:30" → the next time the clock shows 06:30.
+    static func nextTime(_ text: String, now: Date = Date()) -> Date? {
+        let parts = text.split(separator: ":").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return nil }
+        let comps = DateComponents(hour: parts[0], minute: parts[1])
+        return Calendar.current.nextDate(after: now, matching: comps, matchingPolicy: .nextTime)
     }
 
     /// "2026-12-12 18:00" → that time; "2026-12-12" → that day, all day.

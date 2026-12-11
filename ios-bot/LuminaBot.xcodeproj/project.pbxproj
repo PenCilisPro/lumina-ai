@@ -194,10 +194,13 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "LuminaBot-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Lumina Bot";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";
@@ -228,10 +231,13 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "LuminaBot-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Lumina Bot";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";

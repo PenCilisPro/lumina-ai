@@ -43,7 +43,10 @@ struct HomeView: View {
                                 ForEach(messages) { m in
                                     MessageRow(message: m, companion: companion,
                                                onRetry: { chat.retry(companion: companion, settings: settings, todos: todos,
-                                                                     auth: auth, account: account) })
+                                                                     auth: auth, account: account) },
+                                               onProposal: { pid, accept in
+                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept)
+                                               })
                                         .id(m.id)
                                 }
                             }
@@ -343,6 +346,9 @@ struct MessageRow: View {
     let message: BotMessage
     let companion: Companion
     var onRetry: () -> Void = {}
+    /// Add (true) or Not now (false) on a proposed calendar event,
+    /// reminder, alarm or timer.
+    var onProposal: (String, Bool) -> Void = { _, _ in }
 
     var body: some View {
         if message.checkIn != nil {
@@ -392,6 +398,9 @@ struct MessageRow: View {
                             .padding(.vertical, 6)
                             .background(Capsule().fill(Theme.accent.opacity(0.12)))
                     }
+                    ForEach(message.proposals ?? []) { p in
+                        ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) })
+                    }
                     if let e = message.error {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(verbatim: e.title).font(.system(size: 14, weight: .semibold))
@@ -406,6 +415,84 @@ struct MessageRow: View {
                 Spacer(minLength: 24)
             }
             .padding(.horizontal, 14)
+        }
+    }
+}
+
+/// A change the companion proposed for the phone. Nothing is added until
+/// you tap Add; the card then shows what happened.
+struct ProposalCard: View {
+    let proposal: DeviceProposal
+    var onAnswer: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: proposal.icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.accent.opacity(0.14)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: proposal.verb)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .textCase(.uppercase)
+                    Text(verbatim: proposal.title)
+                        .font(.system(size: 16, weight: .semibold))
+                    Text(verbatim: proposal.when)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            switch proposal.status {
+            case .pending:
+                HStack(spacing: 8) {
+                    Button(String(localized: "Add")) { onAnswer(true) }
+                        .buttonStyle(PrimaryButtonStyle())
+                    Button(String(localized: "Not now")) { onAnswer(false) }
+                        .buttonStyle(GhostButtonStyle())
+                }
+            case .working:
+                ProgressView().frame(height: 42)
+            case .added:
+                Label(addedText, systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+            case .declined:
+                Text("Not added")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.muted)
+            case .failed:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: proposal.detail ?? String(localized: "That didn't work."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.danger)
+                    HStack(spacing: 8) {
+                        Button(String(localized: "Try again")) { onAnswer(true) }
+                            .buttonStyle(GhostButtonStyle())
+                        if proposal.detail?.contains(String(localized: "Settings app")) == true {
+                            Button(String(localized: "Open Settings")) {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                            }
+                            .buttonStyle(GhostButtonStyle())
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: 320, alignment: .leading)
+        .card(radius: 16)
+    }
+
+    private var addedText: String {
+        switch proposal.kind {
+        case .event: String(localized: "Added to your calendar")
+        case .reminder: String(localized: "Added to Reminders")
+        case .alarm: String(localized: "Alarm set")
+        case .timer: String(localized: "Timer started")
         }
     }
 }
