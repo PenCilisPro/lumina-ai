@@ -188,8 +188,7 @@ struct WelcomeView: View {
                 ForEach(chips) { chip in
                     Button { onPrompt(chip.prompt, chip.source) } label: {
                         VStack(alignment: .leading, spacing: 0) {
-                            Image(systemName: chip.icon)
-                                .font(.system(size: 17))
+                            Icon(chip.icon, size: 22)
                                 .foregroundStyle(Theme.textSecondary)
                                 .frame(width: 22, height: 22, alignment: .leading)
                             Spacer(minLength: 8)

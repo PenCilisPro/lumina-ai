@@ -119,9 +119,36 @@ struct FrostedGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// Liquid Glass, turned down. On iOS 26 the surface is real glass tinted most
+/// of the way toward the theme's own surface colour, so it reads as a calm panel
+/// with only a hint of what scrolls under it; earlier iOS gets the solid fill.
+struct QuietGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var fill: Color = Theme.raised
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            let glass = Glass.regular.tint(fill.opacity(Theme.isDark ? 0.78 : 0.7))
+            content.glassEffect(interactive ? glass.interactive() : glass, in: shape)
+        } else {
+            content
+                .background {
+                    shape.fill(fill)
+                        .shadow(color: .black.opacity(Theme.isDark ? 0.25 : 0.07), radius: 16, y: 6)
+                }
+                .overlay { shape.strokeBorder(Theme.edge, lineWidth: 1) }
+        }
+    }
+}
+
 extension View {
     func glass<S: InsettableShape>(_ shape: S, tint: Double = 0.52) -> some View {
         modifier(FrostedGlass(shape: shape, tint: tint))
+    }
+
+    func quietGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
+        modifier(QuietGlass(shape: shape, fill: fill, interactive: interactive))
     }
 
     /// A round, outlined icon button like the composer's +.

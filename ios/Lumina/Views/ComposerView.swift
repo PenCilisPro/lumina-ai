@@ -68,8 +68,7 @@ struct ComposerView: View {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
                                  disabled: isStreaming,
                                  onTap: { withAnimation(Self.spring) { menuOpen.toggle() } }) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 20, weight: .regular))
+                        Icon("plus", size: 22)
                             .foregroundStyle(Theme.text)
                             .rotationEffect(.degrees(menuOpen ? 45 : 0))
                             .frame(width: 42, height: 42)
@@ -90,14 +89,12 @@ struct ComposerView: View {
                 .buttonStyle(.plain)
             }
             .padding(6)
-            .background {
-                RoundedRectangle(cornerRadius: 27, style: .continuous)
-                    .fill(Theme.raised)
-                    .shadow(color: .black.opacity(Theme.isDark ? 0.25 : 0.07), radius: 16, y: 6)
-            }
+            .quietGlass(RoundedRectangle(cornerRadius: 27, style: .continuous))
             .overlay {
+                // Glass draws its own rim; a firmer line only says "typing here".
                 RoundedRectangle(cornerRadius: 27, style: .continuous)
-                    .strokeBorder(focused ? Theme.borderStrong : Theme.edge, lineWidth: 1)
+                    .strokeBorder(Theme.borderStrong, lineWidth: 1)
+                    .opacity(focused ? 1 : 0)
             }
             .overlay(alignment: .topLeading) {
                 // A zero-height strip on the pill's top edge; the menu grows up from it.
@@ -150,7 +147,7 @@ struct ComposerView: View {
 
     private var editBanner: some View {
         HStack(spacing: 10) {
-            Image(systemName: "pencil")
+            Icon("pencil", size: 16)
                 .foregroundStyle(Theme.accent)
             Text("Editing an earlier message — sending will replace the conversation from this point.")
                 .font(.system(size: 13))
@@ -211,15 +208,8 @@ struct ComposerView: View {
         }
         .padding(.vertical, 8)
         .frame(width: 272)
-        .background {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(Theme.raised)
-                .shadow(color: .black.opacity(Theme.isDark ? 0.45 : 0.14), radius: 30, y: 12)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Theme.edge, lineWidth: 1)
-        }
+        .quietGlass(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
         .environment(\.colorScheme, Theme.scheme)
     }
 
@@ -227,9 +217,9 @@ struct ComposerView: View {
     private func chip(_ title: LocalizedStringKey, icon: String, off: @escaping () -> Void) -> some View {
         Button { withAnimation(Self.spring) { off() } } label: {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 13))
+                Icon(icon, size: 14)
                 Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
-                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).opacity(0.7)
+                Icon("xmark", size: 12).opacity(0.7)
             }
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 10)
@@ -268,8 +258,7 @@ struct MenuRowLabel: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 19, weight: .regular))
+            Icon(icon, size: 20)
                 .foregroundStyle(checked == true ? Theme.accent : Theme.text)
                 .frame(width: 26)
             Text(title)
@@ -284,8 +273,7 @@ struct MenuRowLabel: View {
                     .lineLimit(1)
             }
             if checked == true {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 15, weight: .semibold))
+                Icon("checkmark", size: 17)
                     .foregroundStyle(Theme.accent)
                     .transition(.scale.combined(with: .opacity))
             }
@@ -325,8 +313,7 @@ struct SendButton: View {
                 .accessibilityLabel("Stop generating")
             } else {
                 Button(action: onSend) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 18, weight: .semibold))
+                    Icon("arrow.up", size: 19)
                         .foregroundStyle(canSend ? Theme.onText : Theme.muted)
                         .frame(width: 42, height: 42)
                         .background(Circle().fill(canSend ? Theme.text : Theme.surface))

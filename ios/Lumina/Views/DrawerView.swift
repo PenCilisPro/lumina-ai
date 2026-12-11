@@ -79,8 +79,7 @@ struct DrawerView: View {
                 .font(.system(size: 19, weight: .semibold))
             Spacer()
             Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .regular))
+                Icon("xmark", size: 20)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(width: 40, height: 40)
             }
@@ -96,8 +95,7 @@ struct DrawerView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 18))
+                Icon(icon, size: 20)
                     .frame(width: 24)
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
@@ -121,8 +119,7 @@ struct DrawerView: View {
 
     private var searchField: some View {
         HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 17))
+            Icon("magnifyingglass", size: 19)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 24)
             TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
@@ -264,8 +261,7 @@ struct DrawerView: View {
                         }
                     }
                     Spacer()
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 13, weight: .semibold))
+                    Icon("chevron.up", size: 16)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .foregroundStyle(Theme.text)

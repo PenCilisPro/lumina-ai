@@ -46,8 +46,7 @@ struct MessageView: View {
                 }
                 if let onEdit {
                     Button(action: onEdit) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 15))
+                        Icon("pencil", size: 17)
                             .foregroundStyle(Theme.muted)
                             .frame(width: 32, height: 28)
                     }
@@ -108,17 +107,19 @@ struct MessageView: View {
         HStack(spacing: 22) {
             Button {
                 UIPasteboard.general.string = message.content
-                copied += 1
+                withAnimation(.snappy) { copied += 1 }
             } label: {
-                Image(systemName: copied > 0 ? "checkmark" : "doc.on.doc")
+                Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 19)
+                    .id(copied > 0)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
             .accessibilityLabel("Copy response")
             ShareLink(item: message.content) {
-                Image(systemName: "square.and.arrow.up")
+                Icon("square.and.arrow.up", size: 19)
             }
             .accessibilityLabel("Share")
             if let onRegenerate {
-                Button(action: onRegenerate) { Image(systemName: "arrow.clockwise") }
+                Button(action: onRegenerate) { Icon("arrow.clockwise", size: 19) }
                     .accessibilityLabel("Regenerate response")
             }
         }
@@ -145,10 +146,9 @@ struct ThinkBlock: View {
                 withAnimation(.easeOut(duration: 0.15)) { open = !isOpen }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
+                    Icon("sparkles", size: 16)
                     Text(verbatim: label)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                    Icon("chevron.right", size: 14)
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                 }
                 .font(.system(size: 14, weight: .medium, design: mono ? .monospaced : .default))
@@ -203,7 +203,7 @@ struct ErrorCard: View {
             Label {
                 Text(verbatim: error.title).font(.system(size: 15, weight: .semibold))
             } icon: {
-                Image(systemName: "exclamationmark.triangle")
+                Icon("exclamationmark.triangle", size: 17)
             }
             .foregroundStyle(Color(hex: 0xf8a5a5))
             Text(verbatim: error.detail)

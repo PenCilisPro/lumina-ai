@@ -210,7 +210,9 @@ struct RootView: View {
                         .toolbar { toolbar }
                 }
                 .tabItem {
-                    Label(t.label, systemImage: account.canUse(space: space(t)) ? t.icon : "lock.fill")
+                    Label { Text(t.label) } icon: {
+                        account.canUse(space: space(t)) ? Icons.image(t.icon) : Image(systemName: "lock")
+                    }
                 }
                 .badge(t == .tasks ? tasks.unseen : 0)
                 .tag(t)
@@ -244,7 +246,7 @@ struct RootView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
-                Image(systemName: "line.3.horizontal")
+                Icon("line.3.horizontal", size: 22)
                     .foregroundStyle(Theme.text)
             }
             .accessibilityLabel("Open menu")
@@ -254,7 +256,7 @@ struct RootView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: newItem) {
-                Image(systemName: "square.and.pencil")
+                Icon("square.and.pencil", size: 21)
                     .foregroundStyle(Theme.text)
             }
             .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
@@ -272,7 +274,7 @@ struct RootView: View {
                     Label {
                         Text(verbatim: t.name + (account.canUse(space: space(t)) ? "" : " 🔒"))
                     } icon: {
-                        Image(systemName: router.tab == t ? "checkmark" : t.icon)
+                        router.tab == t ? Icons.image("checkmark") : Icons.image(t.icon)
                     }
                 }
             }
@@ -289,8 +291,8 @@ struct RootView: View {
                         .monospacedDigit()
                         .layoutPriority(1)
                 }
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                Icon("chevron.down", size: 15)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
                     .foregroundStyle(Theme.muted)
             }
             .foregroundStyle(Theme.text)

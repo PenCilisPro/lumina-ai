@@ -137,9 +137,9 @@ struct CodeBlockView: View {
                     UIPasteboard.general.string = code
                     withAnimation(.snappy) { copied += 1 }
                 } label: {
-                    Image(systemName: copied > 0 ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 14, weight: .medium))
-                        .contentTransition(.symbolEffect(.replace))
+                    Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 17)
+                        .id(copied > 0)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
