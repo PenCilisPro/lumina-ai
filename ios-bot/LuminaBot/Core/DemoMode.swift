@@ -7,7 +7,8 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings, settings-bottom, settings-device, device, attach, connectors,
+/// settings, settings-bottom, settings-device, device, message-actions, reply,
+/// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
@@ -69,8 +70,15 @@ enum DemoMode {
             BotMessage(role: .user, text: "ugh ok. also remind me to buy a gift for mom before the weekend", raw: "", createdAt: ago(3)),
             BotMessage(role: .assistant,
                        text: "Done, it's on your list for Friday at noon so you still have Saturday as backup. Want me to throw out a few gift ideas?",
-                       raw: "", createdAt: ago(2), notes: ["Added: Gift for mom · Fri 12:00"])
-        ]
+                       raw: "", createdAt: ago(2), notes: ["Added: Gift for mom · Fri 12:00"], reaction: "❤️")
+        ] + (screen == "reply" ? [
+            BotMessage(role: .user, text: "yes, she loves gardening", raw: "yes, she loves gardening", createdAt: ago(1),
+                       replyTo: BotMessage.Quote(id: "demo", role: .assistant,
+                                                 text: "Want me to throw out a few gift ideas?")),
+            BotMessage(role: .assistant,
+                       text: "Then a nice pair of pruning shears or a herb starter kit would land well. Both are easy to find before Friday.",
+                       raw: "", createdAt: ago(0.5))
+        ] : [])
     }
 
     /// A sample week for the Calendar, Reminders and alarm screens.
@@ -122,6 +130,25 @@ enum DemoMode {
                         DeviceProposal(kind: .reminder, title: "Bring insurance card to the dentist", start: at(1, 15)),
                         DeviceProposal(kind: .alarm, title: "Wake up", start: at(1, 6, 30))
                        ])
+        ]
+    }
+
+    /// The group chat on the `group` screens: Lumi, Nova and Volt answer
+    /// one message in a single round.
+    static func groupMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        return [
+            BotMessage(role: .user, text: "should I go to the gym tonight or rest? legs are dead from yesterday",
+                       raw: "should I go to the gym tonight or rest? legs are dead from yesterday", createdAt: ago(4)),
+            BotMessage(role: .assistant,
+                       text: "If your legs are that sore, take tonight off and go for an easy walk instead. You'll train better tomorrow.",
+                       raw: "", createdAt: ago(3.8), speaker: "lumi"),
+            BotMessage(role: .assistant,
+                       text: "Agree with Lumi. Or do upper body tonight so the habit doesn't break, legs get their rest anyway.",
+                       raw: "", createdAt: ago(3.6), reaction: "👍", speaker: "nova"),
+            BotMessage(role: .assistant,
+                       text: "Upper body it is! 30 minutes, in and out, then pizza. I'm kidding about the pizza. Mostly.",
+                       raw: "", createdAt: ago(3.4), speaker: "volt")
         ]
     }
 }

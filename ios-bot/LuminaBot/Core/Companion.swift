@@ -56,11 +56,24 @@ enum Mood: String {
     }
 }
 
+/// A group chat: two to four companions who all answer each message you
+/// send, one after another, then wait for you.
+struct BotGroup: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var members: [String]
+
+    static let maxMembers = 4
+}
+
 @MainActor
 @Observable
 final class CompanionStore {
     private(set) var custom: [Companion] = []
     var activeID: String { didSet { save() } }
+    private(set) var groups: [BotGroup] = []
+    /// Set while a group chat is open; picking a companion clears it.
+    var activeGroupID: String? = nil { didSet { save() } }
 
     private let demo = DemoMode.isOn
     private let fileURL: URL = {
@@ -70,11 +83,56 @@ final class CompanionStore {
 
     init() {
         activeID = UserDefaults.standard.string(forKey: "bot.companion") ?? "lumi"
-        if !demo, let data = try? Data(contentsOf: fileURL),
+        if demo {
+            groups = [BotGroup(id: "demo-group", name: "The crew", members: ["lumi", "nova", "volt"])]
+            if DemoMode.screen.hasPrefix("group") && DemoMode.screen != "group-edit" { activeGroupID = "demo-group" }
+            return
+        }
+        if let data = try? Data(contentsOf: fileURL),
            let saved = try? JSONDecoder().decode([Companion].self, from: data) {
             custom = saved
         }
+        if let data = try? Data(contentsOf: groupsURL),
+           let saved = try? JSONDecoder().decode([BotGroup].self, from: data) {
+            groups = saved
+        }
+        activeGroupID = UserDefaults.standard.string(forKey: "bot.group")
         if !all.contains(where: { $0.id == activeID }) { activeID = "lumi" }
+        if let g = activeGroupID, !groups.contains(where: { $0.id == g }) { activeGroupID = nil }
+    }
+
+    private var groupsURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("companion-groups.json") }
+
+    var activeGroup: BotGroup? { groups.first { $0.id == activeGroupID } }
+
+    /// A group's companions that still exist, in its order.
+    func members(of g: BotGroup) -> [Companion] {
+        g.members.compactMap { id in all.first { $0.id == id } }
+    }
+
+    @discardableResult
+    func createGroup(name: String, members: [String]) -> BotGroup {
+        let g = BotGroup(id: newID(), name: String(name.trimmingCharacters(in: .whitespaces).prefix(30)),
+                         members: Array(members.prefix(BotGroup.maxMembers)))
+        groups.append(g)
+        activeGroupID = g.id
+        save()
+        return g
+    }
+
+    func updateGroup(_ g: BotGroup) {
+        guard let i = groups.firstIndex(where: { $0.id == g.id }) else { return }
+        var n = g
+        n.name = String(n.name.trimmingCharacters(in: .whitespaces).prefix(30))
+        n.members = Array(n.members.prefix(BotGroup.maxMembers))
+        groups[i] = n
+        save()
+    }
+
+    func deleteGroup(_ id: String) {
+        groups.removeAll { $0.id == id }
+        if activeGroupID == id { activeGroupID = nil }
+        save()
     }
 
     var all: [Companion] { Companion.presets + custom }
@@ -103,12 +161,23 @@ final class CompanionStore {
     func delete(_ id: String) {
         custom.removeAll { $0.id == id }
         if activeID == id { activeID = "lumi" }
+        // A group left with fewer than two companions goes too.
+        for g in groups {
+            var n = g
+            n.members.removeAll { $0 == id }
+            if n.members.count < 2 { deleteGroup(g.id) } else if n != g { updateGroup(n) }
+        }
         save()
     }
 
     private func save() {
         guard !demo else { return }
         UserDefaults.standard.set(activeID, forKey: "bot.companion")
+        UserDefaults.standard.set(activeGroupID, forKey: "bot.group")
+        if let data = try? JSONEncoder().encode(groups) {
+            try? FileManager.default.createDirectory(at: groupsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: groupsURL, options: [.atomic, .completeFileProtection])
+        }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(custom) {
             try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])

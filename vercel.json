@@ -22,6 +22,9 @@
     "api/push.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
     },
+    "api/report.js": {
+      "includeFiles": "js/{supabase-config,plans}.js"
+    },
     "api/tasks/index.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
     },

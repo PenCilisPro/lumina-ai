@@ -3,7 +3,9 @@ import UIKit
 
 /// The call screen: the companion large in the middle, what you say and
 /// what it says as captions, and mute and hang-up buttons. Opened from the
-/// phone button at the top of the chat.
+/// phone button at the top of the chat. In a group chat everyone joins:
+/// the one talking is shown large, the rest in a row above, and each reads
+/// its line in turn before the call listens to you again.
 struct CallView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -14,11 +16,24 @@ struct CallView: View {
     @Environment(\.openURL) private var openURL
 
     let companion: Companion
+    var group: BotGroup? = nil
+    var members: [Companion] = []
     @State private var call: VoiceCall
+    /// Group lines already handed to the call to read.
+    @State private var queued: Set<String> = []
 
-    init(companion: Companion) {
+    init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], language: String) {
         self.companion = companion
-        _call = State(initialValue: VoiceCall(companionID: companion.id))
+        self.group = group
+        self.members = members
+        _call = State(initialValue: VoiceCall(companionID: members.first?.id ?? companion.id, language: language))
+    }
+
+    private var thread: String { group?.id ?? companion.id }
+
+    /// Who's talking, or the companion you called.
+    private var current: Companion {
+        members.first { $0.id == call.speaker } ?? companion
     }
 
     private var mood: Mood {
@@ -46,7 +61,7 @@ struct CallView: View {
             AmbientBackground()
             VStack(spacing: 0) {
                 VStack(spacing: 6) {
-                    Text(verbatim: companion.name).font(.system(size: 28, weight: .semibold))
+                    Text(verbatim: group?.name ?? companion.name).font(.system(size: 28, weight: .semibold))
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         Text(verbatim: status + "  " + clock(ctx.date))
                             .font(.system(size: 15).monospacedDigit())
@@ -55,13 +70,25 @@ struct CallView: View {
                 }
                 .padding(.top, 40)
 
+                languageBadge.padding(.top, 12)
+
+                if group != nil { memberRow.padding(.top, 18) }
+
                 Spacer(minLength: 20)
 
-                Button { call.interrupt() } label: {
-                    AvatarView(companion: companion, mood: mood, size: 250)
+                Button { interrupt() } label: {
+                    VStack(spacing: 8) {
+                        AvatarView(companion: current, mood: mood, size: group == nil ? 250 : 210)
+                            .id(current.id)
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                        if group != nil {
+                            Text(verbatim: current.name).font(.system(size: 17, weight: .semibold))
+                        }
+                    }
+                    .animation(.spring(duration: 0.35), value: current.id)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: companion.name))
+                .accessibilityLabel(Text(verbatim: current.name))
                 .accessibilityHint(Text("Tap to interrupt"))
 
                 captions
@@ -101,15 +128,29 @@ struct CallView: View {
         }
         .task {
             call.onUtterance = { text in
-                chat.send(text, voice: true, companion: companion, settings: settings, todos: todos,
-                          auth: auth, account: account)
+                if let group {
+                    queued = []
+                    call.moreComing = true
+                    chat.sendGroup(text, group: group, members: members, voice: true, language: call.language,
+                                   settings: settings, auth: auth, account: account)
+                } else {
+                    chat.send(text, voice: true, language: call.language, companion: companion, settings: settings,
+                              todos: todos, auth: auth, account: account)
+                }
             }
             await call.start()
         }
         .onChange(of: chat.generating) { _, now in
+            if group != nil {
+                if !now { readGroupLines(roundOver: true) }
+                return
+            }
             guard !now, call.phase == .thinking else { return }
             let last = chat.messages(companion.id).last
             if let e = last?.error { call.reply(e.title) } else { call.reply(last?.text ?? "") }
+        }
+        .onChange(of: chat.messages(thread).count) { _, _ in
+            if group != nil { readGroupLines(roundOver: !chat.generating) }
         }
         .onDisappear { call.end() }
         .preferredColorScheme(Theme.scheme)
@@ -117,6 +158,51 @@ struct CallView: View {
         .persistentSystemOverlays(.hidden)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    /// Hand each finished group line to the call once. A line is finished
+    /// when the next companion has started, or the round is over.
+    private func readGroupLines(roundOver: Bool) {
+        guard call.moreComing || roundOver else { return }
+        let list = chat.messages(thread)
+        guard let lastUser = list.lastIndex(where: { $0.role == .user }) else { return }
+        let round = Array(list.suffix(from: lastUser + 1))
+        for (i, m) in round.enumerated() where !queued.contains(m.id) {
+            let done = i < round.count - 1 || roundOver
+            guard done else { break }
+            queued.insert(m.id)
+            if let e = m.error { call.say(e.title, as: m.speaker ?? current.id) }
+            else { call.say(m.text, as: m.speaker ?? current.id) }
+        }
+        if roundOver { call.moreComing = false }
+    }
+
+    private func interrupt() {
+        if group != nil, chat.generating { chat.stop() }
+        call.interrupt()
+    }
+
+    private var languageBadge: some View {
+        Text(verbatim: call.language.hasPrefix("th") ? "ไทย" : (Locale.current.localizedString(forIdentifier: call.language) ?? call.language))
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(Capsule().fill(Theme.surface))
+            .accessibilityLabel(Text("Call language"))
+    }
+
+    /// Everyone in the group call; the one talking is ringed.
+    private var memberRow: some View {
+        HStack(spacing: 14) {
+            ForEach(members) { m in
+                VStack(spacing: 4) {
+                    AvatarView(companion: m, mood: m.id == call.speaker && call.phase == .speaking ? .talking : .idle, size: 46)
+                        .overlay(Circle().stroke(Theme.accent, lineWidth: m.id == call.speaker && call.phase == .speaking ? 2 : 0).padding(-3))
+                    Text(verbatim: m.name).font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
+                }
+                .opacity(m.id == call.speaker || call.phase != .speaking ? 1 : 0.55)
+            }
+        }
     }
 
     @ViewBuilder private var captions: some View {

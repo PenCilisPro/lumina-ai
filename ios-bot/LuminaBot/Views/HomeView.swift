@@ -18,13 +18,32 @@ struct HomeView: View {
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
     @State private var pendingSource: AttachSource? = nil
     @State private var connectors = ConnectorStore()
-    @State private var calling = DemoMode.screen == "call"
+    @State private var calling = ["call", "call-thai", "group-call"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
-    @State private var showCompanions = DemoMode.screen == "companions" || DemoMode.screen == "companion-edit"
+    @State private var showCompanions = ["companions", "companion-edit", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
+    /// The message held down, with its menu open.
+    @State private var selected: BotMessage? = nil
+    /// The message you're replying to, shown above the composer.
+    @State private var replying: BotMessage.Quote? = nil
+    @State private var reporting: BotMessage? = nil
 
     private var companion: Companion { companions.active }
-    private var messages: [BotMessage] { chat.messages(companion.id) }
+    /// A group chat, when one is picked instead of a single companion.
+    private var group: BotGroup? { companions.activeGroup }
+    private var members: [Companion] { group.map { companions.members(of: $0) } ?? [] }
+    private var threadID: String { group?.id ?? companion.id }
+    private var messages: [BotMessage] { chat.messages(threadID) }
+    private var title: String { group?.name ?? companion.name }
+
+    private func speaker(of m: BotMessage) -> Companion {
+        if let id = m.speaker, let c = (members.first { $0.id == id } ?? companions.all.first { $0.id == id }) { return c }
+        return companion
+    }
+
+    private func name(for q: BotMessage.Quote) -> String {
+        q.role == .user ? String(localized: "You") : (q.name ?? companion.name)
+    }
 
     var body: some View {
         ZStack {
@@ -36,16 +55,23 @@ struct HomeView: View {
                         VStack(spacing: 14) {
                             if messages.isEmpty {
                                 stage(size: 210)
-                                TodayCard(onBrief: { checkIn("morning") })
-                                    .padding(.horizontal, 16)
+                                if group == nil {
+                                    TodayCard(onBrief: { checkIn("morning") })
+                                        .padding(.horizontal, 16)
+                                }
                             } else {
                                 stage(size: 118)
                                 ForEach(messages) { m in
-                                    MessageRow(message: m, companion: companion,
-                                               onRetry: { chat.retry(companion: companion, settings: settings, todos: todos,
-                                                                     auth: auth, account: account) },
+                                    MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
+                                               quoteName: m.replyTo.map(name(for:)),
+                                               onRetry: retry,
                                                onProposal: { pid, accept in
                                                    chat.resolve(pid, message: m.id, companion: companion.id, accept: accept)
+                                               },
+                                               onLongPress: {
+                                                   focused = false
+                                                   UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                                   withAnimation(.spring(duration: 0.3)) { selected = m }
                                                })
                                         .id(m.id)
                                 }
@@ -53,9 +79,13 @@ struct HomeView: View {
                             Color.clear.frame(height: 4).id("bottom")
                         }
                         .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        // Tap anywhere that isn't a button or a message to put the keyboard away.
+                        .onTapGesture { focused = false }
                         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: messages.isEmpty)
                     }
-                    .scrollDismissesKeyboard(.interactively)
+                    .scrollDismissesKeyboard(.immediately)
                     .onChange(of: messages.last?.text) { _, _ in
                         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
                     }
@@ -64,13 +94,51 @@ struct HomeView: View {
                     }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
-                if !chat.generating && !focused { chips }
+                if !chat.generating && !focused && group == nil { chips }
+                if let q = replying {
+                    ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 composer
+            }
+            if let m = selected {
+                MessageActionsOverlay(message: m, speaker: m.role == .assistant ? speaker(of: m) : nil,
+                                      onReact: { e in
+                                          chat.react(e, message: m.id, in: threadID)
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                      },
+                                      onReply: {
+                                          let who: String? = m.role == .assistant ? speaker(of: m).name : nil
+                                          withAnimation(.easeOut(duration: 0.2)) {
+                                              selected = nil
+                                              replying = .init(id: m.id, role: m.role, text: String(m.text.prefix(200)), name: who)
+                                          }
+                                          focused = true
+                                      },
+                                      onReport: {
+                                          selected = nil
+                                          reporting = m
+                                      },
+                                      onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
+                    .transition(.opacity)
+                    .zIndex(2)
             }
         }
         .foregroundStyle(Theme.text)
+        .sheet(item: $reporting) { m in
+            let who = speaker(of: m)
+            ReportSheet(message: m, companionName: who.name) { reason, note in
+                try await chat.report(m.id, in: threadID, companion: who, reason: reason, note: note,
+                                      model: settings.model, auth: auth)
+            }
+            .presentationDetents([.large])
+            .sheetBackground()
+        }
+        .task { demoSetup() }
         .fullScreenCover(isPresented: $calling) {
-            CallView(companion: companion)
+            CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage)
                 .environment(auth)
                 .environment(settings)
                 .environment(account)
@@ -107,7 +175,8 @@ struct HomeView: View {
         HStack(spacing: 10) {
             Button { showCompanions = true } label: {
                 HStack(spacing: 6) {
-                    Text(verbatim: companion.name).font(.system(size: 19, weight: .semibold))
+                    if group != nil { GroupFaces(members: members, size: 24) }
+                    Text(verbatim: title).font(.system(size: 19, weight: .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
             }
@@ -124,12 +193,14 @@ struct HomeView: View {
                 Image(systemName: "phone").circleButton()
             }
             .disabled(chat.generating)
-            .accessibilityLabel(Text("Call \(companion.name)"))
+            .accessibilityLabel(Text("Call \(title)"))
             Menu {
-                Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
-                Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
-                Divider()
-                Button(role: .destructive) { chat.clear(companion.id) } label: {
+                if group == nil {
+                    Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
+                    Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
+                    Divider()
+                }
+                Button(role: .destructive) { chat.clear(threadID) } label: {
                     Label("Clear this chat", systemImage: "trash")
                 }
             } label: {
@@ -144,7 +215,15 @@ struct HomeView: View {
 
     private func stage(size: CGFloat) -> some View {
         VStack(spacing: 6) {
-            AvatarView(companion: companion, mood: mood, size: size)
+            if group != nil {
+                HStack(spacing: -size * 0.18) {
+                    ForEach(members) { m in
+                        AvatarView(companion: m, mood: groupMood(m), size: size * 0.62)
+                    }
+                }
+            } else {
+                AvatarView(companion: companion, mood: mood, size: size)
+            }
             Text(mood.caption)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.muted)
@@ -160,7 +239,16 @@ struct HomeView: View {
         .padding(.top, 4)
     }
 
+    /// In a group, the one writing right now talks; the others listen.
+    private func groupMood(_ m: Companion) -> Mood {
+        guard chat.generating else { return mood == .listening ? .listening : .idle }
+        let writing = messages.last?.speaker
+        if writing == m.id { return chat.talking ? .talking : .thinking }
+        return .listening
+    }
+
     private var greeting: String {
+        if let group { return String(localized: "\(group.name) is here. Say hi to everyone.") }
         let hour = Calendar.current.component(.hour, from: Date())
         let name = auth.displayName
         switch hour {
@@ -200,7 +288,8 @@ struct HomeView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let skill = BotSkill.key(settings.skill) {
+            // Skills only apply to one-to-one chats; group replies don't use them.
+            if group == nil, let skill = BotSkill.key(settings.skill) {
                 Button { settings.skill = "" } label: {
                     HStack(spacing: 6) {
                         Image(systemName: skill.icon).font(.system(size: 12, weight: .semibold))
@@ -223,7 +312,7 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating, onTap: { showAdd = true }) {
+                         disabled: chat.generating || group != nil, onTap: { showAdd = true }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
@@ -244,7 +333,7 @@ struct HomeView: View {
                 .environment(account)
             }
 
-            TextField(String(localized: "Message \(companion.name)"), text: $draft, axis: .vertical)
+            TextField(String(localized: "Message \(title)"), text: $draft, axis: .vertical)
             .lineLimit(1...6)
             .focused($focused)
             .font(.system(size: 16))
@@ -279,9 +368,40 @@ struct HomeView: View {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
         let files = attachments
+        let quote = replying
         draft = ""
         attachments = []
-        chat.send(t, attachments: files, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        replying = nil
+        if let group {
+            chat.sendGroup(t, group: group, members: members, replyTo: quote,
+                           settings: settings, auth: auth, account: account)
+        } else {
+            chat.send(t, attachments: files, replyTo: quote, companion: companion, settings: settings, todos: todos,
+                      auth: auth, account: account)
+        }
+    }
+
+    private func retry() {
+        if let group {
+            chat.retryGroup(group: group, members: members, settings: settings, auth: auth, account: account)
+        } else {
+            chat.retry(companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        }
+    }
+
+    /// Screenshot mode opens the menu, the reply bar or the report sheet.
+    private func demoSetup() {
+        guard DemoMode.isOn else { return }
+        let lastReply = messages.last { $0.role == .assistant }
+        switch DemoMode.screen {
+        case "message-actions": selected = lastReply
+        case "report": reporting = lastReply
+        case "reply-compose":
+            if let m = lastReply {
+                replying = .init(id: m.id, role: .assistant, text: String(m.text.prefix(200)), name: group == nil ? nil : speaker(of: m).name)
+            }
+        default: break
+        }
     }
 
     private func checkIn(_ kind: String) {
@@ -344,11 +464,21 @@ private struct TodayCard: View {
 /// a retry.
 struct MessageRow: View {
     let message: BotMessage
+    /// Who wrote it (in a group, the companion who spoke).
     let companion: Companion
+    /// Group chats show each companion's name over its line.
+    var showName = false
+    /// Who wrote the message this one replies to.
+    var quoteName: String? = nil
     var onRetry: () -> Void = {}
     /// Add (true) or Not now (false) on a proposed calendar event,
     /// reminder, alarm or timer.
     var onProposal: (String, Bool) -> Void = { _, _ in }
+    /// Hold a message for reactions, Reply, Copy and Report.
+    var onLongPress: (() -> Void)? = nil
+
+    /// The bubble's hold gesture: only on finished, error-free messages.
+    private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
 
     var body: some View {
         if message.checkIn != nil {
@@ -364,6 +494,9 @@ struct MessageRow: View {
             HStack {
                 Spacer(minLength: 56)
                 VStack(alignment: .trailing, spacing: 6) {
+                    if let q = message.replyTo {
+                        QuoteView(quote: q, name: quoteName ?? "")
+                    }
                     if let files = message.attachments, !files.isEmpty {
                         BotAttachments(attachments: files)
                     }
@@ -373,7 +506,12 @@ struct MessageRow: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
                             .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .textSelection(.enabled)
+                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
+                            .overlay(alignment: .bottomLeading) {
+                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: -10, y: 12) }
+                            }
+                            .padding(.bottom, message.reaction == nil ? 0 : 10)
                     }
                 }
             }
@@ -383,10 +521,26 @@ struct MessageRow: View {
                 AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 6) {
+                    if showName {
+                        Text(verbatim: companion.name)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
                     if !message.text.isEmpty {
                         Text(verbatim: message.text)
                             .font(.system(size: 16))
-                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
+                            .overlay(alignment: .bottomTrailing) {
+                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: 4, y: 14) }
+                            }
+                            .padding(.bottom, message.reaction == nil ? 0 : 12)
+                        if message.reported == true {
+                            Label("Reported", systemImage: "flag.fill")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                        }
                     } else if message.error == nil {
                         TypingDots()
                     }
@@ -416,6 +570,22 @@ struct MessageRow: View {
             }
             .padding(.horizontal, 14)
         }
+    }
+}
+
+/// A group's companions, overlapping, for headers and lists.
+struct GroupFaces: View {
+    let members: [Companion]
+    var size: CGFloat = 28
+
+    var body: some View {
+        HStack(spacing: -size * 0.35) {
+            ForEach(members.prefix(4)) { m in
+                AvatarView(companion: m, mood: .idle, size: size, animate: false)
+                    .background(Circle().fill(Theme.background).padding(-1.5))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
