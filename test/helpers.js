@@ -27,8 +27,10 @@ function createMock() {
     rpcCalls: [],              /* { fn, token, args } */
     userCalls: 0,
     rpcMissing: false,         /* usage SQL functions not installed */
+    refundMissing: false,      /* only the refund migration is missing */
+    charges: new Map(),        /* charge id -> { token, cost, refunded } */
     nvidiaCalls: [],           /* payloads NVIDIA received */
-    /* (payload, callIndex) -> Response | throws; default echoes the model id */
+    /* (payload, callIndex, init) -> Response | throws; default echoes the model id */
     nvidia: function (payload) {
       return json(200, { model: payload.model, choices: [{ message: { role: "assistant", content: "ok" } }] });
     },
@@ -60,12 +62,28 @@ function createMock() {
         return json(200, state.usage.get(token));
       }
       if (rpc[1] === "lumina_usage_get") return json(200, state.usage.get(token) || 0);
+      if (state.refundMissing) return json(404, { message: "function not found" });
+      /* the refund migration: a spend with a charge id, refunded at most once */
+      if (rpc[1] === "lumina_usage_reserve") {
+        const cost = args.cost == null ? 1 : args.cost;
+        state.usage.set(token, (state.usage.get(token) || 0) + cost);
+        const id = "charge-" + (state.charges.size + 1);
+        state.charges.set(id, { token: token, cost: cost, refunded: false });
+        return json(200, { used: state.usage.get(token), charge: id });
+      }
+      if (rpc[1] === "lumina_usage_refund") {
+        const c = state.charges.get(args.charge);
+        if (!c || c.token !== token || c.refunded) return json(200, null);
+        c.refunded = true;
+        state.usage.set(token, Math.max(0, state.usage.get(token) - c.cost));
+        return json(200, state.usage.get(token));
+      }
       return json(404, { message: "no such function" });
     }
     if (url.href === NVIDIA + "/chat/completions") {
       const payload = JSON.parse(init.body);
       state.nvidiaCalls.push(payload);
-      return state.nvidia(payload, state.nvidiaCalls.length - 1);
+      return state.nvidia(payload, state.nvidiaCalls.length - 1, init);
     }
     if (url.hostname === "html.duckduckgo.com") {
       state.ddgCalls++;

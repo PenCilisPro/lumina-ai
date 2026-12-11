@@ -901,7 +901,7 @@ async function chatWithTools(o) {
     const last = round === MAX_ROUNDS - 1 || Date.now() - started > LOOP_BUDGET_MS || !kit.tools.length;
     if (round > 0) {
       const cost = PLANS.costOf(o.model);
-      const used = await shared.usageHit(account.token, cost);
+      const used = o.bill ? await o.bill.charge(cost) : await shared.usageHit(account.token, cost);
       if (used !== null && used - cost >= PLANS.PLANS[account.plan].daily) {
         messages.push({ role: "system", content: "The user's daily limit is used up. Answer now with what you have." });
       }
@@ -924,6 +924,8 @@ async function chatWithTools(o) {
           if (r2.ok) { final = d2.choices && d2.choices[0] && d2.choices[0].message; break; }
         } catch (e) { /* fall through */ }
       }
+      /* no answer: every round's units go back */
+      if (o.bill) await o.bill.refund();
       if (stream) { send({ lumina_status: "upstream_error" }); res.end(); }
       else o.sendJSON(res, 502, { error: { message: "The model failed while using your connectors. Try again." } });
       return true;
@@ -945,6 +947,7 @@ async function chatWithTools(o) {
 
   const reasoning = final && typeof final.reasoning_content === "string" ? final.reasoning_content : "";
   const content = (final && typeof final.content === "string" ? final.content : "") || "";
+  if (!content && o.bill) await o.bill.refund();
   if (!stream) {
     o.sendJSON(res, 200, { choices: [{ index: 0, message: { role: "assistant", content: content }, finish_reason: "stop" }] });
     return true;

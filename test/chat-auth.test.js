@@ -77,7 +77,7 @@ test("free plan on Comet goes through and spends Comet's cost", async function (
   const r = await req("/api/chat", { token: "tok-free-ok", body: { model: "lumina-comet", messages: MSG } });
   assert.equal(r.status, 200);
   const hits = mock.rpcCalls.filter(function (c) { return c.token === "tok-free-ok"; });
-  assert.deepEqual(hits.map(function (h) { return [h.fn, h.args.cost]; }), [["lumina_usage_hit", plans.costOf("lumina-comet")]]);
+  assert.deepEqual(hits.map(function (h) { return [h.fn, h.args.cost]; }), [["lumina_usage_reserve", plans.costOf("lumina-comet")]]);
 });
 
 test("the daily limit: the last message may overshoot, the next one is a 429", async function (t) {
@@ -155,9 +155,10 @@ test("usage SQL not installed: chat still works, untracked", async function (t) 
   t.after(function () { mock.rpcMissing = false; });
   const r = await req("/api/chat", { token: "tok-free-norpc", body: { model: "lumina-comet", messages: MSG } });
   assert.equal(r.status, 200);
-  /* weighted call fails, then the old one-per-message call is tried */
+  /* the refundable spend fails, then the weighted one, then the old one-per-message call */
   const fns = mock.rpcCalls.filter(function (c) { return c.token === "tok-free-norpc"; });
-  assert.deepEqual(fns.map(function (c) { return c.args.cost; }), [2, undefined]);
+  assert.deepEqual(fns.map(function (c) { return [c.fn, c.args.cost]; }),
+    [["lumina_usage_reserve", 2], ["lumina_usage_hit", 2], ["lumina_usage_hit", undefined]]);
 });
 
 test("Supabase answers once per token per minute (cache)", async function (t) {
