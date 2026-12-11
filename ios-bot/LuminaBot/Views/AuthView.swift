@@ -189,7 +189,7 @@ struct AuthView: View {
     private var subtitle: LocalizedStringKey {
         switch mode {
         case .forgot: return "Enter the email on your account and we'll send you a link to reset your password."
-        default: return "Sign in to sync your workspace, or create a new account."
+        default: return "Use your Lumina account, or create a new one."
         }
     }
 
