@@ -282,7 +282,7 @@ struct DrawerView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Get Lumina Bot")
                         .font(.system(size: 15, weight: .medium))
-                    Text("Your companion, now its own app")
+                    Text("Now its own app")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.muted)
                 }

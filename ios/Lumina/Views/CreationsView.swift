@@ -355,12 +355,16 @@ struct CreationCard: View {
 
     /// The first #rrggbb in the page's CSS, as its accent.
     static func firstColor(_ html: String) -> Color? {
-        guard let r = html.range(of: #"#[0-9a-fA-F]{6}\b"#, options: .regularExpression),
-              let v = UInt32(html[r].dropFirst(), radix: 16) else { return nil }
-        // Skip near-white and near-black, which read as background.
-        let red = (v >> 16) & 0xff, green = (v >> 8) & 0xff, blue = v & 0xff
-        let lum = (red * 299 + green * 587 + blue * 114) / 1000
-        return (lum < 30 || lum > 235) ? nil : Color(hex: v)
+        guard let re = try? NSRegularExpression(pattern: #"#([0-9a-fA-F]{6})\b"#) else { return nil }
+        let ns = html as NSString
+        for m in re.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            guard let v = UInt32(ns.substring(with: m.range(at: 1)), radix: 16) else { continue }
+            // Skip near-white and near-black, which read as background or text.
+            let red = (v >> 16) & 0xff, green = (v >> 8) & 0xff, blue = v & 0xff
+            let lum = (red * 299 + green * 587 + blue * 114) / 1000
+            if lum >= 60 && lum <= 225 { return Color(hex: v) }
+        }
+        return nil
     }
 }
 
