@@ -57,6 +57,12 @@ struct TasksView: View {
             .sheet(item: $editing) { item in
                 TodoEditor(item: item).presentationDetents([.medium, .large]).sheetBackground()
             }
+            .task {
+                // Screenshot mode: open a to-do in the editor.
+                guard DemoMode.screen == "todo-edit" else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                editing = todos.items.first { $0.title == "Call the dentist" }
+            }
         }
         .tint(Theme.accent)
     }

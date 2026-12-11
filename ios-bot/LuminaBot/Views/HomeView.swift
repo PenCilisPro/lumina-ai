@@ -12,8 +12,11 @@ struct HomeView: View {
     @Environment(ChatStore.self) private var chat
 
     @State private var draft = ""
+    @State private var attachments: [Attachment] = DemoMode.screen == "attach" ? DemoMode.attachments() : []
+    @State private var attaching = false
+    @State private var attachTrigger: AttachSource? = nil
     @FocusState private var focused: Bool
-    @State private var showCompanions = DemoMode.screen == "companions"
+    @State private var showCompanions = DemoMode.screen == "companions" || DemoMode.screen == "companion-edit"
     @State private var cheer = false
 
     private var companion: Companion { companions.active }
@@ -171,13 +174,34 @@ struct HomeView: View {
         .buttonStyle(PressableStyle())
     }
 
+    private var canSend: Bool {
+        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
+    }
+
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            if !attachments.isEmpty || attaching {
+                AttachTray(attachments: $attachments, busy: attaching)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+            }
+        HStack(alignment: .bottom, spacing: 4) {
+            AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
+                         disabled: chat.generating, demoOpen: true) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Circle())
+            }
+            .padding(.leading, 5)
+            .padding(.bottom, 5)
+
             TextField(String(localized: "Message \(companion.name)"), text: $draft, axis: .vertical)
             .lineLimit(1...6)
             .focused($focused)
             .font(.system(size: 16))
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .submitLabel(.send)
             .onSubmit { send(draft) }
@@ -190,11 +214,12 @@ struct HomeView: View {
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.gradient))
-                    .opacity(chat.generating || !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 1 : 0.4)
+                    .opacity(chat.generating || canSend ? 1 : 0.4)
             }
             .buttonStyle(PressableStyle())
             .padding(5)
             .accessibilityLabel(Text(chat.generating ? "Stop" : "Send"))
+        }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 12)
@@ -205,9 +230,11 @@ struct HomeView: View {
 
     private func send(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !chat.generating else { return }
+        guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
+        let files = attachments
         draft = ""
-        chat.send(t, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        attachments = []
+        chat.send(t, attachments: files, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
     private func checkIn(_ kind: String) {
@@ -286,12 +313,19 @@ struct MessageRow: View {
         } else if message.role == .user {
             HStack {
                 Spacer(minLength: 56)
-                Text(verbatim: message.text)
-                    .font(.system(size: 16))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .textSelection(.enabled)
+                VStack(alignment: .trailing, spacing: 6) {
+                    if let files = message.attachments, !files.isEmpty {
+                        BotAttachments(attachments: files)
+                    }
+                    if !message.text.isEmpty {
+                        Text(verbatim: message.text)
+                            .font(.system(size: 16))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .textSelection(.enabled)
+                    }
+                }
             }
             .padding(.horizontal, 14)
         } else {
@@ -349,5 +383,30 @@ private struct TypingDots: View {
             .frame(height: 22)
         }
         .accessibilityLabel(Text("Typing"))
+    }
+}
+
+/// Photos and files you sent, above your bubble; tap a photo to see it large.
+private struct BotAttachments: View {
+    let attachments: [Attachment]
+    @State private var viewing: Attachment?
+
+    private var images: [Attachment] { attachments.filter { $0.kind == .image } }
+    private var files: [Attachment] { attachments.filter { $0.kind != .image } }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            if !images.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(images) { a in
+                        Button { viewing = a } label: { AttachmentChip(attachment: a, big: images.count == 1) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Open image")
+                    }
+                }
+            }
+            ForEach(files) { AttachmentChip(attachment: $0) }
+        }
+        .fullScreenCover(item: $viewing) { a in ImageViewer(attachment: a) }
     }
 }

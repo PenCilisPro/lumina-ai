@@ -19,9 +19,14 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// "Added: Call the dentist · Today 18:00"
     var notes: [String]? = nil
     var error: ReplyError? = nil
+    /// Photos and files sent with a message you wrote.
+    var attachments: [Attachment]? = nil
+
+    var hasAttachments: Bool { !(attachments ?? []).isEmpty }
 
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
-         notes: [String]? = nil) {
+         notes: [String]? = nil, attachments: [Attachment]? = nil) {
+        self.attachments = (attachments?.isEmpty ?? true) ? nil : attachments
         self.role = role
         self.text = text
         self.raw = raw
@@ -65,12 +70,14 @@ final class ChatStore {
 
     func clear(_ companionID: String) {
         stop()
+        if !demo { AttachmentStore.remove((threads[companionID] ?? []).flatMap { ($0.attachments ?? []).map(\.id) }) }
         threads[companionID] = []
         persist()
     }
 
     func clearAll() {
         stop()
+        if !demo { AttachmentStore.removeAll() }
         threads = [:]
         persist()
     }
@@ -90,21 +97,26 @@ final class ChatStore {
         send(ask, checkIn: kind, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
-    func send(_ text: String, checkIn: String? = nil, companion: Companion, settings: BotSettings,
-              todos: TodoStore, auth: AuthService, account: AccountState) {
+    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], companion: Companion,
+              settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty || !attachments.isEmpty else { return }
         let cid = companion.id
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
         var list = threads[cid] ?? []
-        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn))
+        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
 
         // History: everything that went well, newest last.
-        let history = list.filter { $0.error == nil && !$0.raw.isEmpty }.suffix(Self.historyCap)
+        // Photos go as images (the server switches to its vision model) and
+        // files as text, built the same way as the main app.
+        let history = list.filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
+        let asChat = history.map { m in
+            ChatMessage(role: m.role == .user ? .user : .assistant, content: m.raw, attachments: m.attachments)
+        }
         var payload: [[String: Any]] = [["role": "system", "content": Self.systemPrompt(companion, todos: todos)]]
-        for m in history { payload.append(["role": m.role.rawValue, "content": m.raw]) }
+        payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
 
         let reply = BotMessage(role: .assistant, text: "", raw: "")
         list.append(reply)
@@ -160,7 +172,7 @@ final class ChatStore {
         guard let ask = list.last, ask.role == .user else { return }
         list.removeLast()
         threads[companion.id] = list
-        send(ask.raw, checkIn: ask.checkIn, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
     private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> [String] {

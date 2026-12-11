@@ -17,6 +17,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var settings = settings
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
                 Section {
                     Button { showCompanions = true } label: {
@@ -116,11 +117,19 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                        .id("version")
                 } footer: {
                     Text("Your companions are AI, and they can be wrong. Chats, companions and your list stay on this phone; messages go to Lumina's server to get a reply.")
                 }
             }
             .scrollContentBackground(.hidden)
+            .task {
+                // Screenshot mode: show the bottom half of this screen.
+                guard DemoMode.screen == "settings-bottom" else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo("version", anchor: .bottom)
+            }
+            }
             .background(AmbientBackground())
             .navigationTitle("You")
             .sheet(isPresented: $showCompanions) { CompanionsView().sheetBackground() }

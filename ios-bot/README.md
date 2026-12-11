@@ -17,7 +17,7 @@ it again after every reply and whenever you come back to the app.
 
 | Screen | What it does |
 | --- | --- |
-| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?) |
+| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and + to send photos (camera or library) or PDF and text files, the same way as the main app |
 | Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
 | You | Pick or make a companion, the model, check-in times, theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
 | Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour |

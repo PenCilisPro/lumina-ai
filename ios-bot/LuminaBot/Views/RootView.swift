@@ -14,8 +14,8 @@ struct RootView: View {
 
     @State private var tab: BotTab = {
         switch DemoMode.screen {
-        case "tasks": return .tasks
-        case "settings": return .you
+        case "tasks", "todo-edit": return .tasks
+        case "settings", "settings-bottom": return .you
         default: return .bot
         }
     }()

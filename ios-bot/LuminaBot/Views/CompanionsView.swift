@@ -44,6 +44,12 @@ struct CompanionsView: View {
             }
             .sheet(isPresented: $creating) { CompanionEditor(companion: nil).sheetBackground() }
             .sheet(item: $editing) { c in CompanionEditor(companion: c).sheetBackground() }
+            .task {
+                // Screenshot mode: open the editor for a new companion.
+                guard DemoMode.screen == "companion-edit" else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                creating = true
+            }
         }
         .tint(Theme.accent)
         .foregroundStyle(Theme.text)

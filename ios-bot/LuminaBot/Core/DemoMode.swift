@@ -7,7 +7,7 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings or signin. `-set.theme light` picks the theme.
+/// settings, settings-bottom, attach, todo-edit, companion-edit or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -48,6 +48,13 @@ enum DemoMode {
                 return t
             }()
         ]
+    }
+
+    /// A file waiting in the tray on the attach screen.
+    static func attachments() -> [Attachment] {
+        var a = Attachment(id: "demo-lease", kind: .pdf, name: "Lease renewal.pdf", thumb: "")
+        a.pages = 3
+        return [a]
     }
 
     static func messages() -> [BotMessage] {
