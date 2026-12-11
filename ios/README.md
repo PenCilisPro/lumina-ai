@@ -3,8 +3,8 @@
 A native SwiftUI app (iPhone and iPad, iOS 17+) that does what the
 mobile website does, with the same look: the glass top bar with the
 chat's name and today's usage, the accent glow, the typed greeting, the
-glass message box, the Chat · Code · Bot · Schedule tab bar and the
-sidebar that slides in from the left. Theme values live in
+glass message box, the Chat · Code · Creations · Schedule tab bar and the
+sidebar that slides in from the left (with Library and Get Lumina Bot). Theme values live in
 `Lumina/Views/Theme.swift`; the website's five themes and five accents
 are all there.
 
@@ -23,7 +23,9 @@ and the same Supabase project for sign-in and chat sync
 | js/attach.js | Core/AttachmentStore.swift, Views/AttachmentViews.swift |
 | js/sync.js | Core/SyncService.swift |
 | js/code.js | Core/CodeStore.swift, Views/CodeView.swift |
-| js/bot.js | Core/BotStore.swift, Views/BotView.swift |
+| js/images.js | Core/ImagesStore.swift, Views/ImagesView.swift (inside Creations) |
+| (app only) | Core/Creations.swift, Views/CreationsView.swift: pages, code and documents read from Lumina's replies, plus Images |
+| js/skills*.js, js/connectors.js, js/market.js | Views/LibraryView.swift (Library in the sidebar), Views/CodeToolsViews.swift |
 | js/tasks.js | Core/TasksService.swift, Views/TasksView.swift |
 | js/account.js | Core/AccountState.swift, Views/AccountSheets.swift, the sidebar's account menu |
 | settings.html | Views/SettingsView.swift |
@@ -31,7 +33,8 @@ and the same Supabase project for sign-in and chat sync
 | login.html | Views/AuthView.swift |
 
 Chats are stored in the website's format, so they sync both ways.
-Lumina Code sessions and bots stay on the device, as on the website.
+Lumina Code sessions and images stay on the device, as on the website.
+Lumina Bot is its own app now, in `ios-bot/`.
 
 ## Install on your own iPhone (free Apple ID)
 

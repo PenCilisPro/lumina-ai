@@ -9,12 +9,18 @@ struct CodeView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(AppRouter.self) private var router
+    @Environment(SkillStore.self) private var skills
+    @Environment(ConnectorStore.self) private var connectors
 
     @State private var input = ""
     @State private var attachments: [Attachment] = []
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
     @State private var historyIndex = -1
+    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model"
+    @State private var showModel = DemoMode.screen == "code-model"
+    /// Camera, Photos or Files picked in the + sheet; opened once it's gone.
+    @State private var pendingPick: AttachSource?
     @FocusState private var focused: Bool
 
     private static let termBG = Color(hex: 0x131316)
@@ -31,6 +37,7 @@ struct CodeView: View {
             if !commandMatches.isEmpty { commandMenu }
             AttachTray(attachments: $attachments, busy: attachBusy)
                 .padding(.horizontal, 12)
+            if let s = activeSkill { skillChip(s) }
             inputRow
             statusBar
         }
@@ -40,6 +47,56 @@ struct CodeView: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
         .environment(\.colorScheme, .dark)
+        .sheet(isPresented: $showAdd, onDismiss: {
+            if let p = pendingPick {
+                pendingPick = nil
+                attachTrigger = p
+            }
+        }) {
+            CodeAddSheet(imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles) { source in
+                pendingPick = source
+                showAdd = false
+            }
+        }
+        .sheet(isPresented: $showModel) { CodeModelSheet() }
+        .task { await connectors.load(auth: auth) }
+    }
+
+    private var activeSkill: InstalledSkill? { skills.get(settings.codeSkill) }
+
+    private var roomForImages: Int {
+        let images = attachments.filter { $0.kind == .image }.count
+        return max(0, min(AttachmentStore.maxImages - images, AttachmentStore.maxFiles - attachments.count))
+    }
+
+    /// Lumina Code reads from connected apps when the switch is on and
+    /// there's something connected (js/chat.js sends `connectors` the same way).
+    private var useConnectors: Bool {
+        settings.codeConnectors && account.canUse(space: "connectors") && connectors.count > 0
+    }
+
+    /// "◆ Frontend design ✕": the skill that's on; tap to turn it off.
+    private func skillChip(_ s: InstalledSkill) -> some View {
+        HStack(spacing: 0) {
+            Button { settings.codeSkill = "" } label: {
+                HStack(spacing: 6) {
+                    Icon("square.stack.3d.up", size: 13).foregroundStyle(Theme.accent)
+                    Text(verbatim: s.name).foregroundStyle(Self.termText).lineLimit(1)
+                    Icon("xmark", size: 11).foregroundStyle(Self.termDim)
+                }
+                .font(.system(size: 12.5, design: .monospaced))
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(Self.termHead, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(code.generating)
+            .accessibilityLabel(Text("\(s.name) skill is on. Turn off"))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
     }
 
     // MARK: - Pieces
@@ -201,16 +258,26 @@ struct CodeView: View {
         }
         guard input.range(of: #"^/\S*$"#, options: .regularExpression) != nil else { return [] }
         let q = input.lowercased()
-        return CodeStore.commands.filter { $0.cmd.hasPrefix(q) }.map {
+        let cmds = CodeStore.commands.filter { $0.cmd.hasPrefix(q) }.map {
             CommandItem(cmd: $0.cmd + ($0.args.isEmpty ? "" : " " + $0.args), desc: $0.desc, run: $0.args.isEmpty)
         }
+        // Skills follow the commands; a command wins a name clash (js/code.js).
+        let taken = Set(CodeStore.commands.map { $0.cmd })
+        let sk = skills.all.filter { ("/" + $0.id).hasPrefix(q) && !taken.contains("/" + $0.id) }.prefix(8).map {
+            CommandItem(cmd: "/" + $0.id, desc: String(localized: "Skill") + " · " + ($0.description.isEmpty ? $0.name : $0.description), run: true)
+        }
+        return cmds + sk
     }
 
     private var commandMenu: some View {
         VStack(spacing: 0) {
             ForEach(commandMatches) { c in
                 Button {
-                    if c.run {
+                    if c.run, let s = skills.get(String(c.cmd.dropFirst())),
+                       !CodeStore.commands.contains(where: { $0.cmd == c.cmd }) {
+                        input = ""
+                        settings.codeSkill = s.id
+                    } else if c.run {
                         input = ""
                         code.command(c.cmd, settings: settings)
                     } else {
@@ -242,9 +309,9 @@ struct CodeView: View {
 
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger, disabled: code.generating) {
-                Image(systemName: "paperclip")
-                    .font(.system(size: 16))
+            AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
+                         disabled: code.generating, onTap: { showAdd = true }) {
+                Icon("plus", size: 19)
                     .foregroundStyle(Self.termDim)
                     .frame(width: 32, height: 36)
             }
@@ -281,26 +348,18 @@ struct CodeView: View {
 
     private var statusBar: some View {
         HStack(spacing: 10) {
-            Menu {
-                Picker("Model", selection: Binding(get: { settings.codeModel },
-                                                   set: { code.setModel($0, settings: settings) })) {
-                    ForEach(CodeModel.all) { m in
-                        Text(verbatim: "\(m.name) · \(m.cost)×").tag(m.key)
-                    }
-                }
-                .pickerStyle(.inline)
-                Picker("Thinking", selection: Binding(get: { settings.effort }, set: { settings.effort = $0 })) {
-                    ForEach(Effort.allCases) { Text(verbatim: $0.label).tag($0) }
-                }
-                .pickerStyle(.menu)
-            } label: {
+            Button { showModel = true } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: model.name)
+                    Text(verbatim: "· " + settings.effort.label).foregroundStyle(Self.termDim)
                     Image(systemName: "chevron.up").font(.system(size: 9, weight: .bold))
                 }
                 .foregroundStyle(Self.termText)
+                .lineLimit(1)
             }
+            .buttonStyle(.plain)
             .disabled(code.generating)
+            .accessibilityLabel(Text("Model and thinking"))
             if let pct = code.contextPercent {
                 Text(verbatim: "≈" + (pct > 0 && pct < 1 ? "<1%" : "\(Int(pct.rounded()))%") + " " + String(localized: "context"))
                     .foregroundStyle(Self.termDim)
@@ -317,8 +376,18 @@ struct CodeView: View {
     }
 
     private func submit() {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (!text.isEmpty || !attachments.isEmpty), !code.generating, !attachBusy else { return }
+        // "/skill-name [message]": turn the skill on, then send the rest
+        // (js/code.js). A command wins a name clash.
+        if text.hasPrefix("/") {
+            let head = text.dropFirst().prefix { !$0.isWhitespace }.lowercased()
+            if !CodeStore.commands.contains(where: { $0.cmd == "/" + head }), let s = skills.get(head) {
+                settings.codeSkill = s.id
+                text = String(text.dropFirst(1 + head.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                if text.isEmpty && attachments.isEmpty { input = ""; return }
+            }
+        }
         if !text.hasPrefix("/") && !account.canUse(model: model.id) {
             router.upgrade(String(localized: "Lumina Code is included with Pro and above."))
             return
@@ -327,7 +396,8 @@ struct CodeView: View {
         historyIndex = -1
         let atts = attachments
         attachments = []
-        code.send(text, attachments: text.hasPrefix("/") ? [] : atts, settings: settings, auth: auth, account: account)
+        code.send(text, attachments: text.hasPrefix("/") ? [] : atts, settings: settings, auth: auth, account: account,
+                  skill: activeSkill, connectors: useConnectors)
     }
 
     /// ↑ recalls earlier prompts, like a terminal.

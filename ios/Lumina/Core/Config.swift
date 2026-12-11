@@ -20,6 +20,10 @@ enum LuminaConfig {
     /// Checkout links for the Upgrade buttons (js/config.js → billing).
     /// Empty = "Checkout opens soon", as on the website.
     static let checkout: [String: String] = ["pro": "", "max": "", "ultra": ""]
+
+    /// Lumina Bot's App Store page (the app in ios-bot/). nil until it's
+    /// published, so "Get Lumina Bot" says it isn't out yet.
+    static let luminaBotAppStoreURL: URL? = nil
 }
 
 /// Chat models. Mirrors js/config.js (models, moreModels, legacyModels,
@@ -201,7 +205,7 @@ enum Plans {
         return Plans.plan(plan).allModels || freeModels.contains(id)
     }
 
-    /// Spaces: "chat" | "code" | "bot" | "tasks" | "images". Free has chat only.
+    /// Spaces: "chat" | "code" | "tasks" | "images" | "connectors". Free has chat only.
     static func canUse(space: String, plan: String?) -> Bool {
         guard let plan else { return true }
         return space == "chat" || Plans.plan(plan).allModels

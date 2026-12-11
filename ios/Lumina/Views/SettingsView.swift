@@ -87,7 +87,6 @@ struct AccountSettings: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
     @Environment(CodeStore.self) private var code
-    @Environment(BotStore.self) private var bots
     @Environment(AccountState.self) private var account
     @Environment(SyncService.self) private var sync
 
@@ -145,7 +144,7 @@ struct AccountSettings: View {
             sync.stop()
             store.eraseLocal()
             code.deleteAll()
-            bots.deleteAll()
+            LegacyBotData.erase()
             AttachmentStore.removeAll()
             account.clear()
         } catch {
@@ -278,10 +277,10 @@ struct AISettings: View {
 struct DataSettings: View {
     @Environment(ConversationStore.self) private var store
     @Environment(CodeStore.self) private var code
-    @Environment(BotStore.self) private var bots
     @Environment(SyncService.self) private var sync
     @State private var confirm = false
     @State private var confirmBots = false
+    @State private var hasOldBots = LegacyBotData.exists
 
     var body: some View {
         List {
@@ -293,11 +292,12 @@ struct DataSettings: View {
                      ? "Permanently removes every conversation and Lumina Code session, on this device and in your account."
                      : "Permanently removes every conversation stored on this device."))
             }
-            Section {
-                Button("Delete all bots", role: .destructive) { confirmBots = true }
-                    .disabled(bots.bots.isEmpty)
-            } footer: {
-                Text("Your bots and their chats live on this device only.")
+            if hasOldBots {
+                Section {
+                    Button("Delete old bots", role: .destructive) { confirmBots = true }
+                } footer: {
+                    Text("Bots from the old Bot tab and their chats, kept on this device only. Lumina Bot is its own app now and can't open them.")
+                }
             }
         }
         .navigationTitle("Data controls")
@@ -308,7 +308,10 @@ struct DataSettings: View {
             }
         }
         .confirmationDialog("Delete all bots?", isPresented: $confirmBots, titleVisibility: .visible) {
-            Button("Delete all bots", role: .destructive) { bots.deleteAll() }
+            Button("Delete all bots", role: .destructive) {
+                LegacyBotData.erase()
+                hasOldBots = false
+            }
         }
     }
 }
@@ -326,7 +329,7 @@ struct AboutView: View {
                 Link("Lumina on the web", destination: LuminaConfig.backendURL)
                 Link("Privacy Policy", destination: LuminaConfig.backendURL.appendingPathComponent("privacy.html"))
                 Link("Terms of Service", destination: LuminaConfig.backendURL.appendingPathComponent("terms.html"))
-                Text("All AI requests go through Lumina's backend, which owns the provider credentials — no keys are stored in the app. Conversations are saved on this device and, while you're signed in, to your Lumina account so they appear on all your devices. Lumina Code sessions and bots stay on this device.")
+                Text("All AI requests go through Lumina's backend, which owns the provider credentials — no keys are stored in the app. Conversations are saved on this device and, while you're signed in, to your Lumina account so they appear on all your devices. Lumina Code sessions and images stay on this device.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

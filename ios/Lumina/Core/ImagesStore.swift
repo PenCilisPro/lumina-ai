@@ -80,6 +80,24 @@ final class ImagesStore {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         dir = base.appendingPathComponent("Images", isDirectory: true)
         indexURL = dir.appendingPathComponent("index.json")
+        if DemoMode.isOn {
+            // Screenshot mode: a few gradient pictures held in memory.
+            let now = Date()
+            let demo: [(String, String, UInt32, UInt32)] = [
+                ("A lighthouse on a cliff at dusk, warm light in the window", "4:3", 0xf59e0b, 0x7c3aed),
+                ("A red fox asleep in fresh snow, morning light", "1:1", 0x60a5fa, 0xe0f2fe),
+                ("A night market in Bangkok, neon on wet streets", "3:4", 0xec4899, 0x1e1b4b)
+            ]
+            for (n, d) in demo.enumerated() {
+                let id = "demo-image-\(n)"
+                items.append(GeneratedImage(id: id, prompt: d.0, aspect: d.1, style: "none", seed: nil,
+                                            width: 1024, height: 1024,
+                                            created: now.addingTimeInterval(Double(-(n + 1)) * 4 * 3600),
+                                            file: id + ".png"))
+                cache[id] = Self.gradient(d.2, d.3)
+            }
+            return
+        }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: indexURL),
            let list = try? JSONDecoder.iso.decode([GeneratedImage].self, from: data) {
@@ -135,6 +153,20 @@ final class ImagesStore {
         cache[item.id] = nil
         items.removeAll { $0.id == item.id }
         save()
+    }
+
+    private static func gradient(_ a: UInt32, _ b: UInt32) -> UIImage {
+        func ui(_ v: UInt32) -> UIColor {
+            UIColor(red: CGFloat((v >> 16) & 0xff) / 255, green: CGFloat((v >> 8) & 0xff) / 255,
+                    blue: CGFloat(v & 0xff) / 255, alpha: 1)
+        }
+        let size = CGSize(width: 512, height: 512)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            let colors = [ui(a).cgColor, ui(b).cgColor] as CFArray
+            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+                ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+            }
+        }
     }
 
     private func save() {

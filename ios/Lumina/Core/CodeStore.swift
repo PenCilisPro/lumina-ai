@@ -137,8 +137,12 @@ final class CodeStore {
         sys("Switched to \(CodeModel.key(key).name).")
     }
 
+    /// `skill` is the skill that's on (its instructions go first, as a
+    /// system message, like js/code.js); `connectors` lets the server read
+    /// from the user's connected apps.
     func send(_ text: String, attachments: [Attachment], settings: AppSettings,
-              auth: AuthService, account: AccountState) {
+              auth: AuthService, account: AccountState,
+              skill: InstalledSkill? = nil, connectors: Bool = false) {
         guard !generating else { return }
         if text.hasPrefix("/") { command(text, settings: settings); return }
         current.messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
@@ -148,7 +152,8 @@ final class CodeStore {
         let history = current.messages.filter {
             $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
         }.suffix(LuminaConfig.contextMessages)
-        let payload = AttachmentStore.buildMessages(Array(history))
+        var payload = AttachmentStore.buildMessages(Array(history))
+        if let skill { payload.insert(["role": "system", "content": SkillStore.prompt(for: skill)], at: 0) }
         if let via = AttachmentStore.describeReaders(current.messages.last, payload: payload) { sys(via) }
 
         let reply = ChatMessage(role: .assistant, content: "")
@@ -159,7 +164,8 @@ final class CodeStore {
 
         task = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort, auth: auth,
+            let r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort,
+                                          connectors: connectors, auth: auth,
                                           onProgress: { p in
                 self.update(reply.id, in: sessionID) { m in
                     m.content = p.text
