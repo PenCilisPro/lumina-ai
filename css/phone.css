@@ -256,9 +256,11 @@
   :root[data-ui="phone"] .mp-composer .mp-panel {
     left: 10px;
     right: 10px;
-    bottom: calc(96px + env(safe-area-inset-bottom));
+    /* sits just above the composer (about 100px tall) and the tab bar */
+    bottom: calc(var(--tab-h, 56px) + 112px + env(safe-area-inset-bottom));
     border-radius: 20px;
   }
+  :root[data-ui="phone"] body.kb-open .mp-composer .mp-panel { bottom: calc(112px + env(safe-area-inset-bottom)); }
   /* the "+" menu: rows at thumb height */
   :root[data-ui="phone"] .composer .attach-menu { border-radius: 20px; max-width: calc(100vw - 28px); }
   :root[data-ui="phone"] .composer .attach-menu-item { min-height: 48px; padding: 0 12px; font-size: 15px; border-radius: 14px; }
