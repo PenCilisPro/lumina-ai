@@ -77,7 +77,7 @@ struct ChatView: View {
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 12)
                 .padding(.top, 14)
                 .padding(.bottom, 16)
                 .frame(maxWidth: 760)
@@ -184,10 +184,12 @@ struct WelcomeView: View {
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(chips) { chip in
                     Button { onPrompt(chip.prompt, chip.source) } label: {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 0) {
                             Image(systemName: chip.icon)
                                 .font(.system(size: 17))
                                 .foregroundStyle(Theme.textSecondary)
+                                .frame(width: 22, height: 22, alignment: .leading)
+                            Spacer(minLength: 8)
                             Text(chip.title)
                                 .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(Theme.text)
@@ -196,7 +198,8 @@ struct WelcomeView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(14)
-                        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(height: 96)
                         .card(radius: 18)
                         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
