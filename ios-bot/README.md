@@ -45,12 +45,12 @@ evening check-in 21:00.
 
 ## App icon
 
-The icon is a placeholder. Replace this one file with your 1024×1024 PNG
+The icon is a plain gradient placeholder. Replace this one file with your 1024×1024 PNG
 (square corners, no transparency) and keep the name:
 
 `ios-bot/LuminaBot/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
 
-Prompt for ChatGPT:
+An optional prompt for ChatGPT, if you want one:
 
 > Design an iOS app icon, 1024×1024 pixels, a full square with no rounded
 > corners and no transparency (iOS rounds the corners itself). No text or
@@ -61,8 +61,7 @@ Prompt for ChatGPT:
 > pill-shaped eyes, a small white smile and a faint pink blush on the
 > cheeks. Its body is a smooth gradient from electric blue #3B82F6 at the
 > top left to violet #8B5CF6 at the bottom right, with a soft highlight on
-> the upper left and a gentle inner glow. A tiny glowing crescent moon
-> floats just above its head like a sparkle.
+> the upper left and a gentle inner glow.
 > Background: pure black #000000 with a faint blue-violet glow behind the
 > character.
 > Style: clean, modern, slightly 3D with simple shading, high contrast,
