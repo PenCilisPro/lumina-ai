@@ -14,7 +14,7 @@
    every message spends COST[model] units: the bigger the model, the
    faster the budget runs out. Budgets were set so each plan still gets
    the same number of messages on its main model as before weighting
-   (Free: 20 Comet, Pro: 200 Aurora); smaller models stretch further,
+   (Free: 40 Flash, Pro: 200 Aurora); smaller models stretch further,
    Eclipse runs out faster.
    ========================================================================== */
 (function (root) {
@@ -50,9 +50,9 @@
       price: 0,
       tagline: "Try Lumina",
       daily: 40,
-      models: ["lumina-comet", "lumina-flash"],
+      models: ["lumina-flash"],
       spaces: ["chat"],
-      perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]
+      perks: ["About 40 Flash messages a day", "Lumina Flash 1.5", "Web search, photos and PDFs"]
     },
     pro: {
       tasks: 10,

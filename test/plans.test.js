@@ -25,10 +25,9 @@ test("ORDER lists every plan once, cheapest first", function () {
   }
 });
 
-test("free gets Comet and Flash in chat only", function () {
-  assert.ok(plans.canUseModel("free", "lumina-comet"));
+test("free gets Flash only, in chat only", function () {
   assert.ok(plans.canUseModel("free", "lumina-flash"));
-  for (const m of ["lumina-aurora", "lumina-eclipse", "lumina-code", "lumina-guard", "lumina-aurora-2", "lumina-eclipse-3"]) {
+  for (const m of ["lumina-comet", "lumina-aurora", "lumina-eclipse", "lumina-code", "lumina-guard", "lumina-aurora-2", "lumina-eclipse-3"]) {
     assert.equal(plans.canUseModel("free", m), false, m);
   }
   assert.ok(plans.canUseSpace("free", "chat"));
@@ -49,7 +48,8 @@ test("an unknown plan gets free's access, not more", function () {
 });
 
 test("cheapestFor names the plan to upgrade to", function () {
-  assert.equal(plans.cheapestFor("model", "lumina-comet"), "free");
+  assert.equal(plans.cheapestFor("model", "lumina-flash"), "free");
+  assert.equal(plans.cheapestFor("model", "lumina-comet"), "pro");
   assert.equal(plans.cheapestFor("model", "lumina-eclipse"), "pro");
   assert.equal(plans.cheapestFor("space", "chat"), "free");
   assert.equal(plans.cheapestFor("space", "code"), "pro");
@@ -67,7 +67,6 @@ test("every server model has a usage cost, and unknown ids cost the most", funct
 
 test("budgets match the advertised message counts", function () {
   /* perks promise these; if a COST or daily changes, the copy has to change too */
-  assert.equal(plans.PLANS.free.daily / plans.costOf("lumina-comet"), 20);
   assert.equal(plans.PLANS.free.daily / plans.costOf("lumina-flash"), 40);
   assert.equal(plans.PLANS.pro.daily / plans.costOf("lumina-aurora"), 200);
   assert.equal(plans.PLANS.pro.daily / plans.costOf("lumina-eclipse"), 120);

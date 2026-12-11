@@ -1,0 +1,173 @@
+// Copied from ios/Lumina/Core/LuminaAPI.swift for Lumina Bot.
+// Keep the two in step when one changes.
+
+import Foundation
+
+enum StreamEvent {
+    case text(String)
+    case reasoning(String)
+    /// Server progress, e.g. "searching_web", "search_done", "upstream_error".
+    case status(String)
+}
+
+/// Talks to the Lumina backend: the same /api/chat, /api/usage and
+/// /api/tasks endpoints the website uses (OpenAI-compatible SSE).
+enum LuminaAPI {
+
+    static func usage(token: String) async throws -> UsageInfo {
+        let data = try await request("GET", "api/usage", token: token)
+        return try JSONDecoder().decode(UsageInfo.self, from: data)
+    }
+
+    /// A JSON call to the backend; throws APIError with the server's message.
+    @discardableResult
+    static func request(_ method: String, _ path: String, query: [String: String] = [:],
+                        body: [String: Any]? = nil, token: String?, timeout: TimeInterval = 60) async throws -> Data {
+        var comps = URLComponents(url: LuminaConfig.backendURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
+        var req = URLRequest(url: comps.url!)
+        req.httpMethod = method
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = timeout
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw APIError.from(status: status, data: data) }
+        return data
+    }
+
+    static func json(_ data: Data) -> [String: Any] {
+        (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    /// POST /api/chat, streamed. `messages` already holds the system prompt.
+    static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
+                           webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                           token: String) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var req = URLRequest(url: LuminaConfig.backendURL.appendingPathComponent("api/chat"))
+                    req.httpMethod = "POST"
+                    // NVIDIA free-tier queues can hold a request for a minute or more.
+                    req.timeoutInterval = 180
+                    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+                    req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                    var body: [String: Any] = [
+                        "model": model,
+                        "messages": messages,
+                        "stream": true,
+                        "temperature": 0.7,
+                        "max_tokens": LuminaConfig.maxTokens,
+                        "reasoning_effort": effort.rawValue
+                    ]
+                    if webSearch { body["web_search"] = true }
+                    if deepThink { body["deep_think"] = true }
+                    if connectors { body["connectors"] = true }
+                    req.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+                    let (bytes, response) = try await URLSession.shared.bytes(for: req)
+                    let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    guard (200..<300).contains(status) else {
+                        var data = Data()
+                        for try await byte in bytes {
+                            data.append(byte)
+                            if data.count > 64_000 { break }
+                        }
+                        throw APIError.from(status: status, data: data)
+                    }
+
+                    var gotText = false
+                    for try await line in bytes.lines {
+                        guard line.hasPrefix("data:") else { continue }
+                        let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                        if payload.isEmpty || payload == "[DONE]" { continue }
+                        guard let data = payload.data(using: .utf8),
+                              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
+
+                        if let s = json["lumina_status"] as? String {
+                            continuation.yield(.status(s))
+                        }
+                        if let err = json["error"] as? [String: Any], let msg = err["message"] as? String, !gotText {
+                            throw APIError(status: 0, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
+                        }
+                        if let choices = json["choices"] as? [[String: Any]],
+                           let delta = choices.first?["delta"] as? [String: Any] {
+                            if let r = delta["reasoning_content"] as? String, !r.isEmpty {
+                                continuation.yield(.reasoning(r))
+                            }
+                            if let c = delta["content"] as? String, !c.isEmpty {
+                                gotText = true
+                                continuation.yield(.text(c))
+                            }
+                        }
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+/// One streamed reply, shared by Chat, Lumina Code and Lumina Bot:
+/// collects text and reasoning, times the thinking, and reports
+/// progress at most ~20 times a second.
+struct ReplyResult {
+    var text = ""
+    var reasoning = ""
+    var thinkMs: Int? = nil
+    var upstreamError = false
+    var error: Error? = nil
+    var cancelled = false
+}
+
+enum ReplyRunner {
+    @MainActor
+    static func run(messages: [[String: Any]], model: String, effort: Effort,
+                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, auth: AuthService,
+                    onStatus: @escaping (String) -> Void = { _ in },
+                    onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
+        var r = ReplyResult()
+        var thinkStart: Date? = nil
+        var lastFlush = Date.distantPast
+        do {
+            let token = try await auth.validAccessToken()
+            let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
+                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors, token: token)
+            for try await event in stream {
+                switch event {
+                case .text(let t):
+                    if r.text.isEmpty, let s = thinkStart { r.thinkMs = Int(Date().timeIntervalSince(s) * 1000) }
+                    r.text += t
+                case .reasoning(let t):
+                    if r.reasoning.isEmpty { thinkStart = Date() }
+                    r.reasoning += t
+                case .status(let s):
+                    if s == "upstream_error" { r.upstreamError = true }
+                    onStatus(s)
+                }
+                if Date().timeIntervalSince(lastFlush) > 0.05 {
+                    lastFlush = Date()
+                    onProgress(r)
+                }
+            }
+        } catch is CancellationError {
+            r.cancelled = true
+        } catch let e as URLError where e.code == .cancelled {
+            r.cancelled = true
+        } catch {
+            if Task.isCancelled { r.cancelled = true } else { r.error = error }
+        }
+        if Task.isCancelled { r.cancelled = true }
+        if !r.reasoning.isEmpty, r.thinkMs == nil, let s = thinkStart {
+            r.thinkMs = Int(Date().timeIntervalSince(s) * 1000)
+        }
+        return r
+    }
+}

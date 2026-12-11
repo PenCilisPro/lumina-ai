@@ -302,7 +302,7 @@ server load, so the UI and the backend always agree:
 
 | Plan  | Price     | Messages / day | Models          | Spaces             |
 |-------|-----------|----------------|-----------------|--------------------|
-| Free  | $0        | 20             | Comet, Flash    | Chat               |
+| Free  | $0        | 40 (Flash)     | Flash           | Chat               |
 | Pro   | $19 / mo  | 200            | all             | Chat, Code, Bot    |
 | Max   | $100 / mo | 1,000          | all             | Chat, Code, Bot    |
 | Ultra | $250 / mo | 3,000          | all             | Chat, Code, Bot    |
