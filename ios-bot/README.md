@@ -17,7 +17,7 @@ it again after every reply and whenever you come back to the app.
 
 | Screen | What it does |
 | --- | --- |
-| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model |
+| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model. The phone button calls the companion: you talk, it answers out loud (Apple speech recognition and the phone's voices, on the device), and every turn lands in the chat |
 | Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
 | You | Pick or make a companion, the model, check-in times, theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
 | Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour |

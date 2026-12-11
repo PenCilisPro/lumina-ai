@@ -97,7 +97,7 @@ final class ChatStore {
         send(ask, checkIn: kind, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
-    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], companion: Companion,
+    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,6 +118,9 @@ final class ChatStore {
         var system = Self.systemPrompt(companion, todos: todos)
         if let skill = BotSkill.key(settings.skill) {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name and personality while you use it, and keep using the to-do markers above."
+        }
+        if voice {
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud."
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))

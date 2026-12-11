@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
     @State private var pendingSource: AttachSource? = nil
     @State private var connectors = ConnectorStore()
+    @State private var calling = DemoMode.screen == "call"
     @FocusState private var focused: Bool
     @State private var showCompanions = DemoMode.screen == "companions" || DemoMode.screen == "companion-edit"
     @State private var cheer = false
@@ -65,6 +66,14 @@ struct HomeView: View {
             }
         }
         .foregroundStyle(Theme.text)
+        .fullScreenCover(isPresented: $calling) {
+            CallView(companion: companion)
+                .environment(auth)
+                .environment(settings)
+                .environment(account)
+                .environment(todos)
+                .environment(chat)
+        }
         .sheet(isPresented: $showCompanions) {
             CompanionsView()
                 .presentationDetents([.large])
@@ -108,6 +117,11 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .accessibilityLabel(Text("Today's usage \(p) percent"))
             }
+            Button { calling = true } label: {
+                Image(systemName: "phone").circleButton()
+            }
+            .disabled(chat.generating)
+            .accessibilityLabel(Text("Call \(companion.name)"))
             Menu {
                 Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
                 Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
