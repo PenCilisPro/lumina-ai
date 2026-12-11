@@ -16,7 +16,7 @@ struct RootView: View {
     @State private var tab: BotTab = {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
-        case "settings", "settings-bottom", "settings-device", "settings-siri": return .you
+        case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound": return .you
         default: return .bot
         }
     }()
@@ -35,6 +35,8 @@ struct RootView: View {
                 .tag(BotTab.you)
         }
         .tint(Theme.accent)
+        // A tap anywhere outside a text box hides the keyboard, on every tab and sheet.
+        .dismissesKeyboardOnTap()
         .task {
             chat.device = device
             guard !DemoMode.isOn else { return }

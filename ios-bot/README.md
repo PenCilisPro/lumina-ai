@@ -87,6 +87,7 @@ evening check-in 21:00.
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.4 (build 5):** tapping anywhere outside the text box hides the keyboard on a real iPhone, bubbles for companions' messages, swipe a message left to reply, calls shown as one row with the transcript on its own page and a Call history, @ tags in group chats (only the tagged companion answers), Settings > Sound (voice speed and volume, call sounds, reply sound, haptics), and group calls that follow your language and write whole sentences.
 - **1.3 (build 4):** "Hey Siri, talk to Lumi", Action Button and Control Center button, calls on the Dynamic Island and Lock Screen.
 - **1.2 (build 3):** long-press menu (react, reply, copy, report), group chats and group calls, Thai on calls, more reaction emojis with a full picker, 21 companion colours (15 new) and 20 faces to pick from.
 - **1.0 (build 1):** every build before 1.2, including calendar and reminders, said 1.0.

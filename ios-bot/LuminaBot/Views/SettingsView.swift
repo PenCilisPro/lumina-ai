@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var deleteError: String? = nil
     @State private var notificationsOff = false
+    @State private var sampler = VoiceSampler()
 
     /// "1.2 (build 3)", so two builds of the same version can be told apart.
     private var appVersion: String {
@@ -22,6 +23,11 @@ struct SettingsView: View {
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
         return "\(version) (build \(build))"
+    }
+
+    /// "1.00×", "0.85×"
+    private var speedText: String {
+        String(format: "%.2f×", settings.voiceSpeed)
     }
 
     var body: some View {
@@ -124,6 +130,39 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Label("Voice speed", systemImage: "hare")
+                            Spacer()
+                            Text(verbatim: speedText).foregroundStyle(Theme.muted).monospacedDigit()
+                        }
+                        Slider(value: $settings.voiceSpeed, in: 0.7...1.3, step: 0.05)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Label("Voice volume", systemImage: "speaker.wave.2")
+                            Spacer()
+                            Text(verbatim: "\(Int((settings.voiceVolume * 100).rounded()))%").foregroundStyle(Theme.muted).monospacedDigit()
+                        }
+                        Slider(value: $settings.voiceVolume, in: 0.2...1, step: 0.05)
+                    }
+                    Button {
+                        sampler.play(companions.active, thai: settings.isThaiCall,
+                                     speed: settings.voiceSpeed, volume: settings.voiceVolume)
+                    } label: {
+                        Label("Play a sample", systemImage: "play.circle")
+                    }
+                    Toggle(isOn: $settings.callSounds) { Label("Call sounds", systemImage: "phone.arrow.up.right") }
+                    Toggle(isOn: $settings.replySound) { Label("Sound when a reply arrives", systemImage: "bell") }
+                    Toggle(isOn: $settings.haptics) { Label("Haptics", systemImage: "hand.tap") }
+                } header: {
+                    Text("Sound")
+                } footer: {
+                    Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds play when a call connects and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.")
+                }
+                .id("sound")
+
+                Section {
                     SiriTipView(intent: StartLumiCallIntent())
                         .siriTipViewStyle(.automatic)
                         .listRowInsets(EdgeInsets())
@@ -194,6 +233,9 @@ struct SettingsView: View {
                 case "settings-device":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("device", anchor: .top)
+                case "settings-sound":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("sound", anchor: .top)
                 case "settings-siri":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("siri", anchor: .top)

@@ -21,6 +21,9 @@ struct CallView: View {
     @State private var call: VoiceCall
     /// Group lines already handed to the call to read.
     @State private var queued: Set<String> = []
+    /// This call in CallLog; what's said is tagged with it so the chat shows
+    /// one row and the transcript gets its own page.
+    @State private var callID: String? = nil
 
     init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], language: String) {
         self.companion = companion
@@ -127,15 +130,19 @@ struct CallView: View {
             .foregroundStyle(Theme.text)
         }
         .task {
+            call.speed = settings.voiceSpeed
+            call.volume = settings.voiceVolume
+            call.haptics = settings.haptics
+            if !DemoMode.isOn { callID = CallLog.shared.begin(thread: thread, title: group?.name ?? companion.name) }
             call.onUtterance = { text in
                 if let group {
                     queued = []
                     call.moreComing = true
                     chat.sendGroup(text, group: group, members: members, voice: true, language: call.language,
-                                   settings: settings, auth: auth, account: account)
+                                   callID: callID, settings: settings, auth: auth, account: account)
                 } else {
-                    chat.send(text, voice: true, language: call.language, companion: companion, settings: settings,
-                              todos: todos, auth: auth, account: account)
+                    chat.send(text, voice: true, language: call.language, callID: callID, companion: companion,
+                              settings: settings, todos: todos, auth: auth, account: account)
                 }
             }
             LiveCall.shared.begin(current, name: group?.name ?? companion.name, state: liveState)
@@ -172,6 +179,7 @@ struct CallView: View {
         .onDisappear {
             call.end()
             LiveCall.shared.end()
+            if let callID { CallLog.shared.finish(callID) }
         }
         .preferredColorScheme(Theme.scheme)
         .statusBarHidden(false)
@@ -226,13 +234,28 @@ struct CallView: View {
         call.interrupt()
     }
 
+    /// The language the call listens for. Tap to switch between Thai and
+    /// English mid-call; saying "speak English" or "พูดไทย" switches it too.
     private var languageBadge: some View {
-        Text(verbatim: call.language.hasPrefix("th") ? "ไทย" : (Locale.current.localizedString(forIdentifier: call.language) ?? call.language))
+        Button {
+            call.switchLanguage(to: call.language.hasPrefix("th") ? "en-US" : "th-TH")
+            Feedback.tap()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
+                Text(verbatim: call.language.hasPrefix("th") ? "ไทย" : "English")
+                Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, 10).padding(.vertical, 4)
+            .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(Theme.surface))
-            .accessibilityLabel(Text("Call language"))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Call language"))
+        .accessibilityValue(Text(verbatim: call.language.hasPrefix("th") ? "Thai" : "English"))
+        .accessibilityHint(Text("Switches between Thai and English"))
     }
 
     /// Everyone in the group call; the one talking is ringed.

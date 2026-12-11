@@ -10,7 +10,8 @@ import Foundation
 /// settings, settings-bottom, settings-device, device, message-actions, reply,
 /// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
-/// (a call left running behind the Settings app, to photograph the real compact island) or signin. `-set.theme light` picks the theme.
+/// (a call left running behind the Settings app, to photograph the real compact island),
+/// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -136,9 +137,40 @@ enum DemoMode {
 
     /// The group chat on the `group` screens: Lumi, Nova and Volt answer
     /// one message in a single round.
+    /// Screens that show a finished call in the group chat.
+    static var showsCall: Bool { ["group-callrow", "group-transcript", "group-history"].contains(screen) }
+
+    /// The group call in the call screenshots: Thai first, then English
+    /// once you ask for it, every line joined into sentences.
+    static func callMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        let id = "demo-call"
+        return [
+            BotMessage(role: .user, text: "ฮัลโหล", raw: "ฮัลโหล", createdAt: ago(14), call: id),
+            BotMessage(role: .assistant, text: "สวัสดีจ้ะ วันนี้เป็นยังไงบ้าง", raw: "", createdAt: ago(13.9), speaker: "lumi", call: id),
+            BotMessage(role: .assistant, text: "สวัสดีครับ พร้อมลุยต่อไหม", raw: "", createdAt: ago(13.8), speaker: "volt", call: id),
+            BotMessage(role: .user, text: "Speak English please", raw: "Speak English please", createdAt: ago(13), call: id),
+            BotMessage(role: .assistant, text: "Sure, English from here on. How was your day?", raw: "", createdAt: ago(12.9), speaker: "lumi", call: id),
+            BotMessage(role: .assistant, text: "Let's go. Ready to crush the rest of the evening?", raw: "", createdAt: ago(12.8), speaker: "volt", call: id),
+            BotMessage(role: .user, text: "Tired. Talk tomorrow", raw: "Tired. Talk tomorrow", createdAt: ago(12), call: id),
+            BotMessage(role: .assistant, text: "Fair enough. Sleep well, we'll pick it up tomorrow.", raw: "", createdAt: ago(11.9), speaker: "lumi", call: id),
+        ]
+    }
+
+    static func calls(now: Date = Date()) -> [CallRecord] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        guard showsCall else { return [] }
+        return [
+            CallRecord(id: "demo-old-call", thread: "demo-group", title: "The crew",
+                       startedAt: ago(60 * 26), endedAt: ago(60 * 26 - 5.5)),
+            CallRecord(id: "demo-call", thread: "demo-group", title: "The crew",
+                       startedAt: ago(14.2), endedAt: ago(11.7)),
+        ]
+    }
+
     static func groupMessages(now: Date = Date()) -> [BotMessage] {
         func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
-        return [
+        return (showsCall ? callMessages(now: now) : []) + [
             BotMessage(role: .user, text: "should I go to the gym tonight or rest? legs are dead from yesterday",
                        raw: "should I go to the gym tonight or rest? legs are dead from yesterday", createdAt: ago(4)),
             BotMessage(role: .assistant,

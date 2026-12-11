@@ -63,6 +63,15 @@ done
 # then the real compact Dynamic Island with a call running behind Settings.
 shot midnight live-activity
 shot midnight settings-siri
+
+# 1.4: bubbles and swipe to reply, calls folded into one row with their own
+# transcript page and history, @ tags in groups, and Settings > Sound.
+for screen in swipe-reply group-callrow group-transcript group-history group-mention settings-sound; do
+  shot midnight "$screen"
+done
+for screen in swipe-reply group-callrow; do
+  shot light "$screen"
+done
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen call-island -set.theme midnight >/dev/null
 sleep 6
