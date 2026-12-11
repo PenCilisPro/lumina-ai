@@ -13,10 +13,17 @@ struct LuminaBotApp: App {
     @State private var chat = ChatStore()
     @State private var device = DeviceStore()
 
+    init() {
+        // A call's Dynamic Island left behind by a call that's gone.
+        LiveCall.shared.cleanUp()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
-                if auth.isSignedIn {
+                if DemoMode.screen == "live-activity" {
+                    LumiIslandPreview()
+                } else if auth.isSignedIn {
                     RootView()
                 } else {
                     AuthView()

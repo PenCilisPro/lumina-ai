@@ -87,8 +87,16 @@ evening check-in 21:00.
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.3 (build 4):** "Hey Siri, talk to Lumi", Action Button and Control Center button, calls on the Dynamic Island and Lock Screen.
 - **1.2 (build 3):** long-press menu (react, reply, copy, report), group chats and group calls, Thai on calls, more reaction emojis with a full picker, 21 companion colours (15 new) and 20 faces to pick from.
 - **1.0 (build 1):** every build before 1.2, including calendar and reminders, said 1.0.
+
+## Siri, Action Button and Dynamic Island
+
+- **"Hey Siri, talk to Lumi in Lumina Bot"** (also "Call Lumi in Lumina Bot", and Thai phrases such as "คุยกับลูมิใน Lumina Bot") opens the app straight into a call with Lumi. iPhone doesn't let apps listen for their own wake word, so a bare "Hey Lumi" can't work; it has to go through Siri.
+- **Action Button and Control Center:** "Talk to Lumi" shows up as a shortcut for the Action Button, and as a Control Center / Lock Screen control on iOS 18 and later.
+- **Dynamic Island and Lock Screen:** a call shows the companion on the left and a sound wave on the right; held down it shows the status, call time, last line, Mute and End. The Lock Screen gets a banner with End. iOS limits how often an island updates, so the wave steps about once a second instead of moving smoothly.
+- Code: `LumiWidgets/` is the widget extension (`LumiWidgets.swift`); its other files are shared with the app. `Core/LiveCall.swift` starts and updates the activity, `Core/LumiShortcuts.swift` holds the Siri phrases.
 
 ## Folder layout
 

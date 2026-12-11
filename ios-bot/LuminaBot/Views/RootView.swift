@@ -16,7 +16,7 @@ struct RootView: View {
     @State private var tab: BotTab = {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
-        case "settings", "settings-bottom", "settings-device": return .you
+        case "settings", "settings-bottom", "settings-device", "settings-siri": return .you
         default: return .bot
         }
     }()
@@ -61,6 +61,9 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openTasks)) { _ in
             tab = .tasks
+        }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in
+            tab = .bot
         }
     }
 

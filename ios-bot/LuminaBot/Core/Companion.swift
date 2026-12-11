@@ -58,22 +58,6 @@ struct Companion: Codable, Identifiable, Equatable {
     ]
 }
 
-/// What the avatar's face shows.
-enum Mood: String {
-    case idle, listening, thinking, talking, happy, sleepy
-
-    var caption: String {
-        switch self {
-        case .idle: return String(localized: "Here with you")
-        case .listening: return String(localized: "Listening…")
-        case .thinking: return String(localized: "Thinking…")
-        case .talking: return String(localized: "Talking…")
-        case .happy: return String(localized: "Done!")
-        case .sleepy: return String(localized: "Up late with you")
-        }
-    }
-}
-
 /// A group chat: two to four companions who all answer each message you
 /// send, one after another, then wait for you.
 struct BotGroup: Codable, Identifiable, Equatable {

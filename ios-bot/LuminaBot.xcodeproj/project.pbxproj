@@ -6,9 +6,56 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B0B1B2B3B4B500000000001B /* LumiWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B0B1B2B3B4B5000000000010 /* LumiWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B0B1B2B3B4B5000000000019 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B0B1B2B3B4B5000000000009 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B0B1B2B3B4B5000000000012;
+			remoteInfo = LumiWidgetsExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B0B1B2B3B4B500000000001C /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B0B1B2B3B4B500000000001B /* LumiWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		B0B1B2B3B4B5000000000010 /* LumiWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LumiWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0B1B2B3B4B5000000000001 /* LuminaBot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LuminaBot.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B0B1B2B3B4B500000000001D /* Exceptions for "LumiWidgets" folder in "LuminaBot" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				LumiWidgets.swift,
+			);
+			target = B0B1B2B3B4B5000000000005 /* LuminaBot */;
+		};
+		B0B1B2B3B4B500000000001E /* Exceptions for "LumiWidgets" folder in "LumiWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B0B1B2B3B4B5000000000012 /* LumiWidgetsExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B0B1B2B3B4B5000000000002 /* LuminaBot */ = {
@@ -16,10 +63,26 @@
 			path = LuminaBot;
 			sourceTree = "<group>";
 		};
+		B0B1B2B3B4B5000000000011 /* LumiWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B0B1B2B3B4B500000000001D /* Exceptions for "LumiWidgets" folder in "LuminaBot" target */,
+				B0B1B2B3B4B500000000001E /* Exceptions for "LumiWidgets" folder in "LumiWidgetsExtension" target */,
+			);
+			path = LumiWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		B0B1B2B3B4B5000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0B1B2B3B4B5000000000014 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +96,7 @@
 			isa = PBXGroup;
 			children = (
 				B0B1B2B3B4B5000000000002 /* LuminaBot */,
+				B0B1B2B3B4B5000000000011 /* LumiWidgets */,
 				B0B1B2B3B4B5000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +105,7 @@
 			isa = PBXGroup;
 			children = (
 				B0B1B2B3B4B5000000000001 /* LuminaBot.app */,
+				B0B1B2B3B4B5000000000010 /* LumiWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,13 +120,16 @@
 				B0B1B2B3B4B5000000000006 /* Sources */,
 				B0B1B2B3B4B5000000000007 /* Frameworks */,
 				B0B1B2B3B4B5000000000008 /* Resources */,
+				B0B1B2B3B4B500000000001C /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B0B1B2B3B4B500000000001A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B0B1B2B3B4B5000000000002 /* LuminaBot */,
+				B0B1B2B3B4B5000000000011 /* LumiWidgets */,
 			);
 			name = LuminaBot;
 			packageProductDependencies = (
@@ -69,6 +137,28 @@
 			productName = LuminaBot;
 			productReference = B0B1B2B3B4B5000000000001 /* LuminaBot.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B0B1B2B3B4B5000000000012 /* LumiWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0B1B2B3B4B5000000000016 /* Build configuration list for PBXNativeTarget "LumiWidgetsExtension" */;
+			buildPhases = (
+				B0B1B2B3B4B5000000000013 /* Sources */,
+				B0B1B2B3B4B5000000000014 /* Frameworks */,
+				B0B1B2B3B4B5000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0B1B2B3B4B5000000000011 /* LumiWidgets */,
+			);
+			name = LumiWidgetsExtension;
+			packageProductDependencies = (
+			);
+			productName = LumiWidgetsExtension;
+			productReference = B0B1B2B3B4B5000000000010 /* LumiWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -83,6 +173,9 @@
 					B0B1B2B3B4B5000000000005 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					B0B1B2B3B4B5000000000012 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = B0B1B2B3B4B500000000000A /* Build configuration list for PBXProject "LuminaBot" */;
@@ -90,6 +183,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				th,
 				Base,
 			);
 			mainGroup = B0B1B2B3B4B5000000000003;
@@ -100,12 +194,20 @@
 			projectRoot = "";
 			targets = (
 				B0B1B2B3B4B5000000000005 /* LuminaBot */,
+				B0B1B2B3B4B5000000000012 /* LumiWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B0B1B2B3B4B5000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0B1B2B3B4B5000000000015 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -122,7 +224,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B0B1B2B3B4B5000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B0B1B2B3B4B500000000001A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B0B1B2B3B4B5000000000012 /* LumiWidgetsExtension */;
+			targetProxy = B0B1B2B3B4B5000000000019 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B0B1B2B3B4B500000000000C /* Debug */ = {
@@ -190,7 +307,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -202,6 +319,7 @@
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -212,7 +330,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -227,7 +345,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -239,6 +357,7 @@
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -249,9 +368,61 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B0B1B2B3B4B5000000000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LumiWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lumina Bot";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot.LumiWidgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B0B1B2B3B4B5000000000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = LumiWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lumina Bot";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot.LumiWidgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -275,6 +446,15 @@
 			buildConfigurations = (
 				B0B1B2B3B4B500000000000E /* Debug */,
 				B0B1B2B3B4B500000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0B1B2B3B4B5000000000016 /* Build configuration list for PBXNativeTarget "LumiWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0B1B2B3B4B5000000000017 /* Debug */,
+				B0B1B2B3B4B5000000000018 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

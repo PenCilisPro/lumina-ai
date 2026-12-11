@@ -86,13 +86,6 @@ enum Theme {
     }
 }
 
-extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xff) / 255,
-                  green: Double((hex >> 8) & 0xff) / 255,
-                  blue: Double(hex & 0xff) / 255)
-    }
-}
 
 /// The screen's background. "Quiet Standard" (DESIGN.md): one flat
 /// theme color, no glow, so the conversation is the only thing to look at.

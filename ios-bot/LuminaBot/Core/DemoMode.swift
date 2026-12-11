@@ -9,7 +9,8 @@ import Foundation
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
 /// settings, settings-bottom, settings-device, device, message-actions, reply,
 /// report, group, group-edit, attach, connectors,
-/// skills, models, call, todo-edit, companion-edit, companion-look or signin. `-set.theme light` picks the theme.
+/// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
+/// (a call left running behind the Settings app, to photograph the real compact island) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
