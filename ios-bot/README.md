@@ -1,0 +1,97 @@
+# Lumina Bot for iPhone
+
+A separate iPhone app (iOS 17+) built around one idea: a companion you
+talk to that also keeps your day on track. It has an animated character
+with moods, a to-do list it can add to and tick off from the chat,
+reminders, and a morning brief and evening check-in.
+
+It uses the same backend and accounts as Lumina: `/api/chat` and
+`/api/usage` on https://lumina-ai-sooty-nine.vercel.app, and the same
+Supabase project for sign-in. No new endpoint, table or migration.
+
+## What's in it
+
+| Screen | What it does |
+| --- | --- |
+| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?) |
+| Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
+| You | Pick or make a companion, the model, check-in times, theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
+| Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour |
+
+How the companion changes your list: its reply ends with markers like
+`[[todo: Call the dentist | 2026-12-12 18:00]]` or `[[done: invoice]]`.
+The app hides them, applies them, and shows "Added: …" or "Done: …" under
+the message (`Core/ActionParser.swift`). The system prompt is in
+`Core/ChatStore.swift`.
+
+Avatar moods: idle (blinks, looks around), listening (you're typing),
+thinking (ring spins), talking (mouth moves while the reply streams),
+happy (after a reply), sleepy (late at night). All drawn in code, in
+`Views/AvatarView.swift`.
+
+Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
+(fast, works on the free plan), low thinking effort, morning brief 08:00,
+evening check-in 21:00.
+
+## Folder layout
+
+- `LuminaBot/Shared/`: copies of files from the main app (`ios/Lumina`):
+  sign-in, the API client, models and plans, theme. Each file says where
+  it came from. Keep them in step by hand, or move them into a shared
+  Swift package later.
+- `LuminaBot/Core/`: companions, to-dos, notifications, chat, settings,
+  screenshot mode.
+- `LuminaBot/Views/`: the screens.
+
+## App icon
+
+The icon is a placeholder. Replace this one file with your 1024×1024 PNG
+(square corners, no transparency) and keep the name:
+
+`ios-bot/LuminaBot/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
+
+Prompt for ChatGPT:
+
+> Design an iOS app icon, 1024×1024 pixels, a full square with no rounded
+> corners and no transparency (iOS rounds the corners itself). No text or
+> letters anywhere.
+> Subject: a friendly AI companion character for an app called Lumina Bot.
+> It is a soft, glossy, round blob creature, a little squishy, floating in
+> the middle and filling about 65% of the canvas. Two tall white
+> pill-shaped eyes, a small white smile and a faint pink blush on the
+> cheeks. Its body is a smooth gradient from electric blue #3B82F6 at the
+> top left to violet #8B5CF6 at the bottom right, with a soft highlight on
+> the upper left and a gentle inner glow. A tiny glowing crescent moon
+> floats just above its head like a sparkle.
+> Background: pure black #000000 with a faint blue-violet glow behind the
+> character.
+> Style: clean, modern, slightly 3D with simple shading, high contrast,
+> easy to read at small sizes on a home screen.
+> Avoid: text, borders, robot heads, antennas, human or anime faces, photo
+> realism and busy detail.
+
+## Run it on your iPhone (free Apple ID)
+
+1. Open `ios-bot/LuminaBot.xcodeproj` in Xcode 26 or newer.
+2. Target **LuminaBot** → **Signing & Capabilities**: pick your Personal
+   Team and change the bundle id `com.example.luminabot` to something
+   unique.
+3. Pick your iPhone and press Run. With a free Apple ID the install stops
+   opening after 7 days; press Run again to renew it.
+
+Screenshots: `.github/workflows/ios-bot-screenshots.yml` builds the app
+for the Simulator and runs `scripts/screenshots.sh`, which launches it
+with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
+
+## Not done yet
+
+- Check-ins are local notifications with fixed text; the brief is
+  written when you open the app. A brief that's already written when the
+  notification arrives needs Apple push (APNs) and a server job.
+- Chats, companions and the to-do list stay on the phone. They don't
+  sync with the website or the main app, and they're lost if the app is
+  deleted. Syncing needs a Supabase table and a migration.
+- Signing in here doesn't sign you in to the main Lumina app (separate
+  Keychain). Sharing needs an App Group and a paid Apple developer team.
+- No voice, no photos in chat, no translations yet (English only).
+- Only tested in the Simulator.

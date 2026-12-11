@@ -1,0 +1,60 @@
+#!/bin/bash
+# Captures Lumina Bot's screens in the iOS Simulator, in screenshot mode
+# (see ios-bot/LuminaBot/Core/DemoMode.swift).
+#   ios-bot/scripts/screenshots.sh <path to LuminaBot.app> <output folder>
+# Used by .github/workflows/ios-bot-screenshots.yml; runs on any Mac with Xcode.
+set -euo pipefail
+
+APP="$1"
+OUT="$2"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+mkdir -p "$OUT"
+
+# Newest iPhone Pro simulator (not a Max, so the shot is phone-sized).
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+d = json.load(sys.stdin)["devices"]
+best = None
+for runtime, devs in d.items():
+    if "iOS" not in runtime:
+        continue
+    v = tuple(int(x) for x in re.findall(r"\d+", runtime.split("iOS")[-1]))
+    for dev in devs:
+        n = dev["name"]
+        if n.startswith("iPhone") and "Pro" in n and "Max" not in n:
+            num = tuple(int(x) for x in re.findall(r"\d+", n)) or (0,)
+            key = (v, num)
+            if best is None or key > best[0]:
+                best = (key, dev["udid"], n, runtime)
+if not best:
+    sys.exit("no iPhone Pro simulator found")
+print(best[1])
+print("using", best[2], best[3], file=sys.stderr)
+')
+
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active \
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+xcrun simctl install "$UDID" "$APP"
+
+shot() { # theme screen
+  local theme="$1" screen="$2"
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
+  # let sheets slide up and the avatar settle
+  sleep 6
+  xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
+  echo "captured ${screen}-${theme}"
+}
+
+for screen in home chat tasks companions settings signin; do
+  shot midnight "$screen"
+done
+for screen in home chat tasks; do
+  shot light "$screen"
+done
+for screen in chat; do
+  shot lumina-dark "$screen"
+done
