@@ -600,12 +600,16 @@ async function proxyChat(parsed, res, opts) {
     return;
   }
 
+  /* a JSON body that isn't an object (null, [], "text") reads as {} */
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) parsed = {};
+
   const auth = (opts && opts.authorization) || "";
   const who = await identify(auth);
   if (!who.ok) { sendJSON(res, who.status, { error: who.error }, cors); return; }
   const account = who.account;
 
-  if (!MODELS[parsed.model]) {
+  /* own keys only: MODELS["toString"] is truthy */
+  if (!Object.prototype.hasOwnProperty.call(MODELS, parsed.model)) {
     sendJSON(res, 400, { error: { message: "Unknown model: " + String(parsed.model).slice(0, 60), code: "bad_model" } }, cors);
     return;
   }
