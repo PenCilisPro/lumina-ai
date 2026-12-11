@@ -399,7 +399,7 @@ enum AlarmScheduler {
         let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: label), stopButton: stop)
         let attributes = AlarmAttributes<BotAlarmData>(presentation: AlarmPresentation(alert: alert),
                                                        metadata: BotAlarmData(),
-                                                       tintColor: Color(hex: "7C6CF6"))
+                                                       tintColor: Color(hex: 0x7C6CF6))
         // A fixed time with no countdown: AlarmKit needs a Live Activity
         // widget for countdowns, so a timer is an alarm set N minutes out.
         let config = AlarmManager.AlarmConfiguration<BotAlarmData>.alarm(schedule: .fixed(at), attributes: attributes)
