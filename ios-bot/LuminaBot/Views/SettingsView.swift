@@ -15,6 +15,14 @@ struct SettingsView: View {
     @State private var deleteError: String? = nil
     @State private var notificationsOff = false
 
+    /// "1.2 (build 3)", so two builds of the same version can be told apart.
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (build \(build))"
+    }
+
     var body: some View {
         @Bindable var settings = settings
         NavigationStack {
@@ -153,7 +161,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                    LabeledContent("Version", value: appVersion)
                         .id("version")
                 } footer: {
                     Text("Your companions are AI, and they can be wrong. Chats, companions and your list stay on this phone; messages go to Lumina's server to get a reply.")

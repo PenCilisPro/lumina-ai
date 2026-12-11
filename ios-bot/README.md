@@ -82,6 +82,15 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 (fast, works on the free plan), low thinking effort, morning brief 08:00,
 evening check-in 21:00.
 
+## Versions
+
+Settings shows the version and build, like "1.2 (build 3)". Raise
+`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
+
+- **1.2 (build 3):** long-press menu (react, reply, copy, report), group chats and group calls, Thai on calls, more reaction emojis with a full picker.
+- **1.1 (build 2):** calendar and reminders.
+- **1.0 (build 1):** first version.
+
 ## Folder layout
 
 - `LuminaBot/Shared/`: copies of files from the main app (`ios/Lumina`):
