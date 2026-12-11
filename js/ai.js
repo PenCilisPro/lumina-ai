@@ -127,6 +127,13 @@
       detail = "The model ID configured for this Lumina model was not found. Check the models section of js/config.js.";
     }
 
+    /* The server's own error message says what actually went wrong
+       ("Lumina's server isn't configured", a model being overloaded, ...),
+       so it wins over the guess from the status code. */
+    let serverMsg = "";
+    try { const j = JSON.parse(body); serverMsg = j && j.error && (j.error.message || (typeof j.error === "string" ? j.error : "")) || ""; } catch (e) { /* not JSON */ }
+    if (typeof serverMsg === "string" && serverMsg.trim()) detail = serverMsg.trim().slice(0, 300);
+
     return {
       friendly: {
         title: status ? "Lumina couldn't complete that request. (HTTP " + status + ")" : generic.title,

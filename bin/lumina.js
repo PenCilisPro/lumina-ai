@@ -197,11 +197,15 @@ async function ask(messages, h) {
   }
   if (!res.ok) {
     let msg = "HTTP " + res.status;
+    const raw = await res.text().catch(function () { return ""; });
     try {
-      const j = await res.json();
+      const j = JSON.parse(raw);
       msg = (j.error && j.error.message) || msg;
       if (j.error && j.error.code === "plan_required") msg += " Type /model to pick a model on your plan.";
-    } catch (e) { /* keep status */ }
+    } catch (e) {                          /* not JSON: show what came back, briefly */
+      const t = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+      if (t) msg += ": " + t;
+    }
     throw new Error(res.status === 401 ? msg + " " + (h.loginHint || "Run `lumina login`.") : msg);
   }
   const dec = new TextDecoder();
@@ -579,9 +583,22 @@ function saveSettings(patch) {
   catch (e) { return false; }
 }
 
+/* Free accounts can only use Flash (js/plans.js). A Free account that
+   would start on another model starts on Flash instead, unless
+   LUMINA_MODEL asks for something else. The choice isn't saved. */
+const FREE_MODELS = ["lumina-flash"];
+let planDefault = false;
+function fitModelToPlan(info) {
+  if (process.env.LUMINA_MODEL || (info.planId || "").toLowerCase() !== "free") return;
+  if (FREE_MODELS.indexOf(MODEL) >= 0) return;
+  MODEL = FREE_MODELS[0];
+  planDefault = true;
+}
+
 /* where the starting model came from, for the header */
 function modelSource() {
   if (process.env.LUMINA_MODEL) return "LUMINA_MODEL";
+  if (planDefault) return "Free plan";
   if (settings().model) return process.platform === "win32" ? "~\\.lumina\\settings.json" : "~/.lumina/settings.json";
   return "default";
 }
@@ -643,7 +660,7 @@ async function account(t) {
     const j = await r.json();
     if (!r.ok) return {};
     return {
-      email: j.email || "", local: !!j.local, used: j.used, limit: j.limit,
+      email: j.email || "", local: !!j.local, used: j.used, limit: j.limit, planId: j.local ? "" : String(j.plan || ""),
       plan: j.plan && !j.local ? j.plan.charAt(0).toUpperCase() + j.plan.slice(1) + " plan" : ""
     };
   } catch (e) { return {}; }
@@ -1079,6 +1096,7 @@ function helpText() {
 
 async function setModel(id) {
   MODEL = id;
+  planDefault = false;
   saveSettings({ model: id });             /* on failure this session still uses it */
   ok("Using " + paint(PURPLE, modelLabel(id)) + (process.env.LUMINA_MODEL ? dim(" (LUMINA_MODEL is set, so new sessions start on " + process.env.LUMINA_MODEL + ")") : ""));
 }
@@ -1137,7 +1155,8 @@ async function runCommand(line, history) {
       if (local) return note(dim("The local server doesn't need a sign-in."));
       await browserLogin(false);
       acct = await account(await token());
-      return ok("Signed in" + (acct.email ? " as " + acct.email : "") + ".");
+      fitModelToPlan(acct);
+      return ok("Signed in" + (acct.email ? " as " + acct.email : "") + "." + (planDefault ? " Using " + modelLabel(MODEL) + ", the model on the Free plan." : ""));
     case "/logout":
       try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ }
       acct = {};
@@ -1163,6 +1182,7 @@ async function session() {
     t = await token();
   }
   acct = await account(t);
+  fitModelToPlan(acct);
   startScreen(acct);
   const history = [];
   for (;;) {
