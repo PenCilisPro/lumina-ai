@@ -37,6 +37,7 @@ final class AuthService {
     }
 
     init() {
+        if DemoMode.isOn { session = DemoMode.session; return }
         if let data = Keychain.get(Self.keychainKey),
            let saved = try? JSONDecoder().decode(AuthSession.self, from: data) {
             session = saved

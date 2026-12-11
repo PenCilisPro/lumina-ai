@@ -35,7 +35,7 @@ struct DrawerView: View {
                 onClose()
             }
             actionRow("Images", icon: "photo.on.rectangle") {
-                if account.canUse(space: "images") { router.tab = .images } else {
+                if account.canUse(space: "images") { router.sheet = .images } else {
                     router.upgrade(String(localized: "Images is included with Pro and above."))
                 }
                 onClose()
@@ -46,15 +46,11 @@ struct DrawerView: View {
         }
         .foregroundStyle(Theme.text)
         .frame(maxHeight: .infinity, alignment: .top)
+        // A flat sidebar, a step darker than the chat, with a hairline edge.
         .background {
-            UnevenRoundedRectangle(bottomTrailingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                .fill(LinearGradient(colors: [Theme.surface, Theme.background, Theme.background],
-                                     startPoint: .top, endPoint: .init(x: 0.5, y: 0.45)))
-                .overlay {
-                    UnevenRoundedRectangle(bottomTrailingRadius: 28, topTrailingRadius: 28, style: .continuous)
-                        .strokeBorder(Theme.edge, lineWidth: 1)
-                }
-                .shadow(color: .black.opacity(0.45), radius: 24, x: 8)
+            Theme.app
+                .overlay(alignment: .trailing) { Rectangle().fill(Theme.edge).frame(width: 1) }
+                .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 18, x: 6)
                 .ignoresSafeArea()
         }
         .alert(LocalizedStringKey(isCode ? "Rename session" : "Rename chat"),
@@ -83,8 +79,7 @@ struct DrawerView: View {
                 .font(.system(size: 19, weight: .semibold))
             Spacer()
             Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .regular))
+                Icon("xmark", size: 20)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(width: 40, height: 40)
             }
@@ -100,8 +95,7 @@ struct DrawerView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 18))
+                Icon(icon, size: 20)
                     .frame(width: 24)
                 Text(title)
                     .font(.system(size: 16, weight: .medium))
@@ -125,8 +119,7 @@ struct DrawerView: View {
 
     private var searchField: some View {
         HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 17))
+            Icon("magnifyingglass", size: 19)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 24)
             TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
@@ -268,8 +261,7 @@ struct DrawerView: View {
                         }
                     }
                     Spacer()
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 13, weight: .semibold))
+                    Icon("chevron.up", size: 16)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .foregroundStyle(Theme.text)
