@@ -1,14 +1,17 @@
 /* Lumina AI — mobile detection.
    Loaded synchronously in <head> (before first paint) so phones and
    tablets never flash the desktop look. On a mobile device it sets
-     <html class="is-mobile" data-ui="glass">
-   which switches every page to the Liquid Glass design (css/glass.css).
+     <html class="is-mobile" data-ui="phone">
+   which turns on the phone layer of the design system (css/phone.css).
+   The older Liquid Glass look (css/glass.css) is still there as an
+   opt-in preview, ?ui=glass; it is no longer the default.
    Detection, in order:
      1. User-Agent Client Hints: navigator.userAgentData.mobile
      2. User-Agent string: Android, iPhone, iPod, iPad, Mobile, …
      3. iPadOS 13+ reports itself as a Mac: MacIntel + touch points
      4. A touch-first screen (coarse pointer, no hover) up to 1024px wide
-   Debug override: ?ui=glass or ?ui=classic (remembered for the session). */
+   Debug override: ?ui=phone, ?ui=glass or ?ui=classic (remembered for
+   the session); classic shows the desktop styles on any device. */
 (function () {
   "use strict";
   window.LM = window.LM || {};
@@ -36,16 +39,16 @@
   let override = null;
   try {
     const q = new URLSearchParams(location.search).get("ui");
-    if (q === "glass" || q === "classic") sessionStorage.setItem("lumina-ui", q);
+    if (q === "phone" || q === "glass" || q === "classic") sessionStorage.setItem("lumina-ui", q);
     override = sessionStorage.getItem("lumina-ui");
   } catch (e) { /* storage blocked: no override */ }
 
   const found = detect();
-  const glass = override ? override === "glass" : found.mobile;
+  const ui = override || (found.mobile ? "phone" : "classic");
 
   root.classList.toggle("is-mobile", found.mobile);
-  if (glass) root.setAttribute("data-ui", "glass");
+  if (ui === "phone" || ui === "glass") root.setAttribute("data-ui", ui);
   else root.removeAttribute("data-ui");
 
-  LM.device = { mobile: found.mobile, reason: found.reason, glass: glass };
+  LM.device = { mobile: found.mobile, reason: found.reason, ui: ui, glass: ui === "glass" };
 })();

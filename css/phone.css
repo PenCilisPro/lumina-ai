@@ -1,0 +1,324 @@
+/* ==========================================================================
+   Lumina AI — phone.css
+   The phone and tablet layer of "The Quiet Standard" (DESIGN.md). Active
+   when js/mobile.js sets <html data-ui="phone">, which is every mobile
+   device unless ?ui=glass or ?ui=classic overrides it for the session.
+
+   It replaces the old Liquid Glass look on phones: no colour orbs, no
+   translucent surfaces, no accent-tinted bubbles. Phones get the same
+   graphite (or white) shell as desktop, tuned for one thumb:
+     - solid, flush chrome (top bar, tab bar) with hairline edges
+     - 44px touch targets on every row and action
+     - a wider reading column, quieter code blocks and scrollable tables
+     - suggestions within thumb reach, just above the composer
+     - grouped, iOS-style settings on a tonal step, not glass
+   Everything reads role variables, so every theme and accent still works.
+   ========================================================================== */
+
+:root[data-ui="phone"] {
+  --phone-gutter: 16px;
+  --phone-hit: 44px;
+}
+
+/* ---------------- shell ---------------- */
+
+:root[data-ui="phone"] body { background: var(--bg-primary); }
+
+@media (max-width: 860px) {
+  /* top bar: flush and solid, 52px plus the status bar */
+  :root[data-ui="phone"] .topbar {
+    position: relative;
+    z-index: 20;
+    height: 52px;
+    padding: env(safe-area-inset-top) 6px 0;
+    background: var(--bg-primary);
+  }
+  :root[data-ui="phone"] .topbar .icon-btn {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+  }
+  :root[data-ui="phone"] .topbar .icon-btn .icon { width: 22px; height: 22px; }
+  :root[data-ui="phone"] .space-btn {
+    min-height: var(--phone-hit);
+    padding: 0 8px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------------- conversation ---------------- */
+
+  :root[data-ui="phone"] #messages { padding: 8px var(--phone-gutter) 12px; }
+  :root[data-ui="phone"] .msg-row { padding: 10px 0; gap: 12px; }
+
+  :root[data-ui="phone"] .msg-user .msg-body { max-width: 84%; }
+  :root[data-ui="phone"] .user-text {
+    background: var(--bubble);
+    border: 0;
+    box-shadow: none;
+    border-radius: 20px;
+    padding: 10px 16px;
+    line-height: 1.5;
+  }
+
+  :root[data-ui="phone"] .msg-content {
+    font-size: calc(16px * var(--font-scale));
+    line-height: 1.65;
+  }
+  :root[data-ui="phone"] .msg-content p { margin: 0.65em 0; }
+  :root[data-ui="phone"] .msg-content ul,
+  :root[data-ui="phone"] .msg-content ol { padding-left: 1.3em; }
+
+  /* actions under an answer: 40px targets, icons stay small */
+  :root[data-ui="phone"] .msg-actions { gap: 0; margin-top: 4px; }
+  :root[data-ui="phone"] .msg-assistant .msg-actions { margin-left: -10px; }
+  :root[data-ui="phone"] .msg-action { width: 40px; height: 40px; border-radius: var(--radius-pill); }
+  :root[data-ui="phone"] .msg-action .icon { width: 18px; height: 18px; }
+
+  /* code: a quiet card with a slim header; long lines scroll inside it */
+  :root[data-ui="phone"] .code-block { border-radius: 12px; margin: 0.9em 0; }
+  :root[data-ui="phone"] .code-head { padding: 4px 4px 4px 14px; min-height: 36px; }
+  :root[data-ui="phone"] .code-lang { letter-spacing: 0.02em; text-transform: none; font-size: 12px; }
+  :root[data-ui="phone"] .code-copy { min-height: 32px; padding: 0 10px; border-radius: var(--radius-pill); }
+  :root[data-ui="phone"] .code-block pre {
+    padding: 12px 14px 14px;
+    font-size: calc(12.5px * var(--font-scale));
+    line-height: 1.6;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* tables: keep their columns and scroll sideways instead of crushing */
+  :root[data-ui="phone"] .md-table-wrap {
+    border-radius: 12px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  :root[data-ui="phone"] .msg-content table { font-size: 14px; min-width: 100%; width: max-content; }
+  :root[data-ui="phone"] .msg-content th,
+  :root[data-ui="phone"] .msg-content td { padding: 9px 12px; max-width: 16em; vertical-align: top; }
+  :root[data-ui="phone"] .msg-content th { font-weight: 600; white-space: nowrap; }
+
+  /* ---------------- empty chat ---------------- */
+
+  /* the greeting sits in the open space; the suggestions sit low, where the
+     thumb already is, right above the composer */
+  :root[data-ui="phone"] #welcome {
+    justify-content: flex-start;
+    gap: 0;
+    padding: 12px var(--phone-gutter) 8px;
+  }
+  :root[data-ui="phone"] .welcome-title {
+    margin: auto 0;
+    font-size: 26px;
+    letter-spacing: -0.015em;
+  }
+  :root[data-ui="phone"] .suggestions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    justify-content: stretch;
+  }
+  :root[data-ui="phone"] .suggestion {
+    height: auto;
+    min-height: 52px;
+    padding: 10px 14px;
+    justify-content: flex-start;
+    gap: 10px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+  }
+  :root[data-ui="phone"] .suggestion .icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-secondary); }
+  :root[data-ui="phone"] .suggestion:active { background: var(--bg-hover); }
+
+  /* ---------------- composer ---------------- */
+
+  :root[data-ui="phone"] #composer-area { padding-left: 10px; padding-right: 10px; }
+  :root[data-ui="phone"] .composer {
+    border-radius: 26px;
+    padding: 4px 6px 6px;
+    background: var(--composer-bg);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 8%, var(--composer-border));
+    box-shadow: var(--composer-shadow);
+  }
+  :root[data-ui="phone"] .composer:focus-within {
+    border-color: var(--border-strong);
+    box-shadow: var(--composer-shadow);
+  }
+  :root[data-ui="phone"] #composer-input { padding: 10px 10px 4px; min-height: 44px; }
+  :root[data-ui="phone"] .composer-bottom { gap: 4px; }
+  :root[data-ui="phone"] .composer-pills { gap: 4px; }
+  /* the send button grows to a full thumb target; still the brand moment */
+  :root[data-ui="phone"] .send-btn { width: 40px; height: 40px; }
+  :root[data-ui="phone"] .send-btn .icon { width: 20px; height: 20px; }
+
+  /* ---------------- tab bar: flush, standard, out of the way ---------------- */
+
+  :root[data-ui="phone"] .tabbar {
+    --tab-h: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--tab-h) + env(safe-area-inset-bottom));
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg-primary);
+    box-shadow: none;
+  }
+  :root[data-ui="phone"] .tab-pill {
+    bottom: calc(5px + env(safe-area-inset-bottom));
+    border-radius: 14px;
+    background: var(--bg-elevated);
+  }
+  :root[data-ui="phone"] .tab { border-radius: 14px; font-size: 11px; }
+  :root[data-ui="phone"] .tab .icon { width: 22px; height: 22px; }
+  :root[data-ui="phone"] .tab[aria-current="page"] .icon { transform: none; }
+  :root[data-ui="phone"] .main { padding-bottom: calc(var(--tab-h, 56px) + env(safe-area-inset-bottom)); }
+  :root[data-ui="phone"] body:has(#tabbar):not(.kb-open) .lumina-toast {
+    bottom: calc(var(--tab-h, 56px) + env(safe-area-inset-bottom) + 12px);
+  }
+  :root[data-ui="phone"] body.kb-open .tabbar { transform: translateY(100%); }
+  :root[data-ui="phone"] body.kb-open .main { padding-bottom: 0; }
+
+  /* ---------------- drawer ---------------- */
+
+  :root[data-ui="phone"] .sidebar {
+    width: min(320px, 86vw);
+    background: var(--bg-secondary);
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--shadow-soft);
+  }
+  :root[data-ui="phone"] .sidebar-header { padding: 10px 8px 8px 18px; min-height: 56px; }
+  :root[data-ui="phone"] .sidebar .sidebar-close { width: var(--phone-hit); height: var(--phone-hit); border-radius: var(--radius-pill); }
+  :root[data-ui="phone"] .side-actions { padding: 0 10px; }
+  :root[data-ui="phone"] .side-item {
+    min-height: var(--phone-hit);
+    padding: 0 12px;
+    gap: 12px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  :root[data-ui="phone"] .side-item .icon { width: 20px; height: 20px; }
+  :root[data-ui="phone"] .side-kbd { display: none; }
+  :root[data-ui="phone"] .search-wrap { margin: 6px 10px 2px; }
+  :root[data-ui="phone"] .search-wrap input {
+    min-height: 42px;
+    padding-left: 40px;
+    border-radius: 12px;
+    background: var(--bg-elevated);
+    font-size: 16px; /* the Sixteen Floor Rule */
+  }
+  :root[data-ui="phone"] .search-wrap .icon { left: 13px; }
+  :root[data-ui="phone"] .conversation-list { padding: 0 10px 12px; }
+  :root[data-ui="phone"] .conv-group-label { padding: 18px 12px 6px; font-size: 12.5px; }
+  :root[data-ui="phone"] .conv-item {
+    min-height: var(--phone-hit);
+    padding: 0 4px 0 12px;
+    border-radius: 12px;
+  }
+  :root[data-ui="phone"] .conv-title { font-size: 15px; }
+  /* touch has no hover: the row menu stays reachable at a full target */
+  :root[data-ui="phone"] .conv-menu-btn {
+    opacity: 1;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-pill);
+  }
+  :root[data-ui="phone"] .conv-item:not(.active) .conv-menu-btn { opacity: 0.55; }
+  :root[data-ui="phone"] .sidebar-footer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  :root[data-ui="phone"] .acct-btn { min-height: 52px; padding: 6px 10px; border-radius: 12px; }
+  :root[data-ui="phone"] #sidebar-overlay { background: rgba(0, 0, 0, 0.45); }
+
+  /* ---------------- model picker: a docked card above the composer ---------------- */
+
+  :root[data-ui="phone"] .mp-composer .mp-btn { min-height: 36px; border-radius: var(--radius-pill); }
+}
+
+@media (max-width: 560px) {
+  /* composer tools: 40px circles (DESIGN.md: icons, never a third row) */
+  :root[data-ui="phone"] .pill-toggle,
+  :root[data-ui="phone"] #thinking-dd .pop-btn { width: 40px; height: 40px; }
+  :root[data-ui="phone"] .pill-toggle.pill-on { width: auto; height: 34px; }
+  :root[data-ui="phone"] .composer .attach-btn { width: 40px; height: 40px; border-radius: var(--radius-pill); }
+
+  :root[data-ui="phone"] .mp-composer .mp-panel {
+    left: 10px;
+    right: 10px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+  /* the "+" menu: rows at thumb height */
+  :root[data-ui="phone"] .composer .attach-menu { border-radius: 20px; max-width: calc(100vw - 28px); }
+  :root[data-ui="phone"] .composer .attach-menu-item { min-height: 48px; padding: 0 12px; font-size: 15px; border-radius: 14px; }
+}
+
+/* ---------------- bottom sheets ---------------- */
+
+/* a grabber on bottom sheets says "swipe or tap outside to close" */
+@media (max-width: 560px) {
+  :root[data-ui="phone"] .acct-sheet { border-radius: 20px 20px 0 0; }
+  :root[data-ui="phone"] .acct-sheet::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: var(--border-strong);
+  }
+}
+
+/* ---------------- settings: grouped lists on one tonal step ---------------- */
+
+@media (max-width: 860px) {
+  :root[data-ui="phone"] body:has(.settings-app) { background: var(--bg-app); }
+  :root[data-ui="phone"] .settings-main { background: transparent; }
+  :root[data-ui="phone"] .set-top { background: linear-gradient(var(--bg-app) 72%, transparent); }
+  :root[data-ui="phone"] .set-top h1 { font-weight: 600; }
+  :root[data-ui="phone"] .set-circle {
+    width: var(--phone-hit);
+    height: var(--phone-hit);
+    border: 0;
+    background: transparent;
+  }
+  :root[data-ui="phone"] .set-circle:active { background: var(--bg-hover); transform: none; }
+
+  :root[data-ui="phone"] .set-group {
+    border: 0;
+    border-radius: 16px;
+    background: var(--bg-primary);
+  }
+  :root[data-ui="phone"][data-theme="light"] .set-group { box-shadow: 0 0 0 1px var(--border); }
+  :root[data-ui="phone"] .set-root .set-group { margin-bottom: 22px; }
+  :root[data-ui="phone"] .set-item { min-height: 52px; padding: 0 16px; font-size: 16px; }
+  :root[data-ui="phone"] .set-item + .set-item::before { left: 52px; }
+  :root[data-ui="phone"] .set-ico { width: 20px; height: 20px; color: var(--text-secondary); }
+  :root[data-ui="phone"] .set-val { font-size: 15px; }
+  :root[data-ui="phone"] .set-group > .setting-row { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  :root[data-ui="phone"] .set-group > .setting-row:last-child { border-bottom: 0; }
+  :root[data-ui="phone"] .settings-section .section-desc { margin: 0 6px 10px; font-size: 13px; }
+}
+
+/* ---------------- touch feedback ---------------- */
+
+:root[data-ui="phone"] .icon-btn:active,
+:root[data-ui="phone"] .side-item:active,
+:root[data-ui="phone"] .conv-item:active,
+:root[data-ui="phone"] .msg-action:active { background: var(--bg-hover); }
+:root[data-ui="phone"] .send-btn:active:not(:disabled) { transform: scale(0.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="phone"] .send-btn:active:not(:disabled) { transform: none; }
+}
