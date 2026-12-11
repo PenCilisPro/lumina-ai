@@ -9,6 +9,10 @@ It uses the same backend and accounts as Lumina: `/api/chat` and
 `/api/usage` on https://lumina-ai-sooty-nine.vercel.app, and the same
 Supabase project for sign-in. No new endpoint, table or migration.
 
+Usage is one daily limit per account, counted on the server, so messages
+in Lumina and Lumina Bot come out of the same allowance. Lumina Bot reads
+it again after every reply and whenever you come back to the app.
+
 ## What's in it
 
 | Screen | What it does |
@@ -45,8 +49,8 @@ evening check-in 21:00.
 
 ## App icon
 
-The icon is a plain gradient placeholder. Replace this one file with your 1024×1024 PNG
-(square corners, no transparency) and keep the name:
+The icon is the crescent-moon face. To change it, replace this one file with
+a 1024×1024 PNG (square corners, no transparency) and keep the name:
 
 `ios-bot/LuminaBot/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
 

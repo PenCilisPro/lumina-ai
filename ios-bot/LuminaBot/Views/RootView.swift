@@ -10,6 +10,7 @@ struct RootView: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: BotTab = {
         switch DemoMode.screen {
@@ -42,6 +43,12 @@ struct RootView: View {
                 }
             }
             if let kind = AppDelegate.pendingCheckIn { runCheckIn(kind) }
+        }
+        // Usage is counted on the server per account, so the main Lumina app
+        // spends the same daily limit. Read it again whenever we come back.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, !DemoMode.isOn else { return }
+            Task { await account.refresh(auth: auth) }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openCheckIn)) { note in
             if let kind = note.object as? String { runCheckIn(kind) }

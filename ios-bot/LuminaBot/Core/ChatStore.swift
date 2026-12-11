@@ -147,6 +147,9 @@ final class ChatStore {
             self.talking = false
             self.task = nil
             self.persist()
+            // The server is the source of truth (it may also have refunded a
+            // failed reply, or the main app may have spent some): read it back.
+            await account.refresh(auth: auth)
         }
     }
 
