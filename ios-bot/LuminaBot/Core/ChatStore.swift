@@ -115,7 +115,11 @@ final class ChatStore {
         let asChat = history.map { m in
             ChatMessage(role: m.role == .user ? .user : .assistant, content: m.raw, attachments: m.attachments)
         }
-        var payload: [[String: Any]] = [["role": "system", "content": Self.systemPrompt(companion, todos: todos)]]
+        var system = Self.systemPrompt(companion, todos: todos)
+        if let skill = BotSkill.key(settings.skill) {
+            system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name and personality while you use it, and keep using the to-do markers above."
+        }
+        var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
 
         let reply = BotMessage(role: .assistant, text: "", raw: "")
@@ -127,9 +131,13 @@ final class ChatStore {
 
         let model = settings.model
         let name = companion.name
+        // Connectors: the server runs a tool loop over the user's connected
+        // apps. It skips them for photos (the vision model has no tools).
+        let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
         task = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
+            let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
+                                          connectors: useConnectors, auth: auth,
                                           onProgress: { p in
                                               if !p.text.isEmpty { self.talking = true }
                                               self.edit(reply.id, in: cid) { $0.text = ActionParser.visible(p.text) }

@@ -12,6 +12,10 @@ final class BotSettings {
     var accent: String { didSet { save("accent", accent); Theme.apply(theme: theme, accent: accent) } }
     /// A model id from LuminaModel.all.
     var model: String { didSet { save("model", model) } }
+    /// A BotSkill key from the + sheet, or "" for none.
+    var skill: String { didSet { save("skill", skill) } }
+    /// Send `connectors: true`, so the server can use the user's connectors.
+    var useConnectors: Bool { didSet { save("useConnectors", useConnectors) } }
     var morningOn: Bool { didSet { save("morningOn", morningOn) } }
     /// Minutes after midnight.
     var morningMinutes: Int { didSet { save("morningMinutes", morningMinutes) } }
@@ -32,6 +36,8 @@ final class BotSettings {
         theme = d.string(forKey: "set.theme") ?? "midnight"
         accent = d.string(forKey: "set.accent") ?? "blue"
         model = d.string(forKey: "set.model") ?? "lumina-comet"
+        skill = DemoMode.isOn ? "study" : (d.string(forKey: "set.skill") ?? "")
+        useConnectors = DemoMode.isOn ? true : (d.object(forKey: "set.useConnectors") as? Bool ?? false)
         morningOn = d.object(forKey: "set.morningOn") as? Bool ?? true
         morningMinutes = d.object(forKey: "set.morningMinutes") as? Int ?? 8 * 60
         eveningOn = d.object(forKey: "set.eveningOn") as? Bool ?? true

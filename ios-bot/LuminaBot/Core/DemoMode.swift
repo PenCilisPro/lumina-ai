@@ -7,7 +7,8 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings, settings-bottom, attach, todo-edit, companion-edit or signin. `-set.theme light` picks the theme.
+/// settings, settings-bottom, attach, connectors, skills, models, todo-edit,
+/// companion-edit or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG

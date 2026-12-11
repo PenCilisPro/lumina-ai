@@ -44,7 +44,7 @@ enum LuminaAPI {
 
     /// POST /api/chat, streamed. `messages` already holds the system prompt.
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
-                           webSearch: Bool = false, deepThink: Bool = false,
+                           webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -66,6 +66,7 @@ enum LuminaAPI {
                     ]
                     if webSearch { body["web_search"] = true }
                     if deepThink { body["deep_think"] = true }
+                    if connectors { body["connectors"] = true }
                     req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
@@ -129,7 +130,7 @@ struct ReplyResult {
 enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
-                    webSearch: Bool = false, deepThink: Bool = false, auth: AuthService,
+                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var r = ReplyResult()
@@ -138,7 +139,7 @@ enum ReplyRunner {
         do {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
-                                              webSearch: webSearch, deepThink: deepThink, token: token)
+                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
