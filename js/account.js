@@ -116,7 +116,10 @@
   }
 
   /* spend a sent message's cost locally so the meter moves without a round trip */
-  function noteMessage(modelId) {
+  /* answered === false: the reply failed, and the server hands its units
+     back, so re-read the real count instead of adding to it */
+  function noteMessage(modelId, answered) {
+    if (answered === false) { refresh(); return; }
     if (typeof state.used === "number") {
       state.used += P.costOf(modelId);
       renderMenu();

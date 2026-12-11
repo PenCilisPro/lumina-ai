@@ -9,7 +9,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const { Readable, Transform, pipeline } = require("stream");
 
 /* Local .env support — on Vercel the key comes from dashboard env vars. */
 try {
@@ -108,6 +107,177 @@ async function usageHit(token, cost) {
   return usageRpc("lumina_usage_hit", token);
 }
 
+/* ---------------- refunds for failed replies ----------------
+   The units are still spent before the model call: checking first and
+   spending after would let a burst of parallel requests all pass the
+   limit. What changed is that each spend now gets a charge id
+   (lumina_usage_reserve, supabase/migrations/*_lumina_usage_refund.sql)
+   so a reply that fails can hand exactly that spend back, once.
+
+   What counts as failed: the model was unreachable or answered with an
+   error, went quiet, or ended without a single answer token (content or
+   a tool call; reasoning alone isn't an answer). A refused message (over
+   the daily limit) is handed back too, so the counter shows real use.
+   What doesn't: once any answer token reached the user the charge stays,
+   even if the stream breaks later (they have part of an answer, and a
+   cut-off long answer would otherwise be free), and when the user closes
+   the connection themselves.                                          */
+let reserveMissingAt = 0;   /* retried every 10 minutes, so applying the
+                               migration takes effect without a redeploy */
+async function supaRpc(fn, token, args) {
+  try {
+    const r = await fetch(SUPA.url + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: SUPA.anon, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(args || {})
+    });
+    let body = null;
+    try { body = await r.json(); } catch (e) { body = null; }
+    return { ok: r.ok, status: r.status, body: body };
+  } catch (e) { return { ok: false, status: 0, body: null }; }
+}
+
+/* -> { used, charge }  charge is null when this spend can't be refunded
+   (refund migration not applied yet, or usage untracked).            */
+async function usageReserve(token, cost) {
+  if (!reserveMissingAt || Date.now() - reserveMissingAt > 600000) {
+    const r = await supaRpc("lumina_usage_reserve", token, { cost: cost });
+    const b = r.body;
+    if (r.ok && b && typeof b.used === "number") {
+      return { used: b.used, charge: typeof b.charge === "string" ? b.charge : null };
+    }
+    /* only "no such function" falls back: any other failure may already
+       have spent the units, and a second spend would double-charge.    */
+    if (r.status !== 404) return { used: null, charge: null };
+    if (!reserveMissingAt) console.warn("[lumina] lumina_usage_reserve missing; failed replies keep their units. Run supabase/migrations/*_lumina_usage_refund.sql.");
+    reserveMissingAt = Date.now();
+  }
+  return { used: await usageHit(token, cost), charge: null };
+}
+
+/* A request's spends: charge() any number of times, refund() hands them
+   all back. refund() is safe to call twice or concurrently; the database
+   also refuses a second refund of the same charge.                   */
+function makeBill(account) {
+  const charges = [];
+  let refunded = false;
+  return {
+    charge: async function (cost) {
+      if (account.local) return null;
+      const r = await usageReserve(account.token, cost);
+      if (r.charge) charges.push(r.charge);
+      return r.used;
+    },
+    refund: function () {
+      if (refunded) return Promise.resolve();
+      refunded = true;
+      const ids = charges.splice(0);
+      return Promise.all(ids.map(function (id) {
+        return supaRpc("lumina_usage_refund", account.token, { charge: id }).then(function (r) {
+          if (!r.ok) console.warn("[lumina] usage refund failed (" + r.status + ")");
+        });
+      })).then(function () {});
+    }
+  };
+}
+
+/* Does an OpenAI-style message or SSE delta carry an answer: non-empty
+   content or a tool call? */
+function hasAnswer(part) {
+  if (!part || typeof part !== "object") return false;
+  if (typeof part.content === "string" && part.content.length) return true;
+  if (Array.isArray(part.tool_calls) && part.tool_calls.length) return true;
+  return false;
+}
+function jsonHasAnswer(text) {
+  let d = null;
+  try { d = JSON.parse(text); } catch (e) { return false; }
+  const c = d && Array.isArray(d.choices) && d.choices[0];
+  return !!(c && hasAnswer(c.message));
+}
+
+/* Pipes an upstream SSE body to `res` without ending it, watching for
+   answer tokens. Resolves { end, answered }:
+     end "done"   - the upstream stream ended
+         "broken" - the upstream failed, or sent nothing for idleMs
+         "client" - the client closed the connection first
+   Ending `res` is left to the caller, so a refund can be awaited before
+   the response finishes (serverless functions may freeze after that). */
+async function pumpStream(body, res, idleMs) {
+  const reader = body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  let answered = false;
+  let clientGone = false;
+  let wake = null;
+  const GONE = {};
+  const onClose = function () {
+    if (res.writableFinished) return;
+    clientGone = true;
+    if (wake) wake(GONE);
+  };
+  res.on("close", onClose);
+  function scan(text) {
+    if (answered) return;
+    buf += text;
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (line.indexOf("data:") !== 0) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      try {
+        const d = JSON.parse(data);
+        const c = d && Array.isArray(d.choices) && d.choices[0];
+        if (c && (hasAnswer(c.delta) || hasAnswer(c.message))) { answered = true; buf = ""; return; }
+      } catch (e) { /* not JSON */ }
+    }
+    if (buf.length > 1024 * 1024) buf = "";
+  }
+  /* the next upstream chunk, or GONE as soon as the client leaves (so a
+     silent upstream isn't held open for them), or an error after idleMs */
+  function read() {
+    let timer;
+    const racers = [reader.read(), new Promise(function (r) { wake = r; })];
+    if (idleMs) {
+      racers.push(new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error("upstream went quiet")); }, idleMs);
+      }));
+    }
+    return Promise.race(racers).finally(function () { clearTimeout(timer); wake = null; });
+  }
+  try {
+    for (;;) {
+      if (clientGone || res.destroyed) {
+        clientGone = true;
+        reader.cancel().catch(function () {});
+        return { end: "client", answered: answered };
+      }
+      let step;
+      try { step = await read(); } catch (e) {
+        reader.cancel().catch(function () {});
+        return { end: clientGone ? "client" : "broken", answered: answered };
+      }
+      if (step === GONE) {
+        reader.cancel().catch(function () {});
+        return { end: "client", answered: answered };
+      }
+      if (step.done) return { end: "done", answered: answered };
+      scan(dec.decode(step.value, { stream: true }));
+      if (!res.write(step.value)) {
+        await new Promise(function (r) {
+          function go() { res.off("drain", go); res.off("close", go); r(); }
+          res.on("drain", go);
+          res.on("close", go);
+        });
+      }
+    }
+  } finally {
+    res.off("close", onClose);
+  }
+}
+
 /* ---------------- error tracking and first-answer analytics ----------------
    Both write to Supabase tables from supabase/migrations/*_lumina_telemetry.sql
    through the REST API with the public anon key (plus the user's own token
@@ -201,13 +371,6 @@ function settle(p) {
   ]).then(function () { clearTimeout(timer); });
 }
 
-/* Passes the stream through unchanged and holds its end until `p` settles. */
-function holdEndFor(p) {
-  return new Transform({
-    transform: function (chunk, enc, cb) { cb(null, chunk); },
-    flush: function (cb) { settle(p).then(function () { cb(); }); }
-  });
-}
 
 function bearer(authHeader) {
   const m = /^Bearer\s+(.+)$/i.exec(String(authHeader || ""));
@@ -701,12 +864,16 @@ async function proxyChat(parsed, res, opts) {
     return;
   }
 
+  /* a JSON body that isn't an object (null, [], "text") reads as {} */
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) parsed = {};
+
   const auth = (opts && opts.authorization) || "";
   const who = await identify(auth);
   if (!who.ok) { sendJSON(res, who.status, { error: who.error }, cors); return; }
   const account = who.account;
 
-  if (!MODELS[parsed.model]) {
+  /* own keys only: MODELS["toString"] is truthy */
+  if (!Object.prototype.hasOwnProperty.call(MODELS, parsed.model)) {
     sendJSON(res, 400, { error: { message: "Unknown model: " + String(parsed.model).slice(0, 60), code: "bad_model" } }, cors);
     return;
   }
@@ -718,14 +885,16 @@ async function proxyChat(parsed, res, opts) {
     } }, cors);
     return;
   }
+  const bill = makeBill(account);
   if (!account.local) {
     const cost = PLANS.costOf(parsed.model);
-    const used = await usageHit(account.token, cost);
+    const used = await bill.charge(cost);
     const limit = PLANS.PLANS[account.plan].daily;
     /* A message is allowed while any budget was left before it, so the
        last one of the day may overshoot a little instead of a Flash
        message being refused for want of 4 units on an Eclipse total.  */
     if (used !== null && used - cost >= limit) {
+      await bill.refund();
       sendJSON(res, 429, { error: {
         message: "You've used today's limit on your " + PLANS.PLANS[account.plan].label +
           " plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.",
@@ -735,6 +904,41 @@ async function proxyChat(parsed, res, opts) {
     }
   }
 
+  /* anything that throws from here on is a failed reply too */
+  try {
+    await answerChat(parsed, res, cors, key, account, bill);
+  } catch (err) {
+    await bill.refund();
+    throw err;
+  }
+}
+
+/* Vercel stops the function at maxDuration (60 s). The upstream call is
+   cut a little earlier, so a slow model ends in a refund and a clear
+   error instead of the platform killing the request mid-way. Elsewhere
+   there is no overall limit, only an idle limit on streams.           */
+function upstreamDeadlineMs() {
+  const v = Number(process.env.LUMINA_UPSTREAM_DEADLINE_MS);
+  if (v > 0) return v;
+  return process.env.VERCEL ? 55000 : 0;
+}
+function upstreamIdleMs() {
+  const v = Number(process.env.LUMINA_UPSTREAM_IDLE_MS);
+  return v > 0 ? v : 120000;
+}
+
+async function answerChat(parsed, res, cors, key, account, bill) {
+  const deadlineMs = upstreamDeadlineMs();
+  const abort = new AbortController();
+  const deadline = deadlineMs ? setTimeout(function () { abort.abort(new Error("the model took too long")); }, deadlineMs) : null;
+  try {
+    await answerChatInner(parsed, res, cors, key, account, bill, abort.signal);
+  } finally {
+    if (deadline) clearTimeout(deadline);
+  }
+}
+
+async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
   const rawMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
   const vision = hasImageParts(rawMessages);
   const picked = MODELS[parsed.model];
@@ -808,22 +1012,23 @@ async function proxyChat(parsed, res, opts) {
   if (parsed.connectors && !vision) {
     try {
       const handled = await require("./connectors").chatWithTools({
-        account: account, model: parsed.model, payload: payload, res: res,
+        account: account, model: parsed.model, payload: payload, res: res, bill: bill,
         sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
         callUpstream: function (body) {
           return fetch(NVIDIA_BASE + "/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            signal: signal
           });
         }
       });
       if (handled) return;
     } catch (err) {
       console.warn("[lumina] connectors failed: " + (err && err.stack || err));
-      const reported = reportError(err, "chat:connectors", account.token);
-      if (res.headersSent) { await settle(reported); res.write(sseStatus("upstream_error")); res.end(); return; }
-      await settle(reported);
+      const reported = settle(reportError(err, "chat:connectors", account.token));
+      if (res.headersSent) { await Promise.all([bill.refund(), reported]); res.write(sseStatus("upstream_error")); res.end(); return; }
+      await reported;
     }
   }
 
@@ -835,7 +1040,8 @@ async function proxyChat(parsed, res, opts) {
         "Accept": payload.stream ? "text/event-stream" : "application/json",
         "Authorization": "Bearer " + key
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: signal
     });
   }
 
@@ -844,7 +1050,7 @@ async function proxyChat(parsed, res, opts) {
     try {
       upstream = await callUpstream();
     } catch (netErr) {
-      if (vision || !picked.fallbackId) throw netErr;
+      if (vision || !picked.fallbackId || signal.aborted) throw netErr;
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
@@ -880,59 +1086,91 @@ async function proxyChat(parsed, res, opts) {
       upstream = await callUpstream();
     }
   } catch (err) {
-    /* NVIDIA unreachable even after the fallback */
-    await settle(Promise.all([
+    /* unreachable even after the fallback, or past the deadline: the
+       user got nothing, so the units go back before we answer */
+    await Promise.all([bill.refund(), settle(Promise.all([
       reportError(err, "chat:upstream " + parsed.model, account.token),
       recordAnswer(account, false)
-    ]));
+    ]))]);
     if (res.headersSent) {
       res.write(sseStatus("upstream_error"));
       res.end();
+    } else if (signal.aborted) {
+      sendJSON(res, 504, { error: { message: "The model took too long to answer. Try again; this message didn't use any of your limit.", code: "upstream_timeout" } }, cors);
     } else {
-      sendJSON(res, 502, { error: { message: "Could not reach the NVIDIA API: " + (err && err.message || err) } });
+      sendJSON(res, 502, { error: { message: "Could not reach the NVIDIA API: " + (err && err.message || err) } }, cors);
     }
     return;
   }
 
-  /* first answer for analytics, and the upstream failure (status only,
-     never its body: it can echo the user's message) for error tracking */
-  const tracked = Promise.all([
-    recordAnswer(account, upstream.ok),
-    upstream.ok ? null : reportError(
-      { name: "UpstreamError", message: parsed.model + " (" + payload.model + ") returned " + upstream.status },
-      "chat:upstream " + parsed.model, account.token)
-  ]);
+  const ctype = upstream.headers.get("content-type") || "application/json";
+  const streamed = upstream.ok && !!upstream.body && /event-stream/i.test(ctype);
 
-  if (!res.headersSent) {
+  /* An error, or a whole JSON answer: read it all first, so we know
+     whether it holds an answer before the response is sent. */
+  if (!streamed) {
+    let text = "";
+    let readFailed = false;
+    try { text = await upstream.text(); } catch (e) { readFailed = true; }
+    const gotAnswer = upstream.ok && !readFailed && jsonHasAnswer(text);
+    /* first answer for analytics, and the failure for error tracking:
+       status only, never the body (it can echo the user's message) */
+    await Promise.all([
+      gotAnswer ? null : bill.refund(),
+      settle(Promise.all([
+        recordAnswer(account, gotAnswer),
+        upstream.ok && !readFailed ? null : reportError(
+          { name: "UpstreamError", message: parsed.model + " (" + payload.model + ") " + (readFailed ? "stopped before it answered" : "returned " + upstream.status) },
+          "chat:upstream " + parsed.model, account.token)
+      ]))
+    ]);
+    if (res.headersSent) {
+      /* the SSE search path already answered 200: signal the failure */
+      if (!upstream.ok || readFailed) res.write(sseStatus("upstream_error"));
+      else res.write(text);
+      res.end();
+      return;
+    }
+    if (readFailed) {
+      sendJSON(res, signal.aborted ? 504 : 502, { error: { message: "The model stopped before it answered. Try again; this message didn't use any of your limit.", code: "upstream_error" } }, cors);
+      return;
+    }
     const headers = {
       "X-Lumina-Route": vision ? "vision" : "text",
-      "Content-Type": upstream.headers.get("content-type") || "application/json",
+      "Content-Type": ctype,
       "Cache-Control": "no-cache"
     };
     if (cors) headers["Access-Control-Allow-Origin"] = cors;
     res.writeHead(upstream.status, headers);
-  } else if (!upstream.ok) {
-    /* headers already sent for the SSE search path — signal the failure */
-    await settle(tracked);
-    res.write(sseStatus("upstream_error"));
-    res.end();
+    res.end(text);
     return;
   }
 
-  if (upstream.body) {
-    /* pipeline (not .pipe) forwards upstream errors — a hung NVIDIA stream
-       (e.g. body timeout) ends the client response instead of crashing us.
-       The response ends only once the analytics writes above are done. */
-    pipeline(Readable.fromWeb(upstream.body), holdEndFor(tracked), res, function (err) {
-      if (err) {
-        if (!res.destroyed) reportError(err, "chat:stream " + parsed.model, account.token);
-        try { res.destroy(); } catch (e) { /* already gone */ }
-      }
-    });
-  } else {
-    await settle(tracked);
-    res.end();
+  if (!res.headersSent) {
+    const headers = {
+      "X-Lumina-Route": vision ? "vision" : "text",
+      "Content-Type": ctype,
+      "Cache-Control": "no-cache"
+    };
+    if (cors) headers["Access-Control-Allow-Origin"] = cors;
+    res.writeHead(upstream.status, headers);
   }
+
+  /* tokens reach the browser as the model writes them; the stream is
+     watched so a reply that breaks before its first answer token is
+     refunded, and the refund is done before the response ends */
+  const out = await pumpStream(upstream.body, res, upstreamIdleMs());
+  /* a user who left before any answer isn't counted either way */
+  const tracked = out.end === "client" && !out.answered ? null : settle(Promise.all([
+    recordAnswer(account, out.answered),
+    out.end === "broken" ? reportError(
+      { name: "UpstreamError", message: parsed.model + " (" + payload.model + ") stream " + (out.answered ? "broke mid-answer" : "broke before answering") },
+      "chat:stream " + parsed.model, account.token) : null
+  ]));
+  if (out.end === "client") { await tracked; return; }
+  await Promise.all([out.answered ? null : bill.refund(), tracked]);
+  if (out.end === "broken" && !res.destroyed) res.write(sseStatus("upstream_error"));
+  if (!res.writableEnded) res.end();
 }
 
 module.exports = {
@@ -943,6 +1181,8 @@ module.exports = {
   NVIDIA_BASE: NVIDIA_BASE,
   identify: identify,
   usageHit: usageHit,
+  usageReserve: usageReserve,
+  makeBill: makeBill,
   serviceKey: serviceKey,
   serviceHeaders: serviceHeaders,
   sanitizeMessages: sanitizeMessages,

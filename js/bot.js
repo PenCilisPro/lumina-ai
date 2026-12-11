@@ -396,7 +396,7 @@
           scheduleRender(profile, aiMsg);
         }
       });
-      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(modelName()));
+      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(modelName()), !!aiMsg.content);
       aiMsg.streaming = false;
       if (!aiMsg.content) {
         aiMsg.error = { title: "No reply", detail: profile.name + " went quiet. Try sending that again." };

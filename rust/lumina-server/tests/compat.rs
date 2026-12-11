@@ -1,7 +1,7 @@
 //! Compatibility with the Node backend: the Rust server must not drift from
 //! the things the other apps and the database depend on.
 
-use lumina_server::{connectors, plans, static_routes};
+use lumina_server::{connectors, models, plans, static_routes};
 use regex::Regex;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -128,4 +128,39 @@ async fn check_public_url_refuses_unsafe_targets() {
         let r = connectors::check_public_url(u).await.unwrap_or_default();
         assert!(r.contains(needle), "{u} -> {r:?}");
     }
+}
+
+/// server/shared.js MODELS is what production runs: every model name must
+/// reach the same upstream, fallback and persona on the Rust server.
+#[test]
+fn models_match_node_shared() {
+    for k in ["COMET", "AURORA", "FLASH", "ECLIPSE", "AURORA_2", "ECLIPSE_3", "CODE", "CODE_FAST", "GUARD"] {
+        assert!(std::env::var(format!("LUMINA_MODEL_{k}")).is_err(), "unset LUMINA_MODEL_{k} to run this test");
+    }
+    let src = std::fs::read_to_string(repo("server/shared.js")).unwrap();
+    let reasoning = Regex::new(r#"const REASONING_MODEL = "([^"]+)";"#).unwrap().captures(&src).unwrap()[1].to_string();
+    assert_eq!(reasoning, models::REASONING_MODEL, "REASONING_MODEL");
+    let resolve = |v: &str| if v == "REASONING_MODEL" { reasoning.clone() } else { v.trim_matches('"').to_string() };
+
+    let block = src.split("const MODELS = {").nth(1).unwrap().split("\n};").next().unwrap();
+    let block = Regex::new(r"(?s)/\*.*?\*/").unwrap().replace_all(block, "");
+    let entry = Regex::new(r#"(?s)"(lumina-[a-z0-9-]+)":\s*\{(.*?)\}"#).unwrap();
+    let field = |body: &str, name: &str| -> Option<String> {
+        Regex::new(&format!(r#"\b{name}:\s*("[^"]*"|[A-Za-z_]+|[0-9.]+)"#)).unwrap().captures(body).map(|c| c[1].to_string())
+    };
+    let mut seen = Vec::new();
+    for c in entry.captures_iter(&block) {
+        let (key, body) = (&c[1], &c[2]);
+        seen.push(key.to_string());
+        let m = models::model(key).unwrap_or_else(|| panic!("{key} is missing on the Rust server"));
+        assert_eq!(field(body, "label").unwrap().trim_matches('"'), m.label, "{key} label");
+        let id = Regex::new(r#"upstreamId\("[A-Z0-9_]+",\s*("[^"]+"|REASONING_MODEL)\)"#).unwrap().captures(body).unwrap()[1].to_string();
+        assert_eq!(resolve(&id), m.id, "{key} upstream model");
+        assert_eq!(field(body, "fallbackId").map(|v| resolve(&v)), m.fallback_id.map(str::to_string), "{key} fallback model");
+        assert_eq!(field(body, "reasoning").as_deref() == Some("true"), m.reasoning, "{key} reasoning");
+        assert_eq!(field(body, "persona").map(|v| v.trim_matches('"').to_string()), m.persona.map(str::to_string), "{key} persona");
+        assert_eq!(field(body, "maxTemperature").map(|v| v.parse::<f64>().unwrap()), m.max_temperature, "{key} max temperature");
+        assert_eq!(field(body, "minTokens").map(|v| v.parse::<u64>().unwrap()), m.min_tokens, "{key} min tokens");
+    }
+    assert_eq!(seen.len(), models::MODELS.len(), "model count: Node has {seen:?}");
 }

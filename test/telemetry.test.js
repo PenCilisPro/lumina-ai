@@ -36,7 +36,9 @@ function load() {
     },
     eventsStatus: 201,
     eventsDelay: 0,
-    order: []
+    order: [],
+    charges: 0,          /* lumina_usage_reserve calls */
+    refunds: []          /* charge ids handed back */
   };
   globalThis.fetch = async function (input, init) {
     const url = new URL(typeof input === "string" ? input : input.url);
@@ -49,6 +51,14 @@ function load() {
       return json(200, { id: "uid-" + tok, email: tok + "@example.com", app_metadata: { plan: "pro" } });
     }
     if (url.origin === SUPA && url.pathname === "/rest/v1/rpc/lumina_usage_hit") return json(200, 1);
+    if (url.origin === SUPA && url.pathname === "/rest/v1/rpc/lumina_usage_reserve") {
+      mock.charges += 1;
+      return json(200, { used: 1, charge: "c" + mock.charges });
+    }
+    if (url.origin === SUPA && url.pathname === "/rest/v1/rpc/lumina_usage_refund") {
+      mock.refunds.push(JSON.parse(init.body).charge);
+      return json(200, true);
+    }
     if (mock.supabaseDown && /^\/rest\/v1\/lumina_/.test(url.pathname)) throw new TypeError("fetch failed");
     if (url.origin === SUPA && url.pathname === "/rest/v1/lumina_errors") {
       mock.errors.push({ body: JSON.parse(init.body), headers: headers });
@@ -184,4 +194,44 @@ test("Supabase unreachable: reporting resolves quietly and chat is unaffected", 
   const r = await req("tok-f", { model: "lumina-comet", messages: MSG });
   assert.equal(r.status, 200);
   assert.match(await r.text(), /hello/);
+});
+
+test("with refunds: a failed reply is refunded and reported, a good one is charged and recorded", async function (t) {
+  const { mock, chat } = load();
+  mock.nvidia = function () { return json(503, { error: "overloaded" }); };
+  const req = await serve(t, chat);
+  await (await req("tok-g", { model: "lumina-comet", messages: MSG })).text();
+  assert.deepEqual(mock.refunds, ["c1"], "the failed reply's units go back");
+  assert.equal(mock.errors.length, 1);
+  assert.deepEqual(mock.events[0].rows, [{ user_id: "uid-tok-g", name: "first_answer", ok: false }]);
+
+  mock.nvidia = function () { return json(200, { choices: [{ message: { content: "ok" } }] }); };
+  await (await req("tok-g", { model: "lumina-comet", messages: MSG })).text();
+  assert.equal(mock.charges, 2);
+  assert.deepEqual(mock.refunds, ["c1"], "a good reply keeps its charge");
+  assert.equal(mock.errors.length, 1);
+  assert.deepEqual(mock.events[1].rows.map(function (x) { return x.name; }), ["first_answer", "first_good_answer"]);
+});
+
+test("a stream that breaks before any answer is refunded, reported and marked failed", async function (t) {
+  const { mock, chat } = load();
+  mock.nvidia = function () {
+    const enc = new TextEncoder();
+    let sent = false;
+    const body = new ReadableStream({
+      pull: function (c) {
+        if (!sent) { sent = true; c.enqueue(enc.encode("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\"}}]}\n\n")); return; }
+        c.error(new Error("socket hang up"));
+      }
+    });
+    return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  };
+  const req = await serve(t, chat);
+  const text = await (await req("tok-h", { model: "lumina-comet", messages: MSG, stream: true })).text();
+  assert.match(text, /upstream_error/);
+  assert.deepEqual(mock.refunds, ["c1"]);
+  assert.equal(mock.errors.length, 1);
+  assert.equal(mock.errors[0].body.place, "chat:stream lumina-comet");
+  assert.match(mock.errors[0].body.message, /broke before answering/);
+  assert.deepEqual(mock.events[0].rows, [{ user_id: "uid-tok-h", name: "first_answer", ok: false }]);
 });
