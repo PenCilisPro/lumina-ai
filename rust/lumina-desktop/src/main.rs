@@ -4,6 +4,7 @@
 
 mod oauth;
 mod server;
+mod updater;
 
 use lumina_tools::{Google, KeyringStore, Secrets, ToolCall, Tools};
 use serde_json::{json, Value};
@@ -21,6 +22,8 @@ struct App {
     oauth: oauth::OAuth,
     /// Lumina minimized itself for computer use and should come back when it ends.
     minimized_for_computer: AtomicBool,
+    /// A chat, bot or Lumina Code reply is streaming (reported by shim.js); updates wait for it.
+    ui_busy: AtomicBool,
 }
 
 /// `lumina app` in a terminal (bin/lumina.cmd) starts the app with `--cwd=<folder>`.
@@ -176,6 +179,12 @@ async fn computer_end(app: tauri::AppHandle, a: State<'_, Arc<App>>) -> Result<b
     Ok(true)
 }
 
+#[tauri::command]
+async fn ui_busy(busy: bool, a: State<'_, Arc<App>>) -> Result<bool, String> {
+    a.ui_busy.store(busy, Ordering::SeqCst);
+    Ok(true)
+}
+
 fn web_dir(app: &tauri::App) -> PathBuf {
     if let Ok(p) = std::env::var("LUMINA_WEB") {
         return PathBuf::from(p);
@@ -203,7 +212,14 @@ fn main() {
                 cwd: Mutex::new(cwd),
                 oauth: oauth::OAuth::default(),
                 minimized_for_computer: AtomicBool::new(false),
+                ui_busy: AtomicBool::new(false),
             }));
+            if updater::enabled(app.config()) {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+                let state = app.state::<Arc<App>>().inner().clone();
+                // never cut off work: no command running and no reply streaming
+                updater::start(app.handle().clone(), move || state.tools.busy() || state.ui_busy.load(Ordering::SeqCst));
+            }
 
             let backend = std::env::var("LUMINA_BACKEND").unwrap_or_else(|_| "https://lumina-ai-sooty-nine.vercel.app".into());
             let proxy = server::Proxy { backend: backend.trim_end_matches('/').to_string(), web: web_dir(app), http: reqwest::Client::new() };
@@ -231,7 +247,7 @@ fn main() {
                 .build()?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![info, pick_folder, set_cwd, describe, run, cancel, secret_set, github_check, google_connect, google_disconnect, open_path, auth_redirect_url, auth_google, auth_cancel, computer_begin, computer_end])
+        .invoke_handler(tauri::generate_handler![info, pick_folder, set_cwd, describe, run, cancel, secret_set, github_check, google_connect, google_disconnect, open_path, auth_redirect_url, auth_google, auth_cancel, computer_begin, computer_end, ui_busy])
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::Destroyed = e {
                 if let Some(a) = w.app_handle().try_state::<Arc<App>>() {

@@ -5,8 +5,11 @@
 # Windows installer and the Linux packages. Pushes to other branches only build
 # (download from the run's "Lumina-Tauri-*" artifacts), so unfinished work
 # never reaches people's computers.
-# There is no auto-update yet: tauri-plugin-updater needs a signing key pair
-# (cargo tauri signer generate) and its own release manifest.
+# Auto-update: when the repository has the secrets TAURI_SIGNING_PRIVATE_KEY,
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD and TAURI_UPDATER_PUBKEY, the build signs
+# its update files (.sig), the app checks .../releases/latest/download/latest.json,
+# and the release job writes that latest.json. Without the secrets everything
+# still builds, but those builds never update themselves.
 name: Desktop app
 
 on:
@@ -72,6 +75,32 @@ jobs:
             fs.writeFileSync("tauri.conf.json", JSON.stringify(c, null, 2) + "\n");
             console.log("version " + c.version);
           '
+      # Writes updater.conf.json, merged into tauri.conf.json at build time. It stays {}
+      # (no updater, no .sig files) until both signing secrets exist.
+      - name: Updater config
+        shell: bash
+        working-directory: rust/lumina-desktop
+        env:
+          PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [ -z "$PUBKEY" ] || [ "$HAS_KEY" != "true" ]; then
+            echo '{}' > updater.conf.json
+            echo "::warning::Updater secrets not set: this build won't update itself."
+            exit 0
+          fi
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("updater.conf.json", JSON.stringify({
+              bundle: { createUpdaterArtifacts: true },
+              plugins: { updater: {
+                pubkey: process.env.PUBKEY.trim(),
+                endpoints: ["https://github.com/" + process.env.GITHUB_REPOSITORY + "/releases/latest/download/latest.json"],
+                windows: { installMode: "passive" }
+              } }
+            }, null, 2));
+          '
+          echo "Updater on"
       # the `lumina` terminal command runs on a bundled node.exe (bin/lumina.cmd)
       - name: Bundled Node for the lumina command
         if: runner.os == 'Windows'
@@ -83,11 +112,17 @@ jobs:
       - name: Build desktop (Windows)
         if: runner.os == 'Windows'
         working-directory: rust/lumina-desktop
-        run: cargo tauri build --features screenshot
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --features screenshot --config updater.conf.json
       - name: Build desktop (Linux)
         if: runner.os == 'Linux'
         working-directory: rust/lumina-desktop
-        run: cargo tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: cargo tauri build --config updater.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: Lumina-Tauri-${{ runner.os }}
@@ -96,6 +131,8 @@ jobs:
             rust/lumina-desktop/target/release/bundle/deb/*.deb
             rust/lumina-desktop/target/release/bundle/rpm/*.rpm
             rust/lumina-desktop/target/release/bundle/appimage/*.AppImage
+            rust/lumina-desktop/target/release/bundle/nsis/*.exe.sig
+            rust/lumina-desktop/target/release/bundle/appimage/*.AppImage.sig
           if-no-files-found: error
 
   # A Release gives a plain download link (github.com/<repo>/releases).
@@ -113,6 +150,13 @@ jobs:
           pattern: Lumina-Tauri-*
           path: dist
           merge-multiple: true
+      # latest.json is what installed apps read to find the new version and its signature.
+      - name: Update manifest
+        id: manifest
+        env:
+          TAG: desktop-v${{ steps.ver.outputs.v }}
+          VERSION: ${{ steps.ver.outputs.v }}
+        run: node rust/lumina-desktop/scripts/updater-manifest.js dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: desktop-v${{ steps.ver.outputs.v }}
@@ -123,7 +167,7 @@ jobs:
             **Windows:** download **Lumina_${{ steps.ver.outputs.v }}_x64-setup.exe** and run it. It also puts the `lumina` terminal command on your PATH (open a new terminal after installing).
             **Linux:** the **.deb**, **.rpm** or **.AppImage**.
 
-            Lumina doesn't update itself yet: get new versions from this page.
+            ${{ steps.manifest.outputs.note }}
 
             Coming from the earlier Lumina desktop app (the Electron one)? Uninstall it from Settings → Apps first, then install this one. You'll sign in again and re-enter your GitHub token and Google client in Lumina Code; the old app's saved tokens can't be read by this one.
 

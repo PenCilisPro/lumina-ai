@@ -41,7 +41,12 @@ The `Desktop app` GitHub Actions workflow builds it for Windows (NSIS installer)
 - **`lumina` command (Windows):** the installer ships `bin/lumina.cmd`, `../bin/lumina.js` and a bundled `node.exe`, and puts the install folder's `bin` on the user's PATH (`windows/hooks.nsh`). `lumina app` opens the window in the current folder (`--cwd=`).
 - **Computer use:** Lumina minimizes itself while it acts and comes back when the task ends. Screenshots need `--features screenshot` (xcap); the CI turns it on for Windows only.
 - Secrets live in the OS keychain (file fallback, mode 0600). **Tokens saved by the old Electron app (safeStorage) cannot be read by this app**: users re-enter their GitHub token and Google client.
-- **No auto-update yet.** Adding it needs a signing key pair (`cargo tauri signer generate`), the public key in `tauri.conf.json`, the private key as a GitHub secret, and `tauri-plugin-updater`.
+- **Auto-update** (`src/updater.rs`, tauri-plugin-updater). The app checks `releases/latest/download/latest.json` 3 seconds after launch and every 5 minutes, downloads in the background, and installs once no command is running and no reply is streaming (shim.js reports `.generating` through `ui_busy`), then restarts. Windows and the AppImage update; .deb and .rpm installs don't. Only builds made with the signing secrets update: CI turns the updater on through `updater.conf.json` when the repository has these Actions secrets:
+  - `TAURI_SIGNING_PRIVATE_KEY`: the contents of the private key file from `npx @tauri-apps/cli signer generate -w <path>`
+  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password chosen when generating it
+  - `TAURI_UPDATER_PUBKEY`: the contents of the matching `.pub` file
+
+  The release job then writes `latest.json` (`scripts/updater-manifest.js`). Losing the private key means installed copies can't be updated again: keep a backup. Set `LUMINA_NO_UPDATES=1` to turn updates off for one run.
 - Rust `regex` has no lookaround/backreferences, so a few `grep` patterns behave differently from the JS tools.
 
 ### Connecting accounts (inside Lumina Code)

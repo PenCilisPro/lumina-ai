@@ -473,6 +473,10 @@ impl Tools {
             kill_tree(pid);
         }
     }
+    /// A command is still running (the desktop app waits for this before installing an update).
+    pub fn busy(&self) -> bool {
+        !self.running.lock().unwrap().is_empty()
+    }
     pub fn cancel_all(&self) {
         for (_, pid) in self.running.lock().unwrap().drain() {
             kill_tree(pid);
