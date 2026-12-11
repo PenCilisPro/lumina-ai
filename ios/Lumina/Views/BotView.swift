@@ -350,8 +350,9 @@ struct BlobShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height
-        var hx = (0..<4).map { (radii.count > $0 ? radii[$0] : 50) / 100 * w }
-        var vy = (0..<4).map { (radii.count > $0 + 4 ? radii[$0 + 4] : 50) / 100 * h }
+        func radius(_ i: Int) -> CGFloat { radii.count > i ? radii[i] : 50 }
+        var hx: [CGFloat] = (0..<4).map { (i: Int) -> CGFloat in radius(i) / 100 * w }
+        var vy: [CGFloat] = (0..<4).map { (i: Int) -> CGFloat in radius(i + 4) / 100 * h }
         // CSS: scale everything down if adjacent radii overlap.
         // Split up: as one expression Xcode 26's type checker gives up on it.
         let top: CGFloat = w / (hx[0] + hx[1])
