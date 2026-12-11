@@ -132,6 +132,9 @@ final class ChatStore {
         talking = false
         persist()
 
+        // A saved model the plan no longer includes (Comet on Free) falls
+        // back to Flash, which every plan has, and the setting follows.
+        if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
         let model = settings.model
         let name = companion.name
         // Connectors: the server runs a tool loop over the user's connected

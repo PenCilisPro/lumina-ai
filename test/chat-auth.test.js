@@ -72,18 +72,28 @@ test("a plan Supabase doesn't know is treated as free", async function (t) {
   assert.equal(r.status, 403);
 });
 
-test("free plan on Comet goes through and spends Comet's cost", async function (t) {
+test("free plan on Flash goes through and spends Flash's cost", async function (t) {
   const req = await serve(t, chat);
-  const r = await req("/api/chat", { token: "tok-free-ok", body: { model: "lumina-comet", messages: MSG } });
+  const r = await req("/api/chat", { token: "tok-free-ok", body: { model: "lumina-flash", messages: MSG } });
   assert.equal(r.status, 200);
   const hits = mock.rpcCalls.filter(function (c) { return c.token === "tok-free-ok"; });
-  assert.deepEqual(hits.map(function (h) { return [h.fn, h.args.cost]; }), [["lumina_usage_reserve", plans.costOf("lumina-comet")]]);
+  assert.deepEqual(hits.map(function (h) { return [h.fn, h.args.cost]; }), [["lumina_usage_reserve", plans.costOf("lumina-flash")]]);
+});
+
+test("free plan on Comet: 403 plan_required naming Pro, nothing spent", async function (t) {
+  const req = await serve(t, chat);
+  const r = await req("/api/chat", { token: "tok-free-comet", body: { model: "lumina-comet", messages: MSG } });
+  assert.equal(r.status, 403);
+  const body = await r.json();
+  assert.equal(body.error.code, "plan_required");
+  assert.equal(body.error.plan, "pro");
+  assert.equal(mock.rpcCalls.filter(function (c) { return c.token === "tok-free-comet"; }).length, 0);
 });
 
 test("the daily limit: the last message may overshoot, the next one is a 429", async function (t) {
   const req = await serve(t, chat);
-  const tok = "tok-free-limit";
-  const limit = plans.PLANS.free.daily;
+  const tok = "tok-pro-limit";
+  const limit = plans.PLANS.pro.daily;
   mock.usage.set(tok, limit - 1);         /* 1 unit left */
   let r = await req("/api/chat", { token: tok, body: { model: "lumina-comet", messages: MSG } });
   assert.equal(r.status, 200, "a Comet message (2 units) is allowed with 1 unit left");
@@ -94,7 +104,7 @@ test("the daily limit: the last message may overshoot, the next one is a 429", a
   const body = await r.json();
   assert.equal(body.error.code, "usage_limit");
   assert.equal(body.error.limit, limit);
-  assert.equal(body.error.plan, "free");
+  assert.equal(body.error.plan, "pro");
   assert.equal(body.error.resetsAt, plans.nextReset());
   assert.equal(mock.nvidiaCalls.length, calls, "NVIDIA is not called once the limit is reached");
 });
@@ -153,10 +163,10 @@ test("usage SQL not installed: chat still works, untracked", async function (t) 
   const req = await serve(t, chat);
   mock.rpcMissing = true;
   t.after(function () { mock.rpcMissing = false; });
-  const r = await req("/api/chat", { token: "tok-free-norpc", body: { model: "lumina-comet", messages: MSG } });
+  const r = await req("/api/chat", { token: "tok-pro-norpc", body: { model: "lumina-comet", messages: MSG } });
   assert.equal(r.status, 200);
   /* the refundable spend fails, then the weighted one, then the old one-per-message call */
-  const fns = mock.rpcCalls.filter(function (c) { return c.token === "tok-free-norpc"; });
+  const fns = mock.rpcCalls.filter(function (c) { return c.token === "tok-pro-norpc"; });
   assert.deepEqual(fns.map(function (c) { return [c.fn, c.args.cost]; }),
     [["lumina_usage_reserve", 2], ["lumina_usage_hit", 2], ["lumina_usage_hit", undefined]]);
 });

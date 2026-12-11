@@ -3,7 +3,7 @@ import Observation
 
 /// Lumina Bot's settings, saved in UserDefaults.
 /// Defaults: Midnight (pure black) with Lumina's blue-to-violet accent,
-/// Lumina Comet (fast, and on the free plan), low thinking effort so the
+/// Lumina Flash (fast, and the free plan's one model), low thinking effort so the
 /// companion answers like a text, morning brief 08:00, evening check-in 21:00.
 @MainActor
 @Observable
@@ -35,7 +35,7 @@ final class BotSettings {
         let d = UserDefaults.standard
         theme = d.string(forKey: "set.theme") ?? "midnight"
         accent = d.string(forKey: "set.accent") ?? "blue"
-        model = d.string(forKey: "set.model") ?? "lumina-comet"
+        model = d.string(forKey: "set.model") ?? "lumina-flash"
         skill = DemoMode.isOn ? "study" : (d.string(forKey: "set.skill") ?? "")
         useConnectors = DemoMode.isOn ? true : (d.object(forKey: "set.useConnectors") as? Bool ?? false)
         morningOn = d.object(forKey: "set.morningOn") as? Bool ?? true

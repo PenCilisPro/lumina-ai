@@ -10,6 +10,7 @@ const { mock, plans, shared } = env;
 const chat = env.handler("chat.js");
 const MSG = [{ role: "user", content: "hi" }];
 const COMET = plans.costOf("lumina-comet");
+const FLASH = plans.costOf("lumina-flash");
 const DEFAULT_NVIDIA = mock.nvidia;
 
 test.afterEach(function () {
@@ -191,7 +192,7 @@ test("a message refused at the daily limit isn't counted", async function (t) {
   const tok = token("free");
   const limit = plans.PLANS.free.daily;
   mock.usage.set(tok, limit);
-  const r = await send(req, tok);
+  const r = await send(req, tok, { model: "lumina-flash" });
   assert.equal(r.status, 429);
   assert.equal(used(tok), limit);
 });
@@ -201,10 +202,10 @@ test("parallel requests at the limit still can't all pass", async function (t) {
   const tok = token("free");
   const limit = plans.PLANS.free.daily;
   mock.usage.set(tok, limit - 1);
-  const rs = await Promise.all([0, 1, 2, 3, 4].map(function () { return send(req, tok); }));
+  const rs = await Promise.all([0, 1, 2, 3, 4].map(function () { return send(req, tok, { model: "lumina-flash" }); }));
   assert.equal(rs.filter(function (r) { return r.status === 200; }).length, 1);
   assert.equal(rs.filter(function (r) { return r.status === 429; }).length, 4);
-  assert.equal(used(tok), limit - 1 + COMET);
+  assert.equal(used(tok), limit - 1 + FLASH);
 });
 
 test("refund() hands each charge back once, even when called twice", async function () {
