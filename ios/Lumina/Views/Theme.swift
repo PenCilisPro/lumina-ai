@@ -47,6 +47,8 @@ enum Theme {
     static var app: Color { Color(hex: palette.app) }
     static var background: Color { Color(hex: palette.background) }
     static var surface: Color { Color(hex: palette.bubble) }
+    /// Raised panels (composer, cards): a step up from the background.
+    static var raised: Color { palette.dark ? Color(hex: mix(palette.bubble, palette.background, 0.75)) : .white }
     static var text: Color { Color(hex: palette.text) }
     static var textSecondary: Color { Color(hex: palette.textSecondary) }
     static var muted: Color { Color(hex: palette.muted) }
@@ -86,67 +88,31 @@ extension Color {
     }
 }
 
-/// The soft accent glow behind everything (body::before on the web).
+/// The screen's background. "Quiet Standard" (DESIGN.md): one flat
+/// theme color, no glow, so the conversation is the only thing to look at.
+/// (The name is kept from the old glowing background.)
 struct AmbientBackground: View {
-    @State private var drift = false
-
     var body: some View {
-        GeometryReader { geo in
-            let m = max(geo.size.width, geo.size.height)
-            let k = Theme.isDark ? 1.0 : 0.4
-            ZStack {
-                Theme.app
-                RadialGradient(colors: [Theme.accent.opacity(0.38 * k), .clear], center: .topLeading,
-                               startRadius: 0, endRadius: m * 0.36)
-                    .scaleEffect(x: 1.2, y: 1, anchor: .topLeading)
-                RadialGradient(colors: [Theme.accentSecondary.opacity(0.34 * k), .clear],
-                               center: UnitPoint(x: 1, y: 0.18), startRadius: 0, endRadius: m * 0.34)
-                RadialGradient(colors: [Theme.accentSecondary.opacity(0.22 * k), .clear],
-                               center: UnitPoint(x: 0.4, y: 1.1), startRadius: 0, endRadius: m * 0.45)
-                    .scaleEffect(x: 1.4, y: 1, anchor: UnitPoint(x: 0.4, y: 1.1))
-            }
-            .scaleEffect(drift ? 1.08 : 1)
-            .offset(x: drift ? -geo.size.width * 0.04 : 0, y: drift ? geo.size.height * 0.03 : 0)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 26).repeatForever(autoreverses: true)) { drift = true }
-        }
-        .accessibilityHidden(true)
+        Theme.background
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
-/// Glass for floating surfaces (composer, toasts, cards over the
-/// background). iOS 26: Apple's Liquid Glass. Before that: frosted glass,
-/// a blur of what's behind, a tint, a 1px edge and a bright top rim (the
-/// web's .topbar / .composer).
+/// Floating surfaces (composer, suggestion cards, the sign-in card): a
+/// solid raised panel with a 1px edge and a soft shadow, the same on
+/// every iOS version. The system's own bars (tab bar, navigation bar,
+/// sheets) keep Apple's Liquid Glass on iOS 26.
 struct FrostedGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     var tint: Double = 0.52
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            frosted(content)
-        }
-    }
-
-    private func frosted(_ content: Content) -> some View {
         content
-            .background {
-                shape.fill(.ultraThinMaterial)
-                shape.fill(Theme.background.opacity(tint))
-                shape.fill(LinearGradient(colors: [Color.white.opacity(Theme.isDark ? 0.08 : 0.5), .clear],
-                                          startPoint: .top, endPoint: .center))
-            }
-            .overlay {
-                shape.strokeBorder(Theme.edge, lineWidth: 1)
-                shape.strokeBorder(LinearGradient(colors: [Theme.rim, .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.25)),
-                                   lineWidth: 1)
-            }
+            .background { shape.fill(Theme.raised) }
+            .overlay { shape.strokeBorder(Theme.edge, lineWidth: 1) }
             .clipShape(shape)
-            .shadow(color: .black.opacity(Theme.isDark ? 0.28 : 0.08), radius: 18, y: 10)
+            .shadow(color: .black.opacity(Theme.isDark ? 0.22 : 0.06), radius: 14, y: 6)
     }
 }
 
@@ -155,14 +121,14 @@ extension View {
         modifier(FrostedGlass(shape: shape, tint: tint))
     }
 
-    /// A round, outlined icon button like the composer's (+ / globe / bulb).
+    /// A round, outlined icon button like the composer's +.
     func circleButton(active: Bool = false, size: CGFloat = 36) -> some View {
         self
             .font(.system(size: 17, weight: .regular))
             .frame(width: size, height: size)
             .foregroundStyle(active ? Theme.accent : Theme.text.opacity(0.85))
-            .background(Circle().fill(active ? Theme.accent.opacity(0.16) : Theme.elevated))
-            .overlay(Circle().strokeBorder(active ? Theme.accent.opacity(0.5) : Theme.borderStrong, lineWidth: 1))
+            .background(Circle().fill(active ? Theme.accent.opacity(0.14) : Color.clear))
+            .overlay(Circle().strokeBorder(active ? Theme.accent.opacity(0.45) : Theme.borderStrong, lineWidth: 1))
             .contentShape(Circle())
     }
 

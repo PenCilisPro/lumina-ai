@@ -77,7 +77,7 @@ struct ChatView: View {
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 16)
                 .padding(.top, 14)
                 .padding(.bottom, 16)
                 .frame(maxWidth: 760)
@@ -151,7 +151,8 @@ struct ChatView: View {
 
 // MARK: - Welcome
 
-/// The empty chat: the typed time-of-day greeting and suggestion chips.
+/// The empty chat: the logo, the typed time-of-day greeting and four
+/// suggestion cards in two columns.
 struct WelcomeView: View {
     let onPrompt: (_ prompt: String, _ source: AttachSource?) -> Void
 
@@ -170,31 +171,41 @@ struct WelcomeView: View {
         Chip(title: "Make a study plan", icon: "book.closed", prompt: "Create a study plan")
     ]
 
+    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
     var body: some View {
-        VStack(spacing: 36) {
+        VStack(spacing: 28) {
             Spacer(minLength: 20)
-            GreetingView()
-                .padding(.horizontal, 20)
-            FlowLayout(spacing: 10) {
+            VStack(spacing: 16) {
+                LuminaLogo(size: 40)
+                GreetingView()
+            }
+            .padding(.horizontal, 24)
+            LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(chips) { chip in
                     Button { onPrompt(chip.prompt, chip.source) } label: {
-                        HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Image(systemName: chip.icon)
-                                .font(.system(size: 16))
+                                .font(.system(size: 17))
+                                .foregroundStyle(Theme.textSecondary)
                             Text(chip.title)
-                                .font(.system(size: 16))
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Theme.text)
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .foregroundStyle(Theme.text.opacity(0.9))
-                        .padding(.horizontal, 16)
-                        .frame(height: 40)
-                        .glass(Capsule(), tint: 0.35)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                        .card(radius: 18)
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: 520)
             Spacer(minLength: 20)
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())

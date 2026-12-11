@@ -36,10 +36,9 @@ struct MessageView: View {
                         .lineSpacing(5)
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.edge, lineWidth: 1))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .contextMenu {
                             Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.content }
                             if let onEdit { Button("Edit", systemImage: "pencil", action: onEdit) }

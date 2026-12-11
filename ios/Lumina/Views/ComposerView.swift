@@ -1,9 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The website's glass message box: attachments, the text, then
-/// + (photos and files), 🌐 web search, 💡 Deep Think, ☰ Skill, the model
-/// picker and send / stop.
+/// The message box: attachments, the text, then + (photos, files and the
+/// tools), chips for the tools that are on, the model picker and send / stop.
 struct ComposerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
@@ -48,25 +47,23 @@ struct ComposerView: View {
                     .padding(.horizontal, 8)
                     .padding(.top, 6)
 
-                HStack(spacing: 7) {
+                HStack(spacing: 6) {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
-                                 disabled: isStreaming) {
+                                 disabled: isStreaming, tools: AnyView(toolsCard), demoOpen: true) {
                         Image(systemName: "plus").circleButton()
                     }
 
-                    Button { webSearch.toggle() } label: { Image(systemName: "globe") }
-                        .circleButton(active: webSearch)
-                        .accessibilityLabel("Search the web")
-                        .accessibilityValue(webSearch ? LocalizedStringKey("On") : LocalizedStringKey("Off"))
-
-                    Button { deepThink.toggle() } label: { Image(systemName: "lightbulb") }
-                        .circleButton(active: deepThink)
-                        .accessibilityLabel("Deep Think")
-                        .accessibilityValue(deepThink ? LocalizedStringKey("On") : LocalizedStringKey("Off"))
-
-                    skillMenu
-
-                    Spacer(minLength: 2)
+                    // Tools that are on show as chips; tap one to turn it off.
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            if webSearch { chip("Search", icon: "globe") { webSearch = false } }
+                            if deepThink { chip("Deep Think", icon: "lightbulb") { deepThink = false } }
+                            if let s = Skill.key(settings.skill) {
+                                chip(LocalizedStringKey(s.label), icon: "square.stack.3d.up") { settings.skill = "" }
+                            }
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
 
                     Button { showModels = true } label: {
                         HStack(spacing: 4) {
@@ -90,11 +87,11 @@ struct ComposerView: View {
                 .buttonStyle(.plain)
             }
             .padding(10)
-            .glass(RoundedRectangle(cornerRadius: 30, style: .continuous), tint: 0.70)
+            .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay {
                 if focused {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .strokeBorder(Theme.accent.opacity(0.45), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(Theme.borderStrong, lineWidth: 1)
                 }
             }
 
@@ -140,23 +137,65 @@ struct ComposerView: View {
         .card(radius: 16)
     }
 
-    /// The Skill pill: no skill, or one of the built-in expert modes.
-    private var skillMenu: some View {
-        Menu {
-            Picker("Skill", selection: Binding(get: { settings.skill }, set: { settings.skill = $0 })) {
-                Text("No skill").tag("")
-                ForEach(Skill.all) { s in
-                    Text(verbatim: s.label).tag(s.key)
+    /// The + sheet's tools: web search, Deep Think and the skill.
+    private var toolsCard: some View {
+        VStack(spacing: 0) {
+            AttachToolToggle(title: "Search the web", detail: "Up-to-date answers with sources",
+                             icon: "globe", isOn: $webSearch)
+            Divider().overlay(Theme.edge).padding(.leading, 50)
+            AttachToolToggle(title: "Deep Think", detail: "Slower, more thorough reasoning",
+                             icon: "lightbulb", isOn: $deepThink)
+            Divider().overlay(Theme.edge).padding(.leading, 50)
+            Menu {
+                Picker("Skill", selection: Binding(get: { settings.skill }, set: { settings.skill = $0 })) {
+                    Text("No skill").tag("")
+                    ForEach(Skill.all) { s in
+                        Text(verbatim: s.label).tag(s.key)
+                    }
                 }
+                .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "square.stack.3d.up")
+                        .font(.system(size: 17))
+                        .foregroundStyle(settings.skill.isEmpty ? Theme.textSecondary : Theme.accent)
+                        .frame(width: 24)
+                    Text("Skill").font(.system(size: 16)).foregroundStyle(Theme.text)
+                    Spacer()
+                    Text(verbatim: Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
             }
-            .pickerStyle(.inline)
-        } label: {
-            Image(systemName: "square.stack.3d.up")
-                .circleButton(active: !settings.skill.isEmpty)
+            .accessibilityLabel("Skill")
+            .accessibilityValue(Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
         }
-        .disabled(isStreaming)
-        .accessibilityLabel("Skill")
-        .accessibilityValue(Skill.key(settings.skill)?.label ?? String(localized: "No skill"))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    /// An active tool in the message box, with ✕ to turn it off.
+    private func chip(_ title: LocalizedStringKey, icon: String, off: @escaping () -> Void) -> some View {
+        Button(action: off) {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 13))
+                Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).opacity(0.7)
+            }
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(Capsule().fill(Theme.accent.opacity(0.12)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint("Turns it off")
     }
 }
 
