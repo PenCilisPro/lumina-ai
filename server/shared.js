@@ -335,9 +335,12 @@ function upstreamId(key, fallback) {
 const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 
 const MODELS = {
-  "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false },
-  "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"),     reasoning: false },
-  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), reasoning: false, persona: "flash", maxTemperature: 0.7 },
+  /* Every model has a backup upstream of the same size or larger, used
+     when the first one is unreachable, overloaded or retired. Users only
+     ever see the Lumina name, never which upstream answered. */
+  "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false },
+  "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: "z-ai/glm-5.3-flash", reasoning: false },
+  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "flash", maxTemperature: 0.7 },
   /* Eclipse runs on GLM 5.3 Flash; if that upstream errors or isn't
      available, the same request is retried on the smaller reasoning
      model, so Eclipse never just fails. */
@@ -348,15 +351,18 @@ const MODELS = {
      NVIDIA retired (HTTP 410), so it runs the current reasoning model the
      way 3.0 did: no native reasoning_effort, effort by instruction. Point
      either at other weights with LUMINA_MODEL_AURORA_2 / _ECLIPSE_3.   */
-  "lumina-aurora-2":  { label: "Lumina Aurora 2.0", id: upstreamId("AURORA_2",  "nvidia/nemotron-3-ultra-550b-a55b"), reasoning: false },
-  "lumina-eclipse-3": { label: "Lumina Eclipse 3.0", id: upstreamId("ECLIPSE_3", REASONING_MODEL),                     reasoning: false },
+  "lumina-aurora-2":  { label: "Lumina Aurora 2.0", id: upstreamId("AURORA_2",  "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: "z-ai/glm-5.3-flash", reasoning: false },
+  "lumina-eclipse-3": { label: "Lumina Eclipse 3.0", id: upstreamId("ECLIPSE_3", REASONING_MODEL), fallbackId: "z-ai/glm-5.3-flash", reasoning: false },
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
      each persona is an implementation detail the UI never shows.     */
   /* Kimi is often overloaded on NVIDIA (503 after a 15 s queue): the step
      then runs on the 550B Nemotron, which Code used before. */
   "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE", "moonshotai/kimi-k3.1-pro"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false, persona: "code" },
-  "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b"), reasoning: false, persona: "code" },
+  /* Code Fast runs on GPT-OSS 120B. NVIDIA has been reported to answer
+     it with 410 "end of life" since 2026-09; the step then runs on the
+     30B Nemotron Lightning model Code Fast used before. */
+  "lumina-code-fast": { label: "Lumina Code Fast 1.0", id: upstreamId("CODE_FAST", "openai/gpt-oss-120b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "code" },
   /* Guard reviews code for security bugs, so it runs on the largest model
      that answers reliably. Kimi (Eclipse) is stronger but was overloaded
      (503) on most calls when this was set (2026-12-05). */

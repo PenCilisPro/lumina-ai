@@ -31,10 +31,11 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
         key, label, id, fallback_id: None, reasoning: false, persona: None, max_temperature: None, min_tokens: None,
     };
     vec![
-        m("lumina-comet", "Lumina Comet 1.0", upstream("COMET", "nvidia/nemotron-3.5-lightning-30b-a3b")),
-        m("lumina-aurora", "Lumina Aurora 1.0", upstream("AURORA", "nvidia/nemotron-3-ultra-550b-a55b")),
+        // Every model has a backup upstream of the same size or larger.
+        Model { fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), ..m("lumina-comet", "Lumina Comet 1.0", upstream("COMET", "nvidia/nemotron-3.5-lightning-30b-a3b")) },
+        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora", "Lumina Aurora 1.0", upstream("AURORA", "nvidia/nemotron-3-ultra-550b-a55b")) },
         Model {
-            persona: Some("flash"), max_temperature: Some(0.7),
+            fallback_id: Some("nvidia/nemotron-3.5-lightning-30b-a3b"), persona: Some("flash"), max_temperature: Some(0.7),
             ..m("lumina-flash", "Lumina Flash 1.5", upstream("FLASH", "nvidia/nemotron-3.5-bolt-e4b"))
         },
         // Eclipse runs on GLM 5.3 Flash; on error the same request is retried
@@ -44,15 +45,19 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
             ..m("lumina-eclipse", "Lumina Eclipse 1.0", upstream("ECLIPSE", "z-ai/glm-5.3-flash"))
         },
         // legacy models
-        m("lumina-aurora-2", "Lumina Aurora 2.0", upstream("AURORA_2", "nvidia/nemotron-3-ultra-550b-a55b")),
-        m("lumina-eclipse-3", "Lumina Eclipse 3.0", upstream("ECLIPSE_3", REASONING_MODEL)),
+        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora-2", "Lumina Aurora 2.0", upstream("AURORA_2", "nvidia/nemotron-3-ultra-550b-a55b")) },
+        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-eclipse-3", "Lumina Eclipse 3.0", upstream("ECLIPSE_3", REASONING_MODEL)) },
         // Code-tab only
         // Kimi is often overloaded on NVIDIA: the step then runs on the 550B Nemotron.
         Model {
             fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), persona: Some("code"),
             ..m("lumina-code", "Lumina Code 1.0", upstream("CODE", "moonshotai/kimi-k3.1-pro"))
         },
-        Model { persona: Some("code"), ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", "nvidia/nemotron-3.5-lightning-30b-a3b")) },
+        // GPT-OSS 120B, with the 30B Nemotron Lightning model as fallback.
+        Model {
+            fallback_id: Some("nvidia/nemotron-3.5-lightning-30b-a3b"), persona: Some("code"),
+            ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", "openai/gpt-oss-120b"))
+        },
         // Guard runs on the largest model that answers reliably, with the
         // reasoning model as its fallback.
         Model {
