@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <meta name="theme-color" content="#212121">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="adm">
+  <main class="adm-main">
+    <header class="adm-head">
+      <div>
+        <h1>Lumina numbers</h1>
+        <p class="muted" id="adm-updated">Loading…</p>
+      </div>
+      <div class="adm-controls" role="group" aria-label="Period">
+        <button type="button" class="adm-btn" data-days="7" aria-pressed="false">7 days</button>
+        <button type="button" class="adm-btn" data-days="30" aria-pressed="true">30 days</button>
+        <button type="button" class="adm-btn" data-days="90" aria-pressed="false">90 days</button>
+        <button type="button" class="adm-btn" id="adm-refresh">Refresh</button>
+      </div>
+    </header>
+
+    <p class="adm-message" id="adm-message" role="status" hidden></p>
+
+    <div id="adm-body" hidden>
+      <section aria-labelledby="adm-h-funnel">
+        <h2 id="adm-h-funnel" class="adm-visually-hidden">Signups and return</h2>
+        <div class="adm-tiles" id="adm-tiles"></div>
+        <p class="adm-note muted" id="adm-tracking"></p>
+      </section>
+
+      <section aria-labelledby="adm-h-errors">
+        <div class="adm-section-head">
+          <h2 id="adm-h-errors">Top errors, last 7 days</h2>
+          <span class="muted" id="adm-errors-today"></span>
+        </div>
+        <div class="adm-scroll" id="adm-errors"></div>
+      </section>
+
+      <section aria-labelledby="adm-h-daily">
+        <h2 id="adm-h-daily">By day</h2>
+        <div class="adm-scroll" id="adm-daily"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/telemetry.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin.js"></script>
+  <script>
+    LM.admin.init();
+  </script>
+</body>
+</html>

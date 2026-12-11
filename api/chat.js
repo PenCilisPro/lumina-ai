@@ -23,6 +23,7 @@ module.exports = async function handler(req, res) {
     }
     await shared.proxyChat(parsed, res, { authorization: req.headers.authorization });
   } catch (err) {
+    await shared.reportError(err, "api/chat");
     try { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); } catch (e) { /* headers sent */ }
   }
 };

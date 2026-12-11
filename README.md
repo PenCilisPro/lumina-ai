@@ -383,6 +383,41 @@ cost again. Every sign-in returns to `/api/connectors/callback`.
 Custom MCP servers offer only tools they mark `readOnlyHint` until the
 user turns on Allow actions for that connector.
 
+## Error tracking and analytics
+
+Errors and the signup funnel are kept in the same Supabase project, so there
+is no extra service or account. Run
+`supabase/migrations/20261211000000_lumina_telemetry.sql` once (SQL Editor →
+paste → Run). It is safe to run again.
+
+- **Errors:** uncaught browser errors (`js/telemetry.js`, at most 5 per page
+  load) and server errors from every `api/*` function and the chat proxy go to
+  `lumina_errors`. Repeats of the same error on the same day become a count.
+  No chat text is sent: messages are scrubbed of emails, tokens, long numbers,
+  long quoted strings and URL queries in the code and again in the database,
+  and cut to 300 characters. Rows older than 30 days are removed. Anyone can
+  add a row (errors happen before sign-in too); nobody can read them except
+  through the admin report. New rows are capped at 60 a minute.
+- **Funnel:** `lumina_events` holds one row per user per milestone: `signup`
+  and `first_message` (written by database triggers, with history backfilled
+  from `auth.users` and `lumina_usage`), and `first_answer` / `first_good_answer`
+  (written by the chat proxy when a user's first answer comes back). Return
+  visits come from `lumina_usage`, which already has one row per user per day.
+- **Dashboard:** `/admin.html` shows signups, the share of new users whose
+  first answer worked, next-day and week-2 return, daily numbers and the top
+  errors. Only accounts with `"admin": true` in their app metadata can load
+  the numbers:
+
+  ```sql
+  update auth.users
+     set raw_app_meta_data = raw_app_meta_data || '{"admin":true}'
+   where email = 'you@example.com';
+  ```
+
+First-answer numbers start from the first answer after the updated server is
+deployed; earlier users are left out of that rate rather than counted as
+failures.
+
 ## iOS app
 
 A native SwiftUI app lives in [`ios/`](ios/README.md). Open
