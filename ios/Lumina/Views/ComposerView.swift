@@ -100,11 +100,15 @@ struct ComposerView: View {
                     .strokeBorder(focused ? Theme.borderStrong : Theme.edge, lineWidth: 1)
             }
             .overlay(alignment: .topLeading) {
-                if menuOpen {
-                    attachMenu
-                        .alignmentGuide(.top) { d in d[.bottom] + 10 }
-                        .transition(.scale(scale: 0.86, anchor: .bottomLeading).combined(with: .opacity))
+                // A zero-height strip on the pill's top edge; the menu grows up from it.
+                ZStack(alignment: .bottomLeading) {
+                    if menuOpen {
+                        attachMenu
+                            .padding(.bottom, 10)
+                            .transition(.scale(scale: 0.86, anchor: .bottomLeading).combined(with: .opacity))
+                    }
                 }
+                .frame(width: 272, height: 0, alignment: .bottomLeading)
             }
             .zIndex(1)
 
