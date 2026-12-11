@@ -630,7 +630,7 @@
         }
       });
       aiMsg.streaming = false;
-      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(conv.model || currentModelName()));
+      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(conv.model || currentModelName()), !!aiMsg.content);
       if (!aiMsg.content && aiMsg.upstreamError && !aiMsg.error) {
         aiMsg.error = {
           title: "The backend reported an error mid-request.",

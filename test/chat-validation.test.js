@@ -1,0 +1,139 @@
+/* What /api/chat lets through to NVIDIA: request shape, message sanitising,
+   images, and web-search results. */
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { load, serve } = require("./helpers");
+
+const env = load();
+const { mock, shared } = env;
+const chat = env.handler("chat.js");
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+function last() { return mock.nvidiaCalls[mock.nvidiaCalls.length - 1]; }
+
+test("model names inherited from Object are unknown models, not free passes", async function (t) {
+  /* MODELS["toString"] is truthy, so these used to reach NVIDIA with no
+     model id and cost a paid user 5 units for an error. */
+  const req = await serve(t, chat);
+  for (const model of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+    const before = mock.nvidiaCalls.length;
+    const r = await req("/api/chat", { token: "tok-ultra-proto", body: { model: model, messages: [{ role: "user", content: "x" }] } });
+    assert.equal(r.status, 400, model);
+    assert.equal((await r.json()).error.code, "bad_model", model);
+    assert.equal(mock.nvidiaCalls.length, before, model + " never reaches NVIDIA");
+  }
+  assert.equal(mock.rpcCalls.filter(function (c) { return c.token === "tok-ultra-proto"; }).length, 0, "and spends nothing");
+});
+
+test("a JSON body that isn't an object is a 400, not a crash", async function (t) {
+  const req = await serve(t, chat);
+  for (const raw of ["null", "[]", "\"text\"", "7", "true"]) {
+    const r = await req("/api/chat", { token: "tok-pro", raw: raw });
+    assert.equal(r.status, 400, raw);
+    assert.equal((await r.json()).error.code, "bad_model", raw);
+  }
+});
+
+test("an empty body is read as {}", async function (t) {
+  const req = await serve(t, chat);
+  const r = await req("/api/chat", { token: "tok-pro", raw: "" });
+  assert.equal(r.status, 400);
+  assert.equal((await r.json()).error.message, "Unknown model: undefined");
+});
+
+test("sanitizeMessages: unknown roles become user, non-strings become strings", function () {
+  const out = shared.sanitizeMessages([
+    { role: "developer", content: "a" },
+    { role: "system", content: "s" },
+    { role: "assistant", content: 5 },
+    null,
+    { content: "u" }
+  ], false);
+  assert.deepEqual(out, [
+    { role: "user", content: "a" },
+    { role: "system", content: "s" },
+    { role: "assistant", content: "5" },
+    { role: "user", content: "" },
+    { role: "user", content: "u" }
+  ]);
+});
+
+test("sanitizeMessages: only data-URL images, at most 4, user turns only", function () {
+  const parts = [{ type: "text", text: "look" }];
+  for (let i = 0; i < 6; i++) parts.push({ type: "image_url", image_url: { url: PNG } });
+  parts.push({ type: "image_url", image_url: { url: "https://evil.example/x.png" } });
+  parts.push({ type: "image_url", image_url: { url: "data:text/html;base64,PGgxPg==" } });
+  parts.push({ type: "audio", data: "x" });
+  const [user] = shared.sanitizeMessages([{ role: "user", content: parts }], true);
+  const images = user.content.filter(function (p) { return p.type === "image_url"; });
+  assert.equal(images.length, 4);
+  images.forEach(function (p) { assert.equal(p.image_url.url, PNG); });
+  assert.deepEqual(user.content.filter(function (p) { return p.type === "text"; }), [{ type: "text", text: "look" }]);
+
+  const [asst] = shared.sanitizeMessages([{ role: "assistant", content: [{ type: "text", text: "hi" }, { type: "image_url", image_url: { url: PNG } }] }], true);
+  assert.equal(asst.content, "hi", "assistant turns are flattened to their text");
+
+  const [textOnly] = shared.sanitizeMessages([{ role: "user", content: [{ type: "text", text: "a" }, { type: "image_url", image_url: { url: PNG } }] }], false);
+  assert.equal(textOnly.content, "a\n[image omitted]", "without vision, images become a note");
+});
+
+test("sanitizeMessages: tool turns keep their shape, capped", function () {
+  const calls = [];
+  for (let i = 0; i < 20; i++) calls.push({ id: "c" + i, function: { name: "f", arguments: { n: i } } });
+  calls.push({ id: "bad" });
+  const [asst, tool] = shared.sanitizeMessages([
+    { role: "assistant", content: null, tool_calls: calls },
+    { role: "tool", tool_call_id: "x".repeat(300), content: 42 }
+  ], false);
+  assert.equal(asst.content, "");
+  assert.equal(asst.tool_calls.length, 16);
+  assert.equal(asst.tool_calls[3].function.arguments, "{\"n\":3}", "object arguments become JSON strings");
+  assert.equal(tool.tool_call_id.length, 100);
+  assert.equal(tool.content, "42");
+});
+
+test("only images in user turns switch to the vision model", async function (t) {
+  const req = await serve(t, chat);
+  await (await req("/api/chat", { token: "tok-pro", body: { model: "lumina-comet", messages: [{ role: "user", content: [{ type: "text", text: "no image here" }] }] } })).text();
+  assert.equal(last().model, shared.MODELS["lumina-comet"].id);
+  assert.deepEqual(last().messages, [{ role: "user", content: "no image here" }]);
+});
+
+test("web search: results go in as a system message, private and non-http links dropped", async function (t) {
+  const req = await serve(t, chat);
+  const link = function (href, title) { return '<a class="result__a" href="' + href + '">' + title + "</a>"; };
+  const snip = function (s) { return '<a class="result__snippet">' + s + "</a>"; };
+  mock.ddgHtml = [
+    link("//duckduckgo.com/l/?uddg=" + encodeURIComponent("https://example.com/a"), "Good &amp; <b>public</b>"), snip("first"),
+    link("http://127.0.0.1:8080/admin", "Loopback"), snip("x"),
+    link("http://192.168.1.1/", "LAN"), snip("x"),
+    link("http://169.254.169.254/latest/meta-data", "Cloud metadata"), snip("x"),
+    link("javascript:alert(1)", "Script"), snip("x"),
+    link("https://example.org/b", "Second"), snip("second")
+  ].join("\n");
+  const r = await req("/api/chat", { token: "tok-pro", body: { model: "lumina-comet", web_search: true, messages: [{ role: "system", content: "S" }, { role: "user", content: "latest   news" }] } });
+  assert.equal(r.status, 200);
+  const msgs = last().messages;
+  assert.equal(msgs[0].content, "S");
+  assert.equal(msgs[1].role, "system");
+  const block = msgs[1].content;
+  assert.match(block, /^Web search results for "latest news"/);
+  assert.match(block, /\[1\] Good & public\nhttps:\/\/example\.com\/a\n/);
+  assert.match(block, /https:\/\/example\.org\/b/);
+  assert.doesNotMatch(block, /127\.0\.0\.1|192\.168|169\.254|javascript:/);
+});
+
+test("web search with streaming sends status events before the answer", async function (t) {
+  const req = await serve(t, chat);
+  mock.ddgHtml = "";
+  const keep = mock.nvidia;
+  t.after(function () { mock.nvidia = keep; });
+  mock.nvidia = function () { return new Response("data: [DONE]\n\n", { status: 200, headers: { "Content-Type": "text/event-stream" } }); };
+  const r = await req("/api/chat", { token: "tok-pro", body: { model: "lumina-comet", web_search: true, stream: true, messages: [{ role: "user", content: "q" }] } });
+  const text = await r.text();
+  assert.equal(r.headers.get("content-type"), "text/event-stream");
+  assert.equal(text, 'data: {"lumina_status":"searching_web"}\n\ndata: {"lumina_status":"search_done"}\n\ndata: [DONE]\n\n');
+  assert.match(last().messages[0].content, /\(No results found\.\)/);
+});

@@ -316,6 +316,13 @@ How it is enforced:
 - The daily count uses the SQL in `supabase/migrations/*_lumina_usage.sql`.
   Run it once in the Supabase SQL editor. Until it is installed, usage shows
   as "not tracked" and limits are not enforced (model access still is).
+- A message's units are spent before the model is called (so parallel
+  requests can't all slip under the limit) and handed back if the reply
+  fails: the model is unreachable, answers with an error, goes quiet, or
+  ends without a single answer token. Once any answer text has streamed
+  the charge stays, and so does a reply the user stops themselves. Refunds
+  need `supabase/migrations/*_lumina_usage_refund.sql`; until it is
+  installed, failed replies keep their units as before.
 - Set a plan by hand:
   `update auth.users set raw_app_meta_data = raw_app_meta_data || '{"plan":"pro"}' where email = '...';`
 - Upgrade buttons open the links in `LM.config.billing.checkout` (e.g. Stripe

@@ -35,8 +35,20 @@ pub struct Inner {
     user_cache: Mutex<HashMap<String, (Instant, Value)>>,
     usage_missing_logged: AtomicBool,
     weighted_missing_logged: AtomicBool,
+    reserve_missing_at: Mutex<Option<Instant>>,
     pub settings_cache: Mutex<HashMap<String, (Instant, String)>>,
     pub access_cache: Mutex<HashMap<String, (i64, String)>>,
+}
+
+/// One request's usage charges, so a failed reply can hand them back.
+/// The units are still spent before the model call (so parallel requests
+/// can't all pass the limit); see `refund` and `server/shared.js`.
+#[derive(Clone, Default)]
+pub struct Bill(Arc<Mutex<BillInner>>);
+#[derive(Default)]
+struct BillInner {
+    charges: Vec<String>,
+    refunded: bool,
 }
 
 #[derive(Clone)]
@@ -78,6 +90,7 @@ impl AppState {
             user_cache: Mutex::new(HashMap::new()),
             usage_missing_logged: AtomicBool::new(false),
             weighted_missing_logged: AtomicBool::new(false),
+            reserve_missing_at: Mutex::new(None),
             settings_cache: Mutex::new(HashMap::new()),
             access_cache: Mutex::new(HashMap::new()),
         }))
@@ -175,6 +188,83 @@ impl AppState {
             tracing::warn!("lumina_usage_hit(cost) missing; counting 1 per message. Run supabase/migrations/*_lumina_usage_weighted.sql.");
         }
         self.usage_rpc("lumina_usage_hit", token, json!({})).await
+    }
+
+    /// A Supabase RPC with the user's token: (HTTP status, JSON body).
+    /// Status 0 when Supabase couldn't be reached.
+    async fn rpc_raw(&self, f: &str, token: &str, args: Value) -> (u16, Option<Value>) {
+        let r = match self
+            .http
+            .post(format!("{}/rest/v1/rpc/{}", self.cfg.supa_url, f))
+            .header("apikey", &self.cfg.supa_anon)
+            .bearer_auth(token)
+            .json(&args)
+            .send()
+            .await
+        {
+            Ok(r) => r,
+            Err(_) => return (0, None),
+        };
+        let st = r.status().as_u16();
+        (st, r.json::<Value>().await.ok())
+    }
+
+    /// Spend `cost` units with a charge id that `refund` can hand back
+    /// (`lumina_usage_reserve`, supabase/migrations/*_lumina_usage_refund.sql).
+    /// Without that migration: the plain spend, and no charge id.
+    pub async fn usage_reserve(&self, token: &str, cost: u32) -> (Option<i64>, Option<String>) {
+        let retry = self.reserve_missing_at.lock().unwrap().map_or(true, |t| t.elapsed() > Duration::from_secs(600));
+        if retry {
+            let (st, body) = self.rpc_raw("lumina_usage_reserve", token, json!({ "cost": cost })).await;
+            if (200..300).contains(&st) {
+                if let Some(used) = body.as_ref().and_then(|b| b.get("used")).and_then(|u| u.as_i64()) {
+                    let charge = body.as_ref().and_then(|b| b.get("charge")).and_then(|c| c.as_str()).map(String::from);
+                    return (Some(used), charge);
+                }
+            }
+            // only "no such function" falls back: any other failure may
+            // already have spent the units
+            if st != 404 {
+                return (None, None);
+            }
+            let mut m = self.reserve_missing_at.lock().unwrap();
+            if m.is_none() {
+                tracing::warn!("lumina_usage_reserve missing; failed replies keep their units. Run supabase/migrations/*_lumina_usage_refund.sql.");
+            }
+            *m = Some(Instant::now());
+        }
+        (self.usage_hit(token, cost).await, None)
+    }
+
+    /// Spend `cost` for this request's bill; returns today's total.
+    pub async fn charge(&self, bill: &Bill, a: &Account, cost: u32) -> Option<i64> {
+        if a.local {
+            return None;
+        }
+        let (used, charge) = self.usage_reserve(&a.token, cost).await;
+        if let Some(c) = charge {
+            bill.0.lock().unwrap().charges.push(c);
+        }
+        used
+    }
+
+    /// Hand back every charge on the bill, once. Safe to call again; the
+    /// database also refuses a second refund of the same charge.
+    pub async fn refund(&self, bill: &Bill, a: &Account) {
+        let ids = {
+            let mut b = bill.0.lock().unwrap();
+            if b.refunded {
+                return;
+            }
+            b.refunded = true;
+            std::mem::take(&mut b.charges)
+        };
+        for id in ids {
+            let (st, _) = self.rpc_raw("lumina_usage_refund", &a.token, json!({ "charge": id })).await;
+            if !(200..300).contains(&st) {
+                tracing::warn!("usage refund failed ({st})");
+            }
+        }
     }
 
     /// Spend a message and say whether it is allowed. A message passes while

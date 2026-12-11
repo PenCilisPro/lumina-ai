@@ -9,7 +9,7 @@ use crate::connectors::{self, Kit};
 use crate::models::{self, Model};
 use crate::plans::{self, Kind};
 use crate::search;
-use crate::state::{err, err_code, Account, Api, AppState};
+use crate::state::{err, err_code, Account, Api, AppState, Bill};
 use axum::body::Body;
 use axum::response::Response;
 use bytes::Bytes;
@@ -185,6 +185,7 @@ struct Ctx {
     payload: Map<String, Value>,
     web_search: bool,
     kit: Option<Kit>,
+    bill: Bill,
 }
 
 pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) -> Response {
@@ -215,9 +216,14 @@ pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) ->
             } }),
         ));
     }
+    let bill = Bill::default();
     if !account.local {
         let cost = plans::cost_of(&model_key);
-        if state.over_limit(&account, cost).await.is_some() {
+        let used = state.charge(&bill, &account, cost).await;
+        // a message passes while any budget was left before it; a refused
+        // one is handed back so the counter shows real use
+        if used.map_or(false, |u| u - cost as i64 >= account.plan.daily()) {
+            state.refund(&bill, &account).await;
             return api_response((
                 429,
                 json!({ "error": {
@@ -295,7 +301,7 @@ pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) ->
     if want_connectors && !(stream && web_search) {
         kit = connectors::kit_for(&state, &account).await;
     }
-    let ctx = Ctx { state: state.clone(), account, model_key, picked, vision, payload, web_search, kit };
+    let ctx = Ctx { state: state.clone(), account, model_key, picked, vision, payload, web_search, kit, bill };
 
     if stream && (ctx.web_search || ctx.kit.is_some()) {
         let (tx, rx) = mpsc::channel::<Bytes>(64);
@@ -341,7 +347,7 @@ async fn run_started(ctx: &mut Ctx, tx: mpsc::Sender<Bytes>, late_kit: bool) {
     }
     if let Some(kit) = ctx.kit.take() {
         let out = connectors::run_loop(
-            &ctx.state, &ctx.account, &ctx.model_key, &mut ctx.payload, kit, ctx.picked, Some(&tx), /* stream */ true,
+            &ctx.state, &ctx.account, &ctx.model_key, &mut ctx.payload, kit, ctx.picked, Some(&tx), /* stream */ true, &ctx.bill,
         )
         .await;
         match out {
@@ -352,26 +358,23 @@ async fn run_started(ctx: &mut Ctx, tx: mpsc::Sender<Bytes>, late_kit: bool) {
     }
     match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
         Err(_) => {
+            ctx.state.refund(&ctx.bill, &ctx.account).await;
             let _ = tx.send(sse_status("upstream_error")).await;
         }
         Ok(up) => {
             if !up.ok() {
+                ctx.state.refund(&ctx.bill, &ctx.account).await;
                 let _ = tx.send(sse_status("upstream_error")).await;
                 return;
             }
             match up.body {
                 UpBody::Bytes(b) => {
+                    if !json_has_answer(&b) {
+                        ctx.state.refund(&ctx.bill, &ctx.account).await;
+                    }
                     let _ = tx.send(b).await;
                 }
-                UpBody::Resp(r) => {
-                    let mut s = r.bytes_stream();
-                    while let Some(chunk) = s.next().await {
-                        match chunk {
-                            Ok(b) => send!(b),
-                            Err(_) => return, // hung/failed upstream ends the stream
-                        }
-                    }
-                }
+                UpBody::Resp(r) => pump(&ctx.state, &ctx.account, &ctx.bill, r, &tx).await,
             }
         }
     }
@@ -386,7 +389,7 @@ async fn run_plain(mut ctx: Ctx) -> Response {
     }
     if let Some(kit) = ctx.kit.take() {
         match connectors::run_loop(
-            &ctx.state, &ctx.account, &ctx.model_key, &mut ctx.payload, kit, ctx.picked, None, stream,
+            &ctx.state, &ctx.account, &ctx.model_key, &mut ctx.payload, kit, ctx.picked, None, stream, &ctx.bill,
         )
         .await
         {
@@ -395,18 +398,125 @@ async fn run_plain(mut ctx: Ctx) -> Response {
         }
     }
     match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
-        Err(e) => api_response(err(502, &format!("Could not reach the NVIDIA API: {e}"))),
+        Err(e) => {
+            // unreachable even after the fallback: nothing was answered
+            ctx.state.refund(&ctx.bill, &ctx.account).await;
+            api_response(err(502, &format!("Could not reach the NVIDIA API: {e}")))
+        }
         Ok(up) => {
             let ct = up.ctype.clone().unwrap_or_else(|| "application/json".into());
+            let streamed = up.ok() && ct.to_ascii_lowercase().contains("event-stream") && matches!(up.body, UpBody::Resp(_));
             let b = Response::builder()
                 .status(up.status)
                 .header("X-Lumina-Route", if ctx.vision { "vision" } else { "text" })
                 .header("Content-Type", ct)
                 .header("Cache-Control", "no-cache");
-            match up.body {
-                UpBody::Bytes(bytes) => b.body(Body::from(bytes)).unwrap(),
-                // chunk-by-chunk: tokens reach the browser as the model writes them
-                UpBody::Resp(r) => b.body(Body::from_stream(r.bytes_stream())).unwrap(),
+            if streamed {
+                let UpBody::Resp(r) = up.body else { unreachable!() };
+                // chunk-by-chunk: tokens reach the browser as the model writes
+                // them; the stream is watched so a reply that ends before its
+                // first answer token is refunded
+                let (tx, rx) = mpsc::channel::<Bytes>(64);
+                tokio::spawn(async move {
+                    pump(&ctx.state, &ctx.account, &ctx.bill, r, &tx).await;
+                });
+                return b.body(Body::from_stream(ReceiverStream::new(rx).map(Ok::<Bytes, std::convert::Infallible>))).unwrap();
+            }
+            // an error or a whole JSON answer: read it first, so we know
+            // whether it holds an answer
+            let ok = up.ok();
+            let (_, text) = up.text().await;
+            if !ok || !json_has_answer(text.as_bytes()) {
+                ctx.state.refund(&ctx.bill, &ctx.account).await;
+            }
+            b.body(Body::from(text)).unwrap()
+        }
+    }
+}
+
+/// Does an OpenAI-style message or SSE delta carry an answer: non-empty
+/// content or a tool call? (Reasoning alone isn't an answer.)
+fn has_answer(part: Option<&Value>) -> bool {
+    let Some(p) = part else { return false };
+    p.get("content").and_then(|c| c.as_str()).map_or(false, |c| !c.is_empty())
+        || p.get("tool_calls").and_then(|t| t.as_array()).map_or(false, |t| !t.is_empty())
+}
+
+fn json_has_answer(b: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(b).ok().map_or(false, |v| has_answer(v.pointer("/choices/0/message")))
+}
+
+/// Watches SSE lines for the first answer token.
+#[derive(Default)]
+struct AnswerScan {
+    buf: String,
+    answered: bool,
+}
+impl AnswerScan {
+    fn feed(&mut self, chunk: &[u8]) {
+        if self.answered {
+            return;
+        }
+        self.buf.push_str(&String::from_utf8_lossy(chunk));
+        while let Some(nl) = self.buf.find('\n') {
+            let line: String = self.buf.drain(..=nl).collect();
+            let Some(data) = line.trim().strip_prefix("data:") else { continue };
+            let data = data.trim();
+            if data.is_empty() || data == "[DONE]" {
+                continue;
+            }
+            if let Ok(v) = serde_json::from_str::<Value>(data) {
+                if has_answer(v.pointer("/choices/0/delta")) || has_answer(v.pointer("/choices/0/message")) {
+                    self.answered = true;
+                    self.buf.clear();
+                    return;
+                }
+            }
+        }
+        if self.buf.len() > 1 << 20 {
+            self.buf.clear();
+        }
+    }
+}
+
+fn idle_limit() -> std::time::Duration {
+    let ms = std::env::var("LUMINA_UPSTREAM_IDLE_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v > 0).unwrap_or(120_000);
+    std::time::Duration::from_millis(ms)
+}
+
+/// Forwards an upstream SSE body to `tx`. If it ends, breaks or goes quiet
+/// before any answer token got through, the bill is refunded (before the
+/// response ends). Once an answer token got through, or when the client
+/// leaves, the charge stays.
+async fn pump(state: &AppState, account: &Account, bill: &Bill, r: reqwest::Response, tx: &mpsc::Sender<Bytes>) {
+    let mut s = r.bytes_stream();
+    let mut scan = AnswerScan::default();
+    let idle = idle_limit();
+    loop {
+        let next = tokio::select! {
+            _ = tx.closed() => return, // client went away
+            n = tokio::time::timeout(idle, s.next()) => n,
+        };
+        match next {
+            Ok(Some(Ok(b))) => {
+                scan.feed(&b);
+                if tx.send(b).await.is_err() {
+                    return; // client went away
+                }
+            }
+            Ok(None) => {
+                if !scan.answered {
+                    state.refund(bill, account).await;
+                }
+                return;
+            }
+            // hung/failed upstream ends the stream
+            Ok(Some(Err(_))) | Err(_) => {
+                if !scan.answered {
+                    state.refund(bill, account).await;
+                }
+                let _ = tx.send(sse_status("upstream_error")).await;
+                return;
             }
         }
     }
