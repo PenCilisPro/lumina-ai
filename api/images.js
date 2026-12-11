@@ -21,6 +21,7 @@ module.exports = async function handler(req, res) {
     const r = await images.generate(body, req.headers.authorization);
     shared.sendJSON(res, r.status, r.body);
   } catch (err) {
+    await shared.reportError(err, "api/images");
     shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } });
   }
 };

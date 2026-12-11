@@ -16,7 +16,7 @@ const SHELL = [
   "/css/settings.css", "/css/auth.css", "/css/landing.css", "/css/motion.css", "/css/glass.css",
   "/js/mobile.js", "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",
   "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/context.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
-  "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/agent.js", "/js/code.js", "/js/bot.js", "/js/sidepane.js", "/js/app.js",
+  "/js/telemetry.js", "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/agent.js", "/js/code.js", "/js/bot.js", "/js/sidepane.js", "/js/app.js",
   "/js/settings.js", "/js/connectors.js", "/js/skills.js", "/js/skills-settings.js", "/js/brand-icons.js", "/js/market.js", "/js/skills-builtin.js", "/js/skills-ui.js", "/css/skills.css", "/privacy.html", "/terms.html", "/js/pwa.js", "/js/sync.js",
   "/assets/lumina-logo.svg", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png",
   "/assets/icons/apple-touch-icon.png", "/assets/icons/favicon-32.png"

@@ -278,6 +278,100 @@ async function pumpStream(body, res, idleMs) {
   }
 }
 
+/* ---------------- error tracking and first-answer analytics ----------------
+   Both write to Supabase tables from supabase/migrations/*_lumina_telemetry.sql
+   through the REST API with the public anon key (plus the user's own token
+   when there is one), so no extra service or secret is needed. Every write
+   is best effort: a failure here never changes what the user gets.
+   Chat text is never sent: errors carry our own message, the route and the
+   model id; the database scrubs and truncates them again on insert.      */
+let APP_VERSION = "";
+try { APP_VERSION = String(require("../package.json").version || ""); } catch (e) { /* no package.json */ }
+let telemetryWarned = false;
+function telemetryWarn(what, status) {
+  if (telemetryWarned) return;
+  telemetryWarned = true;
+  console.warn("[lumina] " + what + " unavailable (" + status + "). Run supabase/migrations/*_lumina_telemetry.sql.");
+}
+
+function scrubText(s, max) {
+  return String(s == null ? "" : s)
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
+    .replace(/eyJ[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*/g, "[token]")
+    .replace(/(Bearer|sb_secret_|sb_publishable_|nvapi-)\s*[A-Za-z0-9._~+\/=-]+/gi, "[token]")
+    .replace(/(https?:\/\/[^\s?#"']+)[?#][^\s"']*/g, "$1")
+    .replace(/\d{6,}/g, "[number]")
+    .replace(/"[^"]{24,}"|'[^']{24,}'/g, "[text]")
+    .slice(0, max || 300);
+}
+
+/* reportError(err, place, token) -> Promise (never rejects)
+   place: where it happened, e.g. "api/chat" or "chat:upstream".       */
+function reportError(err, place, token) {
+  const kind = err && err.name ? String(err.name) : "error";
+  const message = scrubText(err && err.message !== undefined ? err.message : err, 300);
+  try { console.error("[lumina] " + place + ": " + message); } catch (e) { /* ignore */ }
+  if (!GATED) return Promise.resolve();
+  return fetch(SUPA.url + "/rest/v1/lumina_errors", {
+    method: "POST",
+    headers: {
+      apikey: SUPA.anon,
+      Authorization: "Bearer " + (token || SUPA.anon),
+      "Content-Type": "application/json",
+      Prefer: "return=minimal"
+    },
+    body: JSON.stringify({
+      source: "server",
+      kind: kind.slice(0, 40),
+      message: message,
+      place: String(place || "").slice(0, 200),
+      version: APP_VERSION
+    })
+  }).then(function (r) {
+    if (!r.ok) telemetryWarn("error tracking", r.status);
+  }).catch(function () { /* best effort */ });
+}
+
+/* Records the user's first answer (and first good answer) once. Users
+   already recorded in this server instance are skipped; repeats that do
+   reach the database are ignored there (one row per user per name).  */
+const answered = new Set();
+function recordAnswer(account, ok) {
+  if (!GATED || !account || account.local || !account.id || !account.token || answered.has(account.id)) {
+    return Promise.resolve();
+  }
+  const rows = [{ user_id: account.id, name: "first_answer", ok: !!ok }];
+  if (ok) rows.push({ user_id: account.id, name: "first_good_answer", ok: true });
+  return fetch(SUPA.url + "/rest/v1/lumina_events?on_conflict=user_id,name", {
+    method: "POST",
+    headers: {
+      apikey: SUPA.anon,
+      Authorization: "Bearer " + account.token,
+      "Content-Type": "application/json",
+      Prefer: "resolution=ignore-duplicates,return=minimal"
+    },
+    body: JSON.stringify(rows)
+  }).then(function (r) {
+    if (!r.ok) { telemetryWarn("signup analytics", r.status); return; }
+    if (ok) {
+      if (answered.size > 5000) answered.clear();
+      answered.add(account.id);
+    }
+  }).catch(function () { /* best effort */ });
+}
+
+/* Resolves once `p` settles, or after 1.5 s at most. Serverless functions
+   may be frozen once the response ends, so writes started during a
+   request are awaited before it finishes.                              */
+function settle(p) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(p).catch(function () {}),
+    new Promise(function (r) { timer = setTimeout(r, 1500); })
+  ]).then(function () { clearTimeout(timer); });
+}
+
+
 function bearer(authHeader) {
   const m = /^Bearer\s+(.+)$/i.exec(String(authHeader || ""));
   return m ? m[1].trim() : "";
@@ -932,7 +1026,9 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
       if (handled) return;
     } catch (err) {
       console.warn("[lumina] connectors failed: " + (err && err.stack || err));
-      if (res.headersSent) { await bill.refund(); res.write(sseStatus("upstream_error")); res.end(); return; }
+      const reported = settle(reportError(err, "chat:connectors", account.token));
+      if (res.headersSent) { await Promise.all([bill.refund(), reported]); res.write(sseStatus("upstream_error")); res.end(); return; }
+      await reported;
     }
   }
 
@@ -992,7 +1088,10 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
   } catch (err) {
     /* unreachable even after the fallback, or past the deadline: the
        user got nothing, so the units go back before we answer */
-    await bill.refund();
+    await Promise.all([bill.refund(), settle(Promise.all([
+      reportError(err, "chat:upstream " + parsed.model, account.token),
+      recordAnswer(account, false)
+    ]))]);
     if (res.headersSent) {
       res.write(sseStatus("upstream_error"));
       res.end();
@@ -1013,7 +1112,18 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     let text = "";
     let readFailed = false;
     try { text = await upstream.text(); } catch (e) { readFailed = true; }
-    if (!upstream.ok || readFailed || !jsonHasAnswer(text)) await bill.refund();
+    const gotAnswer = upstream.ok && !readFailed && jsonHasAnswer(text);
+    /* first answer for analytics, and the failure for error tracking:
+       status only, never the body (it can echo the user's message) */
+    await Promise.all([
+      gotAnswer ? null : bill.refund(),
+      settle(Promise.all([
+        recordAnswer(account, gotAnswer),
+        upstream.ok && !readFailed ? null : reportError(
+          { name: "UpstreamError", message: parsed.model + " (" + payload.model + ") " + (readFailed ? "stopped before it answered" : "returned " + upstream.status) },
+          "chat:upstream " + parsed.model, account.token)
+      ]))
+    ]);
     if (res.headersSent) {
       /* the SSE search path already answered 200: signal the failure */
       if (!upstream.ok || readFailed) res.write(sseStatus("upstream_error"));
@@ -1050,8 +1160,15 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
      watched so a reply that breaks before its first answer token is
      refunded, and the refund is done before the response ends */
   const out = await pumpStream(upstream.body, res, upstreamIdleMs());
-  if (out.end === "client") return;
-  if (!out.answered) await bill.refund();
+  /* a user who left before any answer isn't counted either way */
+  const tracked = out.end === "client" && !out.answered ? null : settle(Promise.all([
+    recordAnswer(account, out.answered),
+    out.end === "broken" ? reportError(
+      { name: "UpstreamError", message: parsed.model + " (" + payload.model + ") stream " + (out.answered ? "broke mid-answer" : "broke before answering") },
+      "chat:stream " + parsed.model, account.token) : null
+  ]));
+  if (out.end === "client") { await tracked; return; }
+  await Promise.all([out.answered ? null : bill.refund(), tracked]);
   if (out.end === "broken" && !res.destroyed) res.write(sseStatus("upstream_error"));
   if (!res.writableEnded) res.end();
 }
@@ -1081,5 +1198,8 @@ module.exports = {
   deleteAccount: deleteAccount,
   readBody: readBody,
   proxyChat: proxyChat,
-  usageReport: usageReport
+  usageReport: usageReport,
+  reportError: reportError,
+  recordAnswer: recordAnswer,
+  scrubText: scrubText
 };

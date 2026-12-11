@@ -3,12 +3,14 @@
 "use strict";
 
 const connectors = require("../../server/connectors");
+const shared = require("../../server/shared");
 
 module.exports = async function handler(req, res) {
   let r;
   try {
     r = await connectors.callback(new URL(req.url, "http://localhost").searchParams, req.headers);
   } catch (err) {
+    await shared.reportError(err, "api/connectors/callback");
     r = { status: 500, html: "<!DOCTYPE html><p>Something went wrong. Try again from Settings → Connectors.</p>" };
   }
   res.writeHead(r.status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });

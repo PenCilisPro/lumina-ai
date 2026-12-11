@@ -1,0 +1,94 @@
+/* Lumina AI — admin.html (signups, return and errors). Uses the app's
+   theme tokens from themes.css; nothing here is shared with other pages. */
+
+body.adm { overflow: auto; height: auto; min-height: 100%; }
+
+.adm-main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.adm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.adm-head h1 { margin: 0 0 4px; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+.adm-head p { margin: 0; }
+
+.adm-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.adm-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.adm-btn[aria-pressed="true"] { color: var(--text-primary); border-color: var(--accent-primary); }
+.adm-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+.adm-message {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+}
+
+#adm-body { display: flex; flex-direction: column; gap: 32px; }
+#adm-body[hidden] { display: none; }
+section h2 { margin: 0 0 12px; font-size: 1.05rem; font-weight: 600; }
+.adm-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+.adm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.adm-tile {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+.adm-tile-label { font-size: 0.85rem; color: var(--text-secondary); }
+.adm-tile-value {
+  margin: 6px 0 4px;
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.adm-tile-detail { font-size: 0.82rem; color: var(--text-muted); line-height: 1.4; }
+.adm-note { margin: 10px 0 0; font-size: 0.85rem; line-height: 1.5; }
+
+.adm-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.adm-table th, .adm-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.adm-table th { font-weight: 500; color: var(--text-secondary); background: var(--bg-primary); white-space: nowrap; }
+.adm-table tbody tr:last-child td { border-bottom: 0; }
+.adm-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-err-msg { font-family: var(--font-mono); font-size: 0.82rem; word-break: break-word; }
+.adm-err-place { margin-top: 3px; font-size: 0.78rem; color: var(--text-muted); word-break: break-all; }
+#adm-errors > p { margin: 0; padding: 14px; }
+
+.adm-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
