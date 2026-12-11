@@ -47,9 +47,12 @@ npm link        # or: npm install -g .
 
 Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer.
 
-The session works like a coding-agent terminal: a welcome panel, a boxed input,
-answers streamed as formatted markdown (headings, lists, tables, colored code
-blocks), a spinner while Lumina works, and a footer with the current model.
+The session works like a coding-agent terminal: a compact header (Lumi, the
+version, model, plan and folder, plus what changed after an update), the input
+between two rules at the bottom of the window, answers streamed as formatted
+markdown (headings, lists, tables, colored code blocks) and a spinner while
+Lumina works. Under the input, Shift+Tab cycles the mode: chat, web search
+(Lumina searches the web first) and deep think (longer reasoning).
 
 | Command | What it does |
 |---|---|

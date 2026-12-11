@@ -24,7 +24,10 @@ const DIR = path.join(os.homedir(), ".lumina");
 const AUTH_FILE = path.join(DIR, "auth.json");
 const SETTINGS_FILE = path.join(DIR, "settings.json");
 const HISTORY_FILE = path.join(DIR, "history.jsonl");
-const VERSION = "1.0";
+const VERSION = "1.1";
+/* what changed in this version; shown once on the first start after an update */
+const NEWS = "a compact start screen, modes on shift+tab and the input between two rules";
+const DOCS_URL = "https://github.com/PenCilisPro/lumina-ai#lumina-command-cmd-powershell-any-terminal";
 
 /* models the CLI offers in /model; the server decides what each plan may use */
 const MODELS = [
@@ -186,7 +189,7 @@ async function ask(messages, h) {
       method: "POST",
       signal: h.signal,
       headers: Object.assign({ "Content-Type": "application/json", Accept: "text/event-stream" }, t ? { Authorization: "Bearer " + t } : {}),
-      body: JSON.stringify({ model: MODEL, messages: messages, stream: true })
+      body: JSON.stringify(Object.assign({ model: MODEL, messages: messages, stream: true }, h.flags || {}))
     });
   } catch (e) {
     if (h.signal && h.signal.aborted) throw e;
@@ -194,7 +197,11 @@ async function ask(messages, h) {
   }
   if (!res.ok) {
     let msg = "HTTP " + res.status;
-    try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* keep status */ }
+    try {
+      const j = await res.json();
+      msg = (j.error && j.error.message) || msg;
+      if (j.error && j.error.code === "plan_required") msg += " Type /model to pick a model on your plan.";
+    } catch (e) { /* keep status */ }
     throw new Error(res.status === 401 ? msg + " " + (h.loginHint || "Run `lumina login`.") : msg);
   }
   const dec = new TextDecoder();
@@ -246,8 +253,8 @@ const mix = function (a, b, t) { return a.map(function (v, i) { return Math.roun
 /* the old console host (cmd/PowerShell outside Windows Terminal) lacks some glyphs */
 const FANCY = process.platform !== "win32" || !!(process.env.WT_SESSION || process.env.TERM_PROGRAM || process.env.ConEmuANSI);
 const G = FANCY
-  ? { spin: ["◐", "◓", "◑", "◒"], dot: "✦", tick: "✔", cross: "✘", prompt: "❯", bar: "▎", bullet: "•" }
-  : { spin: ["-", "\\", "|", "/"], dot: "*", tick: "√", cross: "x", prompt: ">", bar: "|", bullet: "-" };
+  ? { spin: ["◐", "◓", "◑", "◒"], dot: "✦", tick: "✔", cross: "✘", prompt: "❯", bar: "▎", bullet: "•", tl: "╭", bl: "╰" }
+  : { spin: ["-", "\\", "|", "/"], dot: "*", tick: "√", cross: "x", prompt: ">", bar: "|", bullet: "-", tl: "┌", bl: "└" };
 
 /* display width: combining marks (Thai vowels and tones included) take no
    column, CJK and emoji take two */
@@ -376,9 +383,9 @@ function mdLine(raw, st, width) {
   st = Object.assign({}, st);
   const fence = /^\s*(```+|~~~+)\s*([\w+#.-]*)\s*$/.exec(raw);
   if (fence && (!st.code || fence[1].charAt(0) === st.fence.charAt(0) && fence[1].length >= st.fence.length && !fence[2])) {
-    if (st.code) { st.code = false; return { rows: [dim("╰─")], st: st }; }
+    if (st.code) { st.code = false; return { rows: [dim(G.bl + "─")], st: st }; }
     st.code = true; st.fence = fence[1]; st.lang = fence[2];
-    return { rows: [dim("╭─" + (st.lang ? " " + st.lang : ""))], st: st };
+    return { rows: [dim(G.tl + "─" + (st.lang ? " " + st.lang : ""))], st: st };
   }
   if (st.code) return { rows: wrap(highlight(raw.replace(/\t/g, "  "), st.lang), width, dim("│ "), dim("│ ")), st: st };
   if (!raw.trim()) return { rows: [""], st: st };
@@ -490,7 +497,7 @@ Renderer.prototype.end = function () {
   if (this.buf && !this.st.code && isTableRow(this.buf)) { this.table.push(this.buf); this.buf = ""; }
   this.flushTable();
   if (this.buf) { const r = mdLine(this.buf, this.st, this.width()); this.st = r.st; this.commit(r.rows); this.buf = ""; }
-  if (this.st.code) this.commit([dim("╰─")]);
+  if (this.st.code) this.commit([dim(G.bl + "─")]);
   this.st = {};
 };
 
@@ -527,24 +534,17 @@ Spinner.prototype.stop = function () {
 
 /* ---------- welcome screen ---------- */
 
-/* Lumi, the mascot. Same drawing as LUMI_MAP in js/code.js: keep in sync. */
+/* Lumi, the mascot, drawn small for the header. The full-size drawing is
+   LUMI_MAP in js/code.js. */
 const LUMI = [
-  "...............",
-  "....###.....*..",
-  "...###.....***.",
-  "..####......*..",
-  ".######........",
-  ".######........",
-  "#######........",
-  "########.......",
-  "##o##o#####....",
-  ".#o##o#######..",
-  ".############..",
-  "..##########...",
-  "...########....",
-  "....######.....",
-  "....#....#.....",
-  "..............."
+  "....####....",
+  "..####......",
+  ".####....*..",
+  "###o#.......",
+  "#####.......",
+  "######......",
+  ".########...",
+  "...######..."
 ];
 
 /* two pixels per character cell with half blocks, 24-bit colour */
@@ -567,53 +567,72 @@ function lumiLines() {
       else if (top) line += rgb(top) + "▀" + R;
       else line += rgb(bot) + "▄" + R;
     }
-    out.push(line);                        /* full width, so centring keeps the rows aligned */
+    out.push(line);
   }
-  while (!out[out.length - 1].replace(ANSI, "").trim()) out.pop();
   return out;
 }
 
-/* start box: Lumi and the account on the left, tips on the right */
-function banner(info) {
-  if (!TTY) { console.log("Lumina Code v" + VERSION + (info.email ? " · " + info.email : "")); return; }
-  const total = Math.min(cols() - 1, 110);
-  const B = function (t) { return paint(PURPLE, t); };
-  const left = [
-    "",
-    BOLD + (info.email ? "Welcome back!" : "Welcome to Lumina Code") + R,
+function settings() { return readJSON(SETTINGS_FILE); }
+function saveSettings(patch) {
+  const s = Object.assign(settings(), patch);
+  try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2)); return true; }
+  catch (e) { return false; }
+}
+
+/* where the starting model came from, for the header */
+function modelSource() {
+  if (process.env.LUMINA_MODEL) return "LUMINA_MODEL";
+  if (settings().model) return process.platform === "win32" ? "~\\.lumina\\settings.json" : "~/.lumina/settings.json";
+  return "default";
+}
+
+function shortPath(p) {
+  const home = os.homedir();
+  return home && (p === home || p.indexOf(home + path.sep) === 0) ? "~" + p.slice(home.length) : p;
+}
+
+/* Header: Lumi with the name, model and folder beside it, then what's new
+   (once per update) and where the model came from. Returns its row count. */
+function banner(info, fresh) {
+  if (!TTY) { console.log("Lumina Code v" + VERSION + (info.email ? " · " + info.email : "")); return 0; }
+  const W = cols() - 1;
+  const who = info.local ? "local server" : info.email ? (info.plan || info.email) : "not signed in";
+  const side = [
+    BOLD + "Lumina Code" + R + " " + dim("v" + VERSION),
+    dim(modelLabel(MODEL) + " · " + who),
+    dim(shortPath(process.cwd())),
     ""
-  ].concat(lumiLines(), [
-    "",
-    dim(modelLabel(MODEL) + (info.plan ? " · " + info.plan : "")),
-    info.email ? dim(info.email) : "",
-    dim(process.cwd())
-  ]).filter(function (l, i, a) { return l !== "" || i < 3 || a[i - 1] !== ""; });
-  const right = [
-    paint(PURPLE, "Tips for getting started"),
-    "Ask Lumina to build, debug, refactor or explain",
-    paint(BLUE, "lumina app") + " opens the desktop app in this folder",
-    "\u0000rule",
-    paint(PURPLE, "Commands"),
-    paint(BLUE, "/help") + " lists every command and shortcut",
-    paint(BLUE, "/model") + " switches model · " + paint(BLUE, "/clear") + " starts over"
   ];
-  const title = " Lumina Code " + dim("v" + VERSION) + " ";
-  if (total < 76) {                        /* narrow window: one column */
-    const w = total - 4;
-    write(B("╭─") + title + B("─".repeat(Math.max(0, total - 3 - vis(title))) + "╮") + "\n");
-    left.forEach(function (l) { write(B("│") + " " + center(l, w) + " " + B("│") + "\n"); });
-    write(B("╰" + "─".repeat(total - 2) + "╯") + "\n\n");
-    return;
+  const logo = lumiLines();
+  const rows = [];
+  logo.forEach(function (l, i) { rows.push(fit(" " + l + "  " + fit(side[i], Math.max(0, W - 15)), W)); });
+  rows.push("");
+  if (fresh) {
+    const seen = settings().seenVersion;
+    if (seen !== VERSION) {
+      const lead = seen ? "Updated to v" + VERSION + ": " : "New in v" + VERSION + ": ";
+      wrap([{ t: lead, s: BOLD }, { t: NEWS, s: "" }], W - 1, " ", " ").forEach(function (r) { rows.push(r); });
+      wrap([{ t: DOCS_URL + " for details", s: rgb(COMMENT) }], W - 1, " ", " ").forEach(function (r) { rows.push(r); });
+      rows.push("");
+      saveSettings({ seenVersion: VERSION });
+    }
   }
-  const lw = Math.floor((total - 7) * 0.45), rw = total - 7 - lw;
-  const rows = Math.max(left.length, right.length + 1);
-  let out = B("╭─") + title + B("─".repeat(lw + 1 - vis(title)) + "┬" + "─".repeat(rw + 2) + "╮") + "\n";
-  for (let i = 0; i < rows; i++) {
-    let r = i === 0 ? "" : right[i - 1] || "";
-    if (r === "\u0000rule") r = dim("─".repeat(rw));
-    out += B("│") + " " + center(left[i] || "", lw) + " " + B("│") + " " + fit(r, rw) + " " + B("│") + "\n";
-  }
-  write(out + B("╰" + "─".repeat(lw + 2) + "┴" + "─".repeat(rw + 2) + "╯") + "\n\n");
+  rows.push(" " + paint(PURPLE, G.dot) + " Using " + paint(PURPLE, modelLabel(MODEL)) + dim(" (from " + modelSource() + ")") + " · " + paint(BLUE, "/model"));
+  rows.push("");
+  write(rows.join("\n") + "\n");
+  return rows.length;
+}
+
+/* A fresh screen like a new tab: push what was there into the scrollback,
+   draw the header at the top and leave the input at the bottom. */
+function startScreen(info) {
+  if (!TTY) return banner(info);
+  const H = process.stdout.rows || 24;
+  write("\n".repeat(H) + "\x1b[H\x1b[J");
+  const used = banner(info, true);
+  const pad = H - used - INPUT_ROWS;
+  if (pad > 0) write("\n".repeat(pad));
+  slack = Math.max(0, pad);
 }
 
 /* plan, email and today's usage; quiet on any failure */
@@ -750,12 +769,35 @@ const COMMANDS = [
 const ALIASES = { "/quit": "/exit", "/q": "/exit", "/?": "/help", "/new": "/clear", "/reset": "/clear" };
 const SHORTCUTS = [
   ["/", "commands"], ["\\ + enter", "new line"], ["↑ ↓", "history"],
-  ["tab", "complete"], ["esc", "clear · interrupt"], ["ctrl+l", "clear screen"],
-  ["alt+enter", "new line"], ["ctrl+c", "twice to exit"], ["ctrl+u", "delete to start"]
+  ["tab", "complete"], ["esc", "clear · interrupt"], ["shift+tab", "switch mode"],
+  ["alt+enter", "new line"], ["ctrl+c", "twice to exit"], ["ctrl+l", "clear screen"]
 ];
+/* shift+tab cycles these; each adds its flags to the chat request */
+const MODES = [
+  { name: "chat", flags: null, color: null },
+  { name: "web search", flags: { web_search: true }, color: SKY },
+  { name: "deep think", flags: { deep_think: true }, color: AMBER }
+];
+let mode = 0;
 let acct = {};
 let typeahead = "";                        /* keys typed while Lumina was answering */
+let notice = "";                           /* one-off line shown right-aligned above the input */
+const INPUT_ROWS = 4;                      /* rule, prompt, rule, mode line */
+let slack = 0;                             /* blank rows between the header and the input on a fresh screen */
+const TRIES = [
+  "explain what a race condition is",
+  "write a bash script that renames photos by date",
+  "review this function (paste it in)",
+  "turn this error message into plain English",
+  "draft a README for my CLI tool"
+];
+const tryText = TRIES[Math.floor(Math.random() * TRIES.length)];
 
+function modeLine() {
+  const m = MODES[mode];
+  const label = "» " + m.name + " mode" + (mode ? " on" : "");
+  return (m.color ? paint(m.color, label) : dim(label)) + dim(" (shift+tab to cycle)");
+}
 function footerRight() {
   return paint(PURPLE, modelLabel(MODEL)) + (acct.plan ? dim(" · " + acct.plan) : "");
 }
@@ -767,7 +809,7 @@ function readInput() {
     let buf = Array.from(typeahead.replace(/\t/g, "  "));
     typeahead = "";
     let cur = buf.length, hi = hist.length, draft = "", sel = 0, help = false, armed = false, armTimer = null;
-    let pasting = false, above = 0, lastText = "", resizeTimer = null;
+    let pasting = false, above = 0, lift = 0, lastText = "", resizeTimer = null;
     const text = function () { return buf.join(""); };
     function matches() {
       const t = text();
@@ -789,26 +831,30 @@ function readInput() {
       if (cc >= textW) { if (cr === rows.length - 1) rows.push(""); cr++; cc = 0; }
       return { rows: rows, cr: cr, cc: cc };
     }
+    const note1 = notice;
+    notice = "";
     function draw() {
-      const W = cols() - 1, textW = W - 6;
+      const W = cols() - 1, textW = W - 2;
       const t = text();
       if (t !== lastText) { sel = 0; lastText = t; }
       const lay = layout(textW);
-      const maxRows = Math.max(3, (process.stdout.rows || 24) - 12);
+      const maxRows = Math.max(3, (process.stdout.rows || 24) - 10);
       const top = Math.max(0, Math.min(lay.cr - maxRows + 1, lay.rows.length - maxRows));
       const shown = lay.rows.slice(top, top + maxRows);
-      const bc = function (s) { return paint(BORDER, s); };
-      const lines = [bc("╭" + "─".repeat(W - 2) + "╮")];
+      const rule = paint(BORDER, "─".repeat(W));
+      const lines = [];
+      if (note1) lines.push(fit(" ".repeat(Math.max(0, W - strw(note1))) + dim(note1), W));
+      lines.push(rule);
+      const head = lines.length;
       shown.forEach(function (row, k) {
         const lead = k === 0 && top === 0 ? paint(BLUE, G.prompt) : " ";
-        const body = !buf.length && k === 0 ? dim("Ask Lumina anything · / for commands") : row;
-        lines.push(bc("│") + " " + lead + " " + fit(body, textW) + " " + bc("│"));
+        const body = !buf.length && k === 0 ? dim("Try \"" + tryText + "\"") : row;
+        lines.push(lead + " " + fit(body, textW));
       });
-      lines.push(bc("╰" + "─".repeat(W - 2) + "╯"));
+      lines.push(rule);
       const left = armed ? paint(AMBER, "Press Ctrl+C again to exit")
         : pasting ? dim("pasting…")
-        : buf.length ? dim("enter to send · \\ + enter for a new line")
-        : dim("? for shortcuts");
+        : modeLine();
       const right = footerRight();
       const gap = W - 2 - strw(left) - strw(right);
       lines.push("  " + left + (gap > 1 ? " ".repeat(gap) + right : ""));
@@ -828,18 +874,26 @@ function readInput() {
           }).join(""));
         }
       }
-      const target = 1 + lay.cr - top;
-      let out = "\x1b[?25l" + (above > 0 ? "\x1b[" + above + "A" : "") + "\r\x1b[J" + lines.join("\n");
-      const up = lines.length - 1 - target;
-      if (up > 0) out += "\x1b[" + up + "A";
-      out += "\r\x1b[" + (4 + lay.cc) + "C\x1b[?25h";
+      const target = head + lay.cr - top;
+      /* On a fresh screen the input sits at the bottom; anything that makes
+         it taller (menu, shortcuts, long text) grows up into the blank rows
+         instead of scrolling the header away. */
+      const want = Math.max(0, Math.min(slack, lines.length - INPUT_ROWS));
+      const up = above + Math.max(0, want - lift);
+      let out = "\x1b[?25l" + (up > 0 ? "\x1b[" + up + "A" : "") + "\r\x1b[J" + "\n".repeat(Math.max(0, lift - want)) + lines.join("\n");
+      lift = want;
+      const back = lines.length - 1 - target;
+      if (back > 0) out += "\x1b[" + back + "A";
+      out += "\r\x1b[" + (2 + lay.cc) + "C\x1b[?25h";
       above = target;
       write(out);
     }
     function finish(val) {
       clearTimeout(armTimer);
       process.stdout.removeListener("resize", onResize);
-      write((above > 0 ? "\x1b[" + above + "A" : "") + "\r\x1b[J");
+      const up = above + slack - lift;          /* the conversation starts right under the header */
+      write((up > 0 ? "\x1b[" + up + "A" : "") + "\r\x1b[J");
+      slack = 0;
       onKey = idleKey;
       resolve(val);
     }
@@ -874,7 +928,10 @@ function readInput() {
       buf = Array.from(hi === hist.length ? draft : hist[hi]);
       cur = buf.length;
     }
-    function onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 60); }
+    function onResize() {
+      if (slack) { above += lift; slack = 0; lift = 0; }   /* rows no longer line up; stop growing upward */
+      clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 60);
+    }
     process.stdout.on("resize", onResize);
 
     onKey = function (str, key) {
@@ -900,6 +957,7 @@ function readInput() {
         else if (m.length) return submit(m[Math.min(sel, m.length - 1)][0]);
         else return submit(text());
       } else if (name === "enter" || (ctrl && name === "j")) insert("\n");
+      else if (name === "tab" && key.shift) mode = (mode + 1) % MODES.length;
       else if (name === "tab" && !paste) { if (m.length) { buf = Array.from(m[Math.min(sel, m.length - 1)][0] + " "); cur = buf.length; } }
       else if (name === "escape") { if (help) help = false; else { buf = []; cur = 0; } }
       else if (name === "up") { if (m.length) sel = (sel + m.length - 1) % m.length; else if (!vertical(-1)) recall(-1); }
@@ -916,7 +974,7 @@ function readInput() {
       else if (name === "delete") buf.splice(cur, 1);
       else if (ctrl && name === "u") { const s = lineStart(); buf.splice(s, cur - s); cur = s; }
       else if (ctrl && name === "k") buf.splice(cur, lineEnd() - cur);
-      else if (ctrl && name === "l") { write("\x1b[2J\x1b[H"); above = 0; }
+      else if (ctrl && name === "l") { write("\x1b[2J\x1b[H"); above = 0; lift = 0; slack = 0; }
       else if (str === "?" && !buf.length && !paste) help = !help;
       else if (name === "tab") insert("  ");
       else if (str && !ctrl && !meta && str >= " " && str !== "\x7f") insert(str);
@@ -957,6 +1015,7 @@ async function respond(history) {
   try {
     await ask(history, {
       signal: ctrl.signal,
+      flags: MODES[mode].flags,
       loginHint: "Type /login to sign in.",
       onReasoning: function () { if (!thinkT0) { thinkT0 = Date.now(); sp.label = "Thinking"; } },
       onStatus: function (d) { const l = STATUS[d.lumina_status]; if (l) sp.label = typeof l === "function" ? l(d) : l; },
@@ -1004,13 +1063,14 @@ function copyText(t) {
 
 function helpText() {
   write("  " + paint(PURPLE, "Commands") + "\n");
-  COMMANDS.forEach(function (c) { note(paint(SKY, c[0] + " ".repeat(10 - c[0].length)) + c[1]); });
+  COMMANDS.forEach(function (c) { note(paint(SKY, c[0] + " ".repeat(12 - c[0].length)) + c[1]); });
   write("\n  " + paint(PURPLE, "Shortcuts") + "\n");
   [
     ["enter", "send your message"],
     ["\\ + enter", "new line (alt+enter and ctrl+j work too)"],
     ["↑ ↓", "earlier messages; move between lines"],
     ["tab", "complete a command"],
+    ["shift+tab", "switch mode: chat, web search, deep think"],
     ["esc", "clear what you typed · stop Lumina mid-answer"],
     ["ctrl+l", "clear the screen"],
     ["ctrl+c", "clear what you typed · press twice to exit"]
@@ -1019,10 +1079,7 @@ function helpText() {
 
 async function setModel(id) {
   MODEL = id;
-  const s = readJSON(SETTINGS_FILE);
-  s.model = id;
-  try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2)); }
-  catch (e) { /* this session still uses it */ }
+  saveSettings({ model: id });             /* on failure this session still uses it */
   ok("Using " + paint(PURPLE, modelLabel(id)) + (process.env.LUMINA_MODEL ? dim(" (LUMINA_MODEL is set, so new sessions start on " + process.env.LUMINA_MODEL + ")") : ""));
 }
 
@@ -1036,9 +1093,8 @@ async function runCommand(line, history) {
     case "/help": helpText(); return;
     case "/clear":
       history.length = 0;
-      write("\x1b[2J\x1b[H");
-      banner(acct);
-      return;
+      startScreen(acct);
+      return "quiet";
     case "/model": {
       if (arg) {
         const a = arg.toLowerCase();
@@ -1057,15 +1113,20 @@ async function runCommand(line, history) {
     case "/copy": {
       const last = history.slice().reverse().find(function (m) { return m.role === "assistant"; });
       if (!last) return note(dim("Nothing to copy yet."));
-      if (await copyText(last.content)) return ok("Copied Lumina's last answer.");
-      write("\x1b]52;c;" + Buffer.from(last.content).toString("base64") + "\x07");
-      return ok("Sent Lumina's last answer to your terminal's clipboard.");
+      /* the note shows right-aligned above the next input, not in the scrollback */
+      if (await copyText(last.content)) notice = "copied " + last.content.length + " characters to the clipboard";
+      else {
+        write("\x1b]52;c;" + Buffer.from(last.content).toString("base64") + "\x07");
+        notice = "sent " + last.content.length + " characters to your terminal's clipboard";
+      }
+      return "quiet";
     }
     case "/status": {
       const a = await account(await token());
       if (a.email || a.plan || a.local) acct = a;
       const row = function (k, v) { note(dim(k + " ".repeat(10 - k.length)) + v); };
-      row("Model", paint(PURPLE, modelLabel(MODEL)) + dim(" · " + MODEL));
+      row("Model", paint(PURPLE, modelLabel(MODEL)) + dim(" · " + MODEL + " · from " + modelSource()));
+      row("Mode", MODES[mode].name + dim(" · shift+tab to switch"));
       row("Account", a.local ? "Local server, no sign-in needed" : a.email ? a.email + (a.plan ? dim(" · " + a.plan) : "") : "Not signed in · type /login");
       if (typeof a.used === "number" && a.limit) row("Today", a.used + " of " + a.limit + " messages used");
       row("Server", base);
@@ -1102,7 +1163,7 @@ async function session() {
     t = await token();
   }
   acct = await account(t);
-  banner(acct);
+  startScreen(acct);
   const history = [];
   for (;;) {
     const line = await readInput();
@@ -1110,8 +1171,9 @@ async function session() {
     echo(line);
     if (isCommand(line.trim())) {
       write("\n");
-      if (await runCommand(line, history) === "exit") break;
-      write("\n");
+      const r = await runCommand(line, history);
+      if (r === "exit") break;
+      if (r !== "quiet") write("\n");
       continue;
     }
     write("\n");
