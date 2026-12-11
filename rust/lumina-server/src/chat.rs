@@ -100,16 +100,52 @@ const FALLBACK_STATUS: [u16; 9] = [400, 404, 410, 422, 429, 500, 502, 503, 504];
 
 /// The upstream call with Lumina's retries: unreachable -> fallback model,
 /// "reasoning_effort rejected" -> retry without it (so the client never
-/// re-sends and double-counts), retired/overloaded -> fallback model.
+/// re-sends and double-counts), retired/overloaded -> fallback model, and a
+/// vision model that's down while the pictures are only context -> the
+/// picked text model without them. A reply that still fails leaves one
+/// error line in the logs.
 async fn upstream_with_fallbacks(
     state: &AppState,
     payload: &mut Map<String, Value>,
     picked: &Model,
     vision: bool,
+    text_fallback: bool,
+    code: &str,
+) -> Result<Up, reqwest::Error> {
+    let route = if vision { "vision" } else { "text" };
+    let out = upstream_tries(state, payload, picked, vision, text_fallback, code).await;
+    match out {
+        Ok(up) if !up.ok() => {
+            let status = up.status;
+            let (up, body) = up.text().await;
+            tracing::error!("chat failed: {code} via {} ({route}): HTTP {status} {}", payload["model"], one_line(&body));
+            Ok(up)
+        }
+        Err(e) => {
+            tracing::error!("chat failed: {code} via {} ({route}): unreachable {e}", payload["model"]);
+            Err(e)
+        }
+        ok => ok,
+    }
+}
+
+fn one_line(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(300).collect()
+}
+
+async fn upstream_tries(
+    state: &AppState,
+    payload: &mut Map<String, Value>,
+    picked: &Model,
+    vision: bool,
+    text_fallback: bool,
     code: &str,
 ) -> Result<Up, reqwest::Error> {
     let mut up = match call_upstream(state, payload).await {
         Ok(r) => Up::from(r),
+        Err(e) if text_fallback => {
+            return vision_to_text(state, payload, picked, code, &format!("unreachable ({e})")).await;
+        }
         Err(e) => {
             let Some(fb) = picked.fallback_id.filter(|_| !vision) else { return Err(e) };
             tracing::warn!("{code}: {} unreachable; using {fb}", payload["model"]);
@@ -135,7 +171,52 @@ async fn upstream_with_fallbacks(
             up = Up::from(call_upstream(state, payload).await?);
         }
     }
+    if text_fallback && !up.ok() && FALLBACK_STATUS.contains(&up.status) {
+        let status = up.status;
+        let (_, why) = up.text().await;
+        return vision_to_text(state, payload, picked, code, &format!("returned {status} (…{})", why.chars().take(200).collect::<String>())).await;
+    }
     Ok(up)
+}
+
+/// The vision model is down and the pictures are only context: the same
+/// conversation on the picked text model (then its backup), each picture
+/// turned into a note.
+async fn vision_to_text(
+    state: &AppState,
+    payload: &mut Map<String, Value>,
+    picked: &Model,
+    code: &str,
+    why: &str,
+) -> Result<Up, reqwest::Error> {
+    tracing::warn!("{code}: vision model {} {why}; answering on {} without the images", payload["model"], picked.id);
+    if let Some(Value::Array(msgs)) = payload.get_mut("messages") {
+        models::drop_images(msgs);
+    }
+    payload.insert("model".into(), json!(picked.id));
+    if let Some(min) = picked.min_tokens {
+        let cur = payload.get("max_tokens").and_then(|v| v.as_f64());
+        if cur.map_or(true, |c| c < min as f64) {
+            payload.insert("max_tokens".into(), json!(min));
+        }
+    }
+    let first = call_upstream(state, payload).await;
+    let Some(fb) = picked.fallback_id else { return first.map(Up::from) };
+    let why2 = match first {
+        Ok(r) => {
+            let up = Up::from(r);
+            if up.ok() || !FALLBACK_STATUS.contains(&up.status) {
+                return Ok(up);
+            }
+            let status = up.status;
+            let (_, t) = up.text().await;
+            format!("returned {status} (…{})", t.chars().take(200).collect::<String>())
+        }
+        Err(e) => format!("unreachable ({e})"),
+    };
+    tracing::warn!("{code}: {} {why2}; using {fb}", payload["model"]);
+    payload.insert("model".into(), json!(fb));
+    Ok(Up::from(call_upstream(state, payload).await?))
 }
 
 fn last_user_text(messages: &[Value]) -> String {
@@ -182,6 +263,7 @@ struct Ctx {
     model_key: String,
     picked: &'static Model,
     vision: bool,
+    text_fallback: bool,
     payload: Map<String, Value>,
     web_search: bool,
     kit: Option<Kit>,
@@ -301,7 +383,10 @@ pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) ->
     if want_connectors && !(stream && web_search) {
         kit = connectors::kit_for(&state, &account).await;
     }
-    let ctx = Ctx { state: state.clone(), account, model_key, picked, vision, payload, web_search, kit, bill };
+    // a vision request may go on without its pictures, unless the newest
+    // user turn is a picture they're asking about
+    let text_fallback = vision && !models::last_user_has_image(&raw_messages);
+    let ctx = Ctx { state: state.clone(), account, model_key, picked, vision, text_fallback, payload, web_search, kit, bill };
 
     if stream && (ctx.web_search || ctx.kit.is_some()) {
         let (tx, rx) = mpsc::channel::<Bytes>(64);
@@ -356,7 +441,7 @@ async fn run_started(ctx: &mut Ctx, tx: mpsc::Sender<Bytes>, late_kit: bool) {
             connectors::LoopEnd::Json(_) => return,
         }
     }
-    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
+    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, ctx.text_fallback, &ctx.model_key).await {
         Err(_) => {
             ctx.state.refund(&ctx.bill, &ctx.account).await;
             let _ = tx.send(sse_status("upstream_error")).await;
@@ -397,7 +482,7 @@ async fn run_plain(mut ctx: Ctx) -> Response {
             _ => return api_response(err(502, "The model failed while using your connectors. Try again.")),
         }
     }
-    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
+    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, ctx.text_fallback, &ctx.model_key).await {
         Err(e) => {
             // unreachable even after the fallback: nothing was answered
             ctx.state.refund(&ctx.bill, &ctx.account).await;

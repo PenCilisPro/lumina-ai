@@ -332,6 +332,9 @@ function upstreamId(key, fallback) {
   return process.env["LUMINA_MODEL_" + key] || fallback;
 }
 
+/* upstream statuses that mean "try another model": retired, unknown, overloaded, down */
+const FALLBACK_STATUS = [400, 404, 410, 422, 429, 500, 502, 503, 504];
+
 const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 
 const MODELS = {
@@ -463,6 +466,37 @@ function sanitizeMessages(messages, allowImages) {
     if (!allowImages || role !== "user") return { role: role, content: textBits.join("\n") };
     return { role: role, content: parts };
   });
+}
+
+/* Does the newest user turn carry a picture? Then the question is about
+   it, and an answer from a text-only model would be a guess. */
+function lastUserHasImage(messages) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m && m.role === "user") {
+      return Array.isArray(m.content) && m.content.some(function (p) { return p && p.type === "image_url"; });
+    }
+  }
+  return false;
+}
+
+/* The same conversation for a text-only model: each picture becomes a note. */
+function dropImages(messages) {
+  return messages.map(function (m) {
+    if (!m || !Array.isArray(m.content)) return m;
+    const text = m.content.map(function (p) {
+      return p && p.type === "text" ? p.text : "[image omitted: the vision model was unavailable]";
+    }).join("\n");
+    return Object.assign({}, m, { content: text });
+  });
+}
+
+/* One line in the host's logs (Vercel → Logs) for every reply that failed
+   upstream, so a 5xx the user sees is never silent. */
+function logUpstreamFailure(parsed, payload, vision, what, detail) {
+  console.error("[lumina] chat failed: " + parsed.model + " via " + payload.model +
+    " (" + (vision ? "vision" : "text") + (parsed.agent ? ", agent" : "") + (payload.stream ? ", stream" : "") + "): " +
+    what + (detail ? " " + String(detail).replace(/\s+/g, " ").slice(0, 300) : ""));
 }
 
 /* For a model that refuses function calling: the same conversation in the
@@ -955,15 +989,45 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     });
   }
 
+  /* a vision request may go on without its pictures, unless the newest
+     user turn is a picture they're asking about (the agent can always
+     carry on without its screenshot) */
+  const textFallback = vision && (!!parsed.agent || !lastUserHasImage(rawMessages));
+  async function visionToText(why) {
+    console.warn("[lumina] " + parsed.model + ": vision model " + payload.model + " " + why + "; answering on " + picked.id + " without the images");
+    payload.messages = dropImages(payload.messages);
+    payload.model = picked.id;
+    if (picked.minTokens && (!payload.max_tokens || payload.max_tokens < picked.minTokens)) payload.max_tokens = picked.minTokens;
+    let r;
+    try {
+      r = await callUpstream();
+    } catch (netErr) {
+      if (!picked.fallbackId || signal.aborted) throw netErr;
+      r = null;
+    }
+    if (picked.fallbackId && (!r || (!r.ok && FALLBACK_STATUS.indexOf(r.status) >= 0))) {
+      const why2 = r ? r.status + " (" + (await r.text().catch(function () { return ""; })).slice(0, 200) + ")" : "unreachable";
+      console.warn("[lumina] " + parsed.model + ": " + payload.model + " " + why2 + "; using " + picked.fallbackId);
+      payload.model = picked.fallbackId;
+      r = await callUpstream();
+    }
+    return r;
+  }
+
   let upstream;
   try {
     try {
       upstream = await callUpstream();
     } catch (netErr) {
-      if (vision || !picked.fallbackId || signal.aborted) throw netErr;
-      console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
-      payload.model = picked.fallbackId;
-      upstream = await callUpstream();
+      if (textFallback && !signal.aborted) {
+        upstream = await visionToText("unreachable (" + (netErr && netErr.message || netErr) + ")");
+      } else if (vision || !picked.fallbackId || signal.aborted) {
+        throw netErr;
+      } else {
+        console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
+        payload.model = picked.fallbackId;
+        upstream = await callUpstream();
+      }
     }
     /* a model that refuses function calling: same request, tools as text */
     if ((upstream.status === 400 || upstream.status === 422) && payload.tools) {
@@ -989,13 +1053,21 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     }
     /* the primary upstream is unavailable (retired, unknown, overloaded):
        run the same request on the model's fallback instead of failing */
-    if (!vision && picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
+    if (!vision && picked.fallbackId && !upstream.ok && FALLBACK_STATUS.indexOf(upstream.status) >= 0) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
     }
+    /* the vision model is unavailable, and the pictures are only context
+       (an earlier upload or the agent's last screenshot): answer on the
+       picked text model without them, instead of failing every message */
+    if (textFallback && !upstream.ok && FALLBACK_STATUS.indexOf(upstream.status) >= 0) {
+      const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
+      upstream = await visionToText(upstream.status + " (" + why + ")");
+    }
   } catch (err) {
+    logUpstreamFailure(parsed, payload, vision, signal.aborted ? "timed out" : "unreachable", err && err.message || err);
     /* unreachable even after the fallback, or past the deadline: the
        user got nothing, so the units go back before we answer */
     await bill.refund();
@@ -1019,6 +1091,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     let text = "";
     let readFailed = false;
     try { text = await upstream.text(); } catch (e) { readFailed = true; }
+    if (!upstream.ok) logUpstreamFailure(parsed, payload, vision, "HTTP " + upstream.status, text);
+    else if (readFailed) logUpstreamFailure(parsed, payload, vision, "the answer broke off before it was read");
     if (!upstream.ok || readFailed || !jsonHasAnswer(text)) await bill.refund();
     if (res.headersSent) {
       /* the SSE search path already answered 200: signal the failure */
@@ -1058,6 +1132,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
   const out = await pumpStream(upstream.body, res, upstreamIdleMs());
   if (out.end === "client") return;
   if (!out.answered) await bill.refund();
+  if (out.end === "broken") logUpstreamFailure(parsed, payload, vision, out.answered ? "stream broke mid-answer" : "stream broke before any answer");
   if (out.end === "broken" && !res.destroyed) res.write(sseStatus("upstream_error"));
   if (!res.writableEnded) res.end();
 }
