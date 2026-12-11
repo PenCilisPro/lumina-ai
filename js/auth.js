@@ -131,7 +131,7 @@
        login.html, where detectSessionInUrl picks up the session.
      Desktop app: Google won't sign in inside an embedded window, so the
        page opens in the browser and returns to a loopback server in the
-       main process (desktop/lib/oauth.js) with a PKCE code, which is
+       desktop app (rust/lumina-desktop/src/oauth.rs) with a PKCE code, which is
        swapped for a session here. Resolves with the session on desktop;
        on the web the page navigates away instead.                       */
   /* Supabase answers an /authorize for a disabled provider with a bare

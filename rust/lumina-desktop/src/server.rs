@@ -1,5 +1,5 @@
 //! Loopback listener: serves the bundled web UI and forwards /api/* to the Lumina backend,
-//! streaming both ways (the chat endpoint is SSE). Bound to 127.0.0.1 on a random port.
+//! streaming both ways (the chat endpoint is SSE). Bound to 127.0.0.1 on a fixed port when it is free.
 use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
@@ -117,9 +117,18 @@ async fn api(p: &Proxy, req: Request) -> Response {
     }
 }
 
-/// Bind 127.0.0.1:0, serve in the background, return the port.
+/// The page's origin is http://127.0.0.1:<port>, and the browser keeps localStorage (the
+/// Supabase session, settings, cached chats) per origin. A port that changed at every launch
+/// would sign people out every time, so the app uses this one and only falls back to a
+/// random port when something else holds it.
+pub const PORT: u16 = 43824;
+
+/// Bind 127.0.0.1:PORT (or a random port if it is taken), serve in the background, return the port.
 pub async fn start(p: Proxy) -> std::io::Result<u16> {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    let listener = match tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await {
+        Ok(l) => l,
+        Err(_) => tokio::net::TcpListener::bind("127.0.0.1:0").await?,
+    };
     let port = listener.local_addr()?.port();
     let app = Router::new().fallback(handle).with_state(Arc::new(p));
     tokio::spawn(async move {

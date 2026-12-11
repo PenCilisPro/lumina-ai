@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-computer-end"
+description = "Enables the computer_end command without any pre-configured scope."
+commands.allow = ["computer_end"]
+
+[[permission]]
+identifier = "deny-computer-end"
+description = "Denies the computer_end command without any pre-configured scope."
+commands.deny = ["computer_end"]

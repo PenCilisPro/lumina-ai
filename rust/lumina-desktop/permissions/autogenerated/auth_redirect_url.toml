@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-redirect-url"
+description = "Enables the auth_redirect_url command without any pre-configured scope."
+commands.allow = ["auth_redirect_url"]
+
+[[permission]]
+identifier = "deny-auth-redirect-url"
+description = "Denies the auth_redirect_url command without any pre-configured scope."
+commands.deny = ["auth_redirect_url"]

@@ -5,7 +5,8 @@
      lumina login|logout sign in to your Lumina account (email + password)
    Backend, first match wins: LUMINA_URL; this repo's local server (started on
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
-   Shipped with the desktop app as resources/cli (run by its bundled Node).
+   Shipped with the Windows desktop app as cli/ (run by its bundled Node, see
+   rust/lumina-desktop/bin/lumina.cmd).
    ponytail: chat only, no file/shell tools; add when you want an agent loop. */
 "use strict";
 

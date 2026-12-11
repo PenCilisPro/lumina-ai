@@ -21,8 +21,3 @@ Thumbs.db
 .impeccable/questions/
 .impeccable/hook.cache.json
 
-# Desktop app: copied web UI, dependencies and installers
-desktop/web/
-desktop/out/
-desktop/build/node/
-desktop/node_modules/

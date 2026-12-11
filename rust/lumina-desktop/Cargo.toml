@@ -1,6 +1,6 @@
 [package]
 name = "lumina-desktop"
-version = "2.9.0"
+version = "3.6.0"
 edition = "2021"
 description = "Lumina desktop app (Tauri 2)"
 
