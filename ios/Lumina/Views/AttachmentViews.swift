@@ -135,7 +135,7 @@ struct AttachSheet: View {
                     tile("Camera", icon: "camera", disabled: imagesFull) { onPick(.camera) }
                 }
                 tile("Photos", icon: "photo.on.rectangle", disabled: imagesFull) { onPick(.photos) }
-                tile("Files", icon: "doc", disabled: filesFull) { onPick(.files) }
+                tile("Files", icon: "paperclip", disabled: filesFull) { onPick(.files) }
             }
             if let tools { tools }
             Spacer(minLength: 0)

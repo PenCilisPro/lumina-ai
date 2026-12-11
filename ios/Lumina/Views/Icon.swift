@@ -40,6 +40,7 @@ enum Icons {
         "face.smiling": "bot",
         "clock": "clock",
         "magnifyingglass": "search",
+        "paperclip": "paperclip",
     ]
 
     /// A plain `Image` for places that only take one (tab items, labels).

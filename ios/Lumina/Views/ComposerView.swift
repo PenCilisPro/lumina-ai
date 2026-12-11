@@ -45,7 +45,7 @@ struct ComposerView: View {
             if hasChips {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        if webSearch { chip("Search", icon: "globe") { webSearch = false } }
+                        if webSearch { chip("Search", icon: "magnifyingglass") { webSearch = false } }
                         if deepThink { chip("Deep Think", icon: "lightbulb") { deepThink = false } }
                         if let s = Skill.key(settings.skill) {
                             chip(LocalizedStringKey(s.label), icon: "square.stack.3d.up") { settings.skill = "" }
@@ -177,12 +177,12 @@ struct ComposerView: View {
         VStack(alignment: .leading, spacing: 0) {
             if hasCamera { MenuRow(title: "Camera", icon: "camera") { pick(.camera) } }
             MenuRow(title: "Photos", icon: "photo") { pick(.photos) }
-            MenuRow(title: "Files", icon: "doc") { pick(.files) }
+            MenuRow(title: "Files", icon: "paperclip") { pick(.files) }
 
             Rectangle().fill(Theme.edge).frame(height: 1)
                 .padding(.vertical, 6).padding(.horizontal, 18)
 
-            MenuRow(title: "Search the web", icon: "globe", checked: webSearch) {
+            MenuRow(title: "Search the web", icon: "magnifyingglass", checked: webSearch) {
                 withAnimation(.snappy) { webSearch.toggle() }
             }
             MenuRow(title: "Deep Think", icon: "lightbulb", checked: deepThink) {
