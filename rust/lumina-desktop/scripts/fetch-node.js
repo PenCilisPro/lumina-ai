@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /* Downloads the official Windows node.exe (same version as the Node running
-   this script) into desktop/build/node/, checked against nodejs.org's
-   SHASUMS256.txt. The installer ships it so the `lumina` terminal command
-   runs in a real console: Lumina.exe is a GUI-subsystem binary, and in
-   ELECTRON_RUN_AS_NODE mode it gets no console stdin and no TTY.       */
+   this script) into rust/lumina-desktop/node/, checked against nodejs.org's
+   SHASUMS256.txt. The Windows installer ships it (tauri.windows.conf.json)
+   so the `lumina` terminal command (bin/lumina.cmd -> ../../bin/lumina.js)
+   runs without a separate Node install.                                */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const OUT = path.resolve(__dirname, "..", "build", "node", "node.exe");
+const OUT = path.resolve(__dirname, "..", "node", "node.exe");
 const BASE = "https://nodejs.org/dist/" + process.version + "/";
 
 (async function () {

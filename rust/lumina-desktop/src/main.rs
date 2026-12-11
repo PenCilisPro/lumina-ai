@@ -2,12 +2,16 @@
 //! (see server.rs); Lumina Code's tools run in this process via the GUI-free `lumina-tools` crate.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod oauth;
 mod server;
+mod updater;
 
 use lumina_tools::{Google, KeyringStore, Secrets, ToolCall, Tools};
 use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -15,6 +19,25 @@ use tauri_plugin_opener::OpenerExt;
 struct App {
     tools: Tools,
     cwd: Mutex<Option<PathBuf>>,
+    oauth: oauth::OAuth,
+    /// Lumina minimized itself for computer use and should come back when it ends.
+    minimized_for_computer: AtomicBool,
+    /// A chat, bot or Lumina Code reply is streaming (reported by shim.js); updates wait for it.
+    ui_busy: AtomicBool,
+}
+
+/// `lumina app` in a terminal (bin/lumina.cmd) starts the app with `--cwd=<folder>`.
+fn arg_cwd() -> Option<PathBuf> {
+    let d = std::env::args().find_map(|a| a.strip_prefix("--cwd=").map(|d| d.replace('"', "")))?;
+    let p = std::path::absolute(PathBuf::from(d)).ok()?;
+    p.is_dir().then_some(p)
+}
+
+fn focus_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
 }
 
 fn cwd_of(a: &App) -> Option<PathBuf> {
@@ -113,6 +136,55 @@ async fn open_path(path: String, app: tauri::AppHandle, a: State<'_, Arc<App>>) 
     app.opener().open_path(full.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
+/// "Continue with Google" for the Lumina account (oauth.rs).
+#[tauri::command]
+async fn auth_redirect_url() -> Result<String, String> {
+    Ok(oauth::redirect_url())
+}
+
+#[tauri::command]
+async fn auth_google(auth_url: String, app: tauri::AppHandle, a: State<'_, Arc<App>>) -> Result<Value, String> {
+    let opener = app.clone();
+    let focus = app.clone();
+    Ok(a.oauth
+        .sign_in(&auth_url, move |u| opener.opener().open_url(u, None::<&str>).map_err(|e| e.to_string()), move || focus_main(&focus))
+        .await)
+}
+
+#[tauri::command]
+async fn auth_cancel(a: State<'_, Arc<App>>) -> Result<bool, String> {
+    a.oauth.cancel();
+    Ok(true)
+}
+
+/// Computer use: Lumina steps out of the way so screenshots show the real desktop,
+/// and comes back when the task ends or a question needs answering.
+#[tauri::command]
+async fn computer_begin(app: tauri::AppHandle, a: State<'_, Arc<App>>) -> Result<bool, String> {
+    if let Some(w) = app.get_webview_window("main") {
+        if !w.is_minimized().unwrap_or(false) {
+            w.minimize().map_err(|e| e.to_string())?;
+            a.minimized_for_computer.store(true, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(600)).await; // let the minimize animation finish
+        }
+    }
+    Ok(true)
+}
+
+#[tauri::command]
+async fn computer_end(app: tauri::AppHandle, a: State<'_, Arc<App>>) -> Result<bool, String> {
+    if a.minimized_for_computer.swap(false, Ordering::SeqCst) {
+        focus_main(&app);
+    }
+    Ok(true)
+}
+
+#[tauri::command]
+async fn ui_busy(busy: bool, a: State<'_, Arc<App>>) -> Result<bool, String> {
+    a.ui_busy.store(busy, Ordering::SeqCst);
+    Ok(true)
+}
+
 fn web_dir(app: &tauri::App) -> PathBuf {
     if let Ok(p) = std::env::var("LUMINA_WEB") {
         return PathBuf::from(p);
@@ -123,12 +195,7 @@ fn web_dir(app: &tauri::App) -> PathBuf {
 fn main() {
     tauri::Builder::default()
         // a second launch focuses the open window
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.set_focus();
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| focus_main(app)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -138,7 +205,21 @@ fn main() {
             let google = Arc::new(Google::new(secrets.clone(), move |u| {
                 let _ = handle.opener().open_url(u, None::<&str>);
             }));
-            app.manage(Arc::new(App { tools: Tools::new(secrets, google), cwd: Mutex::new(None) }));
+            let cwd = arg_cwd();
+            let start_page = if cwd.is_some() { "index.html?view=code" } else { "index.html" }; // started by `lumina app`: open Lumina Code
+            app.manage(Arc::new(App {
+                tools: Tools::new(secrets, google),
+                cwd: Mutex::new(cwd),
+                oauth: oauth::OAuth::default(),
+                minimized_for_computer: AtomicBool::new(false),
+                ui_busy: AtomicBool::new(false),
+            }));
+            if updater::enabled(app.config()) {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+                let state = app.state::<Arc<App>>().inner().clone();
+                // never cut off work: no command running and no reply streaming
+                updater::start(app.handle().clone(), move || state.tools.busy() || state.ui_busy.load(Ordering::SeqCst));
+            }
 
             let backend = std::env::var("LUMINA_BACKEND").unwrap_or_else(|_| "https://lumina-ai-sooty-nine.vercel.app".into());
             let proxy = server::Proxy { backend: backend.trim_end_matches('/').to_string(), web: web_dir(app), http: reqwest::Client::new() };
@@ -147,7 +228,7 @@ fn main() {
 
             let nav_home = home.clone();
             let opener = app.handle().clone();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{home}/index.html").parse().unwrap()))
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(format!("{home}/{start_page}").parse().unwrap()))
                 .title("Lumina")
                 .inner_size(1320.0, 860.0)
                 .min_inner_size(760.0, 520.0)
@@ -166,10 +247,11 @@ fn main() {
                 .build()?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![info, pick_folder, set_cwd, describe, run, cancel, secret_set, github_check, google_connect, google_disconnect, open_path])
+        .invoke_handler(tauri::generate_handler![info, pick_folder, set_cwd, describe, run, cancel, secret_set, github_check, google_connect, google_disconnect, open_path, auth_redirect_url, auth_google, auth_cancel, computer_begin, computer_end, ui_busy])
         .on_window_event(|w, e| {
             if let tauri::WindowEvent::Destroyed = e {
                 if let Some(a) = w.app_handle().try_state::<Arc<App>>() {
+                    a.oauth.cancel();
                     a.tools.cancel_all();
                 }
             }
