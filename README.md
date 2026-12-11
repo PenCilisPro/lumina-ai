@@ -45,11 +45,32 @@ From the repo root, once (needs Node 18+):
 npm link        # or: npm install -g .
 ```
 
-Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer. In-session: `/clear`, `/exit`.
+Then type `lumina` in any shell for an interactive Lumina Code chat, or `lumina "your question"` for a single answer.
+
+The session works like a coding-agent terminal: a welcome panel, a boxed input,
+answers streamed as formatted markdown (headings, lists, tables, colored code
+blocks), a spinner while Lumina works, and a footer with the current model.
+
+| Command | What it does |
+|---|---|
+| `/help` | Commands and keyboard shortcuts |
+| `/clear` | Start a new conversation |
+| `/model` | Pick a model (`/model eclipse` also works); remembered in `~/.lumina/settings.json` |
+| `/copy` | Copy Lumina's last answer |
+| `/status` | Account, today's usage, model and server |
+| `/login`, `/logout` | Sign in or out without leaving the session |
+| `/exit` | Quit |
+
+Type `/` to open the command menu (arrows to move, Tab to complete, Enter to run)
+and `?` on an empty prompt for the shortcut list. Enter sends; `\` then Enter,
+Alt+Enter or Ctrl+J add a new line, and pasted text keeps its line breaks. ↑/↓
+recall earlier prompts (kept in `~/.lumina/history.jsonl`). Esc clears the input,
+or stops an answer mid-stream; Ctrl+C twice exits. Piped input or output falls
+back to plain text, so `lumina "question" > answer.md` stays clean markdown.
 
 The Windows desktop installer puts the same command on your PATH (it runs on the app's bundled Node, nothing else to install). Run `lumina`: signed out, it offers to sign in or create an account in your browser (password or Google), then brings you back to the terminal. `lumina login` does the same; `lumina login --password` signs in without a browser. `lumina app` opens the desktop window in the current folder instead.
 
-From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
+From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` sets the starting model (it wins over the one `/model` saved). It is chat only: no file or shell tools.
 
 ## Sign in with Supabase
 

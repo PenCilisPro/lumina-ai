@@ -2,10 +2,13 @@
 /* Lumina Code in the terminal. Zero dependencies (Node 18+).
      lumina              interactive session
      lumina "question"   one answer, then exit
-     lumina login|logout sign in to your Lumina account (email + password)
+     lumina login|logout sign in to your Lumina account (browser, or --password)
    Backend, first match wins: LUMINA_URL; this repo's local server (started on
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
    Shipped with the desktop app as resources/cli (run by its bundled Node).
+   The session UI: a boxed input with a slash-command menu, streamed markdown
+   answers, a spinner while Lumina works, Esc to interrupt. Works in cmd,
+   PowerShell, Windows Terminal and any VT100 terminal.
    ponytail: chat only, no file/shell tools; add when you want an agent loop. */
 "use strict";
 
@@ -15,10 +18,27 @@ const path = require("path");
 const readline = require("readline");
 const { spawn } = require("child_process");
 
-const MODEL = process.env.LUMINA_MODEL || "lumina-code";
 const HOSTED = "https://lumina-ai-sooty-nine.vercel.app";
 const SERVER = path.join(__dirname, "..", "server", "server.js");
-const AUTH_FILE = path.join(os.homedir(), ".lumina", "auth.json");
+const DIR = path.join(os.homedir(), ".lumina");
+const AUTH_FILE = path.join(DIR, "auth.json");
+const SETTINGS_FILE = path.join(DIR, "settings.json");
+const HISTORY_FILE = path.join(DIR, "history.jsonl");
+const VERSION = "1.0";
+
+/* models the CLI offers in /model; the server decides what each plan may use */
+const MODELS = [
+  ["lumina-code", "Lumina Code 1.0", "best for code (default)"],
+  ["lumina-code-fast", "Lumina Code Fast 1.0", "quicker answers for small edits"],
+  ["lumina-comet", "Lumina Comet 1.0", "fast everyday chat"],
+  ["lumina-aurora", "Lumina Aurora 1.0", "balanced intelligence and speed"],
+  ["lumina-eclipse", "Lumina Eclipse 1.0", "thinks before it answers"],
+  ["lumina-flash", "Lumina Flash 1.5", "smallest and fastest"]
+];
+function readJSON(f) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return {}; } }
+let MODEL = process.env.LUMINA_MODEL || readJSON(SETTINGS_FILE).model || "lumina-code";
+const modelLabel = function (id) { const m = MODELS.find(function (x) { return x[0] === id; }); return m ? m[1] : id; };
+
 let base = (process.env.LUMINA_URL || (fs.existsSync(SERVER) ? "http://localhost:" + (process.env.PORT || 8399) : HOSTED)).replace(/\/+$/, "");
 const local = /^http:\/\/localhost[:/]/.test(base) && !process.env.LUMINA_URL;
 let child = null;
@@ -155,20 +175,27 @@ async function ensureBackend() {
   throw new Error("Local Lumina server didn't start. Run `npm start` in the repo to see why.");
 }
 
-async function ask(messages) {
+/* Streams one answer. h: { signal, onText, onReasoning, onStatus, loginHint }.
+   Resolves to the full answer text. */
+async function ask(messages, h) {
+  h = h || {};
   const t = await token();
   let res;
   try {
     res = await fetch(base + "/api/chat", {
       method: "POST",
+      signal: h.signal,
       headers: Object.assign({ "Content-Type": "application/json", Accept: "text/event-stream" }, t ? { Authorization: "Bearer " + t } : {}),
       body: JSON.stringify({ model: MODEL, messages: messages, stream: true })
     });
-  } catch (e) { throw new Error("Can't reach " + base); }
+  } catch (e) {
+    if (h.signal && h.signal.aborted) throw e;
+    throw new Error("Can't reach " + base);
+  }
   if (!res.ok) {
     let msg = "HTTP " + res.status;
     try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* keep status */ }
-    throw new Error(res.status === 401 ? msg + " Run `lumina login`." : msg);
+    throw new Error(res.status === 401 ? msg + " " + (h.loginHint || "Run `lumina login`.") : msg);
   }
   const dec = new TextDecoder();
   let buf = "", out = "";
@@ -183,23 +210,322 @@ async function ask(messages) {
       let d;
       try { d = JSON.parse(data); } catch (e) { continue; }
       if (d.error) throw new Error(d.error.message || "stream error");
-      const c = d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content;
-      if (typeof c === "string") { process.stdout.write(c); out += c; }
+      if (d.lumina_status) {
+        if (d.lumina_status === "upstream_error" && !out) throw new Error("Lumina's model didn't answer. Try again in a moment.");
+        if (h.onStatus) h.onStatus(d);
+        continue;
+      }
+      const delta = (d.choices && d.choices[0] && d.choices[0].delta) || {};
+      if (typeof delta.reasoning_content === "string" && delta.reasoning_content && h.onReasoning) h.onReasoning(delta.reasoning_content);
+      if (typeof delta.content === "string" && delta.content) {
+        out += delta.content;
+        if (h.onText) h.onText(delta.content); else process.stdout.write(delta.content);
+      }
     }
   }
-  process.stdout.write("\n");
   return out;
 }
 
-/* ---------- welcome screen ---------- */
+/* ---------- terminal basics ---------- */
 
 const TTY = !!(process.stdout.isTTY && process.stdin.isTTY);
+const OUT_TTY = !!process.stdout.isTTY;
+const write = function (s) { process.stdout.write(s); };
+const cols = function () { return Math.max(30, process.stdout.columns || 80); };
 const rgb = function (c) { return "\x1b[38;2;" + c.join(";") + "m"; };
 const bgc = function (c) { return "\x1b[48;2;" + c.join(";") + "m"; };
-const R = "\x1b[0m", DIM = "\x1b[2m", BOLD = "\x1b[1m";
+const R = "\x1b[0m", DIM = "\x1b[2m", BOLD = "\x1b[1m", ITAL = "\x1b[3m", UNDER = "\x1b[4m", STRIKE = "\x1b[9m";
 const BLUE = [59, 130, 246], PURPLE = [139, 92, 246];
-const paint = function (c, t) { return TTY ? rgb(c) + t + R : t; };
-const dim = function (t) { return TTY ? DIM + t + R : t; };
+const SKY = [147, 197, 253], LILAC = [196, 181, 253], VIOLET = [192, 132, 252];
+const RED = [248, 113, 113], GREEN = [134, 239, 172], AMBER = [251, 191, 36];
+const BORDER = [88, 92, 130], SOFT = [168, 172, 198], CODE_FG = [226, 232, 240], COMMENT = [118, 122, 148];
+const paint = function (c, t) { return OUT_TTY ? rgb(c) + t + R : t; };
+const dim = function (t) { return OUT_TTY ? DIM + t + R : t; };
+const mix = function (a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); };
+
+/* the old console host (cmd/PowerShell outside Windows Terminal) lacks some glyphs */
+const FANCY = process.platform !== "win32" || !!(process.env.WT_SESSION || process.env.TERM_PROGRAM || process.env.ConEmuANSI);
+const G = FANCY
+  ? { spin: ["◐", "◓", "◑", "◒"], dot: "✦", tick: "✔", cross: "✘", prompt: "❯", bar: "▎", bullet: "•" }
+  : { spin: ["-", "\\", "|", "/"], dot: "*", tick: "√", cross: "x", prompt: ">", bar: "|", bullet: "-" };
+
+/* display width: combining marks (Thai vowels and tones included) take no
+   column, CJK and emoji take two */
+const MARK = /\p{M}/u;
+function cpw(ch) {
+  const c = ch.codePointAt(0);
+  if (c < 32 || (c >= 0x7f && c < 0xa0) || c === 0x200b || c === 0x200d || (c >= 0xfe00 && c <= 0xfe0f)) return 0;
+  if (c >= 0x300 && MARK.test(ch)) return 0;
+  if ((c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf && c !== 0x303f) || (c >= 0xac00 && c <= 0xd7a3) ||
+      (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xff60) ||
+      (c >= 0xffe0 && c <= 0xffe6) || (c >= 0x1f300 && c <= 0x1faff) || (c >= 0x20000 && c <= 0x3fffd)) return 2;
+  return 1;
+}
+const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
+function strw(s) { let n = 0; for (const ch of s.replace(ANSI, "")) n += cpw(ch); return n; }
+const vis = strw;
+function fit(t, w) {                       /* pad or cut to w visible columns */
+  const n0 = strw(t);
+  if (n0 <= w) return t + " ".repeat(w - n0);
+  let out = "", n = 0, full = false;
+  for (const part of t.split(/(\x1b\[[0-9;?]*[A-Za-z])/)) {
+    if (/^\x1b/.test(part)) { out += part; continue; }
+    for (const ch of part) {
+      const c = cpw(ch);
+      if (full || n + c > w - 1) { full = true; break; }
+      out += ch; n += c;
+    }
+  }
+  return out + R + "…" + " ".repeat(Math.max(0, w - 1 - n));
+}
+const center = function (t, w) { const pad = Math.max(0, Math.floor((w - vis(t)) / 2)); return fit(" ".repeat(pad) + t, w); };
+
+/* word-wrap styled segments [{t, s}] to `width` columns. Every row starts
+   with a prefix (first / rest), so we always know how many rows we drew. */
+function wrap(segs, width, first, rest) {
+  const lines = [];
+  const restW = strw(rest);
+  let line = first, w = strw(first), empty = true;
+  function br() { lines.push(line + R); line = rest; w = restW; empty = true; }
+  for (const sg of segs) {
+    const s = OUT_TTY ? sg.s || "" : "", e = s ? R : "";
+    for (const tok of sg.t.split(/(\s+)/)) {
+      if (!tok) continue;
+      const tw = strw(tok);
+      if (/^\s+$/.test(tok)) {
+        if (w + tw > width) { br(); continue; }
+        if (empty && lines.length) continue;   /* no leading spaces on wrapped rows */
+        line += s + tok + e; w += tw;
+        continue;
+      }
+      if (w + tw > width && !empty) br();
+      if (w + tw <= width) { line += s + tok + e; w += tw; empty = false; continue; }
+      let piece = "";                     /* longer than a row: cut it */
+      for (const ch of tok) {
+        const c = cpw(ch);
+        if (w + c > width && piece) { line += s + piece + e; piece = ""; br(); }
+        piece += ch; w += c;
+      }
+      line += s + piece + e; empty = false;
+    }
+  }
+  lines.push(line + R);
+  return lines;
+}
+
+/* ---------- markdown, rendered as it streams ---------- */
+
+/* `code` | **bold** | __bold__ | *italic* | _italic_ | ~~strike~~ | [text](url) */
+const INLINE = /(`+)([^`]+?)\1|\*\*(?=\S)(.+?)\*\*|__(?=\S)(.+?)__|(^|[^\w*])\*(?=[^\s*])(.+?)\*(?!\w)|(^|[^\w])_(?=[^\s_])(.+?)_(?!\w)|~~(.+?)~~|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+function inline(text, base) {
+  base = base || "";
+  const segs = [];
+  let last = 0, m;
+  INLINE.lastIndex = 0;
+  while ((m = INLINE.exec(text))) {
+    const pre = m[5] !== undefined ? m[5] : m[7] !== undefined ? m[7] : "";
+    segs.push({ t: text.slice(last, m.index) + pre, s: base });
+    if (m[2] !== undefined) segs.push({ t: m[2], s: rgb(LILAC) });
+    else if (m[3] !== undefined || m[4] !== undefined) segs.push({ t: m[3] !== undefined ? m[3] : m[4], s: base + BOLD });
+    else if (m[6] !== undefined || m[8] !== undefined) segs.push({ t: m[6] !== undefined ? m[6] : m[8], s: base + ITAL });
+    else if (m[9] !== undefined) segs.push({ t: m[9], s: base + STRIKE });
+    else {
+      segs.push({ t: m[10], s: rgb(SKY) + UNDER });
+      if (m[11] !== m[10]) segs.push({ t: " (" + m[11] + ")", s: DIM });
+    }
+    last = INLINE.lastIndex;
+  }
+  segs.push({ t: text.slice(last), s: base });
+  return segs.filter(function (s) { return s.t; });
+}
+const plainOf = function (segs) { return segs.map(function (s) { return s.t; }).join(""); };
+
+/* light syntax colouring for fenced code */
+const KEYWORDS = new Set(("const let var function return if else for while do break continue switch case default class extends new " +
+  "import from export as async await try catch finally throw typeof instanceof in of this super null undefined true false void " +
+  "def elif lambda pass raise with yield None True False and or not is self global nonlocal print " +
+  "fn pub use mod struct enum impl trait match mut ref where loop crate static unsafe dyn " +
+  "func go defer package type interface map chan select range public private protected int string bool float double char long " +
+  "echo then fi done esac local export function param foreach elseif end begin rescue module require nil").split(" "));
+const HASH_LANGS = /^(py|python|sh|bash|zsh|shell|console|ps|ps1|powershell|pwsh|rb|ruby|yaml|yml|toml|r|perl|pl|dockerfile|makefile|make|ini|conf|cmake|nix|elixir|ex|exs|gitignore|env)$/i;
+const CODE_TOK = /(\/\/.*$|\/\*.*?(?:\*\/|$)|#.*$|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|`(?:\\.|[^`\\])*`?|\b\d[\d_]*(?:\.\d+)?\b|[A-Za-z_$][\w$]*)/g;
+function highlight(line, lang) {
+  const hash = HASH_LANGS.test(lang || "");
+  const segs = [], plain = rgb(CODE_FG);
+  let last = 0, m;
+  CODE_TOK.lastIndex = 0;
+  while ((m = CODE_TOK.exec(line))) {
+    let t = m[0], s = plain;
+    if ((t.startsWith("//") || t.startsWith("/*")) && hash) { t = t.slice(0, 1); CODE_TOK.lastIndex = m.index + 1; }
+    else if (t.startsWith("#") && !hash) { CODE_TOK.lastIndex = m.index + 1; t = "#"; }
+    else if (/^(\/\/|\/\*|#)/.test(t)) s = rgb(COMMENT) + ITAL;
+    else if (/^["'`]/.test(t)) s = rgb(GREEN);
+    else if (/^\d/.test(t)) s = rgb(AMBER);
+    else if (KEYWORDS.has(t)) s = rgb(VIOLET);
+    else if (line.charAt(m.index + t.length) === "(") s = rgb(SKY);
+    segs.push({ t: line.slice(last, m.index), s: plain }, { t: t, s: s });
+    last = m.index + t.length;
+  }
+  segs.push({ t: line.slice(last), s: plain });
+  return segs.filter(function (x) { return x.t; });
+}
+
+/* One markdown line -> display rows (no response indent). Pure: returns the
+   fence state after the line, which the caller commits only for whole lines. */
+function mdLine(raw, st, width) {
+  st = Object.assign({}, st);
+  const fence = /^\s*(```+|~~~+)\s*([\w+#.-]*)\s*$/.exec(raw);
+  if (fence && (!st.code || fence[1].charAt(0) === st.fence.charAt(0) && fence[1].length >= st.fence.length && !fence[2])) {
+    if (st.code) { st.code = false; return { rows: [dim("╰─")], st: st }; }
+    st.code = true; st.fence = fence[1]; st.lang = fence[2];
+    return { rows: [dim("╭─" + (st.lang ? " " + st.lang : ""))], st: st };
+  }
+  if (st.code) return { rows: wrap(highlight(raw.replace(/\t/g, "  "), st.lang), width, dim("│ "), dim("│ ")), st: st };
+  if (!raw.trim()) return { rows: [""], st: st };
+  let m;
+  if ((m = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(raw))) {
+    const style = BOLD + (m[1].length === 1 ? rgb(PURPLE) : m[1].length === 2 ? rgb(BLUE) : "");
+    return { rows: wrap(inline(m[2], style), width, "", ""), st: st };
+  }
+  if (/^ {0,3}([-*_])( *\1){2,} *$/.test(raw)) return { rows: [dim("─".repeat(Math.min(width, 48)))], st: st };
+  if ((m = /^\s*>\s?(.*)$/.exec(raw))) return { rows: wrap(inline(m[1], rgb(SOFT) + ITAL), width, dim(G.bar + " "), dim(G.bar + " ")), st: st };
+  if ((m = /^(\s*)([-*+])\s+(.*)$/.exec(raw))) {
+    const ind = " ".repeat(Math.min(m[1].length, 8));
+    return { rows: wrap(inline(m[3]), width, ind + paint(PURPLE, G.bullet) + " ", ind + "  "), st: st };
+  }
+  if ((m = /^(\s*)(\d+[.)])\s+(.*)$/.exec(raw))) {
+    const ind = " ".repeat(Math.min(m[1].length, 8));
+    return { rows: wrap(inline(m[3]), width, ind + paint(PURPLE, m[2]) + " ", ind + " ".repeat(m[2].length + 1)), st: st };
+  }
+  return { rows: wrap(inline(raw), width, "", ""), st: st };
+}
+
+const isTableRow = function (l) { return /^\s*\|.*\|\s*$/.test(l); };
+const isTableRule = function (l) { return /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.indexOf("-") >= 0; };
+
+/* pipe tables, aligned once every row we have is known */
+function tableRows(lines, width) {
+  const rows = lines.filter(function (l) { return !isTableRule(l); }).map(function (l) {
+    return l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return inline(c.trim()); });
+  });
+  const n = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+  const w = [];
+  for (let i = 0; i < n; i++) w[i] = Math.max.apply(null, rows.map(function (r) { return r[i] ? strw(plainOf(r[i])) : 0; }));
+  const total = w.reduce(function (a, b) { return a + b; }, 0) + 3 * (n - 1);
+  const sep = dim(" │ ");
+  if (total > width) {                     /* too wide to align: one row per line */
+    return [].concat.apply([], rows.map(function (r, k) {
+      const segs = [];
+      r.forEach(function (c, i) { if (i) segs.push({ t: " │ ", s: DIM }); c.forEach(function (s) { segs.push(k ? s : { t: s.t, s: (s.s || "") + BOLD }); }); });
+      return wrap(segs, width, "", "  ");
+    }));
+  }
+  const out = [];
+  rows.forEach(function (r, k) {
+    out.push(w.map(function (cw, i) {
+      const segs = r[i] || [];
+      const txt = segs.map(function (s) { return OUT_TTY ? (s.s || "") + (k ? "" : BOLD) + s.t + R : s.t; }).join("");
+      return txt + " ".repeat(cw - strw(plainOf(segs)));
+    }).join(sep));
+    if (k === 0) out.push(dim(w.map(function (cw) { return "─".repeat(cw); }).join("─┼─")));
+  });
+  return out;
+}
+
+/* Streams markdown to the terminal. Whole lines are drawn once, styled. The
+   line still arriving (and a table still growing) is drawn "live" and
+   redrawn on each chunk: we wrap everything ourselves, so we always know
+   how many rows to erase. */
+function Renderer() {
+  this.st = {}; this.buf = ""; this.table = []; this.live = 0;
+  this.started = false; this.lastBlank = true;
+}
+Renderer.prototype.width = function () { return cols() - 3; };
+Renderer.prototype.prefix = function (first) { return first && !this.started ? paint(BLUE, G.dot) + " " : "  "; };
+Renderer.prototype.clearLive = function () {
+  if (!this.live) return;
+  write((this.live > 1 ? "\x1b[" + (this.live - 1) + "A" : "") + "\r\x1b[J");
+  this.live = 0;
+};
+Renderer.prototype.commit = function (rows) {
+  let out = "";
+  for (const row of rows) {
+    const blank = !row.replace(ANSI, "").trim();
+    if (blank && this.lastBlank) continue;  /* no leading or doubled blank lines */
+    out += this.prefix(true) + row + "\n";
+    this.started = true; this.lastBlank = blank;
+  }
+  write(out);
+};
+Renderer.prototype.flushTable = function () {
+  if (!this.table.length) return;
+  this.commit(tableRows(this.table, this.width()));
+  this.table = [];
+};
+Renderer.prototype.drawLive = function () {
+  let rows = this.table.length ? tableRows(this.table, this.width()) : [];
+  if (this.buf && (this.buf.trim() || this.st.code)) rows = rows.concat(mdLine(this.buf, this.st, this.width()).rows);
+  if (!rows.length) return;
+  const self = this;
+  write(rows.map(function (r, i) { return self.prefix(i === 0) + r; }).join("\n"));
+  this.live = rows.length;
+};
+Renderer.prototype.write = function (chunk) {
+  this.clearLive();
+  this.buf += chunk;
+  let i;
+  while ((i = this.buf.indexOf("\n")) >= 0) {
+    const line = this.buf.slice(0, i).replace(/\r$/, "");
+    this.buf = this.buf.slice(i + 1);
+    if (!this.st.code && isTableRow(line)) { this.table.push(line); continue; }
+    this.flushTable();
+    const r = mdLine(line, this.st, this.width());
+    this.st = r.st;
+    this.commit(r.rows);
+  }
+  this.drawLive();
+};
+Renderer.prototype.end = function () {
+  this.clearLive();
+  if (this.buf && !this.st.code && isTableRow(this.buf)) { this.table.push(this.buf); this.buf = ""; }
+  this.flushTable();
+  if (this.buf) { const r = mdLine(this.buf, this.st, this.width()); this.st = r.st; this.commit(r.rows); this.buf = ""; }
+  if (this.st.code) this.commit([dim("╰─")]);
+  this.st = {};
+};
+
+/* ---------- spinner ---------- */
+
+const VERBS = ["Thinking", "Lighting up", "Orbiting", "Glowing", "Illuminating", "Shimmering", "Waxing", "Moonwalking", "Brightening"];
+const STATUS = {
+  searching_web: "Searching the web",
+  search_done: "Reading the results",
+  connectors: "Checking your connectors",
+  tool: function (d) { return "Using " + (d.tool || "a connector"); },
+  tools_done: "Writing the answer"
+};
+function Spinner() { this.timer = null; }
+Spinner.prototype.start = function (label) {
+  this.label = label; this.t0 = Date.now(); this.i = 0;
+  write("\x1b[?25l");
+  this.tick();
+  this.timer = setInterval(this.tick.bind(this), 110);
+};
+Spinner.prototype.tick = function () {
+  const sec = Math.floor((Date.now() - this.t0) / 1000);
+  const c = mix(BLUE, PURPLE, (Math.sin(this.i / 5) + 1) / 2);
+  const frame = G.spin[Math.floor(this.i / 2) % G.spin.length];
+  this.i++;
+  const s = paint(c, frame + " " + this.label + "…") + dim(" (" + sec + "s" + (TTY ? " · esc to interrupt" : "") + ")");
+  write("\r\x1b[2K" + (strw(s) > cols() - 2 ? fit(s, cols() - 2) : s));
+};
+Spinner.prototype.stop = function () {
+  if (!this.timer) return;
+  clearInterval(this.timer); this.timer = null;
+  write("\r\x1b[2K\x1b[?25h");
+};
+
+/* ---------- welcome screen ---------- */
 
 /* Lumi, the mascot. Same drawing as LUMI_MAP in js/code.js: keep in sync. */
 const LUMI = [
@@ -229,8 +555,7 @@ function lumiLines() {
     if (ch === "*") return [255, 255, 255];
     if (ch === "o") return [20, 20, 28];
     if (ch !== "#") return null;
-    const t = (x + y) / (W + H);
-    return BLUE.map(function (b, i) { return Math.round(b + (PURPLE[i] - b) * t); });
+    return mix(BLUE, PURPLE, (x + y) / (W + H));
   };
   const out = [];
   for (let y = 0; y < H; y += 2) {
@@ -244,26 +569,14 @@ function lumiLines() {
     }
     out.push(line);                        /* full width, so centring keeps the rows aligned */
   }
-  while (!out[out.length - 1].replace(/\x1b\[[0-9;]*m/g, "").trim()) out.pop();
+  while (!out[out.length - 1].replace(ANSI, "").trim()) out.pop();
   return out;
 }
 
-const vis = function (t) { return t.replace(/\x1b\[[0-9;]*m/g, "").length; };
-function fit(t, w) {                       /* pad or cut to w visible columns */
-  if (vis(t) <= w) return t + " ".repeat(w - vis(t));
-  let out = "", n = 0;
-  for (const part of t.split(/(\x1b\[[0-9;]*m)/)) {
-    if (/^\x1b/.test(part)) { out += part; continue; }
-    for (const ch of part) { if (n >= w - 1) break; out += ch; n++; }
-  }
-  return out + R + "…";
-}
-const center = function (t, w) { const pad = Math.max(0, Math.floor((w - vis(t)) / 2)); return fit(" ".repeat(pad) + t, w); };
-
-/* Claude Code-style start box: Lumi and the account on the left, tips on the right */
+/* start box: Lumi and the account on the left, tips on the right */
 function banner(info) {
-  if (!TTY) { console.log("Lumina Code v1.0" + (info.email ? " · " + info.email : "")); return; }
-  const total = Math.min(process.stdout.columns || 80, 110);
+  if (!TTY) { console.log("Lumina Code v" + VERSION + (info.email ? " · " + info.email : "")); return; }
+  const total = Math.min(cols() - 1, 110);
   const B = function (t) { return paint(PURPLE, t); };
   const left = [
     "",
@@ -271,82 +584,115 @@ function banner(info) {
     ""
   ].concat(lumiLines(), [
     "",
-    dim("Lumina Code 1.0" + (info.plan ? " · " + info.plan : "")),
+    dim(modelLabel(MODEL) + (info.plan ? " · " + info.plan : "")),
     info.email ? dim(info.email) : "",
     dim(process.cwd())
   ]).filter(function (l, i, a) { return l !== "" || i < 3 || a[i - 1] !== ""; });
   const right = [
     paint(PURPLE, "Tips for getting started"),
-    "Ask Lumina Code to build, debug, refactor or explain",
-    "Run " + paint(BLUE, "lumina app") + " to open the desktop app in this folder",
+    "Ask Lumina to build, debug, refactor or explain",
+    paint(BLUE, "lumina app") + " opens the desktop app in this folder",
     "\u0000rule",
     paint(PURPLE, "Commands"),
-    "/clear starts over · /exit quits",
-    "lumina logout signs out"
+    paint(BLUE, "/help") + " lists every command and shortcut",
+    paint(BLUE, "/model") + " switches model · " + paint(BLUE, "/clear") + " starts over"
   ];
-  const title = " Lumina Code " + dim("v1.0") + " ";
+  const title = " Lumina Code " + dim("v" + VERSION) + " ";
   if (total < 76) {                        /* narrow window: one column */
     const w = total - 4;
-    console.log(B("╭─") + title + B("─".repeat(Math.max(0, total - 3 - vis(title))) + "╮"));
-    left.forEach(function (l) { console.log(B("│") + " " + center(l, w) + " " + B("│")); });
-    console.log(B("╰" + "─".repeat(total - 2) + "╯") + "\n");
+    write(B("╭─") + title + B("─".repeat(Math.max(0, total - 3 - vis(title))) + "╮") + "\n");
+    left.forEach(function (l) { write(B("│") + " " + center(l, w) + " " + B("│") + "\n"); });
+    write(B("╰" + "─".repeat(total - 2) + "╯") + "\n\n");
     return;
   }
   const lw = Math.floor((total - 7) * 0.45), rw = total - 7 - lw;
   const rows = Math.max(left.length, right.length + 1);
-  console.log(B("╭─") + title + B("─".repeat(lw + 1 - vis(title)) + "┬" + "─".repeat(rw + 2) + "╮"));
+  let out = B("╭─") + title + B("─".repeat(lw + 1 - vis(title)) + "┬" + "─".repeat(rw + 2) + "╮") + "\n";
   for (let i = 0; i < rows; i++) {
     let r = i === 0 ? "" : right[i - 1] || "";
     if (r === "\u0000rule") r = dim("─".repeat(rw));
-    console.log(B("│") + " " + center(left[i] || "", lw) + " " + B("│") + " " + fit(r, rw) + " " + B("│"));
+    out += B("│") + " " + center(left[i] || "", lw) + " " + B("│") + " " + fit(r, rw) + " " + B("│") + "\n";
   }
-  console.log(B("╰" + "─".repeat(lw + 2) + "┴" + "─".repeat(rw + 2) + "╯") + "\n");
+  write(out + B("╰" + "─".repeat(lw + 2) + "┴" + "─".repeat(rw + 2) + "╯") + "\n\n");
 }
 
-/* plan and email for the box; quiet on any failure */
+/* plan, email and today's usage; quiet on any failure */
 async function account(t) {
-  if (!t) return {};
+  if (!t && !local) return {};
   try {
-    const r = await fetch(base + "/api/usage", { headers: { Authorization: "Bearer " + t }, signal: AbortSignal.timeout(2500) });
+    const r = await fetch(base + "/api/usage", { headers: t ? { Authorization: "Bearer " + t } : {}, signal: AbortSignal.timeout(2500) });
     const j = await r.json();
-    return { email: j.email || "", plan: j.plan ? j.plan.charAt(0).toUpperCase() + j.plan.slice(1) + " plan" : "" };
+    if (!r.ok) return {};
+    return {
+      email: j.email || "", local: !!j.local, used: j.used, limit: j.limit,
+      plan: j.plan && !j.local ? j.plan.charAt(0).toUpperCase() + j.plan.slice(1) + " plan" : ""
+    };
   } catch (e) { return {}; }
 }
 
-/* arrow-key picker; resolves to the chosen index */
-function choose(options) {
+/* ---------- keyboard ---------- */
+
+/* One keypress listener for the whole session; each screen swaps in its
+   handler. Pastes are told apart from typing two ways: bracketed paste
+   (Windows Terminal, most Unix terminals) and, for consoles without it, a
+   stdin chunk with a line break that isn't its last key. */
+let onKey = null;
+let chunkMulti = false;
+let keysOn = false;
+const idleKey = function (str, key) { if (key.ctrl && key.name === "c") done(130); };
+function startKeys() {
+  if (keysOn || !TTY) return;
+  keysOn = true;
+  process.stdin.on("data", function (d) {
+    const s = String(d), k = s.search(/[\r\n]/);
+    chunkMulti = s.charAt(0) !== "\x1b" && k >= 0 && k < s.length - 1;   /* a line break with more after it */
+  });
+  readline.emitKeypressEvents(process.stdin, { escapeCodeTimeout: 50 });
+  process.stdin.on("keypress", function (str, key) { (onKey || idleKey)(str, key || {}); });
+  process.stdin.setRawMode(true);
+  process.stdin.resume();
+  onKey = idleKey;
+  write("\x1b[?2004h");
+}
+function restoreTerminal() {
+  if (!OUT_TTY) return;
+  process.stdout.write("\x1b[?2004l\x1b[?25h");
+  if (keysOn) { try { process.stdin.setRawMode(false); } catch (e) { /* closed */ } }
+}
+
+/* arrow-key picker; resolves to the chosen index, or -1 on Esc */
+function choose(options, start) {
   return new Promise(function (resolve) {
-    let i = 0;
+    let i = start || 0, drawn = false;
     const lines = options.length * 2;
-    function draw(first) {
-      if (!first) process.stdout.write("\x1b[" + lines + "A");
+    function draw() {
+      let s = drawn ? "\x1b[" + lines + "A" : "";
+      drawn = true;
       options.forEach(function (o, k) {
         const on = k === i;
-        process.stdout.write("\x1b[2K " + (on ? paint(BLUE, "❯") : " ") + " " + dim((k + 1) + ".") + " " +
-          (on ? paint([147, 197, 253], o[0]) : o[0]) + dim(" · " + o[1]) + "\n\n");
+        s += "\x1b[2K " + (on ? paint(BLUE, G.prompt) : " ") + " " + dim((k + 1) + ".") + " " +
+          (on ? paint(SKY, o[0]) : o[0]) + dim(" · " + o[1]) + "\n\n";
       });
+      write(s);
     }
-    readline.emitKeypressEvents(process.stdin);
-    process.stdin.setRawMode(true);
-    process.stdin.resume();
-    draw(true);
-    function onKey(str, key) {
-      key = key || {};
-      if (key.ctrl && key.name === "c") { process.stdin.setRawMode(false); done(130); }
+    function end(v) {
+      onKey = idleKey;
+      write("\x1b[" + lines + "A\r\x1b[J\x1b[?25h");
+      resolve(v);
+    }
+    write("\x1b[?25l");
+    draw();
+    onKey = function (str, key) {
+      if (key.ctrl && key.name === "c") { write("\x1b[?25h"); done(130); }
       const n = parseInt(str, 10);
+      if (key.name === "escape") return end(-1);
+      if (key.name === "return") return end(i);
       if (key.name === "up" || key.name === "k") i = (i + options.length - 1) % options.length;
-      else if (key.name === "down" || key.name === "j") i = (i + 1) % options.length;
+      else if (key.name === "down" || key.name === "j" || key.name === "tab") i = (i + 1) % options.length;
       else if (n >= 1 && n <= options.length) i = n - 1;
-      else if (key.name === "return") {
-        process.stdin.removeListener("keypress", onKey);
-        process.stdin.setRawMode(false);
-        process.stdin.pause();
-        resolve(i);
-        return;
-      } else return;
-      draw(false);
-    }
-    process.stdin.on("keypress", onKey);
+      else return;
+      draw();
+    };
   });
 }
 
@@ -359,15 +705,460 @@ function openBrowser(url) {
 }
 
 async function signInScreen() {
-  console.log(" Lumina Code works with your Lumina account: Free, Pro, Max or Ultra.\n");
-  console.log(" Select login method:\n");
+  write(" Lumina Code works with your Lumina account: Free, Pro, Max or Ultra.\n\n");
+  write(" Select login method:\n\n");
   const pick = await choose([
     ["Lumina account", "sign in with your browser"],
     ["Create an account", "sign up in your browser"]
   ]);
+  if (pick < 0) return false;
   await browserLogin(pick === 1);
-  console.log(paint(BLUE, " ✔") + " Signed in.\n");
+  write(paint(BLUE, " " + G.tick) + " Signed in.\n\n");
   return true;
+}
+
+/* ---------- prompt history ---------- */
+
+function loadHistory() {
+  let lines;
+  try { lines = fs.readFileSync(HISTORY_FILE, "utf8").split("\n").filter(Boolean); } catch (e) { return []; }
+  const h = lines.map(function (l) { try { return JSON.parse(l); } catch (e) { return null; } })
+    .filter(function (x) { return typeof x === "string"; }).slice(-200);
+  if (lines.length > 1000) { try { fs.writeFileSync(HISTORY_FILE, h.map(function (x) { return JSON.stringify(x); }).join("\n") + "\n"); } catch (e) { /* keep going */ } }
+  return h;
+}
+const hist = [];
+function addHistory(t) {
+  if (hist[hist.length - 1] === t) return;
+  hist.push(t);
+  try { fs.mkdirSync(DIR, { recursive: true }); fs.appendFileSync(HISTORY_FILE, JSON.stringify(t) + "\n", { mode: 0o600 }); }
+  catch (e) { /* history is a nicety */ }
+}
+
+/* ---------- the input box ---------- */
+
+const COMMANDS = [
+  ["/help", "Show commands and keyboard shortcuts"],
+  ["/clear", "Start a new conversation"],
+  ["/model", "Choose the Lumina model"],
+  ["/copy", "Copy Lumina's last answer"],
+  ["/status", "Account, usage, model and server"],
+  ["/login", "Sign in to your Lumina account"],
+  ["/logout", "Sign out"],
+  ["/exit", "Quit Lumina Code"]
+];
+const ALIASES = { "/quit": "/exit", "/q": "/exit", "/?": "/help", "/new": "/clear", "/reset": "/clear" };
+const SHORTCUTS = [
+  ["/", "commands"], ["\\ + enter", "new line"], ["↑ ↓", "history"],
+  ["tab", "complete"], ["esc", "clear · interrupt"], ["ctrl+l", "clear screen"],
+  ["alt+enter", "new line"], ["ctrl+c", "twice to exit"], ["ctrl+u", "delete to start"]
+];
+let acct = {};
+let typeahead = "";                        /* keys typed while Lumina was answering */
+
+function footerRight() {
+  return paint(PURPLE, modelLabel(MODEL)) + (acct.plan ? dim(" · " + acct.plan) : "");
+}
+
+/* Resolves to the submitted text, or null to quit. The box is redrawn in
+   place: we remember how far the cursor sits below its top border. */
+function readInput() {
+  return new Promise(function (resolve) {
+    let buf = Array.from(typeahead.replace(/\t/g, "  "));
+    typeahead = "";
+    let cur = buf.length, hi = hist.length, draft = "", sel = 0, help = false, armed = false, armTimer = null;
+    let pasting = false, above = 0, lastText = "", resizeTimer = null;
+    const text = function () { return buf.join(""); };
+    function matches() {
+      const t = text();
+      if (!/^\/\S*$/.test(t)) return [];
+      return COMMANDS.filter(function (c) { return c[0].indexOf(t.toLowerCase()) === 0; });
+    }
+    function layout(textW) {
+      const rows = [""];
+      let r = 0, col = 0, cr = 0, cc = 0;
+      for (let i = 0; i <= buf.length; i++) {
+        if (i === cur) { cr = r; cc = col; }
+        if (i === buf.length) break;
+        const ch = buf[i];
+        if (ch === "\n") { rows.push(""); r++; col = 0; continue; }
+        const w = cpw(ch);
+        if (col + w > textW) { rows.push(""); r++; col = 0; if (i === cur) { cr = r; cc = 0; } }
+        rows[r] += ch; col += w;
+      }
+      if (cc >= textW) { if (cr === rows.length - 1) rows.push(""); cr++; cc = 0; }
+      return { rows: rows, cr: cr, cc: cc };
+    }
+    function draw() {
+      const W = cols() - 1, textW = W - 6;
+      const t = text();
+      if (t !== lastText) { sel = 0; lastText = t; }
+      const lay = layout(textW);
+      const maxRows = Math.max(3, (process.stdout.rows || 24) - 12);
+      const top = Math.max(0, Math.min(lay.cr - maxRows + 1, lay.rows.length - maxRows));
+      const shown = lay.rows.slice(top, top + maxRows);
+      const bc = function (s) { return paint(BORDER, s); };
+      const lines = [bc("╭" + "─".repeat(W - 2) + "╮")];
+      shown.forEach(function (row, k) {
+        const lead = k === 0 && top === 0 ? paint(BLUE, G.prompt) : " ";
+        const body = !buf.length && k === 0 ? dim("Ask Lumina anything · / for commands") : row;
+        lines.push(bc("│") + " " + lead + " " + fit(body, textW) + " " + bc("│"));
+      });
+      lines.push(bc("╰" + "─".repeat(W - 2) + "╯"));
+      const left = armed ? paint(AMBER, "Press Ctrl+C again to exit")
+        : pasting ? dim("pasting…")
+        : buf.length ? dim("enter to send · \\ + enter for a new line")
+        : dim("? for shortcuts");
+      const right = footerRight();
+      const gap = W - 2 - strw(left) - strw(right);
+      lines.push("  " + left + (gap > 1 ? " ".repeat(gap) + right : ""));
+      const m = matches();
+      if (m.length) {
+        sel = Math.min(sel, m.length - 1);
+        m.forEach(function (c, k) {
+          const on = k === sel;
+          const name = c[0] + " ".repeat(Math.max(1, 12 - c[0].length));
+          lines.push(fit("  " + (on ? paint(SKY, name + c[1]) : name + dim(c[1])), W));
+        });
+      } else if (help) {
+        const cw = Math.max(20, Math.floor((W - 2) / 3));
+        for (let i = 0; i < SHORTCUTS.length; i += 3) {
+          lines.push("  " + SHORTCUTS.slice(i, i + 3).map(function (s) {
+            return fit(paint(SKY, s[0]) + " " + dim(s[1]), cw);
+          }).join(""));
+        }
+      }
+      const target = 1 + lay.cr - top;
+      let out = "\x1b[?25l" + (above > 0 ? "\x1b[" + above + "A" : "") + "\r\x1b[J" + lines.join("\n");
+      const up = lines.length - 1 - target;
+      if (up > 0) out += "\x1b[" + up + "A";
+      out += "\r\x1b[" + (4 + lay.cc) + "C\x1b[?25h";
+      above = target;
+      write(out);
+    }
+    function finish(val) {
+      clearTimeout(armTimer);
+      process.stdout.removeListener("resize", onResize);
+      write((above > 0 ? "\x1b[" + above + "A" : "") + "\r\x1b[J");
+      onKey = idleKey;
+      resolve(val);
+    }
+    function submit(t) {
+      if (!t.trim()) return;
+      addHistory(t);
+      finish(t);
+    }
+    function insert(s) { const a = Array.from(s); buf.splice.apply(buf, [cur, 0].concat(a)); cur += a.length; }
+    function lineStart() { let i = cur; while (i > 0 && buf[i - 1] !== "\n") i--; return i; }
+    function lineEnd() { let i = cur; while (i < buf.length && buf[i] !== "\n") i++; return i; }
+    function wordLeft() { let i = cur; while (i > 0 && /\s/.test(buf[i - 1])) i--; while (i > 0 && !/\s/.test(buf[i - 1])) i--; return i; }
+    function wordRight() { let i = cur; while (i < buf.length && /\s/.test(buf[i])) i++; while (i < buf.length && !/\s/.test(buf[i])) i++; return i; }
+    function vertical(dir) {               /* move between lines of a multi-line message */
+      const s = lineStart(), col = cur - s;
+      if (dir < 0) {
+        if (s === 0) return false;
+        let ps = s - 1; while (ps > 0 && buf[ps - 1] !== "\n") ps--;
+        cur = Math.min(ps + col, s - 1);
+      } else {
+        const e = lineEnd();
+        if (e === buf.length) return false;
+        let ne = e + 1; while (ne < buf.length && buf[ne] !== "\n") ne++;
+        cur = Math.min(e + 1 + col, ne);
+      }
+      return true;
+    }
+    function recall(dir) {
+      if (dir < 0 && hi > 0) { if (hi === hist.length) draft = text(); hi--; }
+      else if (dir > 0 && hi < hist.length) hi++;
+      else return;
+      buf = Array.from(hi === hist.length ? draft : hist[hi]);
+      cur = buf.length;
+    }
+    function onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 60); }
+    process.stdout.on("resize", onResize);
+
+    onKey = function (str, key) {
+      const name = key.name, ctrl = !!key.ctrl, meta = !!key.meta;
+      if (name === "paste-start") { pasting = true; return draw(); }
+      if (name === "paste-end") { pasting = false; return draw(); }
+      const paste = pasting || chunkMulti;
+      if (armed && !(ctrl && name === "c")) armed = false;
+      const m = matches();
+      if (ctrl && name === "c") {
+        if (buf.length) { buf = []; cur = 0; }
+        else if (armed) return finish(null);
+        else {
+          armed = true; clearTimeout(armTimer);
+          armTimer = setTimeout(function () { armed = false; draw(); }, 2000);
+        }
+      } else if (ctrl && name === "d") {
+        if (!buf.length) return finish(null);
+        buf.splice(cur, 1);
+      } else if (name === "return" && !ctrl) {
+        if (meta || paste) insert("\n");
+        else if (cur > 0 && buf[cur - 1] === "\\") buf[cur - 1] = "\n";
+        else if (m.length) return submit(m[Math.min(sel, m.length - 1)][0]);
+        else return submit(text());
+      } else if (name === "enter" || (ctrl && name === "j")) insert("\n");
+      else if (name === "tab" && !paste) { if (m.length) { buf = Array.from(m[Math.min(sel, m.length - 1)][0] + " "); cur = buf.length; } }
+      else if (name === "escape") { if (help) help = false; else { buf = []; cur = 0; } }
+      else if (name === "up") { if (m.length) sel = (sel + m.length - 1) % m.length; else if (!vertical(-1)) recall(-1); }
+      else if (name === "down") { if (m.length) sel = (sel + 1) % m.length; else if (!vertical(1)) recall(1); }
+      else if (name === "left") cur = ctrl || meta ? wordLeft() : Math.max(0, cur - 1);
+      else if (name === "right") cur = ctrl || meta ? wordRight() : Math.min(buf.length, cur + 1);
+      else if (name === "home" || (ctrl && name === "a")) cur = lineStart();
+      else if (name === "end" || (ctrl && name === "e")) cur = lineEnd();
+      else if (meta && name === "b") cur = wordLeft();
+      else if (meta && name === "f") cur = wordRight();
+      else if (name === "backspace" && (ctrl || meta)) { const w = wordLeft(); buf.splice(w, cur - w); cur = w; }
+      else if (ctrl && name === "w") { const w = wordLeft(); buf.splice(w, cur - w); cur = w; }
+      else if (name === "backspace") { if (cur > 0) { buf.splice(cur - 1, 1); cur--; } }
+      else if (name === "delete") buf.splice(cur, 1);
+      else if (ctrl && name === "u") { const s = lineStart(); buf.splice(s, cur - s); cur = s; }
+      else if (ctrl && name === "k") buf.splice(cur, lineEnd() - cur);
+      else if (ctrl && name === "l") { write("\x1b[2J\x1b[H"); above = 0; }
+      else if (str === "?" && !buf.length && !paste) help = !help;
+      else if (name === "tab") insert("  ");
+      else if (str && !ctrl && !meta && str >= " " && str !== "\x7f") insert(str);
+      else return;
+      draw();
+    };
+    draw();
+  });
+}
+
+/* the submitted message, kept in the scrollback above Lumina's answer */
+function echo(t) {
+  const W = cols() - 1;
+  let out = "";
+  t.split("\n").forEach(function (line, i) {
+    out += wrap([{ t: line, s: rgb(SOFT) }], W, i === 0 ? paint(BLUE, G.prompt) + " " : "  ", "  ").join("\n") + "\n";
+  });
+  write(out);
+}
+
+const note = function (t) { write("  " + t + "\n"); };
+const ok = function (t) { note(paint(GREEN, G.tick) + " " + t); };
+const fail = function (t) { note(paint(RED, G.cross + " " + t)); };
+
+/* ---------- one answer, with spinner and Esc to stop ---------- */
+
+async function respond(history) {
+  const ctrl = new AbortController();
+  const sp = new Spinner(), md = new Renderer();
+  let got = "", thinkT0 = 0, first = true;
+  onKey = function (str, key) {
+    if (key.name === "escape" || (key.ctrl && key.name === "c")) { ctrl.abort(); return; }
+    if (key.name === "return" || key.name === "paste-start" || key.name === "paste-end") return;
+    if (str && !key.ctrl && !key.meta && str >= " " && str !== "\x7f") typeahead += str;
+    else if (key.name === "backspace") typeahead = typeahead.slice(0, -1);
+  };
+  sp.start(VERBS[Math.floor(Math.random() * VERBS.length)]);
+  try {
+    await ask(history, {
+      signal: ctrl.signal,
+      loginHint: "Type /login to sign in.",
+      onReasoning: function () { if (!thinkT0) { thinkT0 = Date.now(); sp.label = "Thinking"; } },
+      onStatus: function (d) { const l = STATUS[d.lumina_status]; if (l) sp.label = typeof l === "function" ? l(d) : l; },
+      onText: function (c) {
+        if (first) {
+          first = false; sp.stop();
+          if (thinkT0) write(dim("  Thought for " + Math.max(1, Math.round((Date.now() - thinkT0) / 1000)) + "s") + "\n\n");
+        }
+        got += c; md.write(c);
+      }
+    });
+    sp.stop(); md.end();
+    return got;
+  } catch (e) {
+    sp.stop(); md.end();
+    if (!ctrl.signal.aborted) throw e;
+    note(dim("└ Interrupted. Your next message continues from here."));
+    return got;
+  } finally {
+    onKey = idleKey;
+  }
+}
+
+/* ---------- slash commands ---------- */
+
+function copyText(t) {
+  const tries = process.platform === "win32" ? [["clip", [], Buffer.from("﻿" + t, "utf16le")]]
+    : process.platform === "darwin" ? [["pbcopy", [], t]]
+    : [["wl-copy", [], t], ["xclip", ["-selection", "clipboard"], t], ["xsel", ["--clipboard", "--input"], t]];
+  return tries.reduce(function (p, c) {
+    return p.then(function (done) {
+      if (done) return true;
+      return new Promise(function (res) {
+        try {
+          const pr = spawn(c[0], c[1], { stdio: ["pipe", "ignore", "ignore"] });
+          pr.on("error", function () { res(false); });
+          pr.on("close", function (code) { res(code === 0); });
+          pr.stdin.on("error", function () { /* reported by close */ });
+          pr.stdin.end(c[2]);
+        } catch (e) { res(false); }
+      });
+    });
+  }, Promise.resolve(false));
+}
+
+function helpText() {
+  write("  " + paint(PURPLE, "Commands") + "\n");
+  COMMANDS.forEach(function (c) { note(paint(SKY, c[0] + " ".repeat(10 - c[0].length)) + c[1]); });
+  write("\n  " + paint(PURPLE, "Shortcuts") + "\n");
+  [
+    ["enter", "send your message"],
+    ["\\ + enter", "new line (alt+enter and ctrl+j work too)"],
+    ["↑ ↓", "earlier messages; move between lines"],
+    ["tab", "complete a command"],
+    ["esc", "clear what you typed · stop Lumina mid-answer"],
+    ["ctrl+l", "clear the screen"],
+    ["ctrl+c", "clear what you typed · press twice to exit"]
+  ].forEach(function (s) { note(paint(SKY, s[0] + " ".repeat(12 - s[0].length)) + s[1]); });
+}
+
+async function setModel(id) {
+  MODEL = id;
+  const s = readJSON(SETTINGS_FILE);
+  s.model = id;
+  try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2)); }
+  catch (e) { /* this session still uses it */ }
+  ok("Using " + paint(PURPLE, modelLabel(id)) + (process.env.LUMINA_MODEL ? dim(" (LUMINA_MODEL is set, so new sessions start on " + process.env.LUMINA_MODEL + ")") : ""));
+}
+
+/* returns "exit" to end the session */
+async function runCommand(line, history) {
+  const parts = line.trim().split(/\s+/);
+  const cmd = ALIASES[parts[0].toLowerCase()] || parts[0].toLowerCase();
+  const arg = parts.slice(1).join(" ").trim();
+  switch (cmd) {
+    case "/exit": return "exit";
+    case "/help": helpText(); return;
+    case "/clear":
+      history.length = 0;
+      write("\x1b[2J\x1b[H");
+      banner(acct);
+      return;
+    case "/model": {
+      if (arg) {
+        const a = arg.toLowerCase();
+        const m = MODELS.find(function (x) { return x[0] === a || x[1].toLowerCase() === a; }) ||
+          MODELS.find(function (x) { return x[1].toLowerCase().indexOf(a) >= 0 || x[0].indexOf(a) >= 0; });
+        if (m) return setModel(m[0]);
+        return fail("No model called \"" + arg + "\". Type /model to pick from the list.");
+      }
+      write("  " + paint(PURPLE, "Choose a model") + dim(" · enter to pick, esc to keep " + modelLabel(MODEL)) + "\n\n");
+      const opts = MODELS.map(function (m) { return [m[1] + (m[0] === MODEL ? " " + G.tick : ""), m[2]]; });
+      const i = await choose(opts, Math.max(0, MODELS.findIndex(function (m) { return m[0] === MODEL; })));
+      write("\x1b[2A\r\x1b[J");             /* drop the picker's heading too */
+      if (i >= 0) return setModel(MODELS[i][0]);
+      return note(dim("Kept " + modelLabel(MODEL)));
+    }
+    case "/copy": {
+      const last = history.slice().reverse().find(function (m) { return m.role === "assistant"; });
+      if (!last) return note(dim("Nothing to copy yet."));
+      if (await copyText(last.content)) return ok("Copied Lumina's last answer.");
+      write("\x1b]52;c;" + Buffer.from(last.content).toString("base64") + "\x07");
+      return ok("Sent Lumina's last answer to your terminal's clipboard.");
+    }
+    case "/status": {
+      const a = await account(await token());
+      if (a.email || a.plan || a.local) acct = a;
+      const row = function (k, v) { note(dim(k + " ".repeat(10 - k.length)) + v); };
+      row("Model", paint(PURPLE, modelLabel(MODEL)) + dim(" · " + MODEL));
+      row("Account", a.local ? "Local server, no sign-in needed" : a.email ? a.email + (a.plan ? dim(" · " + a.plan) : "") : "Not signed in · type /login");
+      if (typeof a.used === "number" && a.limit) row("Today", a.used + " of " + a.limit + " messages used");
+      row("Server", base);
+      row("Version", "Lumina Code " + VERSION + dim(" · Node " + process.versions.node));
+      return;
+    }
+    case "/login":
+      if (local) return note(dim("The local server doesn't need a sign-in."));
+      await browserLogin(false);
+      acct = await account(await token());
+      return ok("Signed in" + (acct.email ? " as " + acct.email : "") + ".");
+    case "/logout":
+      try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ }
+      acct = {};
+      return ok("Signed out. Type /login to sign in again.");
+    default:
+      return fail("Unknown command " + parts[0] + ". Type /help to see the commands.");
+  }
+}
+const isCommand = function (t) {
+  const w = t.split(/\s+/)[0].toLowerCase();
+  return /^\/\S*$/.test(w) && (!!ALIASES[w] || COMMANDS.some(function (c) { return c[0] === w; }) || !/\s/.test(t.trim()));
+};
+
+/* ---------- sessions ---------- */
+
+async function session() {
+  startKeys();
+  hist.push.apply(hist, loadHistory());
+  let t = await token();
+  if (!local && !t) {
+    banner({});
+    if (!(await signInScreen())) return;
+    t = await token();
+  }
+  acct = await account(t);
+  banner(acct);
+  const history = [];
+  for (;;) {
+    const line = await readInput();
+    if (line === null) break;
+    echo(line);
+    if (isCommand(line.trim())) {
+      write("\n");
+      if (await runCommand(line, history) === "exit") break;
+      write("\n");
+      continue;
+    }
+    write("\n");
+    history.push({ role: "user", content: line });
+    try {
+      const answer = await respond(history);
+      if (answer) history.push({ role: "assistant", content: answer });
+      else history.pop();
+    } catch (e) {
+      history.pop();
+      fail(e.message);
+    }
+    write("\n");
+  }
+}
+
+/* stdin or stdout isn't a terminal (piped): plain lines in, plain text out */
+async function plainSession() {
+  banner({});
+  const history = [];
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: "> " });
+  rl.prompt();
+  for await (const line of rl) {
+    const text = line.trim();
+    if (text === "/exit" || text === "/quit") break;
+    if (text === "/clear") { history.length = 0; console.log("(cleared)"); }
+    else if (text) {
+      history.push({ role: "user", content: text });
+      try { history.push({ role: "assistant", content: await ask(history) }); process.stdout.write("\n"); }
+      catch (e) { history.pop(); console.error("Error: " + e.message); }
+    }
+    rl.prompt();
+  }
+}
+
+async function oneShot(q) {
+  if (!OUT_TTY) { await ask([{ role: "user", content: q }]); write("\n"); return; }
+  const sp = new Spinner(), md = new Renderer();
+  let first = true;
+  sp.start(VERBS[Math.floor(Math.random() * VERBS.length)]);
+  try {
+    await ask([{ role: "user", content: q }], {
+      onReasoning: function () { sp.label = "Thinking"; },
+      onStatus: function (d) { const l = STATUS[d.lumina_status]; if (l) sp.label = typeof l === "function" ? l(d) : l; },
+      onText: function (c) { if (first) { first = false; sp.stop(); } md.write(c); }
+    });
+  } finally { sp.stop(); md.end(); }
 }
 
 async function main() {
@@ -381,31 +1172,11 @@ async function main() {
   if (args[0] === "logout") { try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ } console.log("Signed out."); return; }
   await ensureBackend();
   const once = args.join(" ").trim();
-  if (once) { await ask([{ role: "user", content: once }]); return; }
-
-  let t = await token();
-  if (TTY && !local && !t) {
-    banner({});
-    if (!(await signInScreen())) return;
-    t = await token();
-  }
-  banner(await account(t));
-
-  const history = [];
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: paint(BLUE, "❯ ") });
-  rl.prompt();
-  for await (const line of rl) {
-    const text = line.trim();
-    if (text === "/exit" || text === "/quit") break;
-    if (text === "/clear") { history.length = 0; console.log(dim("(cleared)")); }
-    else if (text) {
-      history.push({ role: "user", content: text });
-      try { history.push({ role: "assistant", content: await ask(history) }); }
-      catch (e) { history.pop(); console.error("Error: " + e.message); }
-    }
-    rl.prompt();
-  }
+  if (once) return oneShot(once);
+  return TTY ? session() : plainSession();
 }
 
-function done(code) { if (child) child.kill(); process.exit(code); }
-main().then(function () { done(0); }, function (e) { console.error("Error: " + e.message); done(1); });
+function done(code) { restoreTerminal(); if (child) child.kill(); process.exit(code); }
+process.on("SIGINT", function () { done(130); });
+process.stdout.on("error", function (e) { if (e.code === "EPIPE") done(0); });   /* piped into head and friends */
+main().then(function () { done(0); }, function (e) { restoreTerminal(); console.error("Error: " + e.message); done(1); });
