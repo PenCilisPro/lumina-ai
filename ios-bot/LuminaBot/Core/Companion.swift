@@ -18,7 +18,23 @@ struct Companion: Codable, Identifiable, Equatable {
         (0x8b5cf6, 0xec4899),
         (0x10b981, 0x06b6d4),
         (0xf97316, 0xec4899),
-        (0xeab308, 0xf97316)
+        (0xeab308, 0xf97316),
+        // Added in 1.2: 15 more, picked to stay apart from the six above.
+        (0xf43f5e, 0xfb923c),
+        (0xdc2626, 0x9333ea),
+        (0xfb7185, 0xfde047),
+        (0x84cc16, 0x22c55e),
+        (0x2dd4bf, 0x84cc16),
+        (0x0ea5e9, 0x1e3a8a),
+        (0x6366f1, 0x06b6d4),
+        (0x7c3aed, 0x1e1b4b),
+        (0xc084fc, 0x60a5fa),
+        (0xfdba74, 0xf472b6),
+        (0xfacc15, 0xa16207),
+        (0x16a34a, 0x064e3b),
+        (0xd946ef, 0x6366f1),
+        (0x64748b, 0x0f172a),
+        (0xef4444, 0xf59e0b)
     ]
 
     var colorA: Color { Color(hex: Self.colors[abs(color) % Self.colors.count].a) }

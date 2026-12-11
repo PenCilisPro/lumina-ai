@@ -195,7 +195,7 @@ struct CompanionEditor: View {
                     Text("For example: \"A chill older sister who roasts me a little but always has my back.\"")
                 }
                 Section("Colour") {
-                    HStack(spacing: 12) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 12) {
                         ForEach(Companion.colors.indices, id: \.self) { i in
                             let c = Companion.colors[i]
                             Button { color = i } label: {
@@ -207,8 +207,10 @@ struct CompanionEditor: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text("Colour \(i + 1)"))
+                            .accessibilityAddTraits(color == i ? .isSelected : [])
                         }
                     }
+                    .padding(.vertical, 4)
                 }
             }
             .scrollContentBackground(.hidden)
