@@ -220,6 +220,58 @@ test("a vision request never falls back to a text-only model", async function (t
   assert.equal(last().model, shared.VISION_MODEL);
 });
 
+test("an older picture doesn't sink the reply when the vision model is down", async function (t) {
+  const req = await serve(t, chat);
+  mock.nvidia = function (payload, i) {
+    if (payload.model === shared.VISION_MODEL) return json(503, { error: "overloaded" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  const r = await send(req, { model: "lumina-comet", messages: [
+    { role: "user", content: [{ type: "text", text: "what is this" }, { type: "image_url", image_url: { url: PNG } }] },
+    { role: "assistant", content: "a cat" },
+    { role: "user", content: "hello" }
+  ] });
+  assert.equal(r.status, 200);
+  assert.equal(last().model, shared.MODELS["lumina-comet"].id);
+  const flat = JSON.stringify(last().messages);
+  assert.doesNotMatch(flat, /image_url/);
+  assert.match(flat, /image omitted/);
+});
+
+test("the desktop agent carries on without its screenshot when the vision model is down", async function (t) {
+  const req = await serve(t, chat);
+  const code = shared.MODELS["lumina-code"];
+  mock.nvidia = function (payload, i) {
+    if (payload.model === shared.VISION_MODEL || payload.model === code.id) return json(503, { error: "overloaded" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  const tools = [{ type: "function", function: { name: "read_file", description: "read", parameters: { type: "object", properties: { path: { type: "string" } } } } }];
+  const r = await send(req, { model: "lumina-code", agent: true, tools: tools, messages: [
+    { role: "user", content: "continue" },
+    { role: "user", content: [{ type: "text", text: "The screenshot from the last computer action:" }, { type: "image_url", image_url: { url: PNG } }] }
+  ] });
+  assert.equal(r.status, 200);
+  assert.equal(last().model, code.fallbackId, "vision, then Code's own model, then its backup");
+  assert.ok(last().tools && last().tools.length, "the tools still go along");
+  assert.doesNotMatch(JSON.stringify(last().messages), /image_url/);
+});
+
+test("a failed reply leaves one error line in the host's logs", async function (t) {
+  const req = await serve(t, chat);
+  mock.nvidia = function () { return json(503, { error: "overloaded" }); };
+  const lines = [];
+  const orig = console.error;
+  console.error = function (m) { lines.push(String(m)); };
+  try {
+    const r = await send(req, { model: "lumina-code-fast", messages: MSG });
+    assert.equal(r.status, 503);
+  } finally { console.error = orig; }
+  const hit = lines.filter(function (l) { return /chat failed: lumina-code-fast/.test(l); });
+  assert.equal(hit.length, 1);
+  assert.match(hit[0], /HTTP 503/);
+  assert.match(hit[0], /overloaded/);
+});
+
 test("streams pass through byte for byte", async function (t) {
   const req = await serve(t, chat);
   const sse = 'data: {"choices":[{"delta":{"content":"he"}}]}\n\ndata: {"choices":[{"delta":{"content":"llo"}}]}\n\ndata: [DONE]\n\n';
