@@ -448,7 +448,10 @@ struct SkillMark: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
         Group {
             if let name {
-                let c = color.flatMap { UInt32($0.dropFirst(), radix: 16) }.map { Color(hex: $0) } ?? Theme.accent
+                // A near-grey tile colour (the web's "Witty mode" is #495057)
+                // vanishes on the dark themes, so those fall back to the muted text colour.
+                let hex = color.flatMap { UInt32($0.dropFirst(), radix: 16) }
+                let c = hex.map { SkillMark.isGrey($0) ? Theme.muted : Color(hex: $0) } ?? Theme.accent
                 shape.fill(c.opacity(0.16))
                     .overlay {
                         Text(verbatim: String(name.prefix(1)).uppercased())
@@ -462,6 +465,11 @@ struct SkillMark: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    static func isGrey(_ hex: UInt32) -> Bool {
+        let r = Int((hex >> 16) & 0xff), g = Int((hex >> 8) & 0xff), b = Int(hex & 0xff)
+        return max(r, g, b) - min(r, g, b) < 24
     }
 }
 
@@ -510,6 +518,8 @@ struct SkillMarketView: View {
                 Text("“Lumina” skills are short instructions written for Lumina. The others are the SKILL.md files from github.com/anthropics/skills, downloaded from a fixed version.")
             }
         }
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 4, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search skills"))
