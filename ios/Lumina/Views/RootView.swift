@@ -55,6 +55,7 @@ enum AppSheet: Identifiable {
     case plans(String?)
     case changelog
     case taskRun(String)
+    case images
 
     var id: String {
         switch self {
@@ -63,6 +64,7 @@ enum AppSheet: Identifiable {
         case .plans(let r): return "plans" + (r ?? "")
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
+        case .images: return "images"
         }
     }
 }
@@ -76,6 +78,16 @@ final class AppRouter {
     var drawerOpen = false
     /// Open chat (nil = new chat).
     var chatID: String? = nil
+
+    init() {
+        // Screenshot mode opens the screen being captured.
+        switch DemoMode.screen {
+        case "chat", "attach", "models": chatID = DemoMode.chatID
+        case "drawer": chatID = DemoMode.chatID; drawerOpen = true
+        case "settings": sheet = .settings
+        default: break
+        }
+    }
 
     func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
 }
@@ -188,7 +200,8 @@ struct RootView: View {
     /// open the plans sheet instead of switching.
     private var tabView: some View {
         TabView(selection: tabSelection) {
-            ForEach(AppTab.allCases) { t in
+            // Images opens from the sidebar as a sheet, not from the tab bar.
+            ForEach(AppTab.allCases.filter { $0 != .images }) { t in
                 NavigationStack {
                     screen(t)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -197,7 +210,9 @@ struct RootView: View {
                         .toolbar { toolbar }
                 }
                 .tabItem {
-                    Label(t.label, systemImage: account.canUse(space: space(t)) ? t.icon : "lock.fill")
+                    Label { Text(t.label) } icon: {
+                        account.canUse(space: space(t)) ? Icons.image(t.icon) : Image(systemName: "lock")
+                    }
                 }
                 .badge(t == .tasks ? tasks.unseen : 0)
                 .tag(t)
@@ -231,7 +246,7 @@ struct RootView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
-                Image(systemName: "line.3.horizontal")
+                Icon("line.3.horizontal", size: 22)
                     .foregroundStyle(Theme.text)
             }
             .accessibilityLabel("Open menu")
@@ -241,7 +256,7 @@ struct RootView: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: newItem) {
-                Image(systemName: "square.and.pencil")
+                Icon("square.and.pencil", size: 21)
                     .foregroundStyle(Theme.text)
             }
             .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
@@ -259,7 +274,7 @@ struct RootView: View {
                     Label {
                         Text(verbatim: t.name + (account.canUse(space: space(t)) ? "" : " 🔒"))
                     } icon: {
-                        Image(systemName: router.tab == t ? "checkmark" : t.icon)
+                        router.tab == t ? Icons.image("checkmark") : Icons.image(t.icon)
                     }
                 }
             }
@@ -276,8 +291,8 @@ struct RootView: View {
                         .monospacedDigit()
                         .layoutPriority(1)
                 }
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.semibold))
+                Icon("chevron.down", size: 15)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 6 }
                     .foregroundStyle(Theme.muted)
             }
             .foregroundStyle(Theme.text)
@@ -301,6 +316,7 @@ struct RootView: View {
         case .plans(let reason): PlansSheet(reason: reason)
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
+        case .images: ImagesSheet()
         }
     }
 
@@ -391,4 +407,23 @@ func space(_ t: AppTab) -> String {
 
 func hideKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Images, opened from the sidebar now that it isn't in the tab bar.
+private struct ImagesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ImagesView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background { AmbientBackground() }
+                .navigationTitle("Images")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                }
+        }
+        .tint(Theme.accent)
+    }
 }

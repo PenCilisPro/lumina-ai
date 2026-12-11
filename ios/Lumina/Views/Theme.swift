@@ -24,7 +24,7 @@ enum Theme {
 
     private static let palettes: [String: Palette] = [
         "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0x9b9b9b, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
-        "midnight": Palette(app: 0x0a0a0c, background: 0x111114, bubble: 0x1d1d22, text: 0xe6e6eb, textSecondary: 0x9b9ba6, muted: 0x6b6b77, edgeBase: 0xffffff, edgeAlpha: 0.07, strongAlpha: 0.14, dark: true),
+        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x76767c, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
         "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x62857f, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
         "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x7670a3, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
         "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x6e6e6e, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
@@ -47,10 +47,15 @@ enum Theme {
     static var app: Color { Color(hex: palette.app) }
     static var background: Color { Color(hex: palette.background) }
     static var surface: Color { Color(hex: palette.bubble) }
+    /// Raised panels (composer, cards): a step up from the background.
+    static var raised: Color { palette.dark ? Color(hex: mix(palette.bubble, palette.background, 0.75)) : .white }
     static var text: Color { Color(hex: palette.text) }
     static var textSecondary: Color { Color(hex: palette.textSecondary) }
     static var muted: Color { Color(hex: palette.muted) }
-    static var codeBackground: Color { palette.dark ? Color(hex: 0x0d0d0d) : Color(hex: 0xf6f6f6) }
+    static var codeBackground: Color {
+        if palette.background == 0x000000 { return Color(hex: 0x111113) }  // Midnight: a step off pure black
+        return palette.dark ? Color(hex: 0x0d0d0d) : Color(hex: 0xf6f6f6)
+    }
     static var accent: Color { Color(hex: accentA) }
     static var accentSecondary: Color { Color(hex: accentB) }
     static var elevated: Color { Color(hex: palette.edgeBase).opacity(palette.dark ? 0.055 : 0.045) }
@@ -86,67 +91,54 @@ extension Color {
     }
 }
 
-/// The soft accent glow behind everything (body::before on the web).
+/// The screen's background. "Quiet Standard" (DESIGN.md): one flat
+/// theme color, no glow, so the conversation is the only thing to look at.
+/// (The name is kept from the old glowing background.)
 struct AmbientBackground: View {
-    @State private var drift = false
-
     var body: some View {
-        GeometryReader { geo in
-            let m = max(geo.size.width, geo.size.height)
-            let k = Theme.isDark ? 1.0 : 0.4
-            ZStack {
-                Theme.app
-                RadialGradient(colors: [Theme.accent.opacity(0.38 * k), .clear], center: .topLeading,
-                               startRadius: 0, endRadius: m * 0.36)
-                    .scaleEffect(x: 1.2, y: 1, anchor: .topLeading)
-                RadialGradient(colors: [Theme.accentSecondary.opacity(0.34 * k), .clear],
-                               center: UnitPoint(x: 1, y: 0.18), startRadius: 0, endRadius: m * 0.34)
-                RadialGradient(colors: [Theme.accentSecondary.opacity(0.22 * k), .clear],
-                               center: UnitPoint(x: 0.4, y: 1.1), startRadius: 0, endRadius: m * 0.45)
-                    .scaleEffect(x: 1.4, y: 1, anchor: UnitPoint(x: 0.4, y: 1.1))
-            }
-            .scaleEffect(drift ? 1.08 : 1)
-            .offset(x: drift ? -geo.size.width * 0.04 : 0, y: drift ? geo.size.height * 0.03 : 0)
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 26).repeatForever(autoreverses: true)) { drift = true }
-        }
-        .accessibilityHidden(true)
+        Theme.background
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
-/// Glass for floating surfaces (composer, toasts, cards over the
-/// background). iOS 26: Apple's Liquid Glass. Before that: frosted glass,
-/// a blur of what's behind, a tint, a 1px edge and a bright top rim (the
-/// web's .topbar / .composer).
+/// Floating surfaces (composer, suggestion cards, the sign-in card): a
+/// solid raised panel with a 1px edge and a soft shadow, the same on
+/// every iOS version. The system's own bars (tab bar, navigation bar,
+/// sheets) keep Apple's Liquid Glass on iOS 26.
 struct FrostedGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     var tint: Double = 0.52
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            frosted(content)
-        }
-    }
-
-    private func frosted(_ content: Content) -> some View {
         content
-            .background {
-                shape.fill(.ultraThinMaterial)
-                shape.fill(Theme.background.opacity(tint))
-                shape.fill(LinearGradient(colors: [Color.white.opacity(Theme.isDark ? 0.08 : 0.5), .clear],
-                                          startPoint: .top, endPoint: .center))
-            }
-            .overlay {
-                shape.strokeBorder(Theme.edge, lineWidth: 1)
-                shape.strokeBorder(LinearGradient(colors: [Theme.rim, .clear], startPoint: .top, endPoint: .init(x: 0.5, y: 0.25)),
-                                   lineWidth: 1)
-            }
+            .background { shape.fill(Theme.raised) }
+            .overlay { shape.strokeBorder(Theme.edge, lineWidth: 1) }
             .clipShape(shape)
-            .shadow(color: .black.opacity(Theme.isDark ? 0.28 : 0.08), radius: 18, y: 10)
+            .shadow(color: .black.opacity(Theme.isDark ? 0.22 : 0.06), radius: 14, y: 6)
+    }
+}
+
+/// Liquid Glass, turned down. On iOS 26 the surface is real glass tinted most
+/// of the way toward the theme's own surface colour, so it reads as a calm panel
+/// with only a hint of what scrolls under it; earlier iOS gets the solid fill.
+struct QuietGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var fill: Color = Theme.raised
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            let glass = Glass.regular.tint(fill.opacity(Theme.isDark ? 0.78 : 0.7))
+            content.glassEffect(interactive ? glass.interactive() : glass, in: shape)
+        } else {
+            content
+                .background {
+                    shape.fill(fill)
+                        .shadow(color: .black.opacity(Theme.isDark ? 0.25 : 0.07), radius: 16, y: 6)
+                }
+                .overlay { shape.strokeBorder(Theme.edge, lineWidth: 1) }
+        }
     }
 }
 
@@ -155,14 +147,18 @@ extension View {
         modifier(FrostedGlass(shape: shape, tint: tint))
     }
 
-    /// A round, outlined icon button like the composer's (+ / globe / bulb).
+    func quietGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
+        modifier(QuietGlass(shape: shape, fill: fill, interactive: interactive))
+    }
+
+    /// A round, outlined icon button like the composer's +.
     func circleButton(active: Bool = false, size: CGFloat = 36) -> some View {
         self
             .font(.system(size: 17, weight: .regular))
             .frame(width: size, height: size)
             .foregroundStyle(active ? Theme.accent : Theme.text.opacity(0.85))
-            .background(Circle().fill(active ? Theme.accent.opacity(0.16) : Theme.elevated))
-            .overlay(Circle().strokeBorder(active ? Theme.accent.opacity(0.5) : Theme.borderStrong, lineWidth: 1))
+            .background(Circle().fill(active ? Theme.accent.opacity(0.14) : Color.clear))
+            .overlay(Circle().strokeBorder(active ? Theme.accent.opacity(0.45) : Theme.borderStrong, lineWidth: 1))
             .contentShape(Circle())
     }
 
@@ -251,5 +247,15 @@ struct LuminaLogo: View {
             .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+/// Buttons that shrink a touch while held, and spring back.
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
