@@ -36,7 +36,7 @@ struct LuminaModel: Identifiable, Hashable {
     static let all: [LuminaModel] = [
         LuminaModel(name: "Lumina Comet 1.0", id: "lumina-comet", summary: "Fast everyday conversations", more: false, legacy: false),
         LuminaModel(name: "Lumina Aurora 1.0", id: "lumina-aurora", summary: "Balanced intelligence, speed, and reasoning", more: false, legacy: false),
-        LuminaModel(name: "Lumina Eclipse 1.0", id: "lumina-eclipse", summary: "Our smartest model · thinks it through and checks its work", more: false, legacy: false),
+        LuminaModel(name: "Lumina Eclipse 1.0", id: "lumina-eclipse", summary: "Thinks before it answers and checks its work", more: false, legacy: false),
         LuminaModel(name: "Lumina Flash 1.5", id: "lumina-flash", summary: "Fast and smarter: plans, checks, then answers", more: true, legacy: false),
         LuminaModel(name: "Lumina Aurora 2.0", id: "lumina-aurora-2", summary: "Legacy · the original Aurora", more: true, legacy: true),
         LuminaModel(name: "Lumina Eclipse 3.0", id: "lumina-eclipse-3", summary: "Legacy · the original Eclipse, no thinking stream", more: true, legacy: true)

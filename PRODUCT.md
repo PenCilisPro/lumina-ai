@@ -31,7 +31,7 @@ Unconfirmed. Today's differentiators in code are: no API keys on the client, key
 - Plans: Free ($0, 20 messages/day, Comet and Flash, Chat only), Pro ($19), Max ($100), Ultra ($250); Pro and up include every model and space. Defined in js/plans.js and enforced server-side.
 - Attachments (confirmed): images and PDFs. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF text is extracted in the browser; scanned PDFs without a text layer cannot be read.
 - Vercel serverless request bodies cap at about 4.5 MB, so images must be downscaled client-side before upload.
-- Eclipse is described as "Thinks before it answers", not as the most capable model: it is a 30B reasoning model, smaller than Aurora.
+- Eclipse is described as "Thinks before it answers", not as the most capable model: it runs on GLM 5.3 Flash, with the 30B Nemotron reasoning model as its fallback.
 - Tools: web search (DuckDuckGo, server-side), Deep Think, skills (prompt presets), thinking-level selector.
 
 ## Brand Commitments
