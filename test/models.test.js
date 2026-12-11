@@ -96,3 +96,16 @@ test("Code Fast runs on GPT-OSS 120B and falls back to the 30B Lightning model",
   if (!process.env.LUMINA_MODEL_CODE_FAST) assert.equal(m.id, "openai/gpt-oss-120b");
   assert.equal(m.fallbackId, "nvidia/nemotron-3.5-lightning-30b-a3b");
 });
+
+test("every model has a backup upstream that differs from its first choice", function () {
+  for (const [key, m] of Object.entries(MODELS)) {
+    assert.ok(m.fallbackId, key + " has no fallbackId");
+    assert.notEqual(m.fallbackId, m.id, key + " falls back to itself");
+  }
+});
+
+test("backup models never show in the app's model text", function () {
+  const ids = new Set(Object.values(MODELS).map((m) => m.fallbackId));
+  const shown = JSON.stringify(webConfig()) + read("ios/Lumina/Core/Config.swift");
+  for (const id of ids) assert.ok(!shown.includes(id), id + " is named in user-facing config");
+});

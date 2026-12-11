@@ -194,16 +194,17 @@ test("Eclipse falls back when its upstream can't be reached at all", async funct
   assert.equal(last().model, shared.MODELS["lumina-eclipse"].fallbackId);
 });
 
-test("a model without a fallback passes the upstream error through", async function (t) {
+test("when the backup model fails too, its upstream error passes through", async function (t) {
   const req = await serve(t, chat);
   mock.nvidia = function () { return json(503, { error: "overloaded" }); };
   const before = mock.nvidiaCalls.length;
   const r = await send(req, { model: "lumina-comet", messages: MSG });
   assert.equal(r.status, 503);
-  assert.equal(mock.nvidiaCalls.length - before, 1);
+  assert.equal(mock.nvidiaCalls.length - before, 2, "first choice, then the backup, then stop");
+  assert.equal(last().model, shared.MODELS["lumina-comet"].fallbackId);
 });
 
-test("NVIDIA unreachable and no fallback: 502", async function (t) {
+test("NVIDIA unreachable for the model and its backup: 502", async function (t) {
   const req = await serve(t, chat);
   mock.nvidia = function () { throw new TypeError("fetch failed"); };
   const r = await send(req, { model: "lumina-comet", messages: MSG });
