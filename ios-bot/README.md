@@ -17,10 +17,11 @@ it again after every reply and whenever you come back to the app.
 
 | Screen | What it does |
 | --- | --- |
-| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model. The phone button calls the companion: you talk, it answers out loud (Apple speech recognition and the phone's voices, on the device), and every turn lands in the chat |
+| Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model. The phone button calls the companion: you talk, it answers out loud (Apple speech recognition and the phone's voices, on the device), and every turn lands in the chat. Hold a message for reactions, Reply, Copy and Report. Tap empty space or scroll to hide the keyboard |
 | Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
 | You | Pick or make a companion, the model, check-in times, iPhone access (Calendar, Reminders, Alarms, and the alarms Lumina Bot set, with Cancel), theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
-| Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour |
+| Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour. Group chats: pick two to four companions who answer you and each other |
+
 
 How the companion changes your list: its reply ends with markers like
 `[[todo: Call the dentist | 2026-12-12 18:00]]` or `[[done: invoice]]`.
@@ -39,6 +40,36 @@ before iOS 26 they're a plain notification. iOS gives apps no access to
 the Clock app's own alarms, so the companion only sees the ones it set,
 and a timer has no live countdown on the Lock Screen (that needs a widget
 extension).
+
+Messages (`Views/MessageActions.swift`): hold a message for a reaction
+(kept on the phone; the companion doesn't see it), Reply (quotes the
+message above the box and sends it to the model as context), Copy, and,
+on the companion's replies, Report. A report goes to `POST /api/report`
+(`server/reports.js`), which stores it in the `lumina_reports` table with
+the reported reply, the reason, your note and the six messages before
+it. Only the user's own session can add a report and nobody can read them
+through the API: they're read in the Supabase dashboard (Table editor >
+lumina_reports) or with the service key. The table comes from
+`supabase/migrations/20261211020000_lumina_reports.sql`; until it has been
+run the endpoint answers 503 and the app says reports aren't switched on.
+
+Group chats (`ChatStore.sendGroup`): each message you send gets one
+reply from every companion in the group, one after another, each in its
+own personality and able to react to what the others just said. Then
+they stop and wait for you, so they never talk in a loop. That's 2 to 4
+model calls per message (one per companion), and each counts toward the
+daily limit like a normal message. Group replies don't change your list
+or your phone.
+
+Calls and languages (`Core/VoiceCall.swift`, Settings > Calls): Apple's
+recognizer listens in one language at a time: Automatic (Thai when Thai
+is one of the iPhone's languages, otherwise the iPhone's language),
+English or Thai. In Thai the companion is told to answer in spoken Thai
+and the reply is read by the iPhone's Thai voice. Thai recognition uses
+Apple's servers, so it needs a connection. The phone button in a group
+chat starts a group call: everyone answers in turn, each read in its own
+voice (pitch and speed differ, since iOS has one Thai voice), then the
+call listens to you again. Tap whoever is talking to cut the round short.
 
 Avatar moods: idle (blinks, looks around), listening (you're typing),
 thinking (ring spins), talking (mouth moves while the reply streams),

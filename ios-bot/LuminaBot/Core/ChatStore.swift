@@ -24,11 +24,40 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// Calendar events, reminders, alarms and timers the companion
     /// proposed; each waits for a tap on Add.
     var proposals: [DeviceProposal]? = nil
+    /// An emoji you reacted with (long-press the message).
+    var reaction: String? = nil
+    /// The message you were replying to when you sent this one.
+    var replyTo: Quote? = nil
+    /// You reported this reply to Lumina.
+    var reported: Bool? = nil
+    /// In a group chat: the companion who wrote this reply.
+    var speaker: String? = nil
+
+    /// A short copy of the message being replied to.
+    struct Quote: Codable, Equatable {
+        var id: String
+        var role: Role
+        var text: String
+        /// Who wrote it, in a group chat.
+        var name: String? = nil
+    }
 
     var hasAttachments: Bool { !(attachments ?? []).isEmpty }
 
+    /// What the model reads: a reply carries the message it answers, so
+    /// "this one" and "what you said" make sense.
+    var forModel: String {
+        guard let q = replyTo else { return raw }
+        let who = q.role == .user ? "my earlier message" : (q.name.map { "\($0)'s message" } ?? "your earlier message")
+        return "(Replying to \(who): \"\(q.text)\")\n\(raw)"
+    }
+
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
-         notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil) {
+         notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil,
+         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil) {
+        self.speaker = speaker
+        self.reaction = reaction
+        self.replyTo = replyTo
         self.proposals = (proposals?.isEmpty ?? true) ? nil : proposals
         self.attachments = (attachments?.isEmpty ?? true) ? nil : attachments
         self.role = role
@@ -67,6 +96,7 @@ final class ChatStore {
         if demo {
             threads["lumi"] = DemoMode.screen == "home" ? [] :
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() : DemoMode.messages())
+            threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
@@ -104,7 +134,8 @@ final class ChatStore {
         send(ask, checkIn: kind, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
-    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false, companion: Companion,
+    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
+              language: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -112,7 +143,7 @@ final class ChatStore {
         let cid = companion.id
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
         var list = threads[cid] ?? []
-        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments))
+        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments, replyTo: replyTo))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
 
         // History: everything that went well, newest last.
@@ -120,7 +151,7 @@ final class ChatStore {
         // files as text, built the same way as the main app.
         let history = list.filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
         let asChat = history.map { m in
-            ChatMessage(role: m.role == .user ? .user : .assistant, content: m.raw, attachments: m.attachments)
+            ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
         }
         var system = Self.systemPrompt(companion, todos: todos, device: device)
         if let skill = BotSkill.key(settings.skill) {
@@ -128,6 +159,7 @@ final class ChatStore {
         }
         if voice {
             system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
+            system += Self.spokenLanguageNote(language)
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
@@ -197,7 +229,7 @@ final class ChatStore {
         guard let ask = list.last, ask.role == .user else { return }
         list.removeLast()
         threads[companion.id] = list
-        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
     private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> [String] {
@@ -239,6 +271,190 @@ final class ChatStore {
         busy.status = .working
         set(busy)
         Task { set(await device.perform(p)) }
+    }
+
+    // MARK: - Group chats
+
+    /// Send to a group: every companion in it answers once, in order, each
+    /// seeing what the ones before said, then the round ends and they wait
+    /// for you. One message costs one reply per companion (2 to 4), each
+    /// counted like a normal message. A failed or stopped reply ends the
+    /// round. Group replies don't change your list or your phone.
+    func sendGroup(_ text: String, group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
+                   voice: Bool = false, language: String? = nil,
+                   settings: BotSettings, auth: AuthService, account: AccountState) {
+        guard !generating else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, members.count >= 2 else { return }
+        var list = threads[group.id] ?? []
+        list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, replyTo: replyTo))
+        if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[group.id] = list
+        runRound(group: group, members: members, voice: voice, language: language,
+                 settings: settings, auth: auth, account: account)
+    }
+
+    /// After a failed group reply: drop it and let the rest of the round answer.
+    func retryGroup(group: BotGroup, members: [Companion], settings: BotSettings, auth: AuthService, account: AccountState) {
+        guard !generating, var list = threads[group.id], let last = list.last, last.error != nil else { return }
+        list.removeLast()
+        threads[group.id] = list
+        runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+    }
+
+    private func runRound(group: BotGroup, members: [Companion], voice: Bool = false, language: String? = nil,
+                          settings: BotSettings, auth: AuthService, account: AccountState) {
+        let gid = group.id
+        // Who still has to answer the last thing you said.
+        let list = threads[gid] ?? []
+        let lastUser = list.lastIndex(where: { $0.role == .user }) ?? -1
+        let answered = Set(list.suffix(from: lastUser + 1).compactMap { $0.speaker })
+        var queue = members.filter { !answered.contains($0.id) }
+        // Someone you named goes first.
+        if lastUser >= 0 {
+            let said = list[lastUser].text.lowercased()
+            if let i = queue.firstIndex(where: { said.contains($0.name.lowercased()) }), i > 0 {
+                queue.insert(queue.remove(at: i), at: 0)
+            }
+        }
+        guard !queue.isEmpty else { return }
+        if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
+        let model = settings.model
+        let you = auth.displayName
+        generating = true
+        talking = false
+        persist()
+        task = Task { [weak self] in
+            guard let self else { return }
+            for c in queue {
+                let reply = BotMessage(role: .assistant, text: "", raw: "", speaker: c.id)
+                var now = self.threads[gid] ?? []
+                now.append(reply)
+                self.threads[gid] = now
+                self.talking = false
+                let payload = Self.groupPayload(for: c, members: members, group: group, you: you,
+                                                history: now.dropLast().filter { $0.error == nil && !$0.raw.isEmpty },
+                                                voice: voice, language: language)
+                let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
+                                              onProgress: { p in
+                                                  if !p.text.isEmpty { self.talking = true }
+                                                  self.edit(reply.id, in: gid) { $0.text = Self.groupVisible(p.text, name: c.name) }
+                                              })
+                let shown = Self.groupVisible(r.text, name: c.name)
+                var stop = false
+                self.edit(reply.id, in: gid) { m in
+                    m.raw = shown
+                    m.text = shown
+                    if r.cancelled {
+                        stop = true
+                        if shown.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(c.name) mid-reply.")) }
+                    } else if let e = r.error {
+                        stop = true
+                        m.error = APIError.reply(e)
+                    } else if shown.isEmpty {
+                        stop = true
+                        m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(c.name) went quiet. Tap Try again."))
+                    }
+                }
+                if r.error == nil && !r.cancelled { account.noteMessage(model) }
+                self.persist()
+                if stop || Task.isCancelled { break }
+            }
+            self.finishedAt = Date()
+            self.generating = false
+            self.talking = false
+            self.task = nil
+            self.persist()
+            await account.refresh(auth: auth)
+        }
+    }
+
+    /// On a call: which language to speak. "th-TH" asks for Thai; otherwise
+    /// the reply follows whatever language the user just spoke.
+    static func spokenLanguageNote(_ language: String?) -> String {
+        if language?.hasPrefix("th") == true {
+            return " The user is speaking Thai, and your reply is read aloud by a Thai voice: answer in natural, spoken Thai (Thai script, no romanisation), even if earlier messages were in English."
+        }
+        return " Answer in the language the user just spoke."
+    }
+
+    /// Strip markers and a "Name:" the model may add in front of its own line.
+    static func groupVisible(_ text: String, name: String) -> String {
+        var t = ActionParser.visible(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        for prefix in ["[\(name)]:", "\(name):", "**\(name):**", "**\(name)**:"] where t.lowercased().hasPrefix(prefix.lowercased()) {
+            t = String(t.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return t
+    }
+
+    /// The request for one companion's turn: its own lines are its replies,
+    /// everyone else's (yours and the others') come in as one "user" turn
+    /// with names in brackets, so roles always alternate.
+    static func groupPayload(for c: Companion, members: [Companion], group: BotGroup, you: String,
+                             history: [BotMessage], voice: Bool = false, language: String? = nil,
+                             now: Date = Date()) -> [[String: Any]] {
+        let others = members.filter { $0.id != c.id }.map(\.name)
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "EEEE d MMMM yyyy, HH:mm"
+        let system = """
+        You are \(c.name), an AI companion in the Lumina Bot app. Your personality: \(c.vibe)
+        You're in a group chat called "\(group.name)" with \(you) and the other companions \(ListFormatter.localizedString(byJoining: others)). Each message from someone else starts with their name in brackets, like [\(others.first ?? "Nova")].
+        Reply only as \(c.name), in your own voice: one to three short sentences, casual, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
+        No markdown headings and no [[markers]]. It's \(f.string(from: now)).
+        """ + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, with no emoji, lists or links." + spokenLanguageNote(language) : "")
+        var turns: [(role: String, text: String)] = []
+        for m in history.suffix(historyCap) {
+            let mine = m.role == .assistant && m.speaker == c.id
+            let line: String
+            if m.role == .user {
+                line = "[\(you)]: " + m.forModel
+            } else if mine {
+                line = m.raw
+            } else {
+                let who = members.first { $0.id == m.speaker }?.name ?? "Companion"
+                line = "[\(who)]: " + m.raw
+            }
+            let role = mine ? "assistant" : "user"
+            if let last = turns.last, last.role == role {
+                turns[turns.count - 1].text += "\n\n" + line
+            } else {
+                turns.append((role, line))
+            }
+        }
+        if turns.first?.role == "assistant" { turns.removeFirst() }
+        var payload: [[String: Any]] = [["role": "system", "content": system]]
+        payload.append(contentsOf: turns.map { ["role": $0.role, "content": $0.text] })
+        return payload
+    }
+
+    // MARK: - Reactions and reports
+
+    /// Set or clear (same emoji again, or nil) your reaction to a message.
+    func react(_ emoji: String?, message id: String, in cid: String) {
+        edit(id, in: cid) { m in m.reaction = (emoji == nil || m.reaction == emoji) ? nil : emoji }
+        persist()
+    }
+
+    /// Send a companion reply to Lumina's reports list (POST /api/report)
+    /// with the few messages before it, and mark it reported.
+    func report(_ id: String, in thread: String, companion: Companion, reason: String, note: String, model: String,
+                auth: AuthService) async throws {
+        let list = threads[thread] ?? []
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return }
+        let m = list[i]
+        let context: [[String: String]] = list[max(0, i - 6)..<i]
+            .filter { $0.error == nil && !$0.text.isEmpty }
+            .map { ["role": $0.role.rawValue, "text": String($0.text.prefix(2000))] }
+        if !demo {
+            let token = try await auth.validAccessToken()
+            try await LuminaAPI.request("POST", "api/report", body: [
+                "app": "bot", "reason": reason, "note": note, "message": m.text,
+                "model": model, "companion": companion.name, "context": context
+            ], token: token, timeout: 20)
+        }
+        edit(id, in: thread) { $0.reported = true }
+        persist()
     }
 
     private func edit(_ id: String, in cid: String, _ change: (inout BotMessage) -> Void) {

@@ -102,6 +102,18 @@ struct SettingsView: View {
                 }
                 .id("device")
 
+                Section {
+                    Picker(selection: $settings.callLanguage) {
+                        ForEach(BotSettings.callLanguages, id: \.id) { l in Text(verbatim: l.name).tag(l.id) }
+                    } label: {
+                        Label("Call language", systemImage: "waveform")
+                    }
+                } header: {
+                    Text("Calls")
+                } footer: {
+                    Text("What you speak on calls. Thai uses Apple's Thai speech recognition and the Thai voice, and your companion answers in Thai. Automatic picks Thai when Thai is one of your iPhone's languages.")
+                }
+
                 Section("Look") {
                     Picker("Theme", selection: $settings.theme) {
                         ForEach(BotSettings.themes, id: \.id) { t in Text(verbatim: t.name).tag(t.id) }

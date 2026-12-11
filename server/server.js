@@ -183,6 +183,20 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  if (pathname === "/api/report") {
+    const reports = require("./reports");
+    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return null; }
+        return reports.reportApi(req.method, body, req.headers.authorization);
+      })
+      .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
   /* scheduled tasks: /api/tasks, /api/tasks/tick (pg_cron), /api/push */
   if (pathname === "/api/tasks" || pathname === "/api/tasks/tick" || pathname === "/api/push") {
     const tasks = require("./tasks");

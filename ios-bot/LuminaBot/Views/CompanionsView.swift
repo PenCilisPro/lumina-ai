@@ -7,12 +7,24 @@ struct CompanionsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing: Companion? = nil
     @State private var creating = false
+    @State private var editingGroup: BotGroup? = nil
+    @State private var creatingGroup = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                groupsSection
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                Text("Companions")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .textCase(.uppercase)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(companions.all) { c in
                         card(c)
@@ -34,7 +46,9 @@ struct CompanionsView: View {
                     }
                     .buttonStyle(PressableStyle())
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
             }
             .background(AmbientBackground())
             .navigationTitle("Companions")
@@ -44,21 +58,76 @@ struct CompanionsView: View {
             }
             .sheet(isPresented: $creating) { CompanionEditor(companion: nil).sheetBackground() }
             .sheet(item: $editing) { c in CompanionEditor(companion: c).sheetBackground() }
+            .sheet(isPresented: $creatingGroup) { GroupEditor(group: nil).sheetBackground() }
+            .sheet(item: $editingGroup) { g in GroupEditor(group: g).sheetBackground() }
             .task {
-                // Screenshot mode: open the editor for a new companion.
-                guard DemoMode.screen == "companion-edit" else { return }
+                // Screenshot mode: open the editor for a new companion or group.
+                guard DemoMode.screen == "companion-edit" || DemoMode.screen == "group-edit" else { return }
                 try? await Task.sleep(for: .milliseconds(700))
-                creating = true
+                if DemoMode.screen == "group-edit" { creatingGroup = true } else { creating = true }
             }
         }
         .tint(Theme.accent)
         .foregroundStyle(Theme.text)
     }
 
+    /// Group chats: tap one to talk to everyone in it.
+    private var groupsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Group chats")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .textCase(.uppercase)
+                .padding(.horizontal, 4)
+            ForEach(companions.groups) { g in
+                let active = g.id == companions.activeGroupID
+                Button {
+                    companions.activeGroupID = g.id
+                    dismiss()
+                } label: {
+                    HStack(spacing: 12) {
+                        GroupFaces(members: companions.members(of: g), size: 34)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: g.name).font(.system(size: 16, weight: .semibold))
+                            Text(verbatim: ListFormatter.localizedString(byJoining: companions.members(of: g).map(\.name)))
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        if active { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                    }
+                    .padding(12)
+                    .card()
+                    .overlay {
+                        if active {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accent.opacity(0.7), lineWidth: 1.5)
+                        }
+                    }
+                }
+                .buttonStyle(PressableStyle())
+                .contextMenu {
+                    Button { editingGroup = g } label: { Label("Edit", systemImage: "pencil") }
+                    Button(role: .destructive) { companions.deleteGroup(g.id) } label: { Label("Delete", systemImage: "trash") }
+                }
+            }
+            Button { creatingGroup = true } label: {
+                Label("New group chat", systemImage: "person.3")
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Theme.borderStrong, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])))
+            }
+            .buttonStyle(PressableStyle())
+        }
+    }
+
     private func card(_ c: Companion) -> some View {
-        let active = c.id == companions.activeID
+        let active = c.id == companions.activeID && companions.activeGroupID == nil
         return Button {
             companions.activeID = c.id
+            companions.activeGroupID = nil
             Notifier.scheduleCheckIns(settings: settings, companion: c)
         } label: {
             VStack(spacing: 8) {
@@ -177,6 +246,86 @@ struct CompanionEditor: View {
             companions.update(c)
         } else {
             companions.create(name: name, vibe: finalVibe, color: color)
+        }
+        dismiss()
+    }
+}
+
+/// Name a group chat and pick who's in it (two to four companions).
+struct GroupEditor: View {
+    @Environment(CompanionStore.self) private var companions
+    @Environment(\.dismiss) private var dismiss
+    let group: BotGroup?
+
+    @State private var name = ""
+    @State private var picked: [String] = []
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("The crew", text: $name)
+                }
+                Section {
+                    ForEach(companions.all) { c in
+                        let on = picked.contains(c.id)
+                        Button {
+                            if on { picked.removeAll { $0 == c.id } }
+                            else if picked.count < BotGroup.maxMembers { picked.append(c.id) }
+                        } label: {
+                            HStack(spacing: 12) {
+                                AvatarView(companion: c, mood: on ? .happy : .idle, size: 38, animate: false)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(verbatim: c.name).font(.system(size: 16, weight: .medium))
+                                    Text(verbatim: c.vibe).font(.system(size: 12)).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                                }
+                                Spacer()
+                                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!on && picked.count >= BotGroup.maxMembers)
+                    }
+                } header: {
+                    Text("Who's in it (\(picked.count) of \(BotGroup.maxMembers))")
+                } footer: {
+                    Text("Each message you send gets one reply from every companion in the group, in turn, then they wait for you. That's 2 to 4 replies per message, and each one counts toward your daily limit.")
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .navigationTitle(group == nil ? "New group chat" : "Edit group chat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(group == nil ? "Create" : "Save", action: save)
+                        .disabled(picked.count < 2)
+                }
+            }
+            .onAppear {
+                if let group {
+                    name = group.name
+                    picked = group.members
+                } else if DemoMode.isOn {
+                    name = "Study buddies"
+                    picked = ["sage", "lumi"]
+                }
+            }
+        }
+        .tint(Theme.accent)
+    }
+
+    private func save() {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        let finalName = n.isEmpty ? ListFormatter.localizedString(byJoining: picked.compactMap { id in companions.all.first { $0.id == id }?.name }) : n
+        if var g = group {
+            g.name = finalName
+            g.members = picked
+            companions.updateGroup(g)
+        } else {
+            companions.createGroup(name: finalName, members: picked)
         }
         dismiss()
     }

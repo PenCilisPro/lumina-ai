@@ -21,6 +21,23 @@ final class BotSettings {
     var morningMinutes: Int { didSet { save("morningMinutes", morningMinutes) } }
     var eveningOn: Bool { didSet { save("eveningOn", eveningOn) } }
     var eveningMinutes: Int { didSet { save("eveningMinutes", eveningMinutes) } }
+    /// What you speak on calls: "auto" (the phone's languages), "en-US" or "th-TH".
+    var callLanguage: String { didSet { save("callLanguage", callLanguage) } }
+
+    static let callLanguages: [(id: String, name: String)] = [
+        ("auto", "Automatic"), ("en-US", "English"), ("th-TH", "ไทย (Thai)")
+    ]
+
+    /// The language calls listen for. Automatic picks Thai when Thai is one
+    /// of the phone's languages (Settings > General > Language & Region),
+    /// otherwise the phone's own language.
+    var resolvedCallLanguage: String {
+        if callLanguage != "auto" { return callLanguage }
+        if Locale.preferredLanguages.contains(where: { $0.lowercased().hasPrefix("th") }) { return "th-TH" }
+        return Locale.current.identifier(.bcp47)
+    }
+
+    var isThaiCall: Bool { resolvedCallLanguage.hasPrefix("th") }
 
     static let themes: [(id: String, name: String)] = [
         ("midnight", "Midnight"), ("lumina-dark", "Dark"), ("light", "Light")
@@ -42,6 +59,8 @@ final class BotSettings {
         morningMinutes = d.object(forKey: "set.morningMinutes") as? Int ?? 8 * 60
         eveningOn = d.object(forKey: "set.eveningOn") as? Bool ?? true
         eveningMinutes = d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60
+        callLanguage = DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" ? "th-TH"
+            : (d.string(forKey: "set.callLanguage") ?? "auto")
         Theme.apply(theme: theme, accent: accent)
     }
 

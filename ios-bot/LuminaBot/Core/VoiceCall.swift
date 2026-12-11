@@ -9,6 +9,12 @@ import Observation
 /// like any message (it lands in the chat too), and the phone's voices read
 /// it out. Then it listens again. A pause of about a second ends your turn;
 /// tapping the companion while it talks cuts it off.
+///
+/// It listens in one language (`language`, from Settings > Calls): Apple's
+/// recognizer can't follow Thai and English at once. Replies are read in
+/// the voice of whatever language they're written in. In a group call each
+/// companion's line is queued and read in turn, each in its own voice, and
+/// the call listens again once the whole round has been read.
 @MainActor
 @Observable
 final class VoiceCall: NSObject {
@@ -25,10 +31,18 @@ final class VoiceCall: NSObject {
     private(set) var startedAt = Date()
     var muted = false { didSet { muted ? stopListening() : resumeListening() } }
 
+    /// Who is talking right now (a companion id).
+    private(set) var speaker: String
+    /// Set by the call screen while a group round is still being written,
+    /// so the call waits for the rest instead of listening.
+    var moreComing = false { didSet { if !moreComing, oldValue, phase == .thinking, queue.isEmpty { listen() } } }
+
     /// Sends what you said; set by the call screen.
     var onUtterance: (String) -> Void = { _ in }
 
-    private let companionID: String
+    /// The recognizer's language, like "th-TH".
+    let language: String
+    private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
     private var recognizer: SFSpeechRecognizer?
@@ -40,15 +54,26 @@ final class VoiceCall: NSObject {
     /// How long a pause ends your turn.
     private static let pause: Duration = .milliseconds(1300)
 
-    init(companionID: String) {
-        self.companionID = companionID
+    init(companionID: String, language: String) {
+        self.speaker = companionID
+        self.language = language
         super.init()
         synth.delegate = self
         if DemoMode.isOn {
             phase = .speaking
-            heard = "What should I do first today?"
-            saying = "Start with Mai's invoice. It slipped from yesterday and it's a ten minute job. Then the dentist call at six."
             startedAt = Date().addingTimeInterval(-83)
+            switch DemoMode.screen {
+            case "call-thai":
+                heard = "วันนี้ควรทำอะไรก่อนดี"
+                saying = "เริ่มจากใบแจ้งหนี้ของใหม่ก่อนเลย ค้างมาจากเมื่อวาน ใช้แค่สิบนาที แล้วค่อยโทรหาหมอฟันตอนหกโมงเย็น"
+            case "group-call":
+                speaker = "nova"
+                heard = "ไปยิมดีหรือพักดี"
+                saying = "ฉันว่าพักเถอะ เมื่อวานเล่นขาหนักแล้ว พรุ่งนี้ค่อยไปเต็มที่"
+            default:
+                heard = "What should I do first today?"
+                saying = "Start with Mai's invoice. It slipped from yesterday and it's a ten minute job. Then the dentist call at six."
+            }
         }
     }
 
@@ -62,8 +87,12 @@ final class VoiceCall: NSObject {
             phase = .failed(String(localized: "Calls need the microphone and speech recognition. You can turn them on for Lumina Bot in Settings."))
             return
         }
-        recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
-        guard recognizer?.isAvailable == true else {
+        guard let r = SFSpeechRecognizer(locale: Locale(identifier: language)) else {
+            phase = .failed(String(localized: "This iPhone can't recognise that language. Pick another one in Settings > Calls."))
+            return
+        }
+        recognizer = r
+        guard r.isAvailable else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
         }
@@ -82,6 +111,7 @@ final class VoiceCall: NSObject {
     func end() {
         guard phase != .ended else { return }
         phase = .ended
+        queue = []
         stopListening()
         synth.stopSpeaking(at: .immediate)
         if !DemoMode.isOn {
@@ -179,36 +209,75 @@ final class VoiceCall: NSObject {
 
     /// The reply arrived (or failed): read it out, then listen again.
     func reply(_ text: String) {
+        say(text, as: speaker)
+    }
+
+    /// Read a line in this companion's voice; if someone is still talking,
+    /// it waits its turn. Listening starts again once nobody is left to talk
+    /// and `moreComing` is off.
+    func say(_ text: String, as who: String) {
         guard phase != .ended else { return }
         let spoken = Self.speakable(text)
-        guard !spoken.isEmpty else { listen(); return }
+        if spoken.isEmpty {
+            if phase == .thinking, queue.isEmpty, !moreComing { listen() }
+            return
+        }
+        if phase == .speaking {
+            queue.append((spoken, who))
+        } else {
+            speak(spoken, as: who)
+        }
+    }
+
+    private func speak(_ spoken: String, as who: String) {
+        stopListening()
+        speaker = who
         saying = spoken
         phase = .speaking
         let u = AVSpeechUtterance(string: spoken)
         u.voice = voice(for: spoken)
-        let (rate, pitch) = style
+        let (rate, pitch) = style(for: who, thai: u.voice?.language.hasPrefix("th") == true)
         u.rate = rate
         u.pitchMultiplier = pitch
-        u.postUtteranceDelay = 0.1
+        u.postUtteranceDelay = 0.15
         synth.speak(u)
     }
 
-    /// Tap while it talks: stop and listen.
+    /// Tap while it talks: stop everyone and listen. The call screen also
+    /// stops a group round that's still being written.
     func interrupt() {
-        guard phase == .speaking else { return }
+        guard phase == .speaking || phase == .thinking else { return }
+        queue = []
+        moreComing = false
         synth.stopSpeaking(at: .immediate)
         listen()
     }
 
     fileprivate func doneSpeaking() {
         guard phase == .speaking else { return }
-        listen()
+        if !queue.isEmpty {
+            let next = queue.removeFirst()
+            speak(next.text, as: next.speaker)
+        } else if moreComing {
+            phase = .thinking
+        } else {
+            listen()
+        }
     }
 
-    /// Each built-in companion sounds a little different.
-    private var style: (Float, Float) {
+    /// Each built-in companion sounds a little different. The phone has one
+    /// Thai voice, so in Thai the pitch carries more of the difference.
+    private func style(for who: String, thai: Bool) -> (Float, Float) {
         let base = AVSpeechUtteranceDefaultSpeechRate
-        switch companionID {
+        if thai {
+            switch who {
+            case "nova": return (base * 1.02, 1.25)
+            case "sage": return (base * 0.92, 0.82)
+            case "volt": return (base * 1.08, 1.1)
+            default: return (base * 0.98, 1.0)
+            }
+        }
+        switch who {
         case "nova": return (base * 1.04, 1.12)
         case "sage": return (base * 0.94, 0.92)
         case "volt": return (base * 1.1, 1.05)
@@ -219,13 +288,15 @@ final class VoiceCall: NSObject {
     /// A voice in the reply's own language (Thai for Thai, and so on).
     private func voice(for text: String) -> AVSpeechSynthesisVoice? {
         let r = NLLanguageRecognizer()
+        if language.hasPrefix("th") { r.languageHints = [.thai: 0.7, .english: 0.3] }
         r.processString(text)
-        let lang = r.dominantLanguage?.rawValue ?? Locale.current.language.languageCode?.identifier ?? "en"
+        let lang = r.dominantLanguage?.rawValue ?? String(language.prefix(2))
         let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang) }
-        let regional = voices.filter { $0.language == lang + "-" + (Locale.current.region?.identifier ?? "") }
+        let region = lang == "th" ? "TH" : (Locale.current.region?.identifier ?? "")
+        let regional = voices.filter { $0.language == lang + "-" + region }
         let pool = regional.isEmpty ? voices : regional
         return pool.max { $0.quality.rawValue < $1.quality.rawValue }
-            ?? AVSpeechSynthesisVoice(language: Locale.current.identifier)
+            ?? AVSpeechSynthesisVoice(language: lang == "th" ? "th-TH" : language)
     }
 
     /// No emoji, markdown or links read aloud.

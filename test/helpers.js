@@ -35,7 +35,9 @@ function createMock() {
       return json(200, { model: payload.model, choices: [{ message: { role: "assistant", content: "ok" } }] });
     },
     ddgHtml: "",
-    ddgCalls: 0
+    ddgCalls: 0,
+    reports: [],               /* { token, row } inserted into lumina_reports */
+    reportsMissing: false      /* the reports migration hasn't run */
   };
 
   async function fakeFetch(input, init) {
@@ -51,6 +53,12 @@ function createMock() {
       const plan = planOf(token);
       if (!plan) return json(401, { msg: "invalid JWT" });
       return json(200, { id: "uid-" + token, email: token + "@example.com", app_metadata: plan === "weird" ? { plan: "PLATINUM" } : { plan: plan } });
+    }
+    if (url.origin === SUPA_URL && url.pathname === "/rest/v1/lumina_reports") {
+      if (state.reportsMissing) return json(404, { code: "PGRST205", message: "Could not find the table 'public.lumina_reports'" });
+      if (!planOf(token)) return json(401, { message: "JWT expired" });
+      state.reports.push({ token: token, apikey: headers.get("apikey"), row: JSON.parse(init.body) });
+      return new Response(null, { status: 201 });
     }
     const rpc = url.origin === SUPA_URL && /^\/rest\/v1\/rpc\/(.+)$/.exec(url.pathname);
     if (rpc) {
