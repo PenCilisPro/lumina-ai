@@ -38,7 +38,12 @@ jobs:
           xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
             -sdk iphonesimulator -arch arm64 \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            SYMROOT="$PWD/build" build | tail -n 60
+            SYMROOT="$PWD/build" build > build.log 2>&1 || {
+              grep -E "error:|warning: .*deprecated" build.log | sort -u | head -n 80
+              tail -n 40 build.log
+              exit 1
+            }
+          tail -n 5 build.log
 
       - name: Capture screens
         run: ios/scripts/screenshots.sh build/Debug-iphonesimulator/Lumina.app shots
