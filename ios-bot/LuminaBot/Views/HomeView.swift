@@ -394,7 +394,7 @@ struct HomeView: View {
         guard DemoMode.isOn else { return }
         let lastReply = messages.last { $0.role == .assistant }
         switch DemoMode.screen {
-        case "message-actions": selected = lastReply
+        case "message-actions", "emoji-picker": selected = lastReply
         case "report": reporting = lastReply
         case "reply-compose":
             if let m = lastReply {

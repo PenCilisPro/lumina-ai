@@ -42,7 +42,9 @@ and a timer has no live countdown on the Lock Screen (that needs a widget
 extension).
 
 Messages (`Views/MessageActions.swift`): hold a message for a reaction
-(kept on the phone; the companion doesn't see it), Reply (quotes the
+(kept on the phone; the companion doesn't see it). The row shows your six
+most recent reactions; "+" opens every emoji, searchable by its English
+name (`Views/EmojiPicker.swift`). Then Reply (quotes the
 message above the box and sends it to the model as context), Copy, and,
 on the companion's replies, Report. A report goes to `POST /api/report`
 (`server/reports.js`), which stores it in the `lumina_reports` table with
