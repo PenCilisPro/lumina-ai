@@ -288,7 +288,8 @@ struct HomeView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let skill = BotSkill.key(settings.skill) {
+            // Skills only apply to one-to-one chats; group replies don't use them.
+            if group == nil, let skill = BotSkill.key(settings.skill) {
                 Button { settings.skill = "" } label: {
                     HStack(spacing: 6) {
                         Image(systemName: skill.icon).font(.system(size: 12, weight: .semibold))
