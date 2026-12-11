@@ -89,7 +89,7 @@ impl Plan {
     /// `None` = every model.
     pub fn models(self) -> Option<&'static [&'static str]> {
         match self {
-            Plan::Free => Some(&["lumina-comet", "lumina-flash"]),
+            Plan::Free => Some(&["lumina-flash"]),
             _ => None,
         }
     }
