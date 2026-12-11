@@ -1,0 +1,72 @@
+import SwiftUI
+import UIKit
+import UserNotifications
+
+@main
+struct LuminaBotApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @State private var auth = AuthService()
+    @State private var settings = BotSettings()
+    @State private var account = AccountState()
+    @State private var companions = CompanionStore()
+    @State private var todos = TodoStore()
+    @State private var chat = ChatStore()
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if auth.isSignedIn {
+                    RootView()
+                } else {
+                    AuthView()
+                }
+            }
+            .environment(auth)
+            .environment(settings)
+            .environment(account)
+            .environment(companions)
+            .environment(todos)
+            .environment(chat)
+            // Theme colours are static: rebuild the screen when they change.
+            .id(settings.theme + "/" + settings.accent)
+            .preferredColorScheme(settings.theme == "light" ? .light : .dark)
+            .animation(.default, value: auth.isSignedIn)
+        }
+    }
+}
+
+/// Shows notifications while the app is open, and routes a tap: a
+/// check-in opens the chat and asks for the brief, a reminder opens Tasks.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    static let openCheckIn = Notification.Name("luminabot.openCheckIn")
+    static let openTasks = Notification.Name("luminabot.openTasks")
+    /// A tap that arrived before the screen was listening (cold start).
+    @MainActor static var pendingCheckIn: String? = nil
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .list])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let info = response.notification.request.content.userInfo
+        let kind = info[Notifier.checkInKey] as? String
+        let isTodo = info[Notifier.todoKey] != nil
+        DispatchQueue.main.async {
+            if let kind {
+                AppDelegate.pendingCheckIn = kind
+                NotificationCenter.default.post(name: AppDelegate.openCheckIn, object: kind)
+            } else if isTodo {
+                NotificationCenter.default.post(name: AppDelegate.openTasks, object: nil)
+            }
+        }
+        completionHandler()
+    }
+}

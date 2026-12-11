@@ -1,0 +1,178 @@
+import SwiftUI
+import UserNotifications
+
+/// You: your companion, the model it runs on, check-ins, look and account.
+struct SettingsView: View {
+    @Environment(AuthService.self) private var auth
+    @Environment(BotSettings.self) private var settings
+    @Environment(AccountState.self) private var account
+    @Environment(CompanionStore.self) private var companions
+    @Environment(ChatStore.self) private var chat
+
+    @State private var showCompanions = false
+    @State private var confirmDelete = false
+    @State private var deleteError: String? = nil
+    @State private var notificationsOff = false
+
+    var body: some View {
+        @Bindable var settings = settings
+        NavigationStack {
+            ScrollViewReader { proxy in
+            Form {
+                Section {
+                    Button { showCompanions = true } label: {
+                        HStack(spacing: 14) {
+                            AvatarView(companion: companions.active, mood: .idle, size: 54, animate: false)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: companions.active.name).font(.system(size: 17, weight: .semibold))
+                                Text(verbatim: companions.active.vibe)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Theme.muted)
+                                    .lineLimit(2)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .foregroundStyle(Theme.text)
+                } header: {
+                    Text("Companion")
+                }
+
+                Section {
+                    Picker("Model", selection: $settings.model) {
+                        ForEach(BotSettings.models) { m in
+                            Text(verbatim: m.shortName + (account.canUse(model: m.id) ? "" : " · Pro")).tag(m.id)
+                        }
+                    }
+                    .onChange(of: settings.model) { old, new in
+                        if !account.canUse(model: new) { settings.model = old }
+                    }
+                } header: {
+                    Text("Brain")
+                } footer: {
+                    Text(verbatim: settings.modelInfo.summary + ". " + String(localized: "Comet is quick and on the free plan; bigger models use your daily limit faster."))
+                }
+
+                Section {
+                    Toggle(isOn: $settings.morningOn) { Label("Morning brief", systemImage: "sun.max") }
+                    if settings.morningOn {
+                        DatePicker("Time", selection: timeBinding(\.morningMinutes), displayedComponents: .hourAndMinute)
+                    }
+                    Toggle(isOn: $settings.eveningOn) { Label("Evening check-in", systemImage: "moon.stars") }
+                    if settings.eveningOn {
+                        DatePicker("Time", selection: timeBinding(\.eveningMinutes), displayedComponents: .hourAndMinute)
+                    }
+                } header: {
+                    Text("Check-ins")
+                } footer: {
+                    if notificationsOff {
+                        Text("Notifications are off for Lumina Bot. Turn them on in the iPhone's Settings app to get check-ins.")
+                    } else {
+                        Text("Your phone sends the nudge, so it arrives even offline. Tap it and \(companions.active.name) writes the brief from your list.")
+                    }
+                }
+                .onChange(of: settings.morningOn) { _, _ in reschedule() }
+                .onChange(of: settings.eveningOn) { _, _ in reschedule() }
+                .onChange(of: settings.morningMinutes) { _, _ in reschedule() }
+                .onChange(of: settings.eveningMinutes) { _, _ in reschedule() }
+
+                Section("Look") {
+                    Picker("Theme", selection: $settings.theme) {
+                        ForEach(BotSettings.themes, id: \.id) { t in Text(verbatim: t.name).tag(t.id) }
+                    }
+                    .pickerStyle(.segmented)
+                    HStack(spacing: 14) {
+                        ForEach(Theme.accents, id: \.id) { a in
+                            Button { settings.accent = a.id } label: {
+                                Circle()
+                                    .fill(LinearGradient(colors: [Color(hex: a.a), Color(hex: a.b)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    .frame(width: 30, height: 30)
+                                    .overlay(Circle().strokeBorder(Theme.text, lineWidth: settings.accent == a.id ? 2.5 : 0))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: a.name))
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section("Account") {
+                    LabeledContent("Signed in as", value: auth.email)
+                    LabeledContent("Plan", value: account.planInfo.label + (account.usedPercent.map { " · \($0)% " + String(localized: "used today") } ?? ""))
+                    Button("Clear all chats", role: .destructive) { chat.clearAll() }
+                    Button("Sign out") {
+                        Task {
+                            chat.stop()
+                            await auth.signOut()
+                            account.clear()
+                        }
+                    }
+                    Button("Delete account", role: .destructive) { confirmDelete = true }
+                    if let deleteError {
+                        Text(verbatim: deleteError).font(.system(size: 13)).foregroundStyle(Theme.danger)
+                    }
+                }
+
+                Section {
+                    LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                        .id("version")
+                } footer: {
+                    Text("Your companions are AI, and they can be wrong. Chats, companions and your list stay on this phone; messages go to Lumina's server to get a reply.")
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .task {
+                // Screenshot mode: show the bottom half of this screen.
+                guard DemoMode.screen == "settings-bottom" else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo("version", anchor: .bottom)
+            }
+            }
+            .background(AmbientBackground())
+            .navigationTitle("You")
+            .sheet(isPresented: $showCompanions) { CompanionsView().sheetBackground() }
+            .confirmationDialog("Delete your Lumina account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) {
+                    Task {
+                        do {
+                            try await auth.deleteAccount()
+                            chat.clearAll()
+                            account.clear()
+                        } catch {
+                            deleteError = APIError.describe(error)
+                        }
+                    }
+                }
+            } message: {
+                Text("This deletes your Lumina account everywhere, including the website and the main Lumina app. It can't be undone.")
+            }
+            .task {
+                guard !DemoMode.isOn else { return }
+                let s = await UNUserNotificationCenter.current().notificationSettings()
+                notificationsOff = s.authorizationStatus == .denied
+            }
+        }
+        .tint(Theme.accent)
+    }
+
+    private func timeBinding(_ key: ReferenceWritableKeyPath<BotSettings, Int>) -> Binding<Date> {
+        Binding {
+            var parts = DateComponents()
+            parts.hour = settings[keyPath: key] / 60
+            parts.minute = settings[keyPath: key] % 60
+            return Calendar.current.date(from: parts) ?? Date()
+        } set: { date in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+            settings[keyPath: key] = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        }
+    }
+
+    private func reschedule() {
+        Task {
+            if settings.morningOn || settings.eveningOn { _ = await Notifier.requestPermission() }
+            Notifier.scheduleCheckIns(settings: settings, companion: companions.active)
+        }
+    }
+}

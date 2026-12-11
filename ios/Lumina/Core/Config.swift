@@ -36,7 +36,7 @@ struct LuminaModel: Identifiable, Hashable {
     static let all: [LuminaModel] = [
         LuminaModel(name: "Lumina Comet 1.0", id: "lumina-comet", summary: "Fast everyday conversations", more: false, legacy: false),
         LuminaModel(name: "Lumina Aurora 1.0", id: "lumina-aurora", summary: "Balanced intelligence, speed, and reasoning", more: false, legacy: false),
-        LuminaModel(name: "Lumina Eclipse 1.0", id: "lumina-eclipse", summary: "Our smartest model · thinks it through and checks its work", more: false, legacy: false),
+        LuminaModel(name: "Lumina Eclipse 1.0", id: "lumina-eclipse", summary: "Thinks before it answers and checks its work", more: false, legacy: false),
         LuminaModel(name: "Lumina Flash 1.5", id: "lumina-flash", summary: "Fast and smarter: plans, checks, then answers", more: true, legacy: false),
         LuminaModel(name: "Lumina Aurora 2.0", id: "lumina-aurora-2", summary: "Legacy · the original Aurora", more: true, legacy: true),
         LuminaModel(name: "Lumina Eclipse 3.0", id: "lumina-eclipse-3", summary: "Legacy · the original Eclipse, no thinking stream", more: true, legacy: true)
@@ -168,7 +168,7 @@ enum Plans {
 
     static let all: [String: Plan] = [
         "free": Plan(key: "free", label: "Free", price: 0, tagline: "Try Lumina", tasks: 0, allModels: false,
-                     perks: ["About 20 Comet or 40 Flash messages a day", "Lumina Comet 1.0 and Flash 1.5", "Web search, photos and PDFs"]),
+                     perks: ["About 40 Flash messages a day", "Lumina Flash 1.5", "Web search, photos and PDFs"]),
         "pro": Plan(key: "pro", label: "Pro", price: 19, tagline: "Every model and space", tasks: 10, allModels: true,
                     perks: ["About 200 Aurora or 120 Eclipse messages a day", "Every model: Flash 1.5, Comet, Aurora, Eclipse", "Lumina Code, Lumina Bot, Images and 10 scheduled tasks"]),
         "max": Plan(key: "max", label: "Max", price: 100, tagline: "For daily heavy use", tasks: 25, allModels: true,
@@ -177,7 +177,7 @@ enum Plans {
                       perks: ["15× the usage of Pro", "Everything in Max"])
     ]
 
-    private static let freeModels: Set<String> = ["lumina-comet", "lumina-flash"]
+    private static let freeModels: Set<String> = ["lumina-flash"]
 
     private static let costs: [String: Int] = [
         "lumina-flash": 1, "lumina-comet": 2, "lumina-code-fast": 2,

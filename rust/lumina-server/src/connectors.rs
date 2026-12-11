@@ -6,7 +6,7 @@
 use crate::chat::{sse_json, sse_status};
 use crate::models::{self, Model};
 use crate::plans::{self, Kind};
-use crate::state::{err, err_code, Account, Api, AppState};
+use crate::state::{err, err_code, Account, Api, AppState, Bill};
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
@@ -1290,6 +1290,7 @@ pub async fn run_loop(
     _picked: &Model,
     tx: Option<&mpsc::Sender<Bytes>>,
     stream: bool,
+    bill: &Bill,
 ) -> LoopEnd {
     macro_rules! send {
         ($v:expr) => {
@@ -1318,7 +1319,7 @@ pub async fn run_loop(
         let last = round == MAX_ROUNDS - 1 || started.elapsed().as_millis() > LOOP_BUDGET_MS || kit.tools.is_empty();
         if round > 0 {
             let cost = plans::cost_of(model_key);
-            if let Some(used) = state.usage_hit(&account.token, cost).await {
+            if let Some(used) = state.charge(bill, account, cost).await {
                 if used - cost as i64 >= account.plan.daily() {
                     messages.push(json!({ "role": "system", "content": "The user's daily limit is used up. Answer now with what you have." }));
                 }
@@ -1359,6 +1360,8 @@ pub async fn run_loop(
                     }
                 }
             }
+            // no answer: every round's units go back
+            state.refund(bill, account).await;
             if stream {
                 send!(sse_status("upstream_error"));
                 return LoopEnd::Failed;
@@ -1390,6 +1393,9 @@ pub async fn run_loop(
     let fm = final_msg.unwrap_or(Value::Null);
     let reasoning = fm.get("reasoning_content").and_then(|r| r.as_str()).unwrap_or("").to_string();
     let content = fm.get("content").and_then(|r| r.as_str()).unwrap_or("").to_string();
+    if content.is_empty() {
+        state.refund(bill, account).await;
+    }
     if !stream {
         return LoopEnd::Json((200, json!({ "choices": [{ "index": 0, "message": { "role": "assistant", "content": content }, "finish_reason": "stop" }] })));
     }

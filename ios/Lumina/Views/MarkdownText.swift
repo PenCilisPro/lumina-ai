@@ -135,13 +135,22 @@ struct CodeBlockView: View {
                 Spacer()
                 Button {
                     UIPasteboard.general.string = code
-                    copied += 1
+                    withAnimation(.snappy) { copied += 1 }
                 } label: {
-                    Text(copied > 0 ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy"))
-                        .font(.system(size: 14))
+                    Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 17)
+                        .id(copied > 0)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(copied > 0 ? Theme.accent : Theme.textSecondary)
+                .accessibilityLabel(copied > 0 ? "Copied" : "Copy code")
+                .task(id: copied) {
+                    guard copied > 0 else { return }
+                    try? await Task.sleep(for: .seconds(1.6))
+                    withAnimation(.snappy) { copied = 0 }
+                }
             }
             .padding(.horizontal, 15)
             .frame(height: 38)

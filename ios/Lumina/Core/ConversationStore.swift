@@ -317,6 +317,7 @@ final class ConversationStore {
     }
 
     private func load() {
+        if DemoMode.isOn { conversations = DemoMode.conversations; return }
         if let data = try? Data(contentsOf: fileURL),
            let saved = try? JSONDecoder().decode([Conversation].self, from: data) {
             conversations = saved
@@ -327,6 +328,7 @@ final class ConversationStore {
     }
 
     private func persist() {
+        if DemoMode.isOn { return }
         guard let data = try? JSONEncoder().encode(conversations) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }
