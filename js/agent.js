@@ -1,5 +1,5 @@
 /* Lumina AI — Lumina Code agent (desktop app only).
-   In the Lumina desktop app (desktop/), window.luminaDesktop reaches the
+   In the Lumina desktop app (rust/lumina-desktop), window.luminaDesktop reaches the
    computer: files, a shell, GitHub, Google Workspace and the screen. Here
    the model works in a loop: it writes <tool_call> blocks, the app asks
    the user where needed (permission modes, like a terminal agent), runs

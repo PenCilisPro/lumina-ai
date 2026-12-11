@@ -1,6 +1,6 @@
 # Lumina in Rust
 
-A second implementation of the Lumina backend and desktop app. **The existing Node server, the Electron app and the Vercel deployment are untouched and are still what runs in production.**
+A second implementation of the Lumina backend and desktop app. **The Node server and the Vercel deployment are untouched and are still what runs in production.** The Electron desktop app was removed; `lumina-desktop` is now the only desktop app.
 
 | Crate | What it is |
 |---|---|
