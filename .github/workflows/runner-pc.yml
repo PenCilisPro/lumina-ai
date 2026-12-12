@@ -22,7 +22,7 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/src:ro" alpine:latest sh -ec '
             sh /src/runner/pc/setup-wsl.sh --allow ci@example.com --no-tunnel
-            # net.sh: a real PC had WSL's link at 1280, which stalled https through
+            # net.sh: a real PC had the WSL link at 1280, which stalled https through
             # Funnel. CI containers may not change eth0, so a fake link and a stub ip.
             grep -q "^LUMINA_MTU=" /etc/lumina/runner.env
             n=/tmp/nettest; mkdir -p $n/bin $n/sys/eth0
