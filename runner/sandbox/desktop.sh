@@ -37,11 +37,12 @@ vnc() {
   port=$1; shift
   if [ "${LUMINA_VNC_UNIX:-}" = "1" ]; then
     # PC version: a Unix socket only the runner can open, no TCP port,
-    # because a PC's other WSL distros and Windows share localhost
+    # because a PC's other WSL distros and Windows share localhost.
+    # -unixsockonly alone still opened TCP $port in CI: -rfbport 0 stops that.
     chmod 700 "$D"
     pgrep -f "x11vnc .*-unixsockonly $D/vnc-$port.sock" >/dev/null && return 0
     rm -f "$D/vnc-$port.sock"
-    x11vnc -display :1 -unixsockonly "$D/vnc-$port.sock" -shared -forever -nopw -quiet \
+    x11vnc -display :1 -unixsockonly "$D/vnc-$port.sock" -rfbport 0 -noipv6 -localhost -shared -forever -nopw -quiet \
       -xkb -noxdamage -cursor arrow -bg -o "$D/vnc-$port.log" "$@" >/dev/null 2>&1
     return 0
   fi
