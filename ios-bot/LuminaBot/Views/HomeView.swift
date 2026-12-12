@@ -15,7 +15,7 @@ struct HomeView: View {
     /// The mic beside Send types what you say into the box; nothing sends on its own.
     @State private var dictation = Dictation()
     @State private var draftBeforeDictation = ""
-    @State private var attachments: [Attachment] = DemoMode.screen == "attach" ? DemoMode.attachments() : []
+    @State private var attachments: [Attachment] = ["attach", "group-attach"].contains(DemoMode.screen) ? DemoMode.attachments() : []
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
@@ -440,7 +440,7 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating || group != nil, onTap: { showAdd = true }) {
+                         disabled: chat.generating, onTap: { showAdd = true }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
@@ -452,7 +452,7 @@ struct HomeView: View {
             .sheet(isPresented: $showAdd, onDismiss: {
                 if let s = pendingSource { pendingSource = nil; attachTrigger = s }
             }) {
-                AddToChatSheet(connectors: connectors, attachments: $attachments) { source in
+                AddToChatSheet(connectors: connectors, attachments: $attachments, inGroup: group != nil) { source in
                     pendingSource = source
                     showAdd = false
                 }
@@ -552,7 +552,7 @@ struct HomeView: View {
         attachments = []
         replying = nil
         if let group {
-            chat.sendGroup(t, group: group, members: members, replyTo: quote,
+            chat.sendGroup(t, attachments: files, group: group, members: members, replyTo: quote,
                            settings: settings, auth: auth, account: account)
         } else {
             chat.send(t, attachments: files, replyTo: quote, companion: companion, settings: settings, todos: todos,

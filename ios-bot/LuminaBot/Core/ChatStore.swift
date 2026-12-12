@@ -301,14 +301,15 @@ final class ChatStore {
     /// for you. One message costs one reply per companion (2 to 4), each
     /// counted like a normal message. A failed or stopped reply ends the
     /// round. Group replies don't change your list or your phone.
-    func sendGroup(_ text: String, group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
+    func sendGroup(_ text: String, attachments: [Attachment] = [], group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
                    voice: Bool = false, language: String? = nil, callID: String? = nil,
                    settings: BotSettings, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, members.count >= 2 else { return }
+        guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
         var list = threads[group.id] ?? []
-        list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, replyTo: replyTo, call: callID))
+        list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
+                               replyTo: replyTo, call: callID))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
         threads[group.id] = list
         runRound(group: group, members: members, voice: voice, language: language,
@@ -359,7 +360,7 @@ final class ChatStore {
                 self.threads[gid] = now
                 self.talking = false
                 let payload = Self.groupPayload(for: c, members: members, group: group, you: you,
-                                                history: now.dropLast().filter { $0.error == nil && !$0.raw.isEmpty },
+                                                history: now.dropLast().filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) },
                                                 voice: voice, language: language,
                                                 tagged: tagged.contains { $0.id == c.id },
                                                 canReact: !voice && Self.canReact(in: now.dropLast()))
@@ -486,7 +487,10 @@ final class ChatStore {
         The only marker you may use is [[react: one emoji]] at the very end, to put that emoji on \(you)'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages. \(canReact ? "" : "Someone already reacted to one of \(you)'s last few messages, so don't react this time.") It's \(f.string(from: now)).
         """ + (tagged ? "\n\n\(you) tagged you (@\(c.name)) in their latest message, so only you answer this time: answer them directly." : "")
           + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + Natural.spoken + " Don't use the react marker on a call." + spokenLanguageNote(language) : "")
-        var turns: [(role: String, text: String)] = []
+        // Photos and files you add ride along with your turn, built the
+        // same way as a one-to-one chat (the server reads photos with its
+        // vision model).
+        var turns: [(role: String, text: String, files: [Attachment])] = []
         for m in history.suffix(historyCap) {
             let mine = m.role == .assistant && m.speaker == c.id
             let line: String
@@ -499,15 +503,20 @@ final class ChatStore {
                 line = "[\(who)]: " + m.raw
             }
             let role = mine ? "assistant" : "user"
+            let files = m.role == .user ? (m.attachments ?? []) : []
             if let last = turns.last, last.role == role {
                 turns[turns.count - 1].text += "\n\n" + line
+                turns[turns.count - 1].files += files
             } else {
-                turns.append((role, line))
+                turns.append((role, line, files))
             }
         }
         if turns.first?.role == "assistant" { turns.removeFirst() }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
-        payload.append(contentsOf: turns.map { ["role": $0.role, "content": $0.text] })
+        payload.append(contentsOf: AttachmentStore.buildMessages(turns.map {
+            ChatMessage(role: $0.role == "assistant" ? .assistant : .user, content: $0.text,
+                        attachments: $0.files.isEmpty ? nil : $0.files)
+        }))
         return payload
     }
 

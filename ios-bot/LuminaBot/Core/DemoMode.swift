@@ -11,7 +11,7 @@ import Foundation
 /// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
-/// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic or signin. `-set.theme light` picks the theme.
+/// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG

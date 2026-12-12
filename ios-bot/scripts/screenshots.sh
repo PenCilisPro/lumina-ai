@@ -77,6 +77,8 @@ done
 # message (in chat), and the call voice row in Settings > Sound.
 shot midnight composer-mic
 shot light composer-mic
+# A file waiting to send in a group chat.
+shot midnight group-attach
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen call-island -set.theme midnight >/dev/null
 sleep 6
