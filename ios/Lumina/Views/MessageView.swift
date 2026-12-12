@@ -104,13 +104,15 @@ struct MessageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Screen recordings (ios/scripts/animations.sh): copy twice.
-    @State private var demoCopies = 0
+    /// Screen recordings (ios/scripts/animations.sh): copy twice, letting
+    /// the tick turn back into the copy icon in between.
     private func playCopyDemo() async {
-        guard demoCopies < 2 else { return }
-        try? await Task.sleep(for: .seconds(demoCopies == 0 ? 2.5 : 1.2))
-        demoCopies += 1
-        withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
+        guard DemoMode.screen == "anim-copy" else { return }
+        for wait in [2.5, 2.8] {
+            try? await Task.sleep(for: .seconds(wait))
+            if Task.isCancelled { return }
+            withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
+        }
     }
 
     private var actions: some View {
@@ -128,8 +130,8 @@ struct MessageView: View {
                 .foregroundStyle(copied > 0 ? Theme.accent : Theme.muted)
             }
             .accessibilityLabel(LocalizedStringKey(copied > 0 ? "Copied" : "Copy response"))
+            .task { await playCopyDemo() }
             .task(id: copied) {
-                if DemoMode.screen == "anim-copy", copied == 0 { await playCopyDemo() }
                 guard copied > 0 else { return }
                 try? await Task.sleep(for: .seconds(1.5))
                 withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied = 0 }
