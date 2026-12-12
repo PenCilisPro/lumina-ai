@@ -89,6 +89,7 @@ struct AccountSettings: View {
     @Environment(CodeStore.self) private var code
     @Environment(AccountState.self) private var account
     @Environment(SyncService.self) private var sync
+    @Environment(ImagesStore.self) private var images
 
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
@@ -124,6 +125,7 @@ struct AccountSettings: View {
                     sync.flush()
                     await auth.signOut()
                     sync.stop()
+                    images.stopSync()
                     account.clear()
                 }
             }
@@ -142,6 +144,7 @@ struct AccountSettings: View {
         do {
             try await auth.deleteAccount()
             sync.stop()
+            images.stopSync()
             store.eraseLocal()
             code.deleteAll()
             LegacyBotData.erase()

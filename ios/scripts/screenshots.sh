@@ -69,10 +69,10 @@ shot light code-add -set.codeSkill frontend-design
 
 # Creations (the tab that replaced Bot), a page opened from it, a document,
 # Images inside it, the sidebar with Library and Get Lumina Bot, and Library.
-for screen in creations creations-page creations-doc creations-images library library-connectors library-skills get-bot; do
+for screen in creations creations-page creations-doc creations-images library library-images library-image library-connectors library-skills get-bot; do
   shot lumina-dark "$screen"
 done
-for screen in creations creations-page drawer library; do
+for screen in creations creations-page drawer library library-images; do
   shot light "$screen"
 done
 shot midnight creations

@@ -59,11 +59,16 @@ struct CreationsView: View {
                 opened = items.first { $0.kind == .document }
             }
         }
+        // A picture picked in Library or here: the Images composer takes it.
+        .onAppear { if router.imageDraft != nil { filter = .image } }
+        .onChange(of: router.imageDraft) { _, d in if d != nil { filter = .image } }
         .sheet(item: $opened) { item in
             CreationDetailSheet(creation: item, onOpenSource: { openSource(item) })
         }
         .sheet(item: $openedImage) { img in
-            ImageDetailSheet(item: img, onAgain: { filter = .image }, onEdit: { filter = .image })
+            ImageDetailSheet(item: img,
+                             onAgain: { router.imageDraftRun = true; router.imageDraft = img },
+                             onEdit: { router.imageDraft = img })
                 .environment(images)
         }
     }

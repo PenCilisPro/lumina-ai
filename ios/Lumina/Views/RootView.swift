@@ -76,6 +76,11 @@ final class AppRouter {
     var drawerOpen = false
     /// Open chat (nil = new chat).
     var chatID: String? = nil
+    /// A picture to make again or change, picked from Library or Creations;
+    /// the Images composer takes its prompt and clears this.
+    var imageDraft: GeneratedImage? = nil
+    /// With imageDraft: generate it again right away instead of just filling in.
+    var imageDraftRun = false
 
     init() {
         // Screenshot mode opens the screen being captured.
@@ -158,6 +163,7 @@ struct RootView: View {
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)
             await tasks.load(auth: auth)
+            await images.startSync(auth: auth)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -165,6 +171,7 @@ struct RootView: View {
                     await account.refresh(auth: auth)
                     await sync.sync()
                     await tasks.load(auth: auth)
+                    await images.syncNow()
                 }
             } else if phase == .background {
                 sync.flush()

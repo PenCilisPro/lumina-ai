@@ -291,6 +291,47 @@ impl AppState {
         )
     }
 
+    /// Saved images (lumina-images bucket) are files, which deleting the user
+    /// doesn't remove, so they go first. Best effort, like server/shared.js.
+    async fn purge_images(&self, user_id: &str) {
+        if user_id.is_empty() {
+            return;
+        }
+        let prefix = format!("{user_id}/");
+        for _ in 0..50 {
+            let mut list = self
+                .http
+                .post(format!("{}/storage/v1/object/list/lumina-images", self.cfg.supa_url))
+                .json(&json!({ "prefix": prefix, "limit": 1000, "offset": 0 }));
+            for (k, v) in self.cfg.service_headers() {
+                list = list.header(k, v);
+            }
+            let Ok(r) = list.send().await else { return };
+            if !r.status().is_success() {
+                return;
+            }
+            let Ok(items) = r.json::<Vec<Value>>().await else { return };
+            if items.is_empty() {
+                return;
+            }
+            let names: Vec<String> = items
+                .iter()
+                .filter_map(|o| o["name"].as_str().map(|n| format!("{prefix}{n}")))
+                .collect();
+            let mut del = self
+                .http
+                .delete(format!("{}/storage/v1/object/lumina-images", self.cfg.supa_url))
+                .json(&json!({ "prefixes": names }));
+            for (k, v) in self.cfg.service_headers() {
+                del = del.header(k, v);
+            }
+            match del.send().await {
+                Ok(d) if d.status().is_success() && items.len() >= 1000 => continue,
+                _ => return,
+            }
+        }
+    }
+
     pub async fn delete_account(&self, auth: Option<&str>) -> Api {
         if !self.cfg.gated() {
             return err(400, "Accounts are not enabled on this server.");
@@ -309,6 +350,7 @@ impl AppState {
             return err_code(401, "Your session expired. Please sign in again.", "sign_in");
         };
         let id = user["id"].as_str().unwrap_or("");
+        self.purge_images(id).await;
         let mut req = self.http.delete(format!("{}/auth/v1/admin/users/{}", self.cfg.supa_url, urlencoding::encode(id)));
         for (k, v) in self.cfg.service_headers() {
             req = req.header(k, v);
