@@ -1,0 +1,73 @@
+# The PC version of the Lumina runner (runner/pc/). On a real PC it runs in
+# a WSL distro made from Alpine Linux; here the same setup runs in an Alpine
+# container, then the runner starts, the screen opens, and the disk it
+# needs is measured against the 5 GB limit.
+name: PC runner
+
+on:
+  pull_request:
+    paths: ["runner/**", ".github/workflows/runner-pc.yml"]
+  push:
+    branches: [main]
+    paths: ["runner/**", ".github/workflows/runner-pc.yml"]
+  workflow_dispatch:
+
+jobs:
+  alpine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up, start, open the screen, measure
+        run: |
+          docker run --rm --privileged -v "$PWD:/src:ro" alpine:latest sh -ec '
+            sh /src/runner/pc/setup-wsl.sh --allow ci@example.com --no-tunnel
+
+            (sh /opt/lumina/start.sh >/tmp/start.out 2>&1 &)
+            i=0
+            until wget -qO- http://127.0.0.1:18787/health 2>/dev/null | grep -q "\"ok\":true"; do
+              i=$((i+1)); [ $i -lt 60 ] || { cat /var/log/lumina/*.log; exit 1; }; sleep 1
+            done
+            echo "runner: healthy"
+            grep " /workspace " /proc/mounts
+            grep " /tmp tmpfs " /proc/mounts
+
+            cd /workspace
+            env -i PATH=/usr/bin:/bin HOME=/workspace /opt/lumina/run-as.sh sh /opt/lumina/desktop.sh | tee /tmp/desk.out
+            grep -q "^ok " /tmp/desk.out
+            echo "{\"action\":\"screenshot\"}" | env -i PATH=/usr/bin:/bin HOME=/workspace /opt/lumina/run-as.sh node /opt/lumina/computer.js > /tmp/shot.json
+            head -c 60 /tmp/shot.json; echo
+            grep -q "\"ok\":true" /tmp/shot.json
+            # the runner reaches the screen the way the app does (socat to 127.0.0.1)
+            hs=$(sleep 3 | socat - TCP4:127.0.0.1:5901 | head -c 12)
+            echo "screen says: $hs"
+            echo "$hs" | grep -q "^RFB 003" || { cat /tmp/.lumina-desktop/vnc-5901.log; exit 1; }
+            netstat -ltn | grep -E ":590[01] " || true
+            if netstat -ltn | grep -E ":590[01] " | grep -vE "127\.0\.0\.1:590|::1\]?:590"; then echo "VNC must listen on localhost only"; exit 1; fi
+            echo "screen: up, VNC on localhost only"
+
+            echo "--- disk (MB)"
+            # du, not df: in a container df shows the disk of the machine around it
+            used=$(du -sxm / 2>/dev/null | cut -f1)
+            echo "system in use:   $used"
+            echo "  chromium:      $(du -sm /usr/lib/chromium | cut -f1)"
+            echo "  fonts:         $(du -sm /usr/share/fonts | cut -f1)"
+            echo "  node:          $(du -smc /usr/bin/node /usr/lib/node_modules 2>/dev/null | tail -1 | cut -f1)"
+            echo "  tailscale:     $(du -smc /usr/sbin/tailscaled /usr/bin/tailscale 2>/dev/null | tail -1 | cut -f1)"
+            echo "  runner:        $(du -sm /opt/lumina-runner | cut -f1)"
+            echo "workspace image: $(du -m --apparent-size /var/lib/lumina/workspace.img | cut -f1) (fixed cap; uses only what is written)"
+            [ "$used" -lt 2000 ] || { echo "system is over 2 GB"; exit 1; }
+          '
+
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse lumina-pc.ps1
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\runner\pc\lumina-pc.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
+          powershell.exe -NoProfile -Command "& { `$e=`$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PWD\runner\pc\lumina-pc.ps1',[ref]`$null,[ref]`$e); if(`$e){`$e; exit 1} }"
+          Write-Host "parses in PowerShell 7 and Windows PowerShell 5.1"

@@ -42,10 +42,16 @@ vnc() {
 vnc 5900 -viewonly
 vnc 5901
 
+# Debian (the VM's container) calls it chromium; Alpine (the PC version)
+# may call it chromium-browser. Both run /usr/lib/chromium/chromium.
+CHROMIUM=chromium
+command -v chromium >/dev/null 2>&1 || CHROMIUM=chromium-browser
 if ! pgrep -f "/usr/lib/chromium/chromium" >/dev/null; then
   # The container is the sandbox (no capabilities, its own user), so
   # Chromium's own sandbox, which needs privileges, is off.
-  chromium --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run \
+  # the disk cache is capped so browsing can't fill the workspace
+  "$CHROMIUM" --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run \
+    --disk-cache-size=52428800 --media-cache-size=10485760 \
     --no-default-browser-check --password-store=basic --start-maximized \
     --window-position=0,0 --window-size="$W,$H" \
     --user-data-dir="$HOME/.lumina-browser" "${LUMINA_START_URL:-https://www.google.com}" \

@@ -37,6 +37,7 @@ const path = require("path");
 const { createAuth } = require("./lib/auth");
 const { createLimiter, createGate } = require("./lib/limits");
 const { createSandbox, cap } = require("./lib/sandbox");
+const { createLocalSandbox } = require("./lib/local-sandbox");
 const { createDesktop } = require("./lib/desktop");
 const ws = require("./lib/ws");
 
@@ -113,6 +114,10 @@ function configFromEnv(env) {
     ratePerMinute: Number(env.RUNNER_RATE) || 120,
     concurrency: Number(env.RUNNER_CONCURRENCY) || 3,
     sandbox: {
+      /* "docker" on a VM (setup.sh); "local" in the PC version's own WSL
+         distro, which is the sandbox itself (runner/pc/) */
+      kind: env.RUNNER_SANDBOX === "local" ? "local" : "docker",
+      workspace: env.RUNNER_WORKSPACE || "/workspace",
       image: env.RUNNER_IMAGE || "lumina-runner-sandbox:1",
       cpus: env.RUNNER_CPUS || "1",
       memory: env.RUNNER_MEMORY || "2g",
@@ -128,7 +133,7 @@ function configFromEnv(env) {
 function createRunner(cfg, deps) {
   deps = deps || {};
   const auth = deps.auth || createAuth({ supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.supabaseAnonKey, allow: cfg.allow });
-  const sandbox = deps.sandbox || createSandbox(cfg.sandbox);
+  const sandbox = deps.sandbox || (cfg.sandbox.kind === "local" ? createLocalSandbox(cfg.sandbox) : createSandbox(cfg.sandbox));
   const origins = String(cfg.origins || "").split(/[\s,]+/).filter(Boolean);
   const perUser = createLimiter(cfg.ratePerMinute || 120, 60 * 1000);
   const badAuth = createLimiter(20, 60 * 1000);        /* failed sign-ins per IP */
@@ -236,7 +241,7 @@ function createRunner(cfg, deps) {
     if (req.method === "GET" && url.pathname === "/v1/info") {
       return send(res, 200, {
         ok: true, version: VERSION, platform: "linux", shell: "bash", cwd: WORKSPACE, tools: TOOLS,
-        network: cfg.sandbox.network, screen: true, control: desktop.controlled(uid),
+        network: cfg.sandbox.network, screen: true, host: cfg.sandbox.kind === "local" ? "pc" : "vm", control: desktop.controlled(uid),
         limits: { cpus: cfg.sandbox.cpus, memory: cfg.sandbox.memory, disk: cfg.sandbox.disk || null, maxTimeoutSec: cfg.sandbox.maxTimeoutSec }
       });
     }
@@ -393,7 +398,7 @@ if (require.main === module) {
     const n = String(cfg.allow).split(/[\s,]+/).filter(Boolean).length;
     console.log("[lumina-runner] " + VERSION + " on http://" + cfg.host + ":" + cfg.port +
       " · " + (n ? n + " allowed account" + (n === 1 ? "" : "s") : "NO ONE allowed yet (set LUMINA_RUNNER_ALLOW)") +
-      " · sandbox " + cfg.sandbox.cpus + " CPU, " + cfg.sandbox.memory + (cfg.sandbox.disk ? ", " + cfg.sandbox.disk + " disk" : ", no disk cap") +
+      " · " + (cfg.sandbox.kind === "local" ? "PC sandbox (this WSL distro)" : "Docker sandbox") + " " + cfg.sandbox.cpus + " CPU, " + cfg.sandbox.memory + (cfg.sandbox.disk ? ", " + cfg.sandbox.disk + " disk" : ", no disk cap") +
       ", network " + cfg.sandbox.network);
   });
 }

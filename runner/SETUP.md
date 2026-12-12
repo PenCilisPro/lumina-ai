@@ -1,5 +1,9 @@
 # Set up your free Lumina VM
 
+> **No free VM available?** Oracle's free servers are often full. You can
+> run the same runner on your own Windows PC instead, in under 5 GB:
+> [runner/pc/README.md](pc/README.md).
+
 This gives Lumina Code (web, iPhone and Lumina Bot) a real Linux computer that
 runs commands and keeps files. It uses Oracle Cloud's Always Free tier.
 
