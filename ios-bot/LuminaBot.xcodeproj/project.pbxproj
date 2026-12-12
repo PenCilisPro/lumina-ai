@@ -307,7 +307,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -318,9 +318,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion or tap the mic to type by voice.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say into text, on a call or when you tap the mic beside Send.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -330,7 +330,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -345,7 +345,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -356,9 +356,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion or tap the mic to type by voice.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say on a call into text so your companion can answer.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina Bot turns what you say into text, on a call or when you tap the mic beside Send.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lumina Bot shows your recent photos in the + sheet so you can send one to your companion.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -368,7 +368,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -381,7 +381,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LumiWidgets/Info.plist;
@@ -393,7 +393,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot.LumiWidgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -407,7 +407,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LumiWidgets/Info.plist;
@@ -419,7 +419,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.example.luminabot.LumiWidgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

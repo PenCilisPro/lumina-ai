@@ -174,8 +174,9 @@
   }
 
   function show(s) {
-    /* a reply still streaming keeps going into its own session */
-    if (code.generating) stop();
+    /* a reply still streaming keeps going into its own session;
+       work on your computer keeps going there and is picked up again later */
+    if (code.generating) { if (code.remoteDetach) code.remoteDetach.abort(); else stop(); }
     code.session = s;
     code.histIdx = -1;
     rememberPrompts();
@@ -184,6 +185,7 @@
     if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
     if (LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
     if (code.visible && !(LM.device && LM.device.mobile)) els.input.focus();
+    reattachRemote(s);
   }
 
   function newSession() {
@@ -433,6 +435,7 @@
     }
 
     if (msg.tools && msg.tools.length) html += LM.agent.renderTools(msg.tools);
+    if (msg.steps && msg.steps.length && LM.remotePC) html += LM.remotePC.renderSteps(msg.steps);   /* ran on your computer */
     if (msg.agent && msg.streaming && msg.content && /<tool_call>/.test(msg.raw || "")) {
       html += '<div class="term-thinking">✻ Preparing tool call<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
     }
@@ -1234,6 +1237,7 @@
     appendUser(text, userMsg);
     save(sess);
 
+    if (LM.remotePC && LM.remotePC.target()) { await remoteSend(sess, text); return; }
     if (DESKTOP) { await agentSend(sess); return; }
 
     const msg = { role: "assistant", content: "", streaming: true };
@@ -1359,6 +1363,49 @@
       if (code.session === sess) { decorateTurns(); scrollBottom(); }
       if (!(LM.device && LM.device.mobile)) els.input.focus();
     }
+  }
+
+  /* web: "Runs on: <your computer>" sends the prompt there (js/remote.js) */
+  function remoteHooks(sess) {
+    return {
+      sess: sess, output: els.output, appendAssistant: appendAssistant, schedule: schedule,
+      renderInto: renderInto, save: save, sysLine: sysLine
+    };
+  }
+  async function remoteWatch(fn) {
+    code.controller = new AbortController();
+    code.remoteDetach = new AbortController();
+    setGenerating(true);
+    try { await fn(code.controller.signal, code.remoteDetach.signal); }
+    catch (err) { sysLine(cleanErr(err)); }
+    finally {
+      code.controller = null;
+      code.remoteDetach = null;
+      setGenerating(false);
+    }
+  }
+  async function remoteSend(sess, text) {
+    if (!text) { sysLine("Your computer takes text prompts. Attached files stay in this browser."); return; }
+    const last = sess.messages[sess.messages.length - 1];
+    if (last && last.attachments && last.attachments.length) sysLine("Attached files stay in this browser. Your computer gets the text and works with the files in its folder.");
+    await remoteWatch(function (signal, detach) {
+      return LM.remotePC.run(Object.assign(remoteHooks(sess), {
+        text: text, model: activeModelId(), mode: "ask", signal: signal, detach: detach
+      }));
+    });
+    if (code.session === sess) { decorateTurns(); scrollBottom(); }
+  }
+  async function reattachRemote(sess) {
+    if (!LM.remotePC || code.generating) return;
+    let busy = false;
+    try { busy = await LM.remotePC.pending(sess); } catch (e) { return; }
+    if (!busy || code.session !== sess || code.generating) return;
+    sess.messages = sess.messages.filter(function (m) { return !(m.remoteTask === sess.remote.taskId && m.detached); });
+    replay();
+    await remoteWatch(function (signal, detach) {
+      return LM.remotePC.follow(Object.assign(remoteHooks(sess), { taskId: sess.remote.taskId, signal: signal, detach: detach }));
+    });
+    if (code.session === sess) { decorateTurns(); scrollBottom(); }
   }
 
   function stop() {
@@ -1506,6 +1553,7 @@
       els.mode.addEventListener("click", togglePerm);
       els.mode.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePerm(); } });
     }
+    if (LM.remotePC && LM.remotePC.available()) LM.remotePC.mount(document.getElementById("code-where"));
     const brandMark = document.getElementById("code-lumi");
     if (brandMark) brandMark.innerHTML = lumi("lumi-sm");
 
@@ -1552,6 +1600,7 @@
     if (DESKTOP) LM.agent.refreshInfo().then(function () { if (!code.session.messages.length) renderWelcome(); });
     if (narrow.addEventListener) narrow.addEventListener("change", refreshModel);
     replay();
+    reattachRemote(code.session);   /* work on your computer that was still running */
 
     els.send.addEventListener("click", function () {
       if (code.generating) stop();

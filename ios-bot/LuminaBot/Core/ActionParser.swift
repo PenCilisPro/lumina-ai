@@ -12,18 +12,22 @@ import Foundation
 ///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
 ///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
 ///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
+/// and now and then reacts to your message:
+///   [[react: 😂]]
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
         case add(title: String, due: Date?, allDay: Bool)
         case done(title: String)
         case propose(DeviceProposal)
+        /// An emoji on your latest message, like a tapback.
+        case react(String)
     }
 
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -53,6 +57,12 @@ enum ActionParser {
                 let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)
                 actions.append(.propose(DeviceProposal(kind: .shortcut, title: first,
                                                        input: input.isEmpty ? nil : String(input.prefix(2000)))))
+            case "react":
+                // One emoji, nothing else.
+                guard first.count == 1, let ch = first.first,
+                      ch.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0x2000) })
+                else { continue }
+                actions.append(.react(first))
             case "done":
                 actions.append(.done(title: first))
             case "todo":

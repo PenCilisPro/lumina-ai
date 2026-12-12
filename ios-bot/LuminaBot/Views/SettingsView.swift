@@ -17,6 +17,19 @@ struct SettingsView: View {
     @State private var notificationsOff = false
     @State private var sampler = VoiceSampler()
 
+    /// "Ava · Premium": the voice your companion speaks with on calls.
+    private var voiceText: String {
+        let lang = String(settings.resolvedCallLanguage.prefix(2))
+        guard let v = VoiceCall.voice(as: companions.active.id, language: lang) else { return "—" }
+        let quality: String
+        switch v.quality {
+        case .premium: quality = String(localized: "Premium")
+        case .enhanced: quality = String(localized: "Enhanced")
+        default: quality = String(localized: "Standard")
+        }
+        return "\(v.name) · \(quality)"
+    }
+
     /// "1.2 (build 3)", so two builds of the same version can be told apart.
     private var appVersion: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -146,6 +159,11 @@ struct SettingsView: View {
                         }
                         Slider(value: $settings.voiceVolume, in: 0.2...1, step: 0.05)
                     }
+                    HStack {
+                        Label("Voice", systemImage: "waveform")
+                        Spacer()
+                        Text(verbatim: voiceText).foregroundStyle(Theme.muted)
+                    }
                     Button {
                         sampler.play(companions.active, thai: settings.isThaiCall,
                                      speed: settings.voiceSpeed, volume: settings.voiceVolume)
@@ -158,7 +176,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Sound")
                 } footer: {
-                    Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds play when a call connects and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.")
+                    Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds play when a call connects and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nFor a more natural voice, download an Enhanced or Premium voice in iPhone Settings > Accessibility > Spoken Content > Voices. Lumina Bot uses the best one you have.")
                 }
                 .id("sound")
 

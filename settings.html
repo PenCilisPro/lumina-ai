@@ -38,6 +38,7 @@
     <symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></symbol>
   </svg>
 
@@ -73,6 +74,7 @@
 
         <span class="nav-h" data-auth-signedin-only hidden>Integrations</span>
         <a href="#sec-connectors" data-auth-signedin-only hidden>Connectors</a>
+        <a href="#sec-computer" data-auth-signedin-only hidden>Background &amp; remote</a>
 
         <span class="nav-h">Data &amp; info</span>
         <a href="#sec-chat">Data controls</a>
@@ -147,6 +149,12 @@
               <svg class="icon set-ico"><use href="#i-plug"/></svg>
               <span class="set-label">Connectors</span>
               <span class="set-val" id="val-connectors"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-computer" data-auth-signedin-only hidden>
+              <svg class="icon set-ico"><use href="#i-monitor"/></svg>
+              <span class="set-label">Background &amp; remote</span>
+              <span class="set-val" id="val-computer"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
           </div>
@@ -327,6 +335,64 @@
           <div id="conn-root"><p class="section-desc">Loading…</p></div>
         </section>
 
+        <!-- ================= BACKGROUND & REMOTE ================= -->
+        <section id="sec-computer" class="settings-section" data-auth-signedin-only hidden>
+          <h2>Background &amp; remote</h2>
+          <p class="section-desc">Keep Lumina Code running on your computer and send it work from your phone or the web. It only opens folders you allow here.</p>
+
+          <div id="pc-here" hidden>
+            <div class="pc-status" id="pc-status"><span class="pc-dot"></span><span id="pc-status-text">Checking…</span></div>
+            <div class="set-group">
+              <div class="setting-row">
+                <div class="info">
+                  <h3>Take work from my phone</h3>
+                  <p>Lumina on your phone, the web and Lumina Bot can send Lumina Code tasks to this computer.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch"><input type="checkbox" id="chk-pc-enabled" aria-label="Take work from my phone"><span class="track"></span></label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="info">
+                  <h3>Keep running when I close the window</h3>
+                  <p>Lumina stays in the tray (menu bar on a Mac). Quit it from there.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch"><input type="checkbox" id="chk-pc-tray" aria-label="Keep running in the tray"><span class="track"></span></label>
+                </div>
+              </div>
+              <div class="setting-row" id="row-pc-login">
+                <div class="info">
+                  <h3>Start Lumina when I sign in to this computer</h3>
+                  <p>Opens in the tray, without a window. Off by default.</p>
+                </div>
+                <div class="setting-control">
+                  <label class="switch"><input type="checkbox" id="chk-pc-login" aria-label="Start at login"><span class="track"></span></label>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="info">
+                  <h3>Computer name</h3>
+                  <p>How this computer appears in “Runs on” on your phone.</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="txt-pc-name" class="pc-name" maxlength="60" aria-label="Computer name">
+                </div>
+              </div>
+            </div>
+
+            <h3 class="pc-h">Allowed folders</h3>
+            <p class="section-desc">Work sent from your phone can only read, edit and run commands inside these folders. Edits and commands still ask you first, on your phone or here.</p>
+            <div class="set-group" id="pc-folders"></div>
+            <button type="button" class="btn" id="btn-pc-add">Add a folder</button>
+            <p class="pc-warn">Anyone signed in to your Lumina account can send work to this computer, so keep your password safe and turn this off on a shared account.</p>
+          </div>
+
+          <h3 class="pc-h">Your computers</h3>
+          <div class="set-group" id="pc-devices"><div class="setting-row"><div class="info"><p>Loading…</p></div></div></div>
+          <p class="section-desc" id="pc-how">To add one, install the Lumina desktop app and turn on “Take work from my phone” here, or run <code>lumina serve</code> in a terminal.</p>
+        </section>
+
         <!-- ================= CHAT ================= -->
         <section id="sec-chat" class="settings-section">
           <h2>Data controls</h2>
@@ -391,6 +457,7 @@
   <script src="js/settings.js"></script>
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
+  <script src="js/computer-settings.js"></script>
   <script src="js/skills-settings.js"></script>
   <script src="js/market.js"></script>
   <script>

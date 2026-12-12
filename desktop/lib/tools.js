@@ -9,9 +9,26 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { spawn, spawnSync } = require("child_process");
-const secrets = require("./secrets");
-const google = require("./google");
-const computer = require("./computer");
+/* The Electron-only parts load on first use, so `lumina serve` (plain Node,
+   lib/remote/) can run the file and shell tools without Electron. */
+function lazy(file, fallback) {
+  let m = null;
+  return function () {
+    if (m) return m;
+    try { m = require(file); } catch (e) { m = fallback; }
+    return m;
+  };
+}
+const NO_SECRETS = { get: function () { return ""; } };
+const NO_APP = {
+  request: async function () { return { ok: false, output: "Google Workspace works in the Lumina desktop app only." }; },
+  act: async function () { return { ok: false, output: "Screen control works in the Lumina desktop app only." }; },
+  describe: function () { return ""; }
+};
+const secretsMod = lazy("./secrets", NO_SECRETS);
+const googleMod = lazy("./google", NO_APP);
+const computerMod = lazy("./computer", NO_APP);
+const secrets = { get: function (k) { try { return secretsMod().get(k) || ""; } catch (e) { return ""; } } };
 
 const MAX_OUT = 30000;
 const SKIP_DIRS = new Set([".git", "node_modules", ".next", "dist", "build", "out", ".venv", "venv", "__pycache__", ".cache", "target", ".idea", ".vs"]);
@@ -284,7 +301,7 @@ function describe(call, cwd) {
   if (name === "computer") {
     const act = String(a.action || "");
     if (act === "screenshot" || act === "cursor_position") return { risk: "screen", title: "Look at the screen", detail: "Take a screenshot" };
-    return { risk: "computer", title: "Control the computer", detail: computer.describe(a) };
+    return { risk: "computer", title: "Control the computer", detail: computerMod().describe(a) };
   }
   return { risk: "unknown", title: "Unknown tool", detail: String(name) };
 }
@@ -376,10 +393,10 @@ async function run(id, call, ctx) {
         return await github(a);
 
       case "google":
-        return await google.request(a);
+        return await googleMod().request(a);
 
       case "computer":
-        return await computer.act(a);
+        return await computerMod().act(a);
 
       default:
         return { ok: false, output: "Unknown tool: " + name + ". Use one of the tools listed in your instructions." };
@@ -391,4 +408,4 @@ async function run(id, call, ctx) {
 
 function busy() { return running.size > 0; }
 
-module.exports = { busy: busy, describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };
+module.exports = { isInside: isInside, resolveIn: resolveIn, busy: busy, describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };

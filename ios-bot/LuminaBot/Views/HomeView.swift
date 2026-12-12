@@ -12,7 +12,10 @@ struct HomeView: View {
     @Environment(ChatStore.self) private var chat
 
     @State private var draft = ""
-    @State private var attachments: [Attachment] = DemoMode.screen == "attach" ? DemoMode.attachments() : []
+    /// The mic beside Send types what you say into the box; nothing sends on its own.
+    @State private var dictation = Dictation()
+    @State private var draftBeforeDictation = ""
+    @State private var attachments: [Attachment] = ["attach", "group-attach"].contains(DemoMode.screen) ? DemoMode.attachments() : []
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
@@ -145,7 +148,14 @@ struct HomeView: View {
                                                    focused = false
                                                    Feedback.tap(.medium)
                                                    withAnimation(.spring(duration: 0.3)) { selected = m }
-                                               })
+                                               },
+                                               onDoubleTap: {
+                                                   Feedback.tap(.medium)
+                                                   withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                                       chat.react("❤️", message: m.id, in: threadID)
+                                                   }
+                                               },
+                                               reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
                                         .id(m.id)
                                   }
                                 }
@@ -440,7 +450,7 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating || group != nil, onTap: { showAdd = true }) {
+                         disabled: chat.generating, onTap: { showAdd = true }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
@@ -453,8 +463,8 @@ struct HomeView: View {
                 if let s = pendingSource { pendingSource = nil; attachTrigger = s }
                 if pendingScreen { pendingScreen = false; chat.showScreen = true }
             }) {
-                AddToChatSheet(connectors: connectors, attachments: $attachments,
-                               onScreen: RunnerClient.isConfigured || DemoMode.isOn ? {
+                AddToChatSheet(connectors: connectors, attachments: $attachments, inGroup: group != nil,
+                               onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
                                    pendingScreen = true
                                    showAdd = false
                                } : nil) { source in
@@ -474,6 +484,26 @@ struct HomeView: View {
             .padding(.vertical, 10)
             .submitLabel(.send)
             .onSubmit { send(draft) }
+            .onChange(of: dictation.text) { _, said in
+                guard dictation.listening || !said.isEmpty else { return }
+                let base = draftBeforeDictation.trimmingCharacters(in: .whitespaces)
+                draft = base.isEmpty ? said : base + " " + said
+            }
+
+            if !chat.generating {
+                Button { toggleDictation() } label: {
+                    Image(systemName: dictation.listening ? "mic.fill" : "mic")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
+                        .symbolEffect(.pulse, isActive: dictation.listening)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PressableStyle())
+                .padding(.vertical, 5)
+                .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
+            }
 
             Button {
                 if chat.generating { chat.stop() } else { send(draft) }
@@ -491,8 +521,28 @@ struct HomeView: View {
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(alignment: .top) {
+            if let problem = dictation.problem {
+                Text(problem)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .glass(Capsule())
+                    .offset(y: -40)
+                    .onTapGesture { dictation.problem = nil }
+            }
+        }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+        .onDisappear { dictation.stop() }
+    }
+
+    private func toggleDictation() {
+        if dictation.listening { dictation.stop(); return }
+        draftBeforeDictation = draft
+        dictation.problem = nil
+        let lang = settings.resolvedCallLanguage
+        Task { await dictation.start(language: lang) }
     }
 
     // MARK: - Actions
@@ -511,11 +561,13 @@ struct HomeView: View {
         guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
         let files = attachments
         let quote = replying
+        if dictation.listening { dictation.stop() }
         draft = ""
+        draftBeforeDictation = ""
         attachments = []
         replying = nil
         if let group {
-            chat.sendGroup(t, group: group, members: members, replyTo: quote,
+            chat.sendGroup(t, attachments: files, group: group, members: members, replyTo: quote,
                            settings: settings, auth: auth, account: account)
         } else {
             chat.send(t, attachments: files, replyTo: quote, companion: companion, settings: settings, todos: todos,
@@ -539,6 +591,9 @@ struct HomeView: View {
         case "message-actions", "emoji-picker": selected = lastReply
         case "report": reporting = lastReply
         case "group-mention": draft = "@"
+        case "composer-mic":
+            draftBeforeDictation = ""
+            dictation.demo("remind me to call mum at six")
         case "reply-compose":
             if let m = lastReply {
                 replying = .init(id: m.id, role: .assistant, text: String(m.text.prefix(200)), name: group == nil ? nil : speaker(of: m).name)
@@ -625,6 +680,10 @@ struct MessageRow: View {
     var onSwipeReply: (() -> Void)? = nil
     /// Hold a message for reactions, Reply, Copy and Report.
     var onLongPress: (() -> Void)? = nil
+    /// Double-tap a message to heart it.
+    var onDoubleTap: (() -> Void)? = nil
+    /// The companion who reacted to your message, for its badge.
+    var reactorName: String? = nil
 
     /// The bubble's hold gesture: only on finished, error-free messages.
     private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
@@ -672,11 +731,19 @@ struct MessageRow: View {
                             .padding(.vertical, 9)
                             .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
                             .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
                             .overlay(alignment: .bottomLeading) {
-                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: -10, y: 12) }
+                                if message.reaction != nil || message.botReaction != nil {
+                                    HStack(spacing: 4) {
+                                        if let b = message.botReaction { ReactionBadge(emoji: b, by: reactorName) }
+                                        if let r = message.reaction { ReactionBadge(emoji: r) }
+                                    }
+                                    .offset(x: -10, y: 12)
+                                    .transition(.scale.combined(with: .opacity))
+                                }
                             }
-                            .padding(.bottom, message.reaction == nil ? 0 : 10)
+                            .padding(.bottom, message.reaction == nil && message.botReaction == nil ? 0 : 10)
                     }
                 }
             }
@@ -700,9 +767,13 @@ struct MessageRow: View {
                             .background(Theme.companionBubble(companion),
                                         in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
                             .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
                             .overlay(alignment: .bottomTrailing) {
-                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: 10, y: 12) }
+                                if let r = message.reaction {
+                                    ReactionBadge(emoji: r).offset(x: 10, y: 12)
+                                        .transition(.scale.combined(with: .opacity))
+                                }
                             }
                             .padding(.bottom, message.reaction == nil ? 0 : 10)
                         if message.reported == true {
@@ -742,7 +813,7 @@ struct MessageRow: View {
                 Spacer(minLength: 40)
             }
             .padding(.horizontal, 14)
-            .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
+            .modifier(SwipeToReply(enabled: swipeable, toRight: true, demo: demoSwipe, onReply: { onSwipeReply?() }))
         }
     }
 }

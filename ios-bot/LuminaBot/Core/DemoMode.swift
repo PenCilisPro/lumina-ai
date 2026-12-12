@@ -11,7 +11,7 @@ import Foundation
 /// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
-/// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound,
+/// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
@@ -68,18 +68,23 @@ enum DemoMode {
         return [
             BotMessage(role: .user, text: "Morning check-in", raw: "", createdAt: ago(42), checkIn: "morning"),
             BotMessage(role: .assistant,
-                       text: "Morning Alex! Today's light: the dentist call at 6 and leg day. The invoice for Mai slipped from yesterday, so I'd knock that out first while your coffee's still hot.",
+                       text: "Morning. Light one today, just the dentist call at 6 and leg day. Mai's invoice slipped from yesterday though, I'd do that first.",
                        raw: "", createdAt: ago(41)),
-            BotMessage(role: .user, text: "ugh ok. also remind me to buy a gift for mom before the weekend", raw: "", createdAt: ago(3)),
+            {
+                var m = BotMessage(role: .user, text: "ugh ok. also remind me to buy a gift for mom before the weekend", raw: "", createdAt: ago(3))
+                m.botReaction = "👍"
+                m.botReactor = "lumi"
+                return m
+            }(),
             BotMessage(role: .assistant,
-                       text: "Done, it's on your list for Friday at noon so you still have Saturday as backup. Want me to throw out a few gift ideas?",
+                       text: "Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?",
                        raw: "", createdAt: ago(2), notes: ["Added: Gift for mom · Fri 12:00"], reaction: "❤️")
         ] + (screen == "reply" ? [
             BotMessage(role: .user, text: "yes, she loves gardening", raw: "yes, she loves gardening", createdAt: ago(1),
                        replyTo: BotMessage.Quote(id: "demo", role: .assistant,
-                                                 text: "Want me to throw out a few gift ideas?")),
+                                                 text: "Want a few gift ideas?")),
             BotMessage(role: .assistant,
-                       text: "Then a nice pair of pruning shears or a herb starter kit would land well. Both are easy to find before Friday.",
+                       text: "Good pruning shears or a herb starter kit then. Both are easy to grab before Friday.",
                        raw: "", createdAt: ago(0.5))
         ] : [])
     }

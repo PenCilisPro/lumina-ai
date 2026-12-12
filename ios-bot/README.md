@@ -87,6 +87,7 @@ evening check-in 21:00.
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.5 (build 6):** companions write like a friend texting (short, no stock openers or closers, no lists in chat, still say they're an AI if you sincerely ask), calls use the best voice installed on the phone with a different one per companion where there are several, double-tap a message to heart it, companions sometimes react to your messages (never two of your last four, never on calls), swipe a companion's message right to reply, a mic beside Send that types what you say into the box, and photos and files in group chats.
 - **1.4 (build 5):** tapping anywhere outside the text box hides the keyboard on a real iPhone, bubbles for companions' messages, swipe a message left to reply, calls shown as one row with the transcript on its own page and a Call history, @ tags in group chats (only the tagged companion answers), Settings > Sound (voice speed and volume, call sounds, reply sound, haptics), and group calls that follow your language and write whole sentences.
 - **1.3 (build 4):** "Hey Siri, talk to Lumi", Action Button and Control Center button, calls on the Dynamic Island and Lock Screen.
 - **1.2 (build 3):** long-press menu (react, reply, copy, report), group chats and group calls, Thai on calls, more reaction emojis with a full picker, 21 companion colours (15 new) and 20 faces to pick from.

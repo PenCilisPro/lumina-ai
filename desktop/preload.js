@@ -26,5 +26,18 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   authRedirectUrl: call("desktop:authRedirectUrl"),
   authGoogle: call("desktop:authGoogle"),
   authCancel: call("desktop:authCancel"),
-  openPath: call("desktop:openPath")
+  openPath: call("desktop:openPath"),
+  /* background mode: work sent from the phone or the web */
+  remote: {
+    status: call("remote:status"),
+    setEnabled: call("remote:setEnabled"),
+    addFolder: call("remote:addFolder"),
+    removeFolder: call("remote:removeFolder"),
+    setName: call("remote:setName"),
+    forget: call("remote:forget"),
+    setTray: call("remote:setTray"),
+    setLoginStart: call("remote:setLoginStart"),
+    onStatus: function (cb) { ipcRenderer.on("remote:status", function (e, st) { cb(st); }); },
+    onOpenSettings: function (cb) { ipcRenderer.on("remote:openSettings", function () { cb(); }); }
+  }
 });

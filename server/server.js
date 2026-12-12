@@ -106,6 +106,8 @@ const STATIC_ROUTES = [
   "/js/code.js", "js/code.js",
   "/js/bot.js", "js/bot.js",
   "/js/sync.js", "js/sync.js",
+  "/js/remote.js", "js/remote.js",
+  "/js/computer-settings.js", "js/computer-settings.js",
   "/js/tasks.js", "js/tasks.js",
   "/js/images.js", "js/images.js",
   "/css/tasks.css", "css/tasks.css",

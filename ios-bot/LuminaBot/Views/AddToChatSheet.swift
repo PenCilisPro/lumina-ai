@@ -17,6 +17,8 @@ struct AddToChatSheet: View {
 
     let connectors: ConnectorStore
     @Binding var attachments: [Attachment]
+    /// Group chats: connectors and skills don't apply there, so only the model shows.
+    var inGroup = false
     let onPick: (AttachSource) -> Void
     /// Opens the VM's live screen; nil when no VM is set up.
     let onScreen: (() -> Void)?
@@ -26,10 +28,12 @@ struct AddToChatSheet: View {
     @State private var picked: [String]
     @State private var adding = false
 
-    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, onScreen: (() -> Void)? = nil,
+    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, inGroup: Bool = false,
+         onScreen: (() -> Void)? = nil,
          onPick: @escaping (AttachSource) -> Void) {
         self.connectors = connectors
         _attachments = attachments
+        self.inGroup = inGroup
         self.onPick = onPick
         self.onScreen = onScreen
         var start: [AddRoute] = []
@@ -67,15 +71,17 @@ struct AddToChatSheet: View {
                             .opacity(filesFull ? 0.4 : 1)
                     }
                     card {
-                        NavigationLink(value: AddRoute.connectors) { connectorsRow }
+                        if !inGroup {
+                            NavigationLink(value: AddRoute.connectors) { connectorsRow }
+                                .buttonStyle(.plain)
+                            divider
+                            NavigationLink(value: AddRoute.skills) {
+                                row("Skills", icon: "square.stack.3d.up",
+                                    detail: BotSkill.key(settings.skill)?.label ?? String(localized: "None"), chevron: true)
+                            }
                             .buttonStyle(.plain)
-                        divider
-                        NavigationLink(value: AddRoute.skills) {
-                            row("Skills", icon: "square.stack.3d.up",
-                                detail: BotSkill.key(settings.skill)?.label ?? String(localized: "None"), chevron: true)
+                            divider
                         }
-                        .buttonStyle(.plain)
-                        divider
                         NavigationLink(value: AddRoute.models) {
                             row("Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true)
                         }
