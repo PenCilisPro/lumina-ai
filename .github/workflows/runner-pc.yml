@@ -23,7 +23,7 @@ jobs:
           docker run --rm --privileged -v "$PWD:/src:ro" alpine:latest sh -ec '
             sh /src/runner/pc/setup-wsl.sh --allow ci@example.com --no-tunnel
             # net.sh: a real PC had the WSL link at 1280, which stalled https through
-            # Funnel. CI containers may not change eth0, so a fake link and a stub ip.
+            # Funnel. First a fake link with a stub ip, then the real eth0 where allowed.
             grep -q "^LUMINA_MTU=" /etc/lumina/runner.env
             n=/tmp/nettest; mkdir -p $n/bin $n/sys/eth0
             printf "#!/bin/sh\necho \"\$*\" >>$n/ip.log\n" >$n/bin/ip; chmod +x $n/bin/ip
@@ -34,6 +34,7 @@ jobs:
             [ -z "$(net 1280 off)" ] && [ ! -s $n/ip.log ] || exit 1
             [ "$(net 1280 1400)" = "raised the eth0 packet size from 1280 to 1400" ] || exit 1
             echo "network: net.sh raises a 1280 link to 1500, leaves 1500 and off alone"
+            real=0; ip link set dev eth0 mtu 1280 2>/dev/null && real=1
 
             (sh /opt/lumina/start.sh >/tmp/start.out 2>&1 &)
             i=0
@@ -41,6 +42,12 @@ jobs:
               i=$((i+1)); [ $i -lt 60 ] || { cat /var/log/lumina/*.log; exit 1; }; sleep 1
             done
             echo "runner: healthy"
+            if [ $real = 1 ]; then
+              [ "$(cat /sys/class/net/eth0/mtu)" = 1500 ] || { echo "start left eth0 at $(cat /sys/class/net/eth0/mtu)"; cat /var/log/lumina/start.log; exit 1; }
+              echo "network: start raised the real eth0 from 1280 to 1500"
+            else
+              echo "network: this container may not change eth0, so start was not checked on it"
+            fi
             grep " /workspace " /proc/mounts
             grep " /tmp tmpfs " /proc/mounts
             # the sandbox user can write nowhere on the system disk
