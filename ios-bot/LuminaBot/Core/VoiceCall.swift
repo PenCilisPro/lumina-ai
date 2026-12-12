@@ -50,6 +50,8 @@ final class VoiceCall: NSObject {
     var speed: Double = 1
     var volume: Double = 1
     var haptics = true
+    /// A Ringtone id to ring while the call connects, or nil (call sounds off).
+    var ringtone: String? = nil
     private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
@@ -67,7 +69,9 @@ final class VoiceCall: NSObject {
         self.language = language
         super.init()
         synth.delegate = self
-        if DemoMode.isOn {
+        if ["call-ringing", "call-demo"].contains(DemoMode.screen) {
+            // Still ringing: no captions yet.
+        } else if DemoMode.isOn {
             phase = .speaking
             startedAt = Date().addingTimeInterval(-83)
             switch DemoMode.screen {
@@ -105,12 +109,26 @@ final class VoiceCall: NSObject {
             return
         }
         do {
+            // Not .voiceChat: its voice processing is built for two-way calls
+            // and turns the phone's own playback way down, which is why
+            // companions sounded so quiet. The call takes turns (the mic is
+            // off while a companion talks), so it doesn't need echo cancelling.
             let s = AVAudioSession.sharedInstance()
-            try s.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+            try s.setCategory(.playAndRecord, mode: .default,
+                              options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
             try s.setActive(true)
+            Self.useSpeaker()
         } catch {
             phase = .failed(String(localized: "Couldn't start the call audio."))
             return
+        }
+        // Ring once, then pick up.
+        if let ringtone {
+            let t = Ringtone.tone(ringtone)
+            Ringtone.shared.play(t.id, loop: true)
+            try? await Task.sleep(for: .seconds(min(2.6, max(1.6, t.period))))
+            Ringtone.shared.stop()
+            guard phase == .starting else { return }
         }
         startedAt = Date()
         Feedback.callTone(start: true)
@@ -141,7 +159,18 @@ final class VoiceCall: NSObject {
         return nil
     }
 
+    /// The loudspeaker, unless headphones or a car are connected: with
+    /// .playAndRecord, iPhone otherwise plays through the small earpiece.
+    private static func useSpeaker() {
+        let s = AVAudioSession.sharedInstance()
+        let outs = s.currentRoute.outputs.map(\.portType)
+        if outs.isEmpty || outs.contains(.builtInReceiver) {
+            try? s.overrideOutputAudioPort(.speaker)
+        }
+    }
+
     func end() {
+        Ringtone.shared.stop()
         guard phase != .ended else { return }
         if phase != .starting, !isFailed { Feedback.callTone(start: false) }
         phase = .ended
@@ -283,6 +312,7 @@ final class VoiceCall: NSObject {
 
     private func speak(_ spoken: String, as who: String) {
         stopListening()
+        if !DemoMode.isOn { Self.useSpeaker() }
         speaker = who
         saying = spoken
         phase = .speaking
@@ -380,11 +410,41 @@ final class VoiceCall: NSObject {
     /// The voice a companion uses in a language: built-in companions each
     /// get a different one where the phone has several.
     static func voice(as who: String, language lang: String) -> AVSpeechSynthesisVoice? {
+        // A voice picked in Settings > Sound > Voices, if it's still on the phone.
+        if let id = chosenVoice(for: who, language: lang), let v = AVSpeechSynthesisVoice(identifier: id),
+           v.language.hasPrefix(lang) {
+            return v
+        }
         let pool = voices(for: lang)
         guard !pool.isEmpty else { return AVSpeechSynthesisVoice(language: lang == "th" ? "th-TH" : lang) }
         let order = ["lumi": 0, "nova": 1, "sage": 2, "volt": 3]
         let n = order[who] ?? abs(who.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 })
         return pool[n % pool.count]
+    }
+
+    /// Every real voice on the phone for a language (no novelty voices),
+    /// for the voice picker: best quality first, then by name.
+    static func allVoices(for lang: String) -> [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { v in
+            v.language.hasPrefix(lang) && !v.voiceTraits.contains(.isNoveltyVoice) && !v.voiceTraits.contains(.isPersonalVoice)
+        }
+        .sorted {
+            if $0.quality.rawValue != $1.quality.rawValue { return $0.quality.rawValue > $1.quality.rawValue }
+            let oldA = $0.identifier.contains("speech.synthesis"), oldB = $1.identifier.contains("speech.synthesis")
+            if oldA != oldB { return !oldA }
+            return $0.name < $1.name
+        }
+    }
+
+    /// Picked voices, saved as "companion|language" to voice identifier.
+    static let chosenKey = "set.voices"
+    static func chosenVoice(for who: String, language lang: String) -> String? {
+        (UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String])?[who + "|" + lang]
+    }
+    static func choose(_ id: String?, for who: String, language lang: String) {
+        var all = (UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String]) ?? [:]
+        all[who + "|" + lang] = id
+        UserDefaults.standard.set(all, forKey: chosenKey)
     }
 
     /// A voice in the reply's own language (Thai for Thai, and so on).
@@ -419,11 +479,12 @@ extension VoiceCall: AVSpeechSynthesizerDelegate {
 final class VoiceSampler {
     private let synth = AVSpeechSynthesizer()
 
-    func play(_ who: Companion, thai: Bool, speed: Double, volume: Double) {
+    func play(_ who: Companion, thai: Bool, speed: Double, volume: Double, voice: AVSpeechSynthesisVoice? = nil) {
         synth.stopSpeaking(at: .immediate)
         let line = thai ? "สวัสดี ฉันชื่อ\(who.name) เสียงแบบนี้โอเคไหม"
                         : "Hi, I'm \(who.name). This is how I'll sound on calls."
-        synth.speak(VoiceCall.utterance(line, as: who.id, language: thai ? "th-TH" : "en-US",
-                                        speed: speed, volume: volume))
+        let u = VoiceCall.utterance(line, as: who.id, language: thai ? "th-TH" : "en-US", speed: speed, volume: volume)
+        if let voice { u.voice = voice }
+        synth.speak(u)
     }
 }

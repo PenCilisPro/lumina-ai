@@ -23,7 +23,7 @@ struct HomeView: View {
     /// "Your VM's screen" picked in the + sheet; opened once it's gone.
     @State private var pendingScreen = false
     @State private var connectors = ConnectorStore()
-    @State private var calling = ["call", "call-thai", "group-call", "call-island"].contains(DemoMode.screen)
+    @State private var calling = ["call", "call-thai", "group-call", "call-island", "call-ringing", "call-added"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
     @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
@@ -35,6 +35,11 @@ struct HomeView: View {
     /// A call's transcript, opened from its row in the chat.
     @State private var openCall: CallRef? = DemoMode.screen == "call-transcript-sheet" ? CallRef(id: "demo-call") : nil
     @State private var showHistory = ["group-history", "group-transcript"].contains(DemoMode.screen)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When the chat last followed a streaming reply down (not state: no redraw).
+    @State private var follow = FollowClock()
+    /// Bumped on each send, for the arrow's little hop.
+    @State private var sendBounce = 0
 
     struct CallRef: Identifiable { let id: String }
 
@@ -116,7 +121,9 @@ struct HomeView: View {
                 header
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(spacing: 14) {
+                        // Lazy: only the rows on screen are built, so a long chat
+                        // stays quick, and a streaming reply redraws one row.
+                        LazyVStack(spacing: 14) {
                             if messages.isEmpty {
                                 stage(size: 210)
                                 if group == nil {
@@ -133,6 +140,7 @@ struct HomeView: View {
                                         openCall = CallRef(id: id)
                                     }
                                     .id(item.id)
+                                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
                                   case .message(let m):
                                     MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                                                quoteName: m.replyTo.map(name(for:)),
@@ -156,7 +164,9 @@ struct HomeView: View {
                                                    }
                                                },
                                                reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
+                                        .equatable()
                                         .id(m.id)
+                                        .transition(rowTransition(m))
                                   }
                                 }
                             }
@@ -168,13 +178,23 @@ struct HomeView: View {
                         // Tap anywhere that isn't a button or a message to put the keyboard away.
                         .onTapGesture { focused = false }
                         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: messages.isEmpty)
+                        // A new bubble rises in and settles.
+                        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: messages.count)
                     }
                     .scrollDismissesKeyboard(.immediately)
+                    // Follow a streaming reply down a few times a second, without
+                    // an animation each time: animating on every word made it judder.
                     .onChange(of: messages.last?.text) { _, _ in
-                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        guard follow.due() else { return }
+                        proxy.scrollTo("bottom", anchor: .bottom)
+                    }
+                    .onChange(of: chat.generating) { _, busy in
+                        if !busy { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) } }
                     }
                     .onChange(of: messages.count) { _, _ in
-                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.85)) {
+                            proxy.scrollTo("bottom", anchor: .bottom)
+                        }
                     }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
@@ -272,6 +292,19 @@ struct HomeView: View {
 
     // MARK: - Parts
 
+    /// Yours rises from the composer; a companion's fades and grows in.
+    private func rowTransition(_ m: BotMessage) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        if m.role == .user {
+            return .asymmetric(insertion: .move(edge: .bottom)
+                                    .combined(with: .scale(scale: 0.9, anchor: .bottomTrailing))
+                                    .combined(with: .opacity),
+                               removal: .opacity)
+        }
+        return .asymmetric(insertion: .scale(scale: 0.94, anchor: .topLeading).combined(with: .opacity),
+                           removal: .opacity)
+    }
+
     private var mood: Mood {
         if chat.generating { return chat.talking ? .talking : .thinking }
         if cheer { return .happy }
@@ -299,9 +332,7 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .accessibilityLabel(Text("Today's usage \(p) percent"))
             }
-            Button { calling = true } label: {
-                Image(systemName: "phone").circleButton()
-            }
+            CallButton(demoPress: DemoMode.screen == "call-demo") { calling = true }
             .disabled(chat.generating)
             .accessibilityLabel(Text("Call \(title)"))
             Menu {
@@ -511,9 +542,14 @@ struct HomeView: View {
                 Image(systemName: chat.generating ? "stop.fill" : "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce.up, options: .speed(1.4), value: sendBounce)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.gradient))
+                    .scaleEffect(chat.generating || canSend ? 1 : 0.9)
                     .opacity(chat.generating || canSend ? 1 : 0.4)
+                    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.65), value: canSend)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: chat.generating)
             }
             .buttonStyle(PressableStyle())
             .padding(5)
@@ -562,6 +598,8 @@ struct HomeView: View {
         let files = attachments
         let quote = replying
         if dictation.listening { dictation.stop() }
+        Feedback.tap(.light)
+        sendBounce += 1
         draft = ""
         draftBeforeDictation = ""
         attachments = []
@@ -594,6 +632,15 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
+        case "send-demo":
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                draft = "what should I do first today?"
+                try? await Task.sleep(for: .seconds(0.8))
+                draft = ""
+                sendBounce += 1
+                chat.demoSend("what should I do first today?", to: threadID)
+            }
         case "reply-compose":
             if let m = lastReply {
                 replying = .init(id: m.id, role: .assistant, text: String(m.text.prefix(200)), name: group == nil ? nil : speaker(of: m).name)
@@ -685,6 +732,8 @@ struct MessageRow: View {
     /// The companion who reacted to your message, for its badge.
     var reactorName: String? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// The bubble's hold gesture: only on finished, error-free messages.
     private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
     /// "@Nova" in the accent colour.
@@ -762,6 +811,8 @@ struct MessageRow: View {
                     if !message.text.isEmpty {
                         Text(verbatim: message.text)
                             .font(.system(size: 16))
+                            // New words fade in as the reply streams.
+                            .contentTransition(.opacity)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
                             .background(Theme.companionBubble(companion),
@@ -776,6 +827,8 @@ struct MessageRow: View {
                                 }
                             }
                             .padding(.bottom, message.reaction == nil ? 0 : 10)
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: message.text)
+                            .transition(.opacity)
                         if message.reported == true {
                             Label("Reported", systemImage: "flag.fill")
                                 .font(.system(size: 12, weight: .medium))
@@ -965,16 +1018,21 @@ struct ProposalCard: View {
 
 /// Three dots that bounce while the reply is on its way.
 private struct TypingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    let phase: Double = t * 6 - Double(i) * 0.6
+                    // Each dot lifts and brightens a beat after the one before.
+                    let wave = max(0, sin(t * 5.2 - Double(i) * 0.75))
                     Circle()
                         .fill(Theme.muted)
                         .frame(width: 7, height: 7)
-                        .offset(y: CGFloat(sin(phase)) * -3)
+                        .scaleEffect(reduceMotion ? 1 : 0.85 + 0.25 * wave)
+                        .opacity(reduceMotion ? 0.7 : 0.45 + 0.55 * wave)
+                        .offset(y: reduceMotion ? 0 : CGFloat(wave) * -3)
                 }
             }
             .frame(height: 22)
@@ -1005,5 +1063,75 @@ private struct BotAttachments: View {
             ForEach(files) { AttachmentChip(attachment: $0) }
         }
         .fullScreenCover(item: $viewing) { a in ImageViewer(attachment: a) }
+    }
+}
+
+/// Rows compare by what they show, not their closures, so a streaming reply
+/// redraws only its own row instead of the whole chat.
+extension MessageRow: Equatable {
+    static func == (a: MessageRow, b: MessageRow) -> Bool {
+        a.message == b.message && a.companion == b.companion && a.showName == b.showName
+            && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
+    }
+}
+
+/// Rate-limits following a streaming reply. A class, so ticking it doesn't
+/// redraw the screen.
+final class FollowClock {
+    private var last = Date.distantPast
+    func due(every seconds: TimeInterval = 0.12) -> Bool {
+        let now = Date()
+        guard now.timeIntervalSince(last) >= seconds else { return false }
+        last = now
+        return true
+    }
+}
+
+/// The phone button: it presses in, sends out a ring and swaps to a filled
+/// phone, then the call opens.
+struct CallButton: View {
+    /// Screenshot mode: press itself, to record the animation.
+    var demoPress = false
+    var action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @State private var pressed = false
+    @State private var ring = false
+
+    var body: some View {
+        Button(action: press) {
+            Image(systemName: pressed ? "phone.fill" : "phone")
+                .contentTransition(.symbolEffect(.replace))
+                .circleButton(active: pressed)
+                .background {
+                    Circle()
+                        .stroke(Theme.accent, lineWidth: 2)
+                        .scaleEffect(ring ? 2.2 : 1)
+                        .opacity(ring ? 0 : (pressed ? 0.8 : 0))
+                }
+                .scaleEffect(pressed ? 0.88 : 1)
+                .opacity(enabled ? 1 : 0.45)
+        }
+        .buttonStyle(.plain)
+        .task {
+            guard demoPress else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            press()
+        }
+    }
+
+    private func press() {
+        Feedback.tap(.medium)
+        guard !reduceMotion else { action(); return }
+        withAnimation(.spring(response: 0.22, dampingFraction: 0.55)) { pressed = true }
+        withAnimation(.easeOut(duration: 0.6)) { ring = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(280))
+            action()
+            try? await Task.sleep(for: .milliseconds(450))
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { pressed = false; ring = false }
+        }
     }
 }

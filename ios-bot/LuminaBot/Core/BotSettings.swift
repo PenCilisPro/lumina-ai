@@ -31,6 +31,8 @@ final class BotSettings {
     var voiceVolume: Double { didSet { save("voiceVolume", voiceVolume) } }
     /// A tone when a call connects and when it ends.
     var callSounds: Bool { didSet { save("callSounds", callSounds) } }
+    /// The Ringtone that plays while a call connects (with call sounds on).
+    var ringtone: String { didSet { save("ringtone", ringtone) } }
     /// A soft sound when a reply arrives in a chat.
     var replySound: Bool { didSet { save("replySound", replySound) } }
     /// Taps you feel: holding a message, swiping to reply, your turn on a call.
@@ -74,6 +76,7 @@ final class BotSettings {
         voiceSpeed = d.object(forKey: "set.voiceSpeed") as? Double ?? 1.0
         voiceVolume = d.object(forKey: "set.voiceVolume") as? Double ?? 1.0
         callSounds = d.object(forKey: "set.callSounds") as? Bool ?? true
+        ringtone = d.string(forKey: "set.ringtone") ?? Ringtone.all[0].id
         replySound = d.object(forKey: "set.replySound") as? Bool ?? false
         haptics = d.object(forKey: "set.haptics") as? Bool ?? true
         callLanguage = DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" ? "th-TH"

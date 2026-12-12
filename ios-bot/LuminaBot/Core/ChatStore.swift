@@ -102,6 +102,12 @@ final class ChatStore {
     private(set) var screenNote = DemoMode.screen == "vm-screen" ? "Lumi is using the screen. Watch, or take control." : ""
     /// Screen tasks running now, by proposal id, so Stop can end them.
     private var screenTasks: [String: Task<Void, Never>] = [:]
+    /// "Added: Call mum · 18:00", shown on the call screen for a moment
+    /// when the companion adds something during a call.
+    private(set) var callNotice: String? = DemoMode.screen == "call-added" ? "Added: Buy milk" : nil
+    @ObservationIgnored private var noticeTask: Task<Void, Never>? = nil
+    /// The pending save: chats are written a moment later, off the main thread.
+    @ObservationIgnored private var saveTask: Task<Void, Never>? = nil
 
     static let historyCap = 30
     static let storeCap = 300
@@ -116,7 +122,8 @@ final class ChatStore {
         if demo {
             threads["lumi"] = DemoMode.screen == "home" ? [] :
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
-                    (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages() : DemoMode.messages()))
+                    (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
+                        : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages() : DemoMode.messages())))
             threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
@@ -125,6 +132,30 @@ final class ChatStore {
     }
 
     func messages(_ companionID: String) -> [BotMessage] { threads[companionID] ?? [] }
+
+    /// Screenshot mode, send-demo: send a message and stream a made-up reply,
+    /// to record the send, typing and reply animations. No network.
+    func demoSend(_ text: String, to cid: String) {
+        guard demo, !generating else { return }
+        threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text))
+        let reply = BotMessage(role: .assistant, text: "", raw: "")
+        threads[cid, default: []].append(reply)
+        generating = true
+        let words = "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.".split(separator: " ")
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.4))
+            var shown = ""
+            for w in words {
+                shown += (shown.isEmpty ? "" : " ") + w
+                self?.talking = true
+                self?.edit(reply.id, in: cid) { $0.text = shown }
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+            self?.generating = false
+            self?.talking = false
+            self?.finishedAt = Date()
+        }
+    }
 
     func clear(_ companionID: String) {
         stop()
@@ -183,7 +214,7 @@ final class ChatStore {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name, personality and texting voice while you use it; use structure like steps or lists only when the content needs it, and keep using the to-do markers above."
         }
         if voice {
-            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm or a timer. Proposals wait in the chat after the call with an Add button, so say it's in the chat for them to tap Add."
             system += Self.spokenLanguageNote(language)
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
@@ -203,7 +234,11 @@ final class ChatStore {
         let name = companion.name
         // Connectors: the server runs a tool loop over the user's connected
         // apps. It skips them for photos (the vision model has no tools).
+        // They run without streaming, so the whole reply waits for them: use
+        // them only when the message sounds like it needs a connected app,
+        // and never on a call or a check-in.
         let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
+            && !voice && checkIn == nil && Self.needsConnectors(trimmed)
         task = Task { [weak self] in
             guard let self else { return }
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
@@ -229,11 +264,14 @@ final class ChatStore {
             }).first {
                 self.botReact(emoji, by: companion.id, in: cid)
             }
+            // On a call the chat folds the call into one row, so anything the
+            // companion added or proposed goes in a message of its own after it.
+            let fromCall = callID != nil && (!notes.isEmpty || !proposals.isEmpty)
             self.edit(reply.id, in: cid) { m in
                 m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
                 m.text = voice ? Self.joinLines(shown) : shown
-                if !notes.isEmpty { m.notes = notes }
-                if !proposals.isEmpty { m.proposals = proposals }
+                if !fromCall, !notes.isEmpty { m.notes = notes }
+                if !fromCall, !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
                     if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
                 } else if let e = r.error {
@@ -242,6 +280,7 @@ final class ChatStore {
                     m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
                 }
             }
+            if fromCall { self.postCallActions(notes: notes, proposals: proposals, said: trimmed, in: cid) }
             if r.error == nil && !r.cancelled {
                 account.noteMessage(model)
                 self.finishedAt = Date()
@@ -265,6 +304,44 @@ final class ChatStore {
         list.removeLast()
         threads[companion.id] = list
         send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    /// What a call added or proposed, as a chat message with the line you
+    /// said, so it makes sense later. Proposals keep their Add button: only a
+    /// tap on Add touches Reminders or Calendar, and iOS asks permission first.
+    private func postCallActions(notes: [String], proposals: [DeviceProposal], said: String, in cid: String) {
+        let quote = said.count > 140 ? String(said.prefix(140)) + "…" : said
+        let text = proposals.isEmpty
+            ? String(localized: "From our call, when you said “\(quote)”:")
+            : String(localized: "From our call, when you said “\(quote)”. Tap Add and it goes on your phone:")
+        var list = threads[cid] ?? []
+        list.append(BotMessage(role: .assistant, text: text, raw: "", notes: notes.isEmpty ? nil : notes,
+                               proposals: proposals))
+        if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[cid] = list
+        let first = notes.first ?? proposals.first.map { $0.verb + ": " + $0.title } ?? ""
+        callNotice = proposals.isEmpty ? first : String(localized: "In the chat after the call: ") + first
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            self?.callNotice = nil
+        }
+        persist()
+    }
+
+    /// Words that point at a connected app (mail, calendar, repos, docs...).
+    /// Connector replies don't stream, so plain chat skips them.
+    static func needsConnectors(_ text: String) -> Bool {
+        let t = text.lowercased()
+        let names = ConnectorInfo.catalog.flatMap { info -> [String] in
+            [info.id.lowercased(), info.label.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).first ?? ""]
+        }.filter { $0.count >= 3 }
+        let words = ["email", "e-mail", "gmail", "inbox", "mail from", "calendar", "drive", "google doc", "spreadsheet",
+                     "repo", "issue", "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel",
+                     "dashboard", "invoice", "customer", "my files", "folder", "web search", "search the web", "look up",
+                     "latest news", "อีเมล", "เมล", "ปฏิทิน", "ไฟล์", "ค้นหา", "เว็บ"]
+        return names.contains { t.contains($0) } || words.contains { t.contains($0) }
     }
 
     private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> [String] {
@@ -769,11 +846,32 @@ final class ChatStore {
         threads[cid] = list
     }
 
+    /// Saves a moment later, off the main thread: a reply can save several
+    /// times, and encoding every chat each time made typing and scrolling stutter.
     private func persist() {
         guard !demo else { return }
-        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        saveTask?.cancel()
+        let snapshot = threads
+        let url = fileURL
+        saveTask = Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            Self.write(snapshot, to: url)
+        }
+    }
+
+    /// Save now: the app is going to the background.
+    func flush() {
+        guard !demo, let pending = saveTask else { return }
+        pending.cancel()
+        saveTask = nil
+        Self.write(threads, to: fileURL)
+    }
+
+    private nonisolated static func write(_ threads: [String: [BotMessage]], to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(threads) {
-            try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            try? data.write(to: url, options: [.atomic, .completeFileProtection])
         }
     }
 
