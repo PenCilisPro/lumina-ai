@@ -9,17 +9,21 @@ import Foundation
 ///   [[reminder: Pay rent | 2026-12-15 09:00]]
 ///   [[alarm: 2026-12-12 06:30 | Gym]]
 ///   [[timer: 10 | Pasta]]   (minutes)
+/// and now and then reacts to your message:
+///   [[react: 😂]]
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
         case add(title: String, due: Date?, allDay: Bool)
         case done(title: String)
         case propose(DeviceProposal)
+        /// An emoji on your latest message, like a tapback.
+        case react(String)
     }
 
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer)\s*:\s*([^\]]*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react)\s*:\s*([^\]]*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -34,6 +38,12 @@ enum ActionParser {
             guard let first = fields.first, !first.isEmpty else { continue }
             let second = fields.count > 1 ? fields[1] : ""
             switch kind {
+            case "react":
+                // One emoji, nothing else.
+                guard first.count == 1, let ch = first.first,
+                      ch.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || ($0.properties.isEmoji && $0.value > 0x2000) })
+                else { continue }
+                actions.append(.react(first))
             case "done":
                 actions.append(.done(title: first))
             case "todo":

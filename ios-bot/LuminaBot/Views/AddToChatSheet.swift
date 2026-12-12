@@ -17,6 +17,8 @@ struct AddToChatSheet: View {
 
     let connectors: ConnectorStore
     @Binding var attachments: [Attachment]
+    /// Group chats: connectors and skills don't apply there, so only the model shows.
+    var inGroup = false
     let onPick: (AttachSource) -> Void
 
     @State private var path: [AddRoute]
@@ -24,9 +26,11 @@ struct AddToChatSheet: View {
     @State private var picked: [String]
     @State private var adding = false
 
-    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, onPick: @escaping (AttachSource) -> Void) {
+    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, inGroup: Bool = false,
+         onPick: @escaping (AttachSource) -> Void) {
         self.connectors = connectors
         _attachments = attachments
+        self.inGroup = inGroup
         self.onPick = onPick
         var start: [AddRoute] = []
         switch DemoMode.screen {
@@ -63,15 +67,17 @@ struct AddToChatSheet: View {
                             .opacity(filesFull ? 0.4 : 1)
                     }
                     card {
-                        NavigationLink(value: AddRoute.connectors) { connectorsRow }
+                        if !inGroup {
+                            NavigationLink(value: AddRoute.connectors) { connectorsRow }
+                                .buttonStyle(.plain)
+                            divider
+                            NavigationLink(value: AddRoute.skills) {
+                                row("Skills", icon: "square.stack.3d.up",
+                                    detail: BotSkill.key(settings.skill)?.label ?? String(localized: "None"), chevron: true)
+                            }
                             .buttonStyle(.plain)
-                        divider
-                        NavigationLink(value: AddRoute.skills) {
-                            row("Skills", icon: "square.stack.3d.up",
-                                detail: BotSkill.key(settings.skill)?.label ?? String(localized: "None"), chevron: true)
+                            divider
                         }
-                        .buttonStyle(.plain)
-                        divider
                         NavigationLink(value: AddRoute.models) {
                             row("Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true)
                         }

@@ -165,6 +165,8 @@ struct MessageActionsOverlay: View {
 /// The emoji you reacted with, pinned to the bubble's corner.
 struct ReactionBadge: View {
     let emoji: String
+    /// A companion's reaction to your message; nil for your own.
+    var by: String? = nil
     var body: some View {
         Text(verbatim: emoji)
             .font(.system(size: 15))
@@ -172,7 +174,7 @@ struct ReactionBadge: View {
             .padding(.vertical, 3)
             .background(Capsule().fill(Theme.raised))
             .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
-            .accessibilityLabel(Text("You reacted \(emoji)"))
+            .accessibilityLabel(by.map { Text("\($0) reacted \(emoji)") } ?? Text("You reacted \(emoji)"))
     }
 }
 

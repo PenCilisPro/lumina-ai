@@ -315,48 +315,85 @@ final class VoiceCall: NSObject {
     static func utterance(_ spoken: String, as who: String, language: String,
                           speed: Double, volume: Double) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: spoken)
-        u.voice = voice(for: spoken, language: language)
+        u.voice = voice(for: spoken, as: who, language: language)
         let (rate, pitch) = style(for: who, thai: u.voice?.language.hasPrefix("th") == true)
         u.rate = min(AVSpeechUtteranceMaximumSpeechRate,
                      max(AVSpeechUtteranceMinimumSpeechRate, rate * Float(min(1.3, max(0.7, speed)))))
         u.pitchMultiplier = pitch
         u.volume = Float(min(1, max(0.2, volume)))
-        u.postUtteranceDelay = 0.15
+        // A breath before and after, like someone talking.
+        u.preUtteranceDelay = 0.08
+        u.postUtteranceDelay = 0.3
         return u
     }
 
-    /// Each built-in companion sounds a little different. The phone has one
-    /// Thai voice, so in Thai the pitch carries more of the difference.
+    /// Each companion sounds a little different, but close to a real
+    /// voice: a big pitch shift is what makes text-to-speech sound robotic,
+    /// so the difference mostly comes from picking a different voice.
     private static func style(for who: String, thai: Bool) -> (Float, Float) {
         let base = AVSpeechUtteranceDefaultSpeechRate
         if thai {
+            // The phone usually has one Thai voice, so pitch carries a bit more.
             switch who {
-            case "nova": return (base * 1.02, 1.25)
-            case "sage": return (base * 0.92, 0.82)
-            case "volt": return (base * 1.08, 1.1)
+            case "nova": return (base * 1.0, 1.08)
+            case "sage": return (base * 0.94, 0.93)
+            case "volt": return (base * 1.04, 1.03)
             default: return (base * 0.98, 1.0)
             }
         }
         switch who {
-        case "nova": return (base * 1.04, 1.12)
-        case "sage": return (base * 0.94, 0.92)
-        case "volt": return (base * 1.1, 1.05)
-        default: return (base, 1.0)
+        case "nova": return (base * 1.0, 1.03)
+        case "sage": return (base * 0.95, 0.97)
+        case "volt": return (base * 1.04, 1.0)
+        default: return (base * 0.98, 1.0)
         }
     }
 
+    /// The voices worth using for a language: real voices only (no novelty
+    /// voices like "Bubbles"), best quality first. Premium and Enhanced
+    /// voices sound far less robotic; people can download them in
+    /// Settings > Accessibility > Spoken Content > Voices.
+    static func voices(for lang: String) -> [AVSpeechSynthesisVoice] {
+        let all = AVSpeechSynthesisVoice.speechVoices().filter { v in
+            guard v.language.hasPrefix(lang) else { return false }
+            if v.voiceTraits.contains(.isNoveltyVoice) || v.voiceTraits.contains(.isPersonalVoice) { return false }
+            return true
+        }
+        let region = lang == "th" ? "TH" : (Locale.current.region?.identifier ?? "US")
+        // The old Mac voices (Fred, Albert, Ralph...) sound robotic: use them
+        // only when the phone has nothing else.
+        let modern = all.filter { !$0.identifier.contains("speech.synthesis") }
+        let usable = modern.isEmpty ? all : modern
+        let regional = usable.filter { $0.language == lang + "-" + region }
+        let pool = regional.isEmpty ? usable : regional
+        let best = pool.map(\.quality.rawValue).max() ?? 0
+        // Only the best tier: mixing a Premium voice with a compact one
+        // makes the compact one sound worse by comparison. The phone's own
+        // default voice for the language goes first, so Lumi gets it.
+        let fallback = AVSpeechSynthesisVoice(language: pool.first?.language ?? lang)?.identifier
+        return pool.filter { $0.quality.rawValue == best }.sorted {
+            if ($0.identifier == fallback) != ($1.identifier == fallback) { return $0.identifier == fallback }
+            return $0.name < $1.name
+        }
+    }
+
+    /// The voice a companion uses in a language: built-in companions each
+    /// get a different one where the phone has several.
+    static func voice(as who: String, language lang: String) -> AVSpeechSynthesisVoice? {
+        let pool = voices(for: lang)
+        guard !pool.isEmpty else { return AVSpeechSynthesisVoice(language: lang == "th" ? "th-TH" : lang) }
+        let order = ["lumi": 0, "nova": 1, "sage": 2, "volt": 3]
+        let n = order[who] ?? abs(who.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 })
+        return pool[n % pool.count]
+    }
+
     /// A voice in the reply's own language (Thai for Thai, and so on).
-    private static func voice(for text: String, language: String) -> AVSpeechSynthesisVoice? {
+    private static func voice(for text: String, as who: String, language: String) -> AVSpeechSynthesisVoice? {
         let r = NLLanguageRecognizer()
         if language.hasPrefix("th") { r.languageHints = [.thai: 0.7, .english: 0.3] }
         r.processString(text)
         let lang = r.dominantLanguage?.rawValue ?? String(language.prefix(2))
-        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(lang) }
-        let region = lang == "th" ? "TH" : (Locale.current.region?.identifier ?? "")
-        let regional = voices.filter { $0.language == lang + "-" + region }
-        let pool = regional.isEmpty ? voices : regional
-        return pool.max { $0.quality.rawValue < $1.quality.rawValue }
-            ?? AVSpeechSynthesisVoice(language: lang == "th" ? "th-TH" : language)
+        return voice(as: who, language: lang)
     }
 
     /// No emoji, markdown or links read aloud.
