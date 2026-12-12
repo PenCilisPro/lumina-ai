@@ -360,12 +360,21 @@ final class VoiceCall: NSObject {
             return true
         }
         let region = lang == "th" ? "TH" : (Locale.current.region?.identifier ?? "US")
-        let regional = all.filter { $0.language == lang + "-" + region }
-        let pool = regional.isEmpty ? all : regional
+        // The old Mac voices (Fred, Albert, Ralph...) sound robotic: use them
+        // only when the phone has nothing else.
+        let modern = all.filter { !$0.identifier.contains("speech.synthesis") }
+        let usable = modern.isEmpty ? all : modern
+        let regional = usable.filter { $0.language == lang + "-" + region }
+        let pool = regional.isEmpty ? usable : regional
         let best = pool.map(\.quality.rawValue).max() ?? 0
         // Only the best tier: mixing a Premium voice with a compact one
-        // makes the compact one sound worse by comparison.
-        return pool.filter { $0.quality.rawValue == best }.sorted { $0.identifier < $1.identifier }
+        // makes the compact one sound worse by comparison. The phone's own
+        // default voice for the language goes first, so Lumi gets it.
+        let fallback = AVSpeechSynthesisVoice(language: pool.first?.language ?? lang)?.identifier
+        return pool.filter { $0.quality.rawValue == best }.sorted {
+            if ($0.identifier == fallback) != ($1.identifier == fallback) { return $0.identifier == fallback }
+            return $0.name < $1.name
+        }
     }
 
     /// The voice a companion uses in a language: built-in companions each
