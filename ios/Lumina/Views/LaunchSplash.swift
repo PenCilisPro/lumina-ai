@@ -43,7 +43,10 @@ struct LaunchSplash: View {
                     .rotationEffect(.degrees(22))
                     .offset(x: sheen * size)
                     .blendMode(.plusLighter)
-                    .mask(moon(size).luminanceToAlpha())
+                    .mask(
+                        // The glass only, not its glow (LaunchMoonMask).
+                        Image("LaunchMoonMask").resizable().frame(width: size, height: size)
+                    )
                     .opacity(reduceMotion ? 0 : 1)
             }
             .frame(width: size, height: size)
