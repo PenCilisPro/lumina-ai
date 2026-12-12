@@ -41,14 +41,15 @@ jobs:
             if netstat -ltn 2>/dev/null | grep -E ":590[01] "; then echo "VNC must not listen on TCP"; exit 1; fi
 
             echo "--- disk (MB)"
-            echo "system in use:   $(df -m / | awk "NR==2 {print \$3}")"
+            # du, not df: in a container df shows the host's disk
+            used=$(du -sxm / 2>/dev/null | cut -f1)
+            echo "system in use:   $used"
             echo "  chromium:      $(du -sm /usr/lib/chromium | cut -f1)"
             echo "  fonts:         $(du -sm /usr/share/fonts | cut -f1)"
             echo "  node:          $(du -smc /usr/bin/node /usr/lib/node_modules 2>/dev/null | tail -1 | cut -f1)"
             echo "  tailscale:     $(du -smc /usr/sbin/tailscaled /usr/bin/tailscale 2>/dev/null | tail -1 | cut -f1)"
             echo "  runner:        $(du -sm /opt/lumina-runner | cut -f1)"
             echo "workspace image: $(du -m --apparent-size /var/lib/lumina/workspace.img | cut -f1) (fixed cap; uses only what is written)"
-            used=$(df -m / | awk "NR==2 {print \$3}")
             [ "$used" -lt 2000 ] || { echo "system is over 2 GB"; exit 1; }
           '
 

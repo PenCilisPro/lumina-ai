@@ -147,4 +147,5 @@ rm -rf /var/cache/apk/* /root/.npm /root/.cache 2>/dev/null || true
 step "Done"
 echo "System disk in use: $(df -m / | awk 'NR==2 {print $3}') MB"
 echo "Workspace: ${WS_MB} MB fixed"
-[ -f /var/lib/lumina/url ] && echo "Your runner's address: $(cat /var/lib/lumina/url)"
+if [ -f /var/lib/lumina/url ]; then echo "Your runner's address: $(cat /var/lib/lumina/url)"; fi
+exit 0
