@@ -39,6 +39,8 @@ struct CreationsView: View {
     @State private var items: [Creation] = []
     @State private var opened: Creation?
     @State private var openedImage: GeneratedImage?
+    @Namespace private var chipHighlight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,6 +61,7 @@ struct CreationsView: View {
                 opened = items.first { $0.kind == .document }
             }
         }
+        .task { await playChipsDemo() }
         // A picture picked in Library or here: the Images composer takes it.
         .onAppear { if router.imageDraft != nil { filter = .image } }
         .onChange(of: router.imageDraft) { _, d in if d != nil { filter = .image } }
@@ -91,14 +94,22 @@ struct CreationsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(Filter.allCases) { f in
-                    Button { withAnimation(.snappy(duration: 0.2)) { filter = f } } label: {
+                    Button { pick(f) } label: {
                         Text(f.label)
                             .font(.system(size: 14, weight: .semibold))
                             .padding(.horizontal, 14)
                             .frame(height: 34)
                             .foregroundStyle(filter == f ? Theme.onText : Theme.textSecondary)
-                            .background(Capsule().fill(filter == f ? Theme.text : Color.clear))
-                            .overlay(Capsule().strokeBorder(filter == f ? Color.clear : Theme.edge, lineWidth: 1))
+                            .overlay(Capsule().strokeBorder(Theme.edge, lineWidth: 1).opacity(filter == f ? 0 : 1))
+                            .background {
+                                // One highlight that slides to the chosen chip. With Reduce
+                                // Motion each chip has its own, so it fades instead.
+                                if filter == f {
+                                    Capsule().fill(Theme.text)
+                                        .matchedGeometryEffect(id: reduceMotion ? "chip-\(f.rawValue)" : "chip",
+                                                               in: chipHighlight)
+                                }
+                            }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(filter == f ? .isSelected : [])
@@ -106,6 +117,20 @@ struct CreationsView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+        }
+    }
+
+    private func pick(_ f: Filter) {
+        withAnimation(Motion.pick(Motion.slide, reduceMotion: reduceMotion)) { filter = f }
+    }
+
+    /// Screen recordings (ios/scripts/animations.sh): step through the chips.
+    private func playChipsDemo() async {
+        guard DemoMode.screen == "anim-chips" else { return }
+        try? await Task.sleep(for: .seconds(2.5))
+        for f in Array(Filter.allCases.dropFirst()) + Array(Filter.allCases.reversed().dropFirst()) {
+            pick(f)
+            try? await Task.sleep(for: .seconds(1.0))
         }
     }
 

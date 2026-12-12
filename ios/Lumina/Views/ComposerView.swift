@@ -28,7 +28,12 @@ struct ComposerView: View {
     @State private var busy = false
     @State private var showModels = DemoMode.screen == "models"
     @State private var menuOpen = DemoMode.screen == "attach"
+    /// Height of the message pill, for the + menu's blob.
+    @State private var pillHeight: CGFloat = 54
+    /// Screen recordings only: shows the stop button without a real reply.
+    @State private var demoStreaming = false
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var canSend: Bool {
         !busy && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
@@ -37,6 +42,24 @@ struct ComposerView: View {
     private var hasChips: Bool { webSearch || deepThink || Skill.key(settings.skill) != nil }
 
     static let spring = Animation.spring(response: 0.34, dampingFraction: 0.84)
+
+    /// Opening and closing the + menu.
+    private var menuAnimation: Animation { Motion.pick(Motion.goo, reduceMotion: reduceMotion) }
+    private var streaming: Bool { isStreaming || demoStreaming }
+
+    /// The + menu's height: 48 a row, the divider, and the padding.
+    private var menuHeight: CGFloat { CGFloat((hasCamera ? 7 : 6) * 48 + 13 + 16) }
+
+    /// The glass menu fades in as the blob settles, and leaves at once.
+    private var menuTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        return .asymmetric(
+            insertion: .scale(scale: 0.97, anchor: .bottomLeading)
+                .combined(with: .opacity)
+                .animation(.easeOut(duration: 0.15).delay(0.17)),
+            removal: .opacity.animation(.easeIn(duration: 0.09))
+        )
+    }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -66,8 +89,8 @@ struct ComposerView: View {
 
                 HStack(alignment: .bottom, spacing: 6) {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
-                                 disabled: isStreaming,
-                                 onTap: { withAnimation(Self.spring) { menuOpen.toggle() } }) {
+                                 disabled: streaming,
+                                 onTap: { withAnimation(menuAnimation) { menuOpen.toggle() } }) {
                         Icon("plus", size: 22)
                             .foregroundStyle(Theme.text)
                             .rotationEffect(.degrees(menuOpen ? 45 : 0))
@@ -84,11 +107,13 @@ struct ComposerView: View {
                         .padding(.vertical, 10)
                         .padding(.leading, 4)
 
-                    SendButton(canSend: canSend, isStreaming: isStreaming, onSend: onSend, onStop: onStop)
+                    SendButton(canSend: canSend, isStreaming: streaming, onSend: onSend,
+                               onStop: { if demoStreaming { demoStreaming = false } else { onStop() } })
                 }
                 .buttonStyle(.plain)
             }
             .padding(6)
+            .readSize { pillHeight = $0.height }
             .quietGlass(RoundedRectangle(cornerRadius: 27, style: .continuous))
             .overlay {
                 // Glass draws its own rim; a firmer line only says "typing here".
@@ -97,12 +122,25 @@ struct ComposerView: View {
                     .opacity(focused ? 1 : 0)
             }
             .overlay(alignment: .topLeading) {
+                // The + button melts up into the menu (a plain fade with Reduce Motion).
+                if !reduceMotion {
+                    GooeyReveal(progress: menuOpen ? 1 : 0,
+                                barHeight: pillHeight,
+                                buttonInset: 6 + 21,
+                                buttonRadius: 21,
+                                menuSize: CGSize(width: 272, height: menuHeight),
+                                menuRadius: 26,
+                                gap: 10,
+                                color: Theme.surface)
+                }
+            }
+            .overlay(alignment: .topLeading) {
                 // A zero-height strip on the pill's top edge; the menu grows up from it.
                 ZStack(alignment: .bottomLeading) {
                     if menuOpen {
                         attachMenu
                             .padding(.bottom, 10)
-                            .transition(.scale(scale: 0.86, anchor: .bottomLeading).combined(with: .opacity))
+                            .transition(menuTransition)
                     }
                 }
                 .frame(width: 272, height: 0, alignment: .bottomLeading)
@@ -123,7 +161,7 @@ struct ComposerView: View {
             if menuOpen {
                 Color.black.opacity(0.001)
                     .frame(width: 3000, height: 3000)
-                    .onTapGesture { withAnimation(Self.spring) { menuOpen = false } }
+                    .onTapGesture { withAnimation(menuAnimation) { menuOpen = false } }
             }
         }
         .animation(.easeOut(duration: 0.18), value: focused)
@@ -142,7 +180,8 @@ struct ComposerView: View {
                 .presentationDragIndicator(.visible)
         }
         .onChange(of: editing) { _, on in if on { focused = true } }
-        .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(Self.spring) { menuOpen = false } } }
+        .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(menuAnimation) { menuOpen = false } } }
+        .task { await playDemo() }
     }
 
     private var editBanner: some View {
@@ -165,7 +204,32 @@ struct ComposerView: View {
 
     // MARK: + menu
 
-    private func close() { withAnimation(Self.spring) { menuOpen = false } }
+    private func close() { withAnimation(menuAnimation) { menuOpen = false } }
+
+    /// Screen recordings (ios/scripts/animations.sh): open and close the +
+    /// menu, or type, send and stop, a few times over.
+    private func playDemo() async {
+        let screen = DemoMode.screen
+        guard screen == "anim-plus" || screen == "anim-send" else { return }
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        await wait(2.5)
+        for _ in 0..<3 {
+            if screen == "anim-plus" {
+                withAnimation(menuAnimation) { menuOpen = true }
+                await wait(1.4)
+                withAnimation(menuAnimation) { menuOpen = false }
+                await wait(1.0)
+            } else {
+                draft = "What's a debounce?"
+                await wait(1.0)
+                draft = ""
+                demoStreaming = true
+                await wait(2.0)
+                demoStreaming = false
+                await wait(1.0)
+            }
+        }
+    }
 
     private func pick(_ source: AttachSource) {
         close()
@@ -293,39 +357,41 @@ struct MenuRowStyle: ButtonStyle {
     }
 }
 
-/// ↑ send / ■ stop, the website's round button.
+/// ↑ send / ■ stop, the website's round button. While a reply streams the
+/// arrow shrinks away and the stop square grows in its place, and back.
 struct SendButton: View {
     let canSend: Bool
     let isStreaming: Bool
     let onSend: () -> Void
     let onStop: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Group {
-            if isStreaming {
-                Button(action: onStop) {
+        Button(action: isStreaming ? onStop : onSend) {
+            ZStack {
+                if isStreaming {
                     Image(systemName: "stop.fill")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Theme.onText)
-                        .frame(width: 42, height: 42)
-                        .background(Circle().fill(Theme.text))
-                }
-                .accessibilityLabel("Stop generating")
-            } else {
-                Button(action: onSend) {
+                        .transition(.iconSwap(reduceMotion: reduceMotion))
+                } else {
                     Icon("arrow.up", size: 19)
                         .foregroundStyle(canSend ? Theme.onText : Theme.muted)
-                        .frame(width: 42, height: 42)
-                        .background(Circle().fill(canSend ? Theme.text : Theme.surface))
-                        .scaleEffect(canSend ? 1 : 0.9)
+                        .transition(.iconSwap(reduceMotion: reduceMotion))
                 }
-                .disabled(!canSend)
-                .accessibilityLabel("Send message")
             }
+            .frame(width: 42, height: 42)
+            .background(Circle().fill(isStreaming || canSend ? Theme.text : Theme.surface))
+            .scaleEffect(isStreaming || canSend ? 1 : 0.9)
+            .contentShape(Circle())
         }
+        .disabled(!isStreaming && !canSend)
+        .accessibilityLabel(LocalizedStringKey(isStreaming ? "Stop generating" : "Send message"))
         .buttonStyle(.plain)
-        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: canSend)
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isStreaming)
+        .animation(Motion.pick(.spring(response: 0.3, dampingFraction: 0.7), reduceMotion: reduceMotion), value: canSend)
+        .animation(Motion.pick(Motion.swap, reduceMotion: reduceMotion), value: isStreaming)
+        .sensoryFeedback(.impact(weight: .light), trigger: isStreaming)
     }
 }
 
