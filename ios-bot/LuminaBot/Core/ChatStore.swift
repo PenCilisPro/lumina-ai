@@ -143,14 +143,9 @@ final class ChatStore {
         generating = true
         let words = "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.".split(separator: " ")
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.4))
-            var shown = ""
-            for w in words {
-                shown += (shown.isEmpty ? "" : " ") + w
-                self?.talking = true
-                self?.edit(reply.id, in: cid) { $0.text = shown }
-                try? await Task.sleep(for: .milliseconds(90))
-            }
+            // The dots while it's written, then the whole reply at once.
+            try? await Task.sleep(for: .seconds(2.2))
+            self?.edit(reply.id, in: cid) { $0.text = words.joined(separator: " ") }
             self?.generating = false
             self?.talking = false
             self?.finishedAt = Date()
@@ -244,10 +239,13 @@ final class ChatStore {
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
                                           connectors: useConnectors, auth: auth,
                                           onProgress: { p in
+                                              // In the chat the reply shows up whole once it's
+                                              // written, with the typing dots until then. Only a
+                                              // call shows its words as they come.
+                                              guard voice else { return }
                                               if !p.text.isEmpty { self.talking = true }
                                               self.edit(reply.id, in: cid) {
-                                                  let t = ActionParser.visible(p.text)
-                                                  $0.text = voice ? Self.joinLines(t) : t
+                                                  $0.text = Self.joinLines(ActionParser.visible(p.text))
                                               }
                                           })
             let parsed = ActionParser.parse(r.text)
@@ -640,10 +638,11 @@ final class ChatStore {
                                                 canReact: !voice && Self.canReact(in: now.dropLast()))
                 let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
                                               onProgress: { p in
+                                                  // Whole replies in the chat; words as they come on a call.
+                                                  guard voice else { return }
                                                   if !p.text.isEmpty { self.talking = true }
                                                   self.edit(reply.id, in: gid) {
-                                                      let t = Self.groupVisible(p.text, name: c.name)
-                                                      $0.text = voice ? Self.joinLines(t) : t
+                                                      $0.text = Self.joinLines(Self.groupVisible(p.text, name: c.name))
                                                   }
                                               })
                 let visible = Natural.tidy(Self.groupVisible(r.text, name: c.name))

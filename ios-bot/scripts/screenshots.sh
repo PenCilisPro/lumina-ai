@@ -106,8 +106,8 @@ record() { # theme screen seconds
   wait "$rec" 2>/dev/null || true
   echo "recorded ${screen}-${theme}"
 }
-record midnight send-demo 9 || true
-record light send-demo 9 || true
+record midnight send-demo 10 || true
+record light send-demo 10 || true
 record midnight call-demo 7 || true
 record midnight theme-demo 7 || true
 shot midnight theme-demo

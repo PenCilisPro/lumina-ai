@@ -36,8 +36,6 @@ struct HomeView: View {
     @State private var openCall: CallRef? = DemoMode.screen == "call-transcript-sheet" ? CallRef(id: "demo-call") : nil
     @State private var showHistory = ["group-history", "group-transcript"].contains(DemoMode.screen)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// When the chat last followed a streaming reply down (not state: no redraw).
-    @State private var follow = FollowClock()
     /// Bumped on each send, for the arrow's little hop.
     @State private var sendBounce = 0
 
@@ -177,22 +175,18 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                         // Tap anywhere that isn't a button or a message to put the keyboard away.
                         .onTapGesture { focused = false }
-                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: messages.isEmpty)
-                        // A new bubble rises in and settles.
-                        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82), value: messages.count)
+                        .animation(Motion.settle, value: messages.isEmpty)
+                        // A new bubble rises in and settles, on the same curve as the scroll.
+                        .animation(reduceMotion ? nil : Motion.settle, value: messages.count)
                     }
                     .scrollDismissesKeyboard(.immediately)
-                    // Follow a streaming reply down a few times a second, without
-                    // an animation each time: animating on every word made it judder.
-                    .onChange(of: messages.last?.text) { _, _ in
-                        guard follow.due() else { return }
-                        proxy.scrollTo("bottom", anchor: .bottom)
-                    }
-                    .onChange(of: chat.generating) { _, busy in
-                        if !busy { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                    // A reply lands whole, so scroll once, on the same curve as
+                    // the bubble growing, rather than chasing every word.
+                    .onChange(of: messages.last?.text.isEmpty) { _, _ in
+                        withAnimation(reduceMotion ? nil : Motion.reveal) { proxy.scrollTo("bottom", anchor: .bottom) }
                     }
                     .onChange(of: messages.count) { _, _ in
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.85)) {
+                        withAnimation(reduceMotion ? nil : Motion.settle) {
                             proxy.scrollTo("bottom", anchor: .bottom)
                         }
                     }
@@ -296,12 +290,14 @@ struct HomeView: View {
     private func rowTransition(_ m: BotMessage) -> AnyTransition {
         guard !reduceMotion else { return .opacity }
         if m.role == .user {
-            return .asymmetric(insertion: .move(edge: .bottom)
-                                    .combined(with: .scale(scale: 0.9, anchor: .bottomTrailing))
-                                    .combined(with: .opacity),
+            // A short rise and fade, no bounce: big moves and springy scales
+            // looked jumpy next to the scroll.
+            return .asymmetric(insertion: .modifier(active: Rise(y: 18, scale: 0.97, anchor: .bottomTrailing, opacity: 0),
+                                                    identity: Rise(y: 0, scale: 1, anchor: .bottomTrailing, opacity: 1)),
                                removal: .opacity)
         }
-        return .asymmetric(insertion: .scale(scale: 0.94, anchor: .topLeading).combined(with: .opacity),
+        return .asymmetric(insertion: .modifier(active: Rise(y: 8, scale: 0.98, anchor: .topLeading, opacity: 0),
+                                                identity: Rise(y: 0, scale: 1, anchor: .topLeading, opacity: 1)),
                            removal: .opacity)
     }
 
@@ -808,38 +804,40 @@ struct MessageRow: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                     }
-                    if !message.text.isEmpty {
-                        Text(verbatim: message.text)
-                            .font(.system(size: 16))
-                            // New words fade in as the reply streams.
-                            .contentTransition(.opacity)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Theme.companionBubble(companion),
-                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
-                            .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
-                            .overlay(alignment: .bottomTrailing) {
-                                if let r = message.reaction {
-                                    ReactionBadge(emoji: r).offset(x: 10, y: 12)
-                                        .transition(.scale.combined(with: .opacity))
-                                }
+                    if !message.text.isEmpty || message.error == nil {
+                        // One bubble: the typing dots while the reply is written,
+                        // then it grows to fit and the whole reply fades up into it.
+                        ZStack(alignment: .topLeading) {
+                            if message.text.isEmpty {
+                                TypingDots()
+                                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+                            } else {
+                                Text(verbatim: message.text)
+                                    .font(.system(size: 16))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .transition(reduceMotion ? .opacity : .reveal)
                             }
-                            .padding(.bottom, message.reaction == nil ? 0 : 10)
-                            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: message.text)
-                            .transition(.opacity)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Theme.companionBubble(companion),
+                                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
+                        .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
+                        .overlay(alignment: .bottomTrailing) {
+                            if let r = message.reaction {
+                                ReactionBadge(emoji: r).offset(x: 10, y: 12)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
+                        .padding(.bottom, message.reaction == nil ? 0 : 10)
+                        .animation(reduceMotion ? .easeOut(duration: 0.2) : Motion.reveal, value: message.text.isEmpty)
                         if message.reported == true {
                             Label("Reported", systemImage: "flag.fill")
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(Theme.muted)
                         }
-                    } else if message.error == nil {
-                        TypingDots()
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Theme.companionBubble(companion),
-                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                     ForEach(message.notes ?? [], id: \.self) { note in
                         Label(note, systemImage: note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
@@ -1021,12 +1019,14 @@ private struct TypingDots: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
+        TimelineView(.animation(paused: reduceMotion)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    // Each dot lifts and brightens a beat after the one before.
-                    let wave = max(0, sin(t * 5.2 - Double(i) * 0.75))
+                    // Each dot lifts and brightens a beat after the one before,
+                    // on a full smooth wave at the screen's frame rate (no flat
+                    // stretches or 30 fps steps, which read as stutter).
+                    let wave = (1 + sin(t * 4.6 - Double(i) * 0.9)) / 2
                     Circle()
                         .fill(Theme.muted)
                         .frame(width: 7, height: 7)
@@ -1075,15 +1075,37 @@ extension MessageRow: Equatable {
     }
 }
 
-/// Rate-limits following a streaming reply. A class, so ticking it doesn't
-/// redraw the screen.
-final class FollowClock {
-    private var last = Date.distantPast
-    func due(every seconds: TimeInterval = 0.12) -> Bool {
-        let now = Date()
-        guard now.timeIntervalSince(last) >= seconds else { return false }
-        last = now
-        return true
+/// The chat's motion: smooth curves with no bounce, so things glide and
+/// settle instead of springing.
+enum Motion {
+    /// Bubbles arriving and the scroll that follows them.
+    static let settle = Animation.smooth(duration: 0.38)
+    /// A reply replacing the typing dots: the bubble grows, the text fades up.
+    static let reveal = Animation.smooth(duration: 0.45)
+}
+
+/// Rises a little, grows slightly and fades in.
+struct Rise: ViewModifier {
+    var y: CGFloat
+    var scale: CGFloat
+    var anchor: UnitPoint
+    var opacity: Double
+    func body(content: Content) -> some View {
+        content.scaleEffect(scale, anchor: anchor).offset(y: y).opacity(opacity)
+    }
+}
+
+/// Text that fades up from a soft blur, the way a finished reply appears.
+struct Reveal: ViewModifier {
+    var on: Bool
+    func body(content: Content) -> some View {
+        content.opacity(on ? 1 : 0).blur(radius: on ? 0 : 6).offset(y: on ? 0 : 6)
+    }
+}
+
+extension AnyTransition {
+    static var reveal: AnyTransition {
+        .asymmetric(insertion: .modifier(active: Reveal(on: false), identity: Reveal(on: true)), removal: .opacity)
     }
 }
 
