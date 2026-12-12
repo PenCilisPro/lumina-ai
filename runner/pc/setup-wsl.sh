@@ -128,7 +128,7 @@ CONF
 
 if [ "$TUNNEL" = 1 ] && [ "$UPDATE" = 0 ] && [ -z "$OLD_URL" ]; then
   step "Your fixed https address (Tailscale)"
-  mkdir -p /run/tailscale /var/lib/tailscale
+  mkdir -p /run/tailscale /var/lib/tailscale && chmod 700 /run/tailscale /var/lib/tailscale
   if ! pgrep -x tailscaled >/dev/null; then
     tailscaled --tun=userspace-networking --state=/var/lib/tailscale/tailscaled.state \
       --socket=/run/tailscale/tailscaled.sock >/var/log/lumina/tailscaled.log 2>&1 &

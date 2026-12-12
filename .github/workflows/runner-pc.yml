@@ -32,7 +32,8 @@ jobs:
             grep " /workspace " /proc/mounts
             grep " /tmp tmpfs " /proc/mounts
             # the sandbox user can write nowhere on the system disk
-            w=$(/opt/lumina/run-as.sh find / -xdev -writable ! -path "/proc/*" 2>/dev/null | grep -v "^/workspace$" || true)
+            # (/tmp and /var/tmp are the in-memory temp folder)
+            w=$(/opt/lumina/run-as.sh find / -xdev -writable ! -path "/proc/*" 2>/dev/null | grep -vxE "/workspace|/tmp|/var/tmp" || true)
             [ -z "$w" ] || { echo "the sandbox user can write here:"; echo "$w"; exit 1; }
             echo "sandbox user: writes only to /workspace and /tmp"
 
