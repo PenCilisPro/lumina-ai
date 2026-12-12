@@ -18,6 +18,9 @@ flock -n 9 || { echo "Lumina runner is already running."; exit 0; }
 
 say() { echo "[lumina $(date '+%H:%M:%S')] $*" >>"$LOG/start.log"; }
 
+# public DNS next to WSL's, which can time out (WSL rewrites resolv.conf at start)
+sh /opt/lumina/dns.sh
+
 # --- limits for everything Lumina runs (best effort) ---------------------
 CG=/sys/fs/cgroup
 grep -q " $CG cgroup2 " /proc/mounts || mount -t cgroup2 none "$CG" 2>/dev/null

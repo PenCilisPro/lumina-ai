@@ -68,7 +68,7 @@ chmod 700 /etc/lumina /var/lib/lumina
 
 step "The runner"
 cp "$SRC/runner/sandbox/tool.js" "$SRC/runner/sandbox/computer.js" "$SRC/runner/sandbox/desktop.sh" /opt/lumina/
-cp "$SRC/runner/pc/run-as.sh" "$SRC/runner/pc/start.sh" /opt/lumina/
+cp "$SRC/runner/pc/run-as.sh" "$SRC/runner/pc/start.sh" "$SRC/runner/pc/dns.sh" /opt/lumina/
 chmod 755 /opt/lumina/*
 rm -rf /opt/lumina-runner/lib /opt/lumina-runner/public
 cp -r "$SRC/runner/server.js" "$SRC/runner/lib" "$SRC/runner/public" "$SRC/runner/package.json" "$SRC/runner/package-lock.json" /opt/lumina-runner/

@@ -82,12 +82,10 @@ At the end it prints your address, like `https://lumina.tail1234.ts.net`.
 3. **iPhone apps:** set `runnerURL` in `ios/Lumina/Core/Config.swift` and
    `ios-bot/LuminaBot/Shared/Config.swift` to the same address.
 
-If an earlier install stopped partway, remove what it left first, then
-install again:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\lumina-pc.ps1 uninstall
-```
+If an install stops partway, fix what it says and run the same install
+line again: it finds the `lumina` distro and picks up where it stopped.
+`.\lumina-pc.ps1 update` also finishes the last steps (the Startup
+shortcut, starting it and showing the address) once setup has run.
 
 ## Every day
 
@@ -100,6 +98,10 @@ powershell -ExecutionPolicy Bypass -File .\lumina-pc.ps1 uninstall
 ```
 
 ## Good to know
+
+- WSL's own DNS sometimes times out. The distro also lists two public DNS
+  servers (1.1.1.1 and 8.8.8.8) next to WSL's, and asks all of them at once,
+  so a slow one doesn't stop it. Downloads during setup get three tries.
 
 - Lumina can only use it while the PC is on and you're signed in. If the PC
   sleeps, the apps say your computer isn't available.
