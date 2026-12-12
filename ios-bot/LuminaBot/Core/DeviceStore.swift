@@ -7,11 +7,12 @@ import UserNotifications
 import AlarmKit
 #endif
 
-/// Something the companion wants to add to the phone: a Calendar event, a
-/// Reminders item, an alarm or a timer. Nothing happens until you tap Add
-/// under the message; Not now drops it.
+/// Something the companion wants to do: add a Calendar event, a Reminders
+/// item, an alarm or a timer to the phone, run one of your own Shortcuts, or
+/// run a command on your Lumina VM. Nothing happens until you tap Add (or
+/// Run) under the message; Not now drops it.
 struct DeviceProposal: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case event, reminder, alarm, timer }
+    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut }
     enum Status: String, Codable { case pending, working, added, declined, failed }
 
     var id: String = newID()
@@ -25,6 +26,30 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
     var status: Status = .pending
     /// Why it failed, in words for the person.
     var detail: String? = nil
+    /// Shortcuts only: the text the shortcut gets as its input.
+    var input: String? = nil
+    /// What a VM command or a shortcut gave back, cut short.
+    var output: String? = nil
+    /// When a shortcut was handed to the Shortcuts app, so a late or stray
+    /// callback can be told apart.
+    var startedAt: Date? = nil
+
+    /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
+    /// something to the phone.
+    var isRun: Bool { kind == .vm || kind == .shortcut }
+
+    /// How a VM command or shortcut went, in the history the companion reads.
+    var historyNote: String {
+        let what = kind == .vm ? "VM command `\(title)`" : "shortcut \"\(title)\""
+        let out = output.map { $0.isEmpty ? "" : " Output:\n" + $0 } ?? ""
+        switch status {
+        case .pending: return "[The \(what) is waiting for them to tap Run.]"
+        case .working: return "[The \(what) is still running.]"
+        case .added: return "[They ran the \(what).\(out.isEmpty ? " It gave no output." : out)]"
+        case .declined: return "[They chose not to run the \(what).]"
+        case .failed: return "[The \(what) didn't work: \(detail ?? "unknown error").\(out)]"
+        }
+    }
 
     var icon: String {
         switch kind {
@@ -32,6 +57,8 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .reminder: "checklist"
         case .alarm: "alarm"
         case .timer: "timer"
+        case .vm: "terminal"
+        case .shortcut: "square.stack.3d.up"
         }
     }
 
@@ -41,11 +68,18 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .reminder: String(localized: "Add to Reminders")
         case .alarm: String(localized: "Set an alarm")
         case .timer: String(localized: "Start a timer")
+        case .vm: String(localized: "Run on your VM")
+        case .shortcut: String(localized: "Run a shortcut")
         }
     }
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
+        if kind == .vm { return String(localized: "On your Lumina VM, in its own sandbox") }
+        if kind == .shortcut {
+            guard let input, !input.isEmpty else { return String(localized: "From your Shortcuts app, no input") }
+            return String(localized: "From your Shortcuts app, with: ") + input
+        }
         if kind == .timer, let s = seconds {
             let f = DateComponentsFormatter()
             f.allowedUnits = s >= 3600 ? [.hour, .minute] : (s >= 60 ? [.minute, .second] : [.second])
@@ -273,6 +307,9 @@ final class DeviceStore {
             case .event: try await addEvent(p)
             case .reminder: try await addReminder(p)
             case .alarm, .timer: try await addAlarm(p)
+            case .vm, .shortcut:
+                // ChatStore runs these; they never reach the phone's stores.
+                throw DeviceError(message: String(localized: "That isn't something to add to your iPhone."))
             }
             out.status = .added
             out.detail = nil

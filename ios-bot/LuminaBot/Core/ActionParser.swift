@@ -9,6 +9,8 @@ import Foundation
 ///   [[reminder: Pay rent | 2026-12-15 09:00]]
 ///   [[alarm: 2026-12-12 06:30 | Gym]]
 ///   [[timer: 10 | Pasta]]   (minutes)
+///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
+///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
@@ -18,8 +20,9 @@ enum ActionParser {
     }
 
     private static let regex: NSRegularExpression = {
-        // [[ kind : title ( | when )? ]]
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer)\s*:\s*([^\]]*?)\s*\]\]"#
+        // [[ kind : title ( | when )? ]]. The body may hold a single "]"
+        // (a shell test like [ -f x ]), but not "]]".
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|shortcut|vm)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -34,6 +37,16 @@ enum ActionParser {
             guard let first = fields.first, !first.isEmpty else { continue }
             let second = fields.count > 1 ? fields[1] : ""
             switch kind {
+            case "vm":
+                // The whole body is the command: pipes belong to the shell.
+                let command = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard RunnerClient.isConfigured, !command.isEmpty, command.count <= 2000 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .vm, title: command)))
+            case "shortcut":
+                guard first.count <= 120 else { continue }
+                let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)
+                actions.append(.propose(DeviceProposal(kind: .shortcut, title: first,
+                                                       input: input.isEmpty ? nil : String(input.prefix(2000)))))
             case "done":
                 actions.append(.done(title: first))
             case "todo":

@@ -40,6 +40,8 @@ struct LuminaBotApp: App {
             .id(settings.theme + "/" + settings.accent)
             .preferredColorScheme(settings.theme == "light" ? .light : .dark)
             .animation(.default, value: auth.isSignedIn)
+            // The Shortcuts app reporting back on a shortcut Lumi ran.
+            .onOpenURL { url in chat.shortcutCallback(url) }
         }
     }
 }

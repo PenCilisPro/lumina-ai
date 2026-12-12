@@ -17,7 +17,45 @@ struct LumiShortcuts: AppShortcutsProvider {
             shortTitle: "Talk to Lumi",
             systemImageName: "waveform.circle.fill"
         )
+        AppShortcut(
+            intent: AskLumiIntent(),
+            phrases: [
+                "Ask Lumi in \(.applicationName)",
+                "Message Lumi in \(.applicationName)"
+            ],
+            shortTitle: "Ask Lumi",
+            systemImageName: "bubble.left.and.text.bubble.right.fill"
+        )
     }
 
     static let shortcutTileColor: ShortcutTileColor = .purple
+}
+
+/// How "Ask Lumi" reaches the chat. The intent runs in the app's process
+/// (`openAppWhenRun`), so a notification is enough.
+enum LumiAskBridge {
+    static let ask = Notification.Name("luminabot.ask")
+    /// A message that arrived before the screen was listening (cold start).
+    @MainActor static var pending: String? = nil
+}
+
+/// "Hey Siri, ask Lumi in Lumina Bot", or a step in any shortcut: opens
+/// Lumina Bot and sends the text to your active companion, as if you typed
+/// it. Use it at the end of your own shortcuts to hand Lumi something from
+/// another app (a copied text, a note, a calendar event's details).
+struct AskLumiIntent: AppIntent {
+    static let title: LocalizedStringResource = "Ask Lumi"
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Message", requestValueDialog: "What should I ask Lumi?")
+    var message: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return .result() }
+        LumiAskBridge.pending = String(text.prefix(4000))
+        NotificationCenter.default.post(name: LumiAskBridge.ask, object: nil)
+        return .result()
+    }
 }

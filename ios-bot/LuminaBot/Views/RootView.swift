@@ -48,6 +48,7 @@ struct RootView: View {
                 }
             }
             if let kind = AppDelegate.pendingCheckIn { runCheckIn(kind) }
+            askLumiIfPending()
         }
         // Usage is counted on the server per account, so the main Lumina app
         // spends the same daily limit. Read it again whenever we come back.
@@ -67,6 +68,22 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in
             tab = .bot
         }
+        .onReceive(NotificationCenter.default.publisher(for: LumiAskBridge.ask)) { _ in
+            askLumiIfPending()
+        }
+        .onChange(of: chat.generating) { _, busy in
+            if !busy { askLumiIfPending() }
+        }
+    }
+
+    /// A message from the "Ask Lumi" shortcut or Siri: send it to the active
+    /// companion. If a reply is still coming, it waits for the next one.
+    private func askLumiIfPending() {
+        guard let text = LumiAskBridge.pending, !DemoMode.isOn else { return }
+        tab = .bot
+        guard !chat.generating else { return }
+        LumiAskBridge.pending = nil
+        chat.send(text, companion: companions.active, settings: settings, todos: todos, auth: auth, account: account)
     }
 
     private func runCheckIn(_ kind: String) {

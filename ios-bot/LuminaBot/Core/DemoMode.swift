@@ -135,6 +135,25 @@ enum DemoMode {
         ]
     }
 
+    /// The chat on the `runs` screen: a shortcut that finished, and a VM
+    /// command waiting for Run.
+    static func runMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        var playlist = DeviceProposal(kind: .shortcut, title: "Focus Playlist", input: "lo-fi")
+        playlist.status = .added
+        playlist.output = "Playing: Lo-fi Beats to Study To"
+        return [
+            BotMessage(role: .user, text: "start my focus playlist, lo-fi", raw: "", createdAt: ago(20)),
+            BotMessage(role: .assistant, text: "On it, tap Run and it'll start in Music.", raw: "", createdAt: ago(20),
+                       proposals: [playlist]),
+            BotMessage(role: .user, text: "is my website up? lumina-ai-sooty-nine.vercel.app", raw: "", createdAt: ago(2)),
+            BotMessage(role: .assistant, text: "I'll check it from your VM. Tap Run and I'll tell you what it says.",
+                       raw: "", createdAt: ago(1), proposals: [
+                        DeviceProposal(kind: .vm, title: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -1")
+                       ])
+        ]
+    }
+
     /// The group chat on the `group` screens: Lumi, Nova and Volt answer
     /// one message in a single round.
     /// Screens that show a finished call in the group chat.

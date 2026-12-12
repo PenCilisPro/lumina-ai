@@ -133,7 +133,7 @@ struct HomeView: View {
                                                quoteName: m.replyTo.map(name(for:)),
                                                onRetry: retry,
                                                onProposal: { pid, accept in
-                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept)
+                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth)
                                                },
                                                demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
                                                onSwipeReply: { startReply(to: m) },
@@ -773,22 +773,49 @@ struct ProposalCard: View {
                 }
                 Spacer(minLength: 0)
             }
+            if let output = proposal.output, !output.isEmpty {
+                ScrollView {
+                    Text(verbatim: output)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 160)
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.06)))
+            }
             switch proposal.status {
             case .pending:
                 HStack(spacing: 8) {
-                    Button(String(localized: "Add")) { onAnswer(true) }
+                    Button(proposal.isRun ? String(localized: "Run") : String(localized: "Add")) { onAnswer(true) }
                         .buttonStyle(PrimaryButtonStyle())
                     Button(String(localized: "Not now")) { onAnswer(false) }
                         .buttonStyle(GhostButtonStyle())
                 }
             case .working:
-                ProgressView().frame(height: 42)
+                if proposal.kind == .shortcut {
+                    // Shortcuts calls back when it finishes; if it never does
+                    // (the app was closed), this lets the card go.
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Running in Shortcuts")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer(minLength: 0)
+                        Button(String(localized: "Dismiss")) { onAnswer(false) }
+                            .buttonStyle(GhostButtonStyle())
+                    }
+                    .frame(minHeight: 42)
+                } else {
+                    ProgressView().frame(height: 42)
+                }
             case .added:
                 Label(addedText, systemImage: "checkmark.circle.fill")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.accent)
             case .declined:
-                Text("Not added")
+                Text(verbatim: proposal.isRun ? String(localized: "Not run") : String(localized: "Not added"))
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.muted)
             case .failed:
@@ -820,6 +847,8 @@ struct ProposalCard: View {
         case .reminder: String(localized: "Added to Reminders")
         case .alarm: String(localized: "Alarm set")
         case .timer: String(localized: "Timer started")
+        case .vm: proposal.detail.map { String(localized: "Ran on your VM · ") + $0 } ?? String(localized: "Ran on your VM")
+        case .shortcut: String(localized: "Shortcut finished")
         }
     }
 }

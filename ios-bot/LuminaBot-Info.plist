@@ -6,5 +6,18 @@
 	     AlarmKit's key has no INFOPLIST_KEY_ build setting, so it lives here. -->
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Lumina Bot sets alarms and timers you confirm in the chat, so they ring like Clock alarms.</string>
+	<!-- luminabot:// is how the Shortcuts app reports back on a shortcut
+	     you ran from the chat (x-success / x-error / x-cancel). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.luminabot.callback</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>luminabot</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
