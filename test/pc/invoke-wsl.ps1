@@ -18,7 +18,7 @@ foreach ($c in $calls) {
 }
 
 # 2. load the helpers, with wsl.exe swapped for node echo-args.js
-foreach ($name in 'Invoke-WslRaw', 'Invoke-Wsl') {
+foreach ($name in 'Invoke-WslRaw', 'Invoke-Wsl', 'Get-ShArgs', 'ConvertTo-ShQuoted', 'Get-SetupScript') {
   $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) | Select-Object -First 1
   if (-not $fn) { throw "$name not found" }
   $text = $fn.Extent.Text
@@ -32,14 +32,18 @@ function Write-Host { $script:shown += @("$args") }   # collect what Invoke-Wsl 
 function Reset { $script:shown = @(); $env:ECHO_STDERR = $null; $env:ECHO_EXIT = $null }
 
 # 3. arguments reach wsl.exe intact
-$Distro = 'lumina'; $Repo = 'https://github.com/PenCilisPro/lumina-ai'; $Allow = 'you@example.com'; $WorkspaceMB = 2048
-$boot = ([regex]::Match((Get-Content $script -Raw), "\`$boot = '([^']+)'")).Groups[1].Value
-if (-not $boot) { throw 'boot line not found' }
+$Distro = 'lumina'; $Repo = 'https://github.com/PenCilisPro/lumina-ai'
+function Decode([string]$line) {
+  $m = [regex]::Match($line, 'echo ([A-Za-z0-9+/=]+) \| base64 -d')
+  if (-not $m.Success) { throw "no base64 in: $line" }
+  [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($m.Groups[1].Value))
+}
+$setup = Get-SetupScript @('--allow', "o'neil@example.com", '--workspace-mb', '2048')
+if ($setup -notmatch [regex]::Escape("sh runner/pc/setup-wsl.sh '--allow' 'o'\''neil@example.com' '--workspace-mb' '2048'")) { throw "setup line not quoted right:`n$setup" }
+if ($setup -notmatch [regex]::Escape("git clone -q --depth 1 --filter=blob:none --no-checkout 'https://github.com/PenCilisPro/lumina-ai' /opt/lumina-src")) { throw "clone line wrong:`n$setup" }
 $cases = @(
   @{ args = @('--import', $Distro, 'C:\Users\a b\Lumina', 'C:\Temp\alpine.tar.gz', '--version', '2');
      want = @('--import', 'lumina', 'C:\Users\a b\Lumina', 'C:\Temp\alpine.tar.gz', '--version', '2') },
-  @{ args = @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $boot, 'sh', $Repo, $Allow, "$WorkspaceMB");
-     want = @('-d', 'lumina', '-u', 'root', '--cd', '/', '--', 'sh', '-c', $boot, 'sh', $Repo, $Allow, '2048') },
   @{ args = @('--manage', $Distro, '--resize', '4GB'); want = @('--manage', 'lumina', '--resize', '4GB') }
 )
 foreach ($c in $cases) {
@@ -48,6 +52,12 @@ foreach ($c in $cases) {
   $got = $script:shown[0] | ConvertFrom-Json
   if (($got -join "`n") -ne ($c.want -join "`n")) { throw "wsl.exe would get:`n$($got -join ' | ')`nnot:`n$($c.want -join ' | ')" }
 }
+# a script goes over as one --exec argument and decodes to exactly itself
+Reset
+Invoke-Wsl (Get-ShArgs $setup)
+$got = $script:shown[0] | ConvertFrom-Json
+if (($got[0..7] -join ' ') -ne '-d lumina -u root --cd / --exec sh -c' -or $got.Count -ne 9) { throw "sh call shape wrong: $($got -join ' | ')" }
+if ((Decode $got[8]) -ne ($setup -replace "`r`n", "`n")) { throw 'script did not survive the trip' }
 
 # 4. the test can see the 5.1 problem at all: a bare stderr line under 'Stop' terminates there
 if ($PSVersionTable.PSVersion.Major -lt 6) {

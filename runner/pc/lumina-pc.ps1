@@ -91,10 +91,73 @@ function Test-Running {
   return ($names -contains $Distro)
 }
 
+function Get-ShArgs([string]$Script) {
+  # wsl.exe arguments that run a sh script in the distro as root.
+  # wsl.exe doesn't hand Linux its arguments one by one: without --exec it
+  # joins them into one line for the distro's shell, which read "$1" itself
+  # and lost "sh -c ... $1" arguments. So the script travels as base64 (only
+  # letters, digits, + / =) inside a single --exec argument, and is written
+  # to a file before it runs, so it keeps the console.
+  $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($Script -replace "`r`n", "`n")))
+  $line = 'f=$(mktemp) && echo ' + $b64 + ' | base64 -d >$f && sh $f; r=$?; rm -f $f; exit $r'
+  return @('-d', $Distro, '-u', 'root', '--cd', '/', '--exec', 'sh', '-c', $line)
+}
+
 function In-Distro([string]$cmd) {
-  # runs a line of sh in the distro as root; returns its output
-  $o = Invoke-WslRaw @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $cmd) -StdoutOnly
+  # runs sh in the distro as root; returns its output (stdout only)
+  $o = Invoke-WslRaw (Get-ShArgs $cmd) -StdoutOnly
   return ($o -join "`n").Trim()
+}
+
+function ConvertTo-ShQuoted([string]$s) { "'" + ($s -replace "'", "'\''") + "'" }
+
+function Get-SetupScript([string[]]$SetupArgs) {
+  # Gets the runner's code into /opt/lumina-src (fresh clone, or the latest
+  # if it's there already), then runs setup-wsl.sh. Safe to run again.
+  $q = ($SetupArgs | ForEach-Object { ConvertTo-ShQuoted $_ }) -join ' '
+  @"
+set -e
+if [ -f /opt/lumina-src/runner/pc/setup-wsl.sh ]; then
+  cd /opt/lumina-src
+  git fetch -q --depth 1 origin main
+  git reset -q --hard FETCH_HEAD
+else
+  command -v git >/dev/null || apk add --no-cache git >/dev/null
+  rm -rf /opt/lumina-src
+  git clone -q --depth 1 --filter=blob:none --no-checkout $(ConvertTo-ShQuoted $Repo) /opt/lumina-src
+  cd /opt/lumina-src
+  git sparse-checkout set --no-cone /runner/ /js/supabase-config.js
+  git checkout -q
+fi
+sh runner/pc/setup-wsl.sh $q
+"@
+}
+
+function Invoke-Setup([string[]]$SetupArgs) {
+  Invoke-Wsl (Get-ShArgs (Get-SetupScript $SetupArgs))
+}
+
+function Complete-Install {
+  # The steps after setup-wsl.sh. Safe to run again (install and update both do).
+  Step 'Starting it now and whenever you sign in to Windows'
+  Invoke-WslRaw @('--terminate', $Distro) | Out-Null   # applies the sandbox settings
+  $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($Startup)
+  $sh.TargetPath = $Conhost
+  $sh.Arguments = $RunArgs
+  $sh.WindowStyle = 7
+  $sh.Description = 'Lumina runner (WSL distro "lumina")'
+  $sh.Save()
+  if (-not (Start-Runner)) { Say 'It installed but did not answer yet. Check with .\lumina-pc.ps1 status in a minute.' }
+
+  Step 'Done'
+  Show-Status
+  $url = In-Distro 'cat /var/lib/lumina/url 2>/dev/null'
+  Say ''
+  if (-not $url) { Say "No address yet: Tailscale sign-in didn't finish. Run .\lumina-pc.ps1 install -Allow you@example.com again to pick up from there."; return }
+  Say 'Next:'
+  Say "  1. Vercel: set LUMINA_RUNNER_URL to $url and redeploy."
+  Say '  2. Tailscale admin console (login.tailscale.com): Machines, lumina, ... menu, Disable key expiry.'
+  Say '     Otherwise the address stops working after 180 days.'
 }
 
 function Start-Runner {
@@ -145,8 +208,19 @@ function Install-Runner {
     if (-not $v -or $v -lt [version]'2.5.0') { Stop-Setup 'WSL is still older than 2.5. Run "wsl --update" in PowerShell as administrator, then run this again.' }
   }
   Say "WSL $v"
-  if (Test-Distro) { Stop-Setup 'A WSL distro named "lumina" already exists. Use .\lumina-pc.ps1 update, or uninstall first.' }
+  if (Test-Distro) {
+    # an earlier install stopped partway (or finished): pick up from there
+    Say 'The lumina distro is already here, so this picks up where the last install left off.'
+  } else {
+    New-Distro
+  }
 
+  Step 'Setting up the runner inside the distro (about 10 minutes)'
+  Invoke-Setup @('--allow', $Allow, '--workspace-mb', "$WorkspaceMB")
+  Complete-Install
+}
+
+function New-Distro {
   Step 'Downloading Alpine Linux (about 4 MB)'
   $base = 'https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64'
   $yaml = (Invoke-WebRequest -UseBasicParsing "$base/latest-releases.yaml").Content
@@ -183,28 +257,6 @@ function Install-Runner {
     Invoke-WslRaw @('--manage', $Distro, '--set-sparse', 'true') | Out-Null
   }
 
-  Step 'Setting up the runner inside the distro (about 10 minutes)'
-  $boot = 'apk add --no-cache git >/dev/null && git clone -q --depth 1 --filter=blob:none --no-checkout $1 /opt/lumina-src && cd /opt/lumina-src && git sparse-checkout set --no-cone /runner/ /js/supabase-config.js && git checkout -q && sh runner/pc/setup-wsl.sh --allow $2 --workspace-mb $3'
-  Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $boot, 'sh', $Repo, $Allow, "$WorkspaceMB")
-
-  Step 'Starting it now and whenever you sign in to Windows'
-  Invoke-WslRaw @('--terminate', $Distro) | Out-Null   # applies the sandbox settings
-  $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($Startup)
-  $sh.TargetPath = $Conhost
-  $sh.Arguments = $RunArgs
-  $sh.WindowStyle = 7
-  $sh.Description = 'Lumina runner (WSL distro "lumina")'
-  $sh.Save()
-  if (-not (Start-Runner)) { Say 'It installed but did not answer yet. Check with .\lumina-pc.ps1 status in a minute.' }
-
-  Step 'Done'
-  Show-Status
-  $url = In-Distro 'cat /var/lib/lumina/url 2>/dev/null'
-  Say ''
-  Say 'Next:'
-  Say "  1. Vercel: set LUMINA_RUNNER_URL to $url and redeploy."
-  Say '  2. Tailscale admin console (login.tailscale.com): Machines, lumina, ... menu, Disable key expiry.'
-  Say '     Otherwise the address stops working after 180 days.'
 }
 
 switch ($Action) {
@@ -217,9 +269,8 @@ switch ($Action) {
   'stop' { Invoke-WslRaw @('--terminate', $Distro) | Out-Null; Say 'Stopped. It starts again when you sign in, or with .\lumina-pc.ps1 start.' }
   'update' {
     if (-not (Test-Distro)) { Stop-Setup 'Not installed yet.' }
-    Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', 'cd /opt/lumina-src && git pull -q --depth 1 && sh runner/pc/setup-wsl.sh --update')
-    Invoke-WslRaw @('--terminate', $Distro) | Out-Null
-    if (Start-Runner) { Say 'Updated and running.' } else { Say 'Updated. No answer yet; check .\lumina-pc.ps1 status in a minute.' }
+    Invoke-Setup @('--update')
+    Complete-Install
   }
   'uninstall' {
     if (-not $Yes) {

@@ -83,3 +83,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File test\pc\invoke-wsl.ps1
           if ($LASTEXITCODE -ne 0) { exit 1 }
+  wsl:
+    # A real wsl.exe and a real Alpine distro (WSL 1: CI's Windows runners
+    # can't run WSL 2), driven from Windows PowerShell 5.1 the way the PC is.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Vampire/setup-wsl@v5
+        with:
+          distribution: Alpine
+      - name: Scripts reach the distro intact through real wsl.exe
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test\pc\wsl-real.ps1 -Distro Alpine
+          if ($LASTEXITCODE -ne 0) { exit 1 }
