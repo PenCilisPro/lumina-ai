@@ -49,15 +49,32 @@ function Say([string]$t) { Write-Host $t }
 function Step([string]$t) { Write-Host ''; Write-Host "== $t" -ForegroundColor Cyan }
 function Stop-Setup([string]$t) { Write-Host ''; Write-Host $t -ForegroundColor Yellow; exit 1 }
 
+function Invoke-WslRaw([string[]]$WslArgs, [switch]$StdoutOnly) {
+  # Every wsl.exe call goes through here. It returns what wsl.exe prints, as
+  # lines, never throws, and leaves $LASTEXITCODE for the caller to judge.
+  # - Arguments come as one array: passed loose, PowerShell would read -d as
+  #   its own -Debug switch and drop "--".
+  # - Windows PowerShell 5.1 turns any line a native program writes to stderr
+  #   into a terminating error while $ErrorActionPreference is 'Stop', even
+  #   with 2>$null (wsl --manage --resize prints e2fsck's banner there). So
+  #   wsl.exe runs with 'Continue' here and stderr comes back as plain lines.
+  $eap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & wsl.exe @WslArgs 2>&1 | ForEach-Object {
+      if ($_ -is [System.Management.Automation.ErrorRecord]) { if (-not $StdoutOnly) { "$_" } } else { "$_" }
+    }
+  } finally { $ErrorActionPreference = $eap }
+}
+
 function Invoke-Wsl([string[]]$WslArgs) {
-  # Takes wsl.exe's arguments as one array. Passed loose, PowerShell would
-  # read -d as its own -Debug switch and drop "--", so wsl.exe never saw them.
-  & wsl.exe @WslArgs
+  # Shows wsl.exe's output as it comes and stops the script if it fails.
+  Invoke-WslRaw $WslArgs | ForEach-Object { Write-Host $_ }
   if ($LASTEXITCODE -ne 0) { throw "wsl.exe $($WslArgs -join ' ') failed (exit $LASTEXITCODE)" }
 }
 
 function Get-WslVersion {
-  try { $out = (& wsl.exe --version 2>$null) -join "`n" } catch { return $null }
+  $out = (Invoke-WslRaw @('--version') -StdoutOnly) -join "`n"
   if ($LASTEXITCODE -ne 0 -or -not $out) { return $null }
   $m = [regex]::Match($out, '(\d+)\.(\d+)\.(\d+)')
   if (-not $m.Success) { return $null }
@@ -65,18 +82,18 @@ function Get-WslVersion {
 }
 
 function Test-Distro {
-  $names = (& wsl.exe --list --quiet 2>$null) | ForEach-Object { $_.Trim([char]0, ' ') }
+  $names = (Invoke-WslRaw @('--list', '--quiet') -StdoutOnly) | ForEach-Object { $_.Trim([char]0, ' ') }
   return ($names -contains $Distro)
 }
 
 function Test-Running {
-  $names = (& wsl.exe --list --running --quiet 2>$null) | ForEach-Object { $_.Trim([char]0, ' ') }
+  $names = (Invoke-WslRaw @('--list', '--running', '--quiet') -StdoutOnly) | ForEach-Object { $_.Trim([char]0, ' ') }
   return ($names -contains $Distro)
 }
 
 function In-Distro([string]$cmd) {
   # runs a line of sh in the distro as root; returns its output
-  $o = & wsl.exe -d $Distro -u root --cd / -- sh -c $cmd 2>$null
+  $o = Invoke-WslRaw @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $cmd) -StdoutOnly
   return ($o -join "`n").Trim()
 }
 
@@ -123,7 +140,7 @@ function Install-Runner {
   }
   if ($v -lt [version]'2.5.0') {
     Say "WSL $v is too old to cap the disk size. Updating it..."
-    & wsl.exe --update
+    Invoke-WslRaw @('--update') | ForEach-Object { Say $_ }
     $v = Get-WslVersion
     if (-not $v -or $v -lt [version]'2.5.0') { Stop-Setup 'WSL is still older than 2.5. Run "wsl --update" in PowerShell as administrator, then run this again.' }
   }
@@ -150,12 +167,12 @@ function Install-Runner {
   Step "Capping its disk at $DiskCap"
   if (-not $Yes) {
     $ok = Read-Host 'This restarts WSL for a moment, which closes any open WSL windows. Go on? (y/n)'
-    if ($ok -notmatch '^[yY]') { Say 'Skipped the cap. The workspace and cleanup limits still apply. Run install again later for the cap.' }
+    if ($ok -notmatch '^[yY]') { Say "Skipped. That's fine: Lumina can only write to its fixed $WorkspaceMB MB workspace, so it stays small." }
   }
   if ($Yes -or $ok -match '^[yY]') {
-    & wsl.exe --shutdown
+    Invoke-WslRaw @('--shutdown') | Out-Null
     Start-Sleep -Seconds 8   # let the WSL service finish stopping
-    & wsl.exe --manage $Distro --resize $DiskCap 2>$null | Out-Null
+    Invoke-WslRaw @('--manage', $Distro, '--resize', $DiskCap) | Out-Null
     if ($LASTEXITCODE -ne 0) {
       # Some WSL versions (3.0.5 among them) can't shrink a new distro's
       # disk below its 1 TB default. The cap that matters still holds: the
@@ -163,7 +180,7 @@ function Install-Runner {
       Say "WSL can't shrink this disk on your version, which is fine: Lumina can only write to its fixed $WorkspaceMB MB workspace, so it stays small. status shows the real size."
     }
     # give deleted space back to Windows (best effort; not on every WSL)
-    & wsl.exe --manage $Distro --set-sparse true 2>$null | Out-Null
+    Invoke-WslRaw @('--manage', $Distro, '--set-sparse', 'true') | Out-Null
   }
 
   Step 'Setting up the runner inside the distro (about 10 minutes)'
@@ -171,7 +188,7 @@ function Install-Runner {
   Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $boot, 'sh', $Repo, $Allow, "$WorkspaceMB")
 
   Step 'Starting it now and whenever you sign in to Windows'
-  & wsl.exe --terminate $Distro | Out-Null   # applies the sandbox settings
+  Invoke-WslRaw @('--terminate', $Distro) | Out-Null   # applies the sandbox settings
   $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($Startup)
   $sh.TargetPath = $Conhost
   $sh.Arguments = $RunArgs
@@ -197,11 +214,11 @@ switch ($Action) {
     if (-not (Test-Distro)) { Stop-Setup 'Not installed yet.' }
     if (Start-Runner) { Say 'Running.' } else { Say 'Started, but no answer yet. Try .\lumina-pc.ps1 status in a minute.' }
   }
-  'stop' { & wsl.exe --terminate $Distro | Out-Null; Say 'Stopped. It starts again when you sign in, or with .\lumina-pc.ps1 start.' }
+  'stop' { Invoke-WslRaw @('--terminate', $Distro) | Out-Null; Say 'Stopped. It starts again when you sign in, or with .\lumina-pc.ps1 start.' }
   'update' {
     if (-not (Test-Distro)) { Stop-Setup 'Not installed yet.' }
     Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', 'cd /opt/lumina-src && git pull -q --depth 1 && sh runner/pc/setup-wsl.sh --update')
-    & wsl.exe --terminate $Distro | Out-Null
+    Invoke-WslRaw @('--terminate', $Distro) | Out-Null
     if (Start-Runner) { Say 'Updated and running.' } else { Say 'Updated. No answer yet; check .\lumina-pc.ps1 status in a minute.' }
   }
   'uninstall' {
@@ -209,7 +226,7 @@ switch ($Action) {
       $ok = Read-Host 'This deletes the lumina distro and every file in its workspace. Type DELETE to go on'
       if ($ok -ne 'DELETE') { Say 'Nothing changed.'; exit 0 }
     }
-    if (Test-Distro) { & wsl.exe --unregister $Distro | Out-Null }
+    if (Test-Distro) { Invoke-WslRaw @('--unregister', $Distro) | Out-Null }
     if (Test-Path $Startup) { Remove-Item $Startup -Force }
     if (Test-Path $Location) { Remove-Item $Location -Recurse -Force }
     Say 'Removed. You can also delete the "lumina" machine in your Tailscale admin console.'

@@ -76,7 +76,7 @@ jobs:
           if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
           powershell.exe -NoProfile -Command "& { `$e=`$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PWD\runner\pc\lumina-pc.ps1',[ref]`$null,[ref]`$e); if(`$e){`$e; exit 1} }"
           Write-Host "parses in PowerShell 7 and Windows PowerShell 5.1"
-      - name: Arguments reach wsl.exe intact
+      - name: wsl.exe calls keep their arguments, survive stderr and catch failures
         shell: pwsh
         run: |
           pwsh -NoProfile -File test\pc\invoke-wsl.ps1
