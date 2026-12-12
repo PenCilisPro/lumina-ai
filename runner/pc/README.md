@@ -99,6 +99,10 @@ shortcut, starting it and showing the address) once setup has run.
 
 ## Good to know
 
+- WSL's own DNS sometimes times out. The distro also lists two public DNS
+  servers (1.1.1.1 and 8.8.8.8) next to WSL's, and asks all of them at once,
+  so a slow one doesn't stop it. Downloads during setup get three tries.
+
 - Lumina can only use it while the PC is on and you're signed in. If the PC
   sleeps, the apps say your computer isn't available.
 - `wsl --shutdown` stops it too. `.\lumina-pc.ps1 start` brings it back.

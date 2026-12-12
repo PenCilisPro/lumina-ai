@@ -56,8 +56,8 @@ foreach ($c in $cases) {
 Reset
 Invoke-Wsl (Get-ShArgs $setup)
 $got = $script:shown[0] | ConvertFrom-Json
-if (($got[0..7] -join ' ') -ne '-d lumina -u root --cd / --exec sh -c' -or $got.Count -ne 9) { throw "sh call shape wrong: $($got -join ' | ')" }
-if ((Decode $got[8]) -ne ($setup -replace "`r`n", "`n")) { throw 'script did not survive the trip' }
+if (($got[0..8] -join ' ') -ne '-d lumina -u root --cd / --exec sh -c' -or $got.Count -ne 10) { throw "sh call shape wrong: $($got -join ' | ')" }
+if ((Decode $got[9]) -ne ($setup -replace "`r`n", "`n")) { throw 'script did not survive the trip' }
 
 # 4. the test can see the 5.1 problem at all: a bare stderr line under 'Stop' terminates there
 if ($PSVersionTable.PSVersion.Major -lt 6) {

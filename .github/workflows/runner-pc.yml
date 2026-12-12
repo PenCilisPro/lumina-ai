@@ -90,11 +90,26 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # turns WSL on; its own Alpine download can fail, so the distro is made below
       - uses: Vampire/setup-wsl@v5
+        continue-on-error: true
         with:
           distribution: Alpine
+      - name: Make an Alpine distro the way lumina-pc.ps1 does (WSL 1 here)
+        shell: powershell
+        run: |
+          $env:WSL_UTF8 = '1'
+          $base = 'https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64'
+          $yaml = (Invoke-WebRequest -UseBasicParsing "$base/latest-releases.yaml").Content
+          if ($yaml -is [byte[]]) { $yaml = [Text.Encoding]::UTF8.GetString($yaml) }
+          $m = [regex]::Match($yaml, '(?ms)flavor:\s*alpine-minirootfs\s*$.*?file:\s*(\S+)')
+          Invoke-WebRequest -UseBasicParsing "$base/$($m.Groups[1].Value)" -OutFile "$env:RUNNER_TEMP\alpine.tar.gz"
+          New-Item -ItemType Directory -Force C:\wsl\lumina-ci | Out-Null
+          wsl.exe --import lumina-ci C:\wsl\lumina-ci "$env:RUNNER_TEMP\alpine.tar.gz" --version 1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          wsl.exe --list --verbose
       - name: Scripts reach the distro intact through real wsl.exe
         shell: powershell
         run: |
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test\pc\wsl-real.ps1 -Distro Alpine
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test\pc\wsl-real.ps1 -Distro lumina-ci
           if ($LASTEXITCODE -ne 0) { exit 1 }

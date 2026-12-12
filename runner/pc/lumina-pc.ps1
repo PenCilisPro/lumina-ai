@@ -115,16 +115,25 @@ function Get-SetupScript([string[]]$SetupArgs) {
   # Gets the runner's code into /opt/lumina-src (fresh clone, or the latest
   # if it's there already), then runs setup-wsl.sh. Safe to run again.
   $q = ($SetupArgs | ForEach-Object { ConvertTo-ShQuoted $_ }) -join ' '
+  # The DNS lines are runner/pc/dns.sh: WSL's own DNS can time out, so two
+  # public servers go next to it. Network steps get three tries.
   @"
 set -e
-if [ -f /opt/lumina-src/runner/pc/setup-wsl.sh ]; then
-  cd /opt/lumina-src
-  git fetch -q --depth 1 origin main
-  git reset -q --hard FETCH_HEAD
-else
-  command -v git >/dev/null || apk add --no-cache git >/dev/null
+f=/etc/resolv.conf
+if [ -L "`$f" ]; then c=`$(cat "`$f" 2>/dev/null); rm -f "`$f"; printf '%s\n' "`$c" >"`$f"; fi
+for ns in 1.1.1.1 8.8.8.8; do grep -q "^nameserver `$ns`$" "`$f" 2>/dev/null || echo "nameserver `$ns" >>"`$f"; done
+try() { n=1; until "`$@"; do [ `$n -ge 3 ] && return 1; n=`$((n+1)); echo "  network trouble, trying again (`$n of 3)"; sleep 5; done; }
+get_code() {
   rm -rf /opt/lumina-src
   git clone -q --depth 1 --filter=blob:none --no-checkout $(ConvertTo-ShQuoted $Repo) /opt/lumina-src
+}
+if [ -f /opt/lumina-src/runner/pc/setup-wsl.sh ]; then
+  cd /opt/lumina-src
+  try git fetch -q --depth 1 origin main
+  git reset -q --hard FETCH_HEAD
+else
+  command -v git >/dev/null || try apk add --no-cache git >/dev/null
+  try get_code
   cd /opt/lumina-src
   git sparse-checkout set --no-cone /runner/ /js/supabase-config.js
   git checkout -q
