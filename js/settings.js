@@ -190,7 +190,7 @@
     if (phone.addEventListener) phone.addEventListener("change", route);
     route();
     /* the account section un-hides once the session loads */
-    ["sec-account", "sec-connectors"].forEach(function (id) {
+    ["sec-account", "sec-connectors", "sec-computer"].forEach(function (id) {
       const el = $(id);
       if (el && window.MutationObserver) {
         new MutationObserver(route).observe(el, { attributes: true, attributeFilter: ["hidden"] });

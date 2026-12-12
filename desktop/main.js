@@ -2,10 +2,13 @@
    - Serves the Lumina UI that ships inside the app (web/) on lumina://app/.
      Only /api/* requests leave the machine: they go to the Lumina backend,
      which holds the model keys and checks the signed-in account.
-   - Runs Lumina Code's tools (lib/tools.js) for the renderer over IPC.  */
+   - Runs Lumina Code's tools (lib/tools.js) for the renderer over IPC.
+   - Background mode (lib/remote): stays in the tray when the window closes
+     and takes Lumina Code work sent from the phone or the web, in the
+     folders listed in Settings → Background & remote.                  */
 "use strict";
 
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, nativeTheme, globalShortcut } = require("electron");
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, Tray, nativeImage, nativeTheme, globalShortcut, Notification } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -15,6 +18,7 @@ const google = require("./lib/google");
 const cursor = require("./lib/cursor");
 const computer = require("./lib/computer");
 const oauth = require("./lib/oauth");
+const remote = require("./lib/remote");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -67,6 +71,11 @@ async function handle(req) {
 }
 
 let win = null;
+let tray = null;
+let service = null;
+let quitting = false;
+/* launched at sign-in (Settings → Start at login): no window until asked */
+const BACKGROUND_LAUNCH = process.argv.indexOf("--background") >= 0;
 
 /* ---------------- automatic updates ----------------
    The installed app checks GitHub Releases (package.json build.publish)
@@ -91,7 +100,7 @@ function setupUpdates() {
     (async function tryInstall() {
       let replying = false;
       try { replying = !!(win && await win.webContents.executeJavaScript("!!document.querySelector('.generating')")); } catch (e) { /* page not ready: treat as idle */ }
-      if (tools.busy() || replying) return setTimeout(tryInstall, 5000);
+      if (tools.busy() || replying || (service && service.busy())) return setTimeout(tryInstall, 5000);
       tools.cancelAll();
       cursor.hide();
       autoUpdater.quitAndInstall(true, true);
@@ -103,9 +112,10 @@ function setupUpdates() {
   setInterval(check, UPDATE_CHECK_MS);
 }
 
-function createWindow() {
+function createWindow(hidden) {
   nativeTheme.themeSource = "dark";
   win = new BrowserWindow({
+    show: !hidden,
     width: 1320,
     height: 860,
     minWidth: 760,
@@ -140,7 +150,128 @@ function createWindow() {
   });
 
   win.loadURL(ORIGIN + "/index.html" + (argCwd(process.argv) ? "?view=code" : "")); /* started by `lumina`: open Lumina Code */
+  /* with background mode, closing the window keeps Lumina in the tray. The
+     page stays loaded (hidden) because it holds the sign-in the background
+     agent uses. */
+  win.on("close", function (e) {
+    if (quitting || !keepInTray()) return;
+    e.preventDefault();
+    win.hide();
+    if (process.platform === "darwin" && app.dock) app.dock.hide();
+  });
   win.on("closed", function () { win = null; cursor.hide(); });
+}
+
+function showWindow() {
+  if (!win || win.isDestroyed()) createWindow(false);
+  if (process.platform === "darwin" && app.dock) app.dock.show();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+/* ---------------- background mode ----------------
+   app settings (userData/app-settings.json): tray (keep running when the
+   window closes, default on) and loginStart (default off).             */
+function appSettingsFile() { return path.join(app.getPath("userData"), "app-settings.json"); }
+function appSettings() {
+  try { return Object.assign({ tray: true, loginStart: false }, JSON.parse(fs.readFileSync(appSettingsFile(), "utf8"))); }
+  catch (e) { return { tray: true, loginStart: false }; }
+}
+function saveAppSettings(patch) {
+  const next = Object.assign(appSettings(), patch);
+  fs.writeFileSync(appSettingsFile(), JSON.stringify(next, null, 2));
+  return next;
+}
+function keepInTray() { return appSettings().tray && !!tray; }
+
+function applyLoginStart(on) {
+  if (process.platform === "linux") return false;      /* no login items API on Linux */
+  try {
+    app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, args: ["--background"] });
+    return true;
+  } catch (e) { return false; }
+}
+
+/* the background agent signs in as whoever is signed in to the (hidden) window */
+async function accessToken() {
+  if (!win || win.isDestroyed()) return "";
+  try {
+    return String(await win.webContents.executeJavaScript(
+      "(window.LM && LM.auth && LM.auth.getSession ? LM.auth.getSession().then(function (s) { return s && s.access_token || ''; }) : '')"
+    ) || "");
+  } catch (e) { return ""; }
+}
+
+const STATE_TEXT = {
+  off: "Background work is off",
+  online: "Ready for work from your phone",
+  working: "Working on a task from your phone",
+  "signed-out": "Sign in to take work from your phone",
+  error: "Background work stopped: see Settings"
+};
+
+function statusLine(st) {
+  if (!st) return STATE_TEXT.off;
+  if (st.state === "working" && st.waiting) return "Waiting for your OK on your phone";
+  if (st.state === "working" && st.task) return "Working in " + st.task.folder;
+  return STATE_TEXT[st.state] || STATE_TEXT.off;
+}
+
+let lastState = "";
+function remoteChanged(st) {
+  updateTray(st);
+  if (win && !win.isDestroyed()) win.webContents.send("remote:status", st);
+  /* a short note when a phone task starts while the window is hidden */
+  if (st.state === "working" && lastState !== "working" && (!win || !win.isVisible()) && Notification.isSupported()) {
+    try { new Notification({ title: "Lumina is working", body: (st.task && st.task.prompt) || "A task from your phone", silent: true }).show(); } catch (e) { /* ignore */ }
+  }
+  lastState = st.state;
+}
+
+function updateTray(st) {
+  if (!tray) return;
+  st = st || (service && service.status());
+  const line = statusLine(st);
+  tray.setToolTip("Lumina: " + line);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: "Open Lumina", click: showWindow },
+    { type: "separator" },
+    { label: line, enabled: false },
+    { label: "Take work from my phone", type: "checkbox", checked: !!(st && st.enabled),
+      click: function (item) { service.setEnabled(item.checked).then(updateTray); } },
+    { label: "Background & remote settings…", click: function () { showWindow(); win.webContents.send("remote:openSettings"); } },
+    { type: "separator" },
+    { label: "Quit Lumina", click: function () { quitting = true; app.quit(); } }
+  ]));
+}
+
+function createTray() {
+  let img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.png"));
+  if (!img.isEmpty()) img = img.resize({ width: process.platform === "darwin" ? 18 : 16, height: process.platform === "darwin" ? 18 : 16 });
+  try {
+    tray = new Tray(img);
+  } catch (e) { tray = null; return; }                  /* no tray on this desktop: the window just closes */
+  tray.on("click", function () { if (process.platform !== "darwin") showWindow(); });
+  tray.on("double-click", showWindow);
+  updateTray();
+}
+
+function startRemote() {
+  const sb = remote.readSupabase([path.join(WEB, "js", "supabase-config.js")]);
+  if (!sb) { console.warn("[lumina] background mode off: no Supabase settings"); return; }
+  service = remote.createService({
+    configFile: path.join(app.getPath("userData"), "remote.json"),
+    historyDir: path.join(app.getPath("userData"), "remote-tasks"),
+    kind: "desktop",
+    supabase: sb,
+    backend: BACKEND,
+    token: accessToken,
+    tools: tools,
+    log: function (m) { console.log("[lumina remote] " + m); },
+    onChange: remoteChanged
+  });
+  service.start();
 }
 
 /* ---------------- IPC: everything the renderer may ask for ----------------
@@ -256,6 +387,31 @@ on("desktop:authGoogle", function (e, authUrl) {
   });
 });
 on("desktop:authCancel", function () { oauth.cancel(); return true; });
+/* Settings → Background & remote */
+on("remote:status", function () {
+  const a = appSettings();
+  return Object.assign({}, service ? service.status() : { state: "off", enabled: false, folders: [] }, {
+    available: !!service, tray: a.tray, trayAvailable: !!tray, loginStart: a.loginStart,
+    loginStartAvailable: process.platform !== "linux", line: statusLine(service && service.status())
+  });
+});
+on("remote:setEnabled", async function (e, onOff) { if (!service) throw new Error("Background mode isn't available in this build."); const st = await service.setEnabled(!!onOff); updateTray(st); return st; });
+on("remote:addFolder", async function () {
+  if (!service) throw new Error("Background mode isn't available in this build.");
+  const r = await dialog.showOpenDialog(win, { title: "Allow Lumina to work in a folder from your phone", properties: ["openDirectory"] });
+  if (r.canceled || !r.filePaths.length) return null;
+  return service.addFolder(r.filePaths[0]);
+});
+on("remote:removeFolder", function (e, id) { return service ? service.removeFolder(String(id || "")) : false; });
+on("remote:setName", function (e, name) { return service ? service.setName(name) : null; });
+on("remote:forget", async function () { const st = service ? await service.forget() : null; updateTray(st); return st; });
+on("remote:setTray", function (e, onOff) { return saveAppSettings({ tray: !!onOff }); });
+on("remote:setLoginStart", function (e, onOff) {
+  const ok = applyLoginStart(!!onOff);
+  if (!ok) throw new Error("Start at login isn't available on this system.");
+  return saveAppSettings({ loginStart: !!onOff });
+});
+
 on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));
   return shell.openPath(full);
@@ -265,8 +421,9 @@ on("desktop:openPath", function (e, p) {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", function () {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  app.on("second-instance", function (e, argv) {
+    if (argv.indexOf("--background") >= 0) return;     /* already running */
+    showWindow();
   });
   app.whenReady().then(function () {
     secrets.init(app.getPath("userData"));
@@ -275,10 +432,17 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(process.platform === "darwin" ? Menu.buildFromTemplate([
       { role: "appMenu" }, { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" }
     ]) : null);
-    createWindow();
+    createTray();
+    createWindow(BACKGROUND_LAUNCH);
+    if (BACKGROUND_LAUNCH && process.platform === "darwin" && app.dock) app.dock.hide();
+    /* keep the login item in step with the setting (e.g. after a reinstall) */
+    if (appSettings().loginStart) applyLoginStart(true);
+    startRemote();
     setupUpdates();
-    app.on("activate", function () { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+    app.on("activate", showWindow);
   });
+  app.on("before-quit", function () { quitting = true; if (service) service.stop(); });
+  app.on("before-quit-for-update", function () { quitting = true; });   /* electron-updater */
   app.on("will-quit", function () { try { globalShortcut.unregisterAll(); } catch (e) { /* ignore */ } });
   app.on("window-all-closed", function () { oauth.cancel(); tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
 }

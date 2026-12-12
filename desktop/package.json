@@ -44,6 +44,14 @@
       {
         "from": "../js/supabase-config.js",
         "to": "cli/supabase-config.js"
+      },
+      {
+        "from": "lib/tools.js",
+        "to": "cli/lib/tools.js"
+      },
+      {
+        "from": "lib/remote",
+        "to": "cli/lib/remote"
       }
     ],
     "win": {
