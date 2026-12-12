@@ -119,6 +119,33 @@ pub fn has_image_parts(messages: &[Value]) -> bool {
     })
 }
 
+/// Does the newest user turn carry a picture? Then the question is about
+/// it, and an answer from a text-only model would be a guess.
+pub fn last_user_has_image(messages: &[Value]) -> bool {
+    messages
+        .iter()
+        .rev()
+        .find(|m| m.get("role").and_then(|r| r.as_str()) == Some("user"))
+        .and_then(|m| m.get("content").and_then(|c| c.as_array()))
+        .map_or(false, |parts| parts.iter().any(|p| p.get("type").and_then(|t| t.as_str()) == Some("image_url")))
+}
+
+/// The same conversation for a text-only model: each picture becomes a note.
+pub fn drop_images(messages: &mut [Value]) {
+    for m in messages.iter_mut() {
+        let Some(parts) = m.get("content").and_then(|c| c.as_array()) else { continue };
+        let text = parts
+            .iter()
+            .map(|p| match p.get("type").and_then(|t| t.as_str()) {
+                Some("text") => p.get("text").and_then(|t| t.as_str()).unwrap_or("").to_string(),
+                _ => "[image omitted: the vision model was unavailable]".to_string(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        m["content"] = Value::String(text);
+    }
+}
+
 static DATA_IMG: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^data:image/(png|jpe?g|webp|gif);base64,").unwrap());
 
 /// Keep only well-formed text / data-URL image parts; cap the image count.

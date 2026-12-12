@@ -21,6 +21,8 @@ struct Fake {
     usage: HashMap<String, i64>,
     charges: HashMap<String, (String, i64, bool)>,
     refund_calls: usize,
+    models_seen: Vec<String>,
+    images_seen: bool,
 }
 type S = Arc<Mutex<Fake>>;
 
@@ -98,9 +100,16 @@ fn json_resp(status: u16, v: Value) -> Response {
         .unwrap()
 }
 
-async fn nvidia(State(s): State<S>) -> Response {
-    let mode = s.lock().unwrap().mode.clone();
+async fn nvidia(State(s): State<S>, Json(body): Json<Value>) -> Response {
+    let model = body["model"].as_str().unwrap_or("").to_string();
+    let mode = {
+        let mut f = s.lock().unwrap();
+        f.models_seen.push(model.clone());
+        f.images_seen = body["messages"].to_string().contains("image_url");
+        f.mode.clone()
+    };
     match mode.as_str() {
+        "vision_down" if model.contains("-vl-") => json_resp(503, json!({ "error": "overloaded" })),
         "error" => json_resp(503, json!({ "error": "overloaded" })),
         "empty" => json_resp(
             200,
@@ -265,4 +274,38 @@ async fn refund_hands_each_charge_back_once() {
     let f = fake.lock().unwrap();
     assert_eq!(f.usage["tok"], 0);
     assert_eq!(f.refund_calls, 2);
+}
+
+const PNG: &str = "data:image/png;base64,iVBORw0KGgo=";
+
+async fn chat_with(url: &str, body: Value) -> u16 {
+    reqwest::Client::new().post(format!("{url}/api/chat")).bearer_auth("tok").json(&body).send().await.unwrap().status().as_u16()
+}
+
+#[tokio::test]
+async fn an_older_picture_goes_on_without_the_vision_model() {
+    let (url, fake) = start().await;
+    fake.lock().unwrap().mode = "vision_down".into();
+    let st = chat_with(&url, json!({ "model": "lumina-comet", "messages": [
+        { "role": "user", "content": [{ "type": "text", "text": "what is this" }, { "type": "image_url", "image_url": { "url": PNG } }] },
+        { "role": "assistant", "content": "a cat" },
+        { "role": "user", "content": "hello" }
+    ] })).await;
+    assert_eq!(st, 200);
+    let f = fake.lock().unwrap();
+    assert_eq!(f.models_seen.len(), 2, "vision first, then the text model");
+    assert!(f.models_seen[0].contains("-vl-"));
+    assert!(!f.models_seen[1].contains("-vl-"));
+    assert!(!f.images_seen, "the pictures stay out of the text model's request");
+}
+
+#[tokio::test]
+async fn a_new_picture_still_needs_the_vision_model() {
+    let (url, fake) = start().await;
+    fake.lock().unwrap().mode = "vision_down".into();
+    let st = chat_with(&url, json!({ "model": "lumina-comet", "messages": [
+        { "role": "user", "content": [{ "type": "image_url", "image_url": { "url": PNG } }] }
+    ] })).await;
+    assert_eq!(st, 503);
+    assert_eq!(fake.lock().unwrap().models_seen.len(), 1);
 }
