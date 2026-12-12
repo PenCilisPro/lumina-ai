@@ -33,7 +33,10 @@ and the same Supabase project for sign-in and chat sync
 | login.html | Views/AuthView.swift |
 
 Chats are stored in the website's format, so they sync both ways.
-Lumina Code sessions and images stay on the device, as on the website.
+Lumina Code sessions stay on the device, as on the website. Images are
+saved to the account (Library > Images) once
+`supabase/migrations/20261212010000_lumina_images.sql` has run; until then
+they stay on the device.
 Lumina Bot is its own app now, in `ios-bot/`.
 
 ## Install on your own iPhone (free Apple ID)

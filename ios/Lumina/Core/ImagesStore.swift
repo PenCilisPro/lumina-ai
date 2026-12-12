@@ -14,6 +14,9 @@ struct GeneratedImage: Identifiable, Codable, Equatable {
     var height: Int
     var created: Date
     var file: String
+    /// The account this picture is saved to (lumina_images). nil = only on
+    /// this device so far; the next sync uploads it to whoever is signed in.
+    var owner: String? = nil
 }
 
 struct PendingImage: Equatable {
@@ -63,13 +66,34 @@ enum ImageStyle: String, CaseIterable, Identifiable {
 }
 
 /// Images: describe a picture, POST /api/images, keep the result on this
-/// device. Like the website, the library isn't synced between devices.
+/// device and save it to the account (supabase/migrations/
+/// 20261212010000_lumina_images.sql): the file goes to the private
+/// lumina-images bucket under <user id>/, its details to lumina_images.
+/// - Pull on start and when the app comes back: pictures saved from another
+///   iPhone show up here.
+/// - Pictures made before this existed (owner nil) upload on the first sync.
+/// - Deletes travel as a deleted mark plus removing the file.
+/// - Until the migration has run, it all stays on this device, quietly.
 @MainActor
 @Observable
 final class ImagesStore {
     private(set) var items: [GeneratedImage] = []
     /// The prompt and shape being generated right now, if any.
     private(set) var pending: PendingImage? = nil
+    /// True once a sync with the account has worked.
+    private(set) var cloudOn = false
+
+    @ObservationIgnored private weak var auth: AuthService?
+    @ObservationIgnored private var uid = ""
+    @ObservationIgnored private var cloudOff = false
+    @ObservationIgnored private var syncing = false
+    @ObservationIgnored private var again = false
+    @ObservationIgnored private let defaults = UserDefaults.standard
+    /// Deleted here, not yet deleted in the account: id -> file path there.
+    private var cloudDeletes: [String: String] {
+        get { defaults.dictionary(forKey: "images.deletes") as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: "images.deletes") }
+    }
 
     @ObservationIgnored private let dir: URL
     @ObservationIgnored private let indexURL: URL
@@ -146,6 +170,7 @@ final class ImagesStore {
         try bytes.write(to: fileURL(item), options: .atomic)
         items.insert(item, at: 0)
         save()
+        Task { await syncNow() }
     }
 
     func delete(_ item: GeneratedImage) {
@@ -153,6 +178,181 @@ final class ImagesStore {
         cache[item.id] = nil
         items.removeAll { $0.id == item.id }
         save()
+        if let owner = item.owner {
+            var d = cloudDeletes
+            d[item.id] = owner + "/" + item.file
+            cloudDeletes = d
+            Task { await syncNow() }
+        }
+    }
+
+    // MARK: - Account
+
+    /// Signed in: pull the account's pictures and upload this device's.
+    /// Another account signing in takes the previous one's pictures off this
+    /// device (they stay in that account).
+    func startSync(auth: AuthService) async {
+        guard !DemoMode.isOn, let id = auth.userID else { return }
+        self.auth = auth
+        if uid != id {
+            uid = id
+            let others = items.filter { $0.owner != nil && $0.owner != id }
+            for item in others {
+                try? FileManager.default.removeItem(at: fileURL(item))
+                cache[item.id] = nil
+            }
+            if !others.isEmpty {
+                items.removeAll { $0.owner != nil && $0.owner != id }
+                save()
+            }
+            cloudDeletes = cloudDeletes.filter { $0.value.hasPrefix(id + "/") }
+        }
+        await syncNow()
+    }
+
+    func stopSync() {
+        auth = nil
+        uid = ""
+        cloudOn = false
+    }
+
+    func syncNow() async {
+        guard !DemoMode.isOn, !cloudOff, auth != nil, !uid.isEmpty else { return }
+        if syncing { again = true; return }
+        syncing = true
+        defer { syncing = false }
+        repeat {
+            again = false
+            do {
+                try await pushDeletes()
+                try await pull()
+                try await pushNew()
+                cloudOn = true
+            } catch is Missing {
+                cloudOff = true   // migration not run yet: stay on this device
+                cloudOn = false
+                return
+            } catch {
+                return            // offline or a passing error: try again next time
+            }
+        } while again
+    }
+
+    private struct Missing: Error {}
+
+    private func pushDeletes() async throws {
+        for (id, path) in cloudDeletes {
+            _ = try await call("PATCH", "rest/v1/lumina_images?user_id=eq.\(uid)&id=eq.\(Self.enc(id))",
+                               json: ["deleted": true], prefer: "return=minimal")
+            _ = try? await call("DELETE", "storage/v1/object/lumina-images/" + path)
+            var d = cloudDeletes
+            d[id] = nil
+            cloudDeletes = d
+        }
+    }
+
+    private func pull() async throws {
+        let q = "rest/v1/lumina_images?select=id,prompt,aspect,style,seed,width,height,path,created_at,deleted"
+            + "&user_id=eq.\(uid)&order=created_at.desc&limit=2000"
+        let data = try await call("GET", q)
+        let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+        var changed = false
+        let skip = cloudDeletes
+        for row in rows {
+            guard let id = row["id"] as? String, skip[id] == nil else { continue }
+            let here = items.firstIndex { $0.id == id }
+            if (row["deleted"] as? Bool) == true {
+                if let i = here {
+                    try? FileManager.default.removeItem(at: fileURL(items[i]))
+                    cache[id] = nil
+                    items.remove(at: i)
+                    changed = true
+                }
+                continue
+            }
+            if let i = here {
+                if items[i].owner == nil { items[i].owner = uid; changed = true }
+                continue
+            }
+            guard let path = row["path"] as? String, path.hasPrefix(uid + "/") else { continue }
+            let file = String(path.dropFirst(uid.count + 1))
+            guard !file.isEmpty, !file.contains("/"), !file.contains("..") else { continue }
+            guard let bytes = try? await call("GET", "storage/v1/object/authenticated/lumina-images/" + path),
+                  UIImage(data: bytes) != nil else { continue }
+            let item = GeneratedImage(
+                id: id, prompt: row["prompt"] as? String ?? "",
+                aspect: row["aspect"] as? String ?? "1:1",
+                style: row["style"] as? String ?? "none",
+                seed: (row["seed"] as? NSNumber)?.intValue,
+                width: (row["width"] as? NSNumber)?.intValue ?? 1024,
+                height: (row["height"] as? NSNumber)?.intValue ?? 1024,
+                created: Date(timeIntervalSince1970: ((row["created_at"] as? NSNumber)?.doubleValue ?? 0) / 1000),
+                file: file, owner: uid)
+            guard (try? bytes.write(to: fileURL(item), options: .atomic)) != nil else { continue }
+            items.append(item)
+            changed = true
+        }
+        if changed {
+            items.sort { $0.created > $1.created }
+            save()
+        }
+    }
+
+    /// Uploads pictures that are only on this device, past ones included.
+    private func pushNew() async throws {
+        for item in items where item.owner == nil {
+            guard let bytes = try? Data(contentsOf: fileURL(item)) else { continue }
+            let path = uid + "/" + item.file
+            let type = item.file.hasSuffix(".png") ? "image/png" : item.file.hasSuffix(".webp") ? "image/webp" : "image/jpeg"
+            _ = try await call("POST", "storage/v1/object/lumina-images/" + path, raw: bytes, type: type,
+                               headers: ["x-upsert": "true"])
+            let row: [String: Any] = [
+                "id": item.id, "prompt": String(item.prompt.prefix(2000)), "aspect": item.aspect,
+                "style": item.style, "seed": item.seed.map { NSNumber(value: $0) } ?? NSNull(),
+                "width": item.width, "height": item.height, "path": path,
+                "created_at": NSNumber(value: Int64(item.created.timeIntervalSince1970 * 1000)), "deleted": false
+            ]
+            _ = try await call("POST", "rest/v1/lumina_images?on_conflict=user_id,id", json: [row],
+                               prefer: "resolution=merge-duplicates,return=minimal")
+            if let i = items.firstIndex(where: { $0.id == item.id }) {
+                items[i].owner = uid
+                save()
+            }
+        }
+    }
+
+    private func call(_ method: String, _ path: String, json: Any? = nil, raw: Data? = nil,
+                      type: String = "application/json", prefer: String? = nil,
+                      headers: [String: String] = [:]) async throws -> Data {
+        guard let auth, let url = URL(string: LuminaConfig.supabaseURL.absoluteString + "/" + path) else {
+            throw CancellationError()
+        }
+        let token = try await auth.validAccessToken()
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.timeoutInterval = 60
+        req.setValue(LuminaConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue(type, forHTTPHeaderField: "Content-Type")
+        if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        if let json { req.httpBody = try JSONSerialization.data(withJSONObject: json) }
+        if let raw { req.httpBody = raw }
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if !(200..<300).contains(status) {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            if text.contains("42P01") || text.contains("PGRST205") || text.contains("Bucket not found")
+                || (path.hasPrefix("rest/") && (status == 404 || text.contains("does not exist"))) {
+                throw Missing()
+            }
+            throw APIError.from(status: status, data: data)
+        }
+        return data
+    }
+
+    private static func enc(_ s: String) -> String {
+        s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_"))) ?? s
     }
 
     private static func gradient(_ a: UInt32, _ b: UInt32) -> UIImage {

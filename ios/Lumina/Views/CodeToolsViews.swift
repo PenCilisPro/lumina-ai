@@ -4,7 +4,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// Where Lumina Code's + sheet can go.
-enum CodeAddRoute: Hashable { case connectors, skills, market }
+enum CodeAddRoute: Hashable { case connectors, skills, market, images }
 
 /// Lumina Code's + sheet: Camera, Photos and Files, then Connectors and
 /// Skills, like the + menu in Lumina Code on the desktop app. Picking a
@@ -79,6 +79,7 @@ struct CodeAddSheet: View {
                 case .connectors: CodeConnectorsView()
                 case .skills: CodeSkillsView()
                 case .market: SkillMarketView()
+                case .images: LibraryImagesView()
                 }
             }
         }

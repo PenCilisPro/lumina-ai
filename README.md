@@ -344,6 +344,17 @@ Conversations are kept in the browser (fast, offline) and mirrored to the
 each user to their own rows and the newest edit wins. Run
 `supabase/migrations/20261202010000_lumina_conversations.sql` once in Supabase.
 
+## Images saved to the account (iPhone)
+
+`/api/images` returns the picture and keeps nothing. The iPhone app saves each one
+to the account itself: the file goes to the private `lumina-images` Storage bucket
+under `<user id>/`, its prompt and details to the `lumina_images` table, both
+limited to the owner by RLS. Pictures made on an iPhone before this upload on its
+first sync; pictures that were never on an iPhone (or were deleted) can't be
+recovered. Run `supabase/migrations/20261212010000_lumina_images.sql` once in
+Supabase; until then images stay on the device. Deleting the account removes the
+user's files from the bucket. The website and the desktop app don't read these yet.
+
 ## Scheduled tasks
 
 > The Scheduled page was removed from the web app in Beta 3.3. The `/api/tasks` backend and its `pg_cron` job below still exist and are not switched off.

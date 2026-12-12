@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Library, opened from the sidebar: your skills, your connectors and the
-/// skills marketplace, the same screens as Lumina Code's + sheet.
+/// Library, opened from the sidebar: your images, your skills, your
+/// connectors and the skills marketplace (the last three are the same
+/// screens as Lumina Code's + sheet).
 struct LibrarySheet: View {
     @Environment(AuthService.self) private var auth
     @Environment(AppSettings.self) private var settings
     @Environment(SkillStore.self) private var skills
     @Environment(ConnectorStore.self) private var connectors
+    @Environment(ImagesStore.self) private var images
     @Environment(\.dismiss) private var dismiss
 
     @State private var path: [CodeAddRoute]
@@ -17,6 +19,7 @@ struct LibrarySheet: View {
         case "library-connectors": start = [.connectors]
         case "library-skills": start = [.skills]
         case "library-market": start = [.market]
+        case "library-images", "library-image": start = [.images]
         default: break
         }
         _path = State(initialValue: start)
@@ -25,6 +28,15 @@ struct LibrarySheet: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                Section {
+                    NavigationLink(value: CodeAddRoute.images) { imagesRow }
+                } footer: {
+                    Text(LocalizedStringKey(images.cloudOn
+                        ? "Every image you've made, saved to your account."
+                        : "Every image you've made on this iPhone."))
+                }
+                .listRowBackground(Theme.surface)
+
                 Section {
                     NavigationLink(value: CodeAddRoute.skills) {
                         row("Skills", icon: "square.stack.3d.up",
@@ -63,6 +75,7 @@ struct LibrarySheet: View {
                 case .connectors: CodeConnectorsView()
                 case .skills: CodeSkillsView()
                 case .market: SkillMarketView()
+                case .images: LibraryImagesView()
                 }
             }
         }
@@ -78,6 +91,34 @@ struct LibrarySheet: View {
             Text(title).font(.system(size: 16)).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             Text(verbatim: detail).font(.system(size: 15)).foregroundStyle(Theme.muted).lineLimit(1)
+        }
+        .frame(minHeight: 44)
+    }
+
+    private var imagesRow: some View {
+        HStack(spacing: 12) {
+            Icon("photo.on.rectangle", size: 19).foregroundStyle(Theme.textSecondary).frame(width: 24)
+            Text("Images").font(.system(size: 16)).foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            if images.items.isEmpty {
+                Text("None yet").font(.system(size: 15)).foregroundStyle(Theme.muted)
+            } else {
+                HStack(spacing: -7) {
+                    ForEach(images.items.prefix(4)) { item in
+                        Group {
+                            if let ui = images.image(item) {
+                                Image(uiImage: ui).resizable().scaledToFill()
+                            } else {
+                                Theme.surface
+                            }
+                        }
+                        .frame(width: 24, height: 24)
+                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.surface, lineWidth: 2))
+                    }
+                }
+                Text(verbatim: "\(images.items.count)").font(.system(size: 15)).foregroundStyle(Theme.muted)
+            }
         }
         .frame(minHeight: 44)
     }
@@ -101,6 +142,82 @@ struct LibrarySheet: View {
             }
         }
         .frame(minHeight: 44)
+    }
+}
+
+/// Library > Images: every picture made with Images, newest first. Open
+/// one to save, share, copy or delete it; "Generate again" and "Edit
+/// prompt" take it to Creations > Images. Readable on any plan, so past
+/// pictures stay reachable after a plan change.
+struct LibraryImagesView: View {
+    @Environment(ImagesStore.self) private var images
+    @Environment(AppRouter.self) private var router
+    @State private var opened: GeneratedImage?
+
+    var body: some View {
+        ScrollView {
+            if images.items.isEmpty {
+                VStack(spacing: 12) {
+                    Icon("photo.on.rectangle", size: 36).foregroundStyle(Theme.muted)
+                    Text("No images yet").font(.system(size: 19, weight: .semibold))
+                    Text("Pictures you make in Creations show up here.")
+                        .font(.system(size: 15)).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(Theme.text)
+                .padding(32)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 60)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 4)], spacing: 4) {
+                    ForEach(images.items) { item in
+                        Button { opened = item } label: {
+                            Color.clear
+                                .aspectRatio(1, contentMode: .fit)
+                                .overlay {
+                                    if let ui = images.image(item) {
+                                        Image(uiImage: ui).resizable().scaledToFill()
+                                    } else {
+                                        Image(systemName: "photo").foregroundStyle(Theme.muted)
+                                    }
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: item.prompt))
+                    }
+                }
+                .padding(.horizontal, 4)
+                Text(LocalizedStringKey(images.cloudOn
+                    ? "Saved to your account. Delete a picture to remove it everywhere."
+                    : "Saved on this iPhone."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
+            }
+        }
+        .background(Theme.background)
+        .navigationTitle("Images")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await images.syncNow() }
+        .sheet(item: $opened) { item in
+            ImageDetailSheet(item: item,
+                             onAgain: { open(item, run: true) },
+                             onEdit: { open(item, run: false) })
+                .environment(images)
+        }
+        .onAppear {
+            if opened == nil, DemoMode.screen == "library-image" { opened = images.items.first }
+        }
+    }
+
+    private func open(_ item: GeneratedImage, run: Bool) {
+        router.imageDraftRun = run
+        router.imageDraft = item
+        router.tab = .creations
+        router.sheet = nil
     }
 }
 
