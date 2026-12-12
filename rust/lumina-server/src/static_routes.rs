@@ -76,6 +76,8 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("/js/images.js", "js/images.js"),
     ("/css/tasks.css", "css/tasks.css"),
     ("/css/images.css", "css/images.css"),
+    ("/js/creations.js", "js/creations.js"),
+    ("/css/creations.css", "css/creations.css"),
     ("/js/attach.js", "js/attach.js"),
     ("/js/app.js", "js/app.js"),
     ("/js/settings.js", "js/settings.js"),

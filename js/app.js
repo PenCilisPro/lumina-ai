@@ -408,6 +408,10 @@
 
   const SPACE_NAMES = { chat: "Lumina", code: "Lumina Code", bot: "Lumina Bot" };
 
+  /* spaces added at run time (the desktop app's Images and Scheduled):
+     name -> { el, onVisible, onHidden }. The website registers none.  */
+  const EXTRA = {};
+
   /* phones: the top bar names the open chat or Code session and shows
      today's usage, e.g. "Trip to Japan · 23%". Bot keeps
      the space name. Usage isn't shown where it isn't tracked.          */
@@ -436,7 +440,7 @@
     els.spaceOpts.forEach(function (o) {
       const v = o.dataset.view;
       o.setAttribute("aria-checked", v === cur ? "true" : "false");
-      const locked = LM.account && !LM.account.canSpace(v);
+      const locked = spaceLocked(v);
       const badge = o.querySelector(".space-badge");
       badge.hidden = !locked;
       badge.textContent = locked ? LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label : "";
@@ -461,7 +465,7 @@
       const v = t.dataset.view;
       if (v === cur) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
       const lock = t.querySelector(".tab-lock");
-      const locked = v !== "chat" && LM.account && !LM.account.canSpace(v);
+      const locked = v !== "chat" && spaceLocked(v);
       if (lock) lock.hidden = !locked;
       t.classList.toggle("locked", !!locked);
       t.setAttribute("aria-label", t.textContent.trim() + (locked ? " (" + LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label + ")" : ""));
@@ -663,6 +667,7 @@
       }
       const item = e.target.closest(".conv-item");
       if (item) {
+        if (EXTRA[document.body.dataset.view]) switchView("chat");
         source().open(item.dataset.id);
       }
     });
@@ -712,7 +717,7 @@
       renderSpaceMenu();
       renderTopTitle();
       const v = document.body.dataset.view || "chat";
-      if (v !== "chat" && !LM.account.canSpace(v)) switchView("chat");
+      if (v !== "chat" && spaceLocked(v)) switchView("chat");
     });
 
     refreshSidebar();
@@ -720,7 +725,7 @@
 
   function switchView(v) {
     if (!els.viewChat || !els.viewCode) return;
-    if (v !== "chat" && LM.account && !LM.account.canSpace(v)) {
+    if (v !== "chat" && spaceLocked(v)) {
       const need = LM.plans.PLANS[LM.plans.cheapestFor("space", v)].label;
       LM.account.upgrade(SPACE_NAMES[v] + " is included with " + need + " and above.");
       return;
@@ -729,9 +734,11 @@
     els.viewChat.hidden = v !== "chat";
     els.viewCode.hidden = v !== "code";
     if (els.viewBot) els.viewBot.hidden = v !== "bot";
+    Object.keys(EXTRA).forEach(function (k) { EXTRA[k].el.hidden = v !== k; });
     document.body.dataset.view = v;
+    if (prev !== v && EXTRA[prev] && EXTRA[prev].onHidden) EXTRA[prev].onHidden();
     if (prev !== v) {
-      const shown = v === "code" ? els.viewCode : v === "bot" ? els.viewBot : els.viewChat;
+      const shown = EXTRA[v] ? EXTRA[v].el : v === "code" ? els.viewCode : v === "bot" ? els.viewBot : els.viewChat;
       if (shown) {
         shown.classList.remove("view-enter");
         void shown.offsetWidth;
@@ -746,14 +753,49 @@
       LM.code.setVisible(true);
     } else if (v === "bot" && LM.bot) {
       LM.bot.onVisible();
+    } else if (EXTRA[v]) {
+      if (EXTRA[v].onVisible) EXTRA[v].onVisible();
     } else {
       const composerInput = document.getElementById("composer-input");
       if (composerInput && !(LM.device && LM.device.mobile)) composerInput.focus();
     }
   }
 
+  /* add a space: its view element, a row in the space menu and hooks.
+     opts: { label, hint, icon (symbol id), el, onVisible, onHidden }   */
+  /* a registered view with { free: true } is open on every plan; the
+     feature inside it does its own plan check (Images in Creations does) */
+  function spaceLocked(v) {
+    if (EXTRA[v] && EXTRA[v].free) return false;
+    return !!(LM.account && !LM.account.canSpace(v));
+  }
+
+  function registerView(v, opts) {
+    SPACE_NAMES[v] = opts.label;
+    EXTRA[v] = { el: opts.el, onVisible: opts.onVisible, onHidden: opts.onHidden, free: !!opts.free };
+    opts.el.hidden = (document.body.dataset.view || "chat") !== v;
+    const menu = document.getElementById("space-menu");
+    if (menu && !menu.querySelector('.space-opt[data-view="' + v + '"]')) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitemradio");
+      b.className = "space-opt";
+      b.dataset.view = v;
+      b.setAttribute("aria-checked", "false");
+      b.innerHTML = '<span class="space-ico"><svg class="icon"><use href="#' + ui.escapeHtml(opts.icon) + '"/></svg></span>' +
+        '<span class="space-text"><b>' + ui.escapeHtml(opts.label) + "</b><small>" + ui.escapeHtml(opts.hint || "") + "</small></span>" +
+        '<span class="space-badge" hidden></span>';
+      menu.appendChild(b);
+      if (els.spaceMenu) {
+        els.spaceOpts = Array.prototype.slice.call(els.spaceMenu.querySelectorAll(".space-opt"));
+        renderSpaceMenu();
+      }
+    }
+  }
+
   LM.app = {
     init: init,
+    registerView: registerView,
     refreshSidebar: refreshSidebar,
     setActiveConversation: function () { refreshSidebar(); },
     openDrawer: openDrawer,
