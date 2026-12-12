@@ -20,7 +20,7 @@ struct HomeView: View {
     @State private var connectors = ConnectorStore()
     @State private var calling = ["call", "call-thai", "group-call"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
-    @State private var showCompanions = ["companions", "companion-edit", "group-edit"].contains(DemoMode.screen)
+    @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
     /// The message held down, with its menu open.
     @State private var selected: BotMessage? = nil
@@ -394,7 +394,7 @@ struct HomeView: View {
         guard DemoMode.isOn else { return }
         let lastReply = messages.last { $0.role == .assistant }
         switch DemoMode.screen {
-        case "message-actions": selected = lastReply
+        case "message-actions", "emoji-picker": selected = lastReply
         case "report": reporting = lastReply
         case "reply-compose":
             if let m = lastReply {

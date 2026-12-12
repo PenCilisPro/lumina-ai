@@ -42,7 +42,9 @@ and a timer has no live countdown on the Lock Screen (that needs a widget
 extension).
 
 Messages (`Views/MessageActions.swift`): hold a message for a reaction
-(kept on the phone; the companion doesn't see it), Reply (quotes the
+(kept on the phone; the companion doesn't see it). The row shows your six
+most recent reactions; "+" opens every emoji, searchable by its English
+name (`Views/EmojiPicker.swift`). Then Reply (quotes the
 message above the box and sends it to the model as context), Copy, and,
 on the companion's replies, Report. A report goes to `POST /api/report`
 (`server/reports.js`), which stores it in the `lumina_reports` table with
@@ -79,6 +81,14 @@ happy (after a reply), sleepy (late at night). All drawn in code, in
 Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 (fast, works on the free plan), low thinking effort, morning brief 08:00,
 evening check-in 21:00.
+
+## Versions
+
+Settings shows the version and build, like "1.2 (build 3)". Raise
+`MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
+
+- **1.2 (build 3):** long-press menu (react, reply, copy, report), group chats and group calls, Thai on calls, more reaction emojis with a full picker, 21 companion colours (15 new) and 20 faces to pick from.
+- **1.0 (build 1):** every build before 1.2, including calendar and reminders, said 1.0.
 
 ## Folder layout
 

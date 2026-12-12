@@ -13,7 +13,9 @@ struct MessageActionsOverlay: View {
     var onReport: () -> Void
     var onClose: () -> Void
 
-    static let reactions = ["❤️", "👍", "👎", "😂", "😮", "🙏"]
+    /// Your six most recent reactions, filled up with the usual ones.
+    @State private var quick = EmojiRecents.quick
+    @State private var picking = DemoMode.screen == "emoji-picker"
     @State private var shown = false
     @State private var copied = false
 
@@ -42,12 +44,18 @@ struct MessageActionsOverlay: View {
         .onAppear { withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { shown = true } }
     }
 
+    private func react(_ e: String) {
+        // Taking your reaction off doesn't count as using that emoji.
+        if message.reaction != e { EmojiRecents.note(e) }
+        onReact(e)
+    }
+
     private var reactionBar: some View {
         HStack(spacing: 4) {
-            ForEach(Self.reactions, id: \.self) { e in
+            ForEach(quick, id: \.self) { e in
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    onReact(e)
+                    react(e)
                 } label: {
                     Text(verbatim: e)
                         .font(.system(size: 26))
@@ -58,8 +66,23 @@ struct MessageActionsOverlay: View {
                 .accessibilityLabel(Text(verbatim: e))
                 .accessibilityAddTraits(message.reaction == e ? .isSelected : [])
             }
+            Button { picking = true } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(Theme.surface))
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityLabel(Text("More emoji"))
         }
         .padding(6)
+        .sheet(isPresented: $picking) {
+            EmojiPickerSheet(current: message.reaction) { e in react(e) }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .sheetBackground()
+        }
         .background(Capsule().fill(Theme.raised))
         .overlay(Capsule().strokeBorder(Theme.borderStrong, lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
