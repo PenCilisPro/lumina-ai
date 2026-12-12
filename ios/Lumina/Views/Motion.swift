@@ -81,39 +81,43 @@ struct GooeyReveal: View, Animatable {
 
             // The menu's edges travel from the button's box to their place;
             // the bottom edge lags, so the blob stretches and then lets go.
+            // It never spreads over the bar itself: only a stem the width of
+            // the button reaches down into it.
             let lead = pow(p, 0.85)
             let lag = pow(max(p, 0), 1.7)
-            let rect = CGRect(
-                x: lerp(button.x - buttonRadius, pad, lead),
-                y: lerp(button.y - buttonRadius, menuTop, lead),
-                width: lerp(buttonRadius * 2, menuSize.width, lead),
-                height: 0
-            )
-            let bottom = lerp(button.y + buttonRadius, menuTop + menuSize.height, lag)
-            let body = CGRect(x: rect.minX, y: rect.minY,
-                              width: rect.width, height: max(bottom - rect.minY, buttonRadius * 2))
+            let top = lerp(button.y - buttonRadius, menuTop, lead)
+            let left = lerp(button.x - buttonRadius, pad, lead)
+            let width = lerp(buttonRadius * 2, menuSize.width, lead)
+            let bottom = min(lerp(button.y + buttonRadius, menuTop + menuSize.height, lag), barTop - 2)
+            let body = CGRect(x: left, y: top, width: width, height: max(bottom - top, 1))
             let corner = min(lerp(buttonRadius, menuRadius, lead), body.height / 2, body.width / 2)
+            // The stem narrows as the menu pulls away, so the neck pinches off.
+            let stemWidth = buttonRadius * 2 * (1 - 0.55 * min(p, 1))
+            let stem = CGRect(x: button.x - stemWidth / 2, y: min(top + corner, button.y),
+                              width: stemWidth, height: max(button.y - min(top + corner, button.y), 0))
 
             ctx.drawLayer { layer in
                 layer.addFilter(.alphaThreshold(min: 0.5, color: color))
-                layer.addFilter(.blur(radius: 9))
+                layer.addFilter(.blur(radius: 8))
                 // The anchor: the button, shrinking as the blob pulls away.
                 let r = buttonRadius * (1 - 0.3 * min(p, 1))
                 layer.fill(Path(ellipseIn: CGRect(x: button.x - r, y: button.y - r, width: r * 2, height: r * 2)),
                            with: .color(.black))
-                // A droplet in the neck between button and blob.
-                let d = 11 * sin(.pi * min(max(p, 0), 1))
-                if d > 0.5 {
-                    let neck = CGPoint(x: button.x + 6 * p, y: lerp(button.y, body.maxY, 0.5))
-                    layer.fill(Path(ellipseIn: CGRect(x: neck.x - d, y: neck.y - d, width: d * 2, height: d * 2)),
+                if p < 0.92 {
+                    layer.fill(Path(roundedRect: stem, cornerRadius: stemWidth / 2, style: .continuous),
                                with: .color(.black))
                 }
-                layer.fill(Path(roundedRect: body, cornerRadius: corner, style: .continuous), with: .color(.black))
+                if body.height > 2 {
+                    layer.fill(Path(roundedRect: body, cornerRadius: max(corner, 0), style: .continuous),
+                               with: .color(.black))
+                }
             }
-            // Leave the real button (and its + icon) showing.
+            // Leave the real button (and its + icon) and the rest of the bar showing.
             ctx.blendMode = .clear
             ctx.fill(Path(ellipseIn: CGRect(x: button.x - buttonRadius, y: button.y - buttonRadius,
                                             width: buttonRadius * 2, height: buttonRadius * 2)),
+                     with: .color(.black))
+            ctx.fill(Path(CGRect(x: button.x + buttonRadius, y: barTop, width: menuSize.width + pad, height: barHeight + pad)),
                      with: .color(.black))
         }
         .frame(width: menuSize.width + pad * 2, height: menuSize.height + gap + barHeight + pad * 2)

@@ -46,17 +46,21 @@ xcrun simctl install "$UDID" "$APP"
 record() { # screen seconds [extra launch arguments]
   local screen="$1" secs="$2"
   shift 2
+  local log="$OUT/.${screen}.log"
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme midnight "$@" >/dev/null
-  sleep 1
-  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}.mp4" &
+  # Start the recorder first and wait until it says it is recording (the first
+  # one can take several seconds), then launch, so nothing is missed.
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}.mp4" >"$log" 2>&1 &
   local rec=$!
+  for _ in $(seq 1 60); do grep -q "Recording started" "$log" && break; sleep 0.5; done
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme midnight "$@" >/dev/null
   sleep "$secs"
   kill -INT "$rec"
   # Give it a moment to write the file; never hang the run.
   for _ in $(seq 1 20); do kill -0 "$rec" 2>/dev/null || break; sleep 0.5; done
   kill -9 "$rec" 2>/dev/null || true
   wait "$rec" 2>/dev/null || true
+  cat "$log"; rm -f "$log"
   # A GIF too, so it shows inline in a pull request.
   if command -v ffmpeg >/dev/null; then
     ffmpeg -loglevel error -y -i "$OUT/${screen}.mp4" \
@@ -66,8 +70,8 @@ record() { # screen seconds [extra launch arguments]
   echo "recorded ${screen}"
 }
 
-record anim-tabs 9
-record anim-chips 11
-record anim-plus 10
-record anim-send 11
-record anim-copy 11
+record anim-tabs 11
+record anim-chips 14
+record anim-plus 11
+record anim-send 12
+record anim-copy 12
