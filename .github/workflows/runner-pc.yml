@@ -37,8 +37,12 @@ jobs:
             grep -q "^ok " /tmp/desk.out
             test -S /tmp/.lumina-desktop/vnc-5900.sock && test -S /tmp/.lumina-desktop/vnc-5901.sock
             echo "{\"action\":\"screenshot\"}" | env -i PATH=/usr/bin:/bin HOME=/workspace /opt/lumina/run-as.sh node /opt/lumina/computer.js | head -c 120; echo
+            # the runner reaches the screen through the socket, as the app does
+            hs=$(printf "" | timeout 5 socat -t 3 - UNIX-CONNECT:/tmp/.lumina-desktop/vnc-5901.sock | head -c 12)
+            echo "socket says: $hs"
+            echo "$hs" | grep -q "^RFB 003" || { cat /tmp/.lumina-desktop/vnc-5901.log; exit 1; }
+            if netstat -ltnp 2>/dev/null | grep -E ":590[01] "; then echo "VNC must not listen on TCP"; exit 1; fi
             echo "screen: up, VNC on Unix sockets only"
-            if netstat -ltn 2>/dev/null | grep -E ":590[01] "; then echo "VNC must not listen on TCP"; exit 1; fi
 
             echo "--- disk (MB)"
             # du, not df: in a container df shows the host's disk
