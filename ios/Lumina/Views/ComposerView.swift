@@ -33,7 +33,9 @@ struct ComposerView: View {
     /// Screen recordings only: shows the stop button without a real reply.
     @State private var demoStreaming = false
     @FocusState private var focused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     private var canSend: Bool {
         !busy && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
@@ -99,11 +101,13 @@ struct ComposerView: View {
                     }
 
                     TextField("Ask Lumina", text: $draft, axis: .vertical)
-                        .font(.system(size: 17))
+                        .font(.system(size: 17 * AppSettings.shared.textScale))
                         .foregroundStyle(Theme.text)
                         .tint(Theme.accent)
                         .lineLimit(1...6)
                         .focused($focused)
+                        .submitLabel(settings.sendOnReturn ? .send : .return)
+                        .onChange(of: draft) { old, new in sendIfReturn(old, new) }
                         .padding(.vertical, 10)
                         .padding(.leading, 4)
 
@@ -168,9 +172,9 @@ struct ComposerView: View {
         .animation(Self.spring, value: editing)
         .animation(Self.spring, value: hasChips)
         .animation(Self.spring, value: attachments.count)
-        .sensoryFeedback(.selection, trigger: webSearch)
-        .sensoryFeedback(.selection, trigger: deepThink)
-        .sensoryFeedback(.impact(weight: .light), trigger: menuOpen)
+        .haptic(.selection, trigger: webSearch)
+        .haptic(.selection, trigger: deepThink)
+        .haptic(.impact(weight: .light), trigger: menuOpen)
         .sheet(isPresented: $showModels) {
             ModelPickerView(current: model, onPick: onModel, context: context)
                 .environment(settings)
@@ -178,10 +182,20 @@ struct ComposerView: View {
                 .environment(router)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .themedSheet()
         }
         .onChange(of: editing) { _, on in if on { focused = true } }
         .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(menuAnimation) { menuOpen = false } } }
         .task { await playDemo() }
+    }
+
+    /// Settings › General › Return key sends: a Return typed at the end of
+    /// the message sends it instead of starting a new line.
+    private func sendIfReturn(_ old: String, _ new: String) {
+        guard settings.sendOnReturn, new.count == old.count + 1, new.hasSuffix("\n"),
+              new.dropLast() == Substring(old) else { return }
+        draft = old
+        if canSend && !streaming { onSend() }
     }
 
     private var editBanner: some View {
@@ -365,7 +379,11 @@ struct SendButton: View {
     let onSend: () -> Void
     let onStop: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
         Button(action: isStreaming ? onStop : onSend) {
@@ -391,7 +409,7 @@ struct SendButton: View {
         .buttonStyle(.plain)
         .animation(Motion.pick(.spring(response: 0.3, dampingFraction: 0.7), reduceMotion: reduceMotion), value: canSend)
         .animation(Motion.pick(Motion.swap, reduceMotion: reduceMotion), value: isStreaming)
-        .sensoryFeedback(.impact(weight: .light), trigger: isStreaming)
+        .haptic(.impact(weight: .light), trigger: isStreaming)
     }
 }
 
@@ -424,12 +442,14 @@ struct ModelPickerView: View {
                 } header: {
                     Text("Model")
                 }
+                .themedRows()
 
                 Section {
                     EffortSlider(effort: Binding(get: { settings.effort }, set: { settings.effort = $0 }))
                 } header: {
                     Text("Thinking")
                 }
+                .themedRows()
 
                 if let context {
                     Section {
@@ -441,8 +461,10 @@ struct ModelPickerView: View {
                     } header: {
                         Text("Context window")
                     }
+                    .themedRows()
                 }
             }
+            .themedList()
             .navigationTitle("Model")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

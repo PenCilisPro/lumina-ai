@@ -76,3 +76,21 @@ for screen in creations creations-page drawer library library-images; do
   shot light "$screen"
 done
 shot midnight creations
+
+# The chosen theme on every screen (Dec 12): Midnight and Light across the
+# tabs, sidebar, sheets, Settings and its pages, and Schedule.
+mkdir -p "$OUT/themes"
+for theme in midnight light; do
+  for screen in chat drawer models code code-model creations library tasks tasks-new \
+                settings settings-general settings-appearance settings-chat settings-ai settings-language; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/themes/${screen}-${theme}.png"
+  done
+done
+# Switching the theme while Settings › Appearance is open (starts in Lumina
+# Dark, switches to Midnight after 2.5 s): the page stays open.
+shot lumina-dark settings-switch
+mv "$OUT/settings-switch-lumina-dark.png" "$OUT/themes/settings-switch-to-midnight.png"
+# Text size: Extra large in a chat.
+shot midnight chat -set.textSize xlarge
+mv "$OUT/chat-midnight.png" "$OUT/themes/chat-xlarge-midnight.png"

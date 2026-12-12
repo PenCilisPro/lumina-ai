@@ -9,7 +9,7 @@ struct LuminaApp: App {
     @State private var language = AppLanguage()
     @State private var auth = AuthService()
     @State private var store = ConversationStore()
-    @State private var settings = AppSettings()
+    @State private var settings = AppSettings.shared
     @State private var account = AccountState()
     @State private var code = CodeStore()
     @State private var tasks = TasksService()

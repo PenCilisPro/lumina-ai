@@ -148,3 +148,23 @@ extension View {
         }
     }
 }
+
+/// Haptics that follow Settings › General › Haptics.
+private struct Haptic<T: Equatable>: ViewModifier {
+    let feedback: SensoryFeedback
+    let trigger: T
+    let condition: (T, T) -> Bool
+
+    func body(content: Content) -> some View {
+        let on = AppSettings.shared.haptics
+        content.sensoryFeedback(feedback, trigger: trigger) { old, new in on && condition(old, new) }
+    }
+}
+
+extension View {
+    /// `sensoryFeedback`, but silent when Haptics is off in Settings.
+    func haptic<T: Equatable>(_ feedback: SensoryFeedback, trigger: T,
+                              condition: @escaping (T, T) -> Bool = { _, _ in true }) -> some View {
+        modifier(Haptic(feedback: feedback, trigger: trigger, condition: condition))
+    }
+}

@@ -40,7 +40,9 @@ struct CreationsView: View {
     @State private var opened: Creation?
     @State private var openedImage: GeneratedImage?
     @Namespace private var chipHighlight
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,12 +69,14 @@ struct CreationsView: View {
         .onChange(of: router.imageDraft) { _, d in if d != nil { filter = .image } }
         .sheet(item: $opened) { item in
             CreationDetailSheet(creation: item, onOpenSource: { openSource(item) })
+                .themedSheet()
         }
         .sheet(item: $openedImage) { img in
             ImageDetailSheet(item: img,
                              onAgain: { router.imageDraftRun = true; router.imageDraft = img },
                              onEdit: { router.imageDraft = img })
                 .environment(images)
+                .themedSheet()
         }
     }
 
