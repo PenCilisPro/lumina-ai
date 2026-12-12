@@ -51,6 +51,8 @@ The Windows desktop installer puts the same command on your PATH (it runs on the
 
 From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` overrides the model. It is chat only: no file or shell tools.
 
+`lumina serve` keeps Lumina Code running in the background so the web Code tab ("Runs on" → your computer) can send it work, in folders you allow with `lumina folders add <folder>`. See desktop/README.md → Background mode.
+
 ## Sign in with Supabase
 
 Lumina ships with a public landing page (`landing.html`) and an email + password

@@ -3,6 +3,9 @@
      lumina              interactive session
      lumina "question"   one answer, then exit
      lumina login|logout sign in to your Lumina account (email + password)
+     lumina serve        keep Lumina Code running in the background, so your
+                         phone or the web can send it work in allowed folders
+     lumina folders      list / add / remove the folders it may work in
    Backend, first match wins: LUMINA_URL; this repo's local server (started on
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
    Shipped with the desktop app as resources/cli (run by its bundled Node).
@@ -110,9 +113,9 @@ function browserLogin(signup) {
   });
 }
 
-async function token() {
+async function token(always) {
   if (process.env.LUMINA_TOKEN) return process.env.LUMINA_TOKEN;
-  if (local) return "";
+  if (local && !always) return "";
   let a;
   try { a = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8")); } catch (e) { return ""; }
   if (a.expires_at - 60 < Date.now() / 1000) {
@@ -282,6 +285,7 @@ function banner(info) {
     "\u0000rule",
     paint(PURPLE, "Commands"),
     "/clear starts over · /exit quits",
+    "lumina serve runs in the background for your phone",
     "lumina logout signs out"
   ];
   const title = " Lumina Code " + dim("v1.0") + " ";
@@ -379,6 +383,20 @@ async function main() {
     return;
   }
   if (args[0] === "logout") { try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ } console.log("Signed out."); return; }
+  if (args[0] === "serve" || args[0] === "folders") {
+    /* Lumina Code in the background: desktop/lib/remote (shipped next to this file as lib/) */
+    const lib = [path.join(__dirname, "lib", "remote", "cli.js"), path.join(__dirname, "..", "desktop", "lib", "remote", "cli.js")]
+      .find(function (f) { return fs.existsSync(f); });
+    if (!lib) throw new Error("This copy of lumina has no background mode.");
+    const r = require(lib);
+    if (args[0] === "folders") return void (process.exitCode = r.foldersCommand(args.slice(1)));
+    return r.serve(args.slice(1), {
+      token: function () { return token(true); },
+      backend: (process.env.LUMINA_URL || HOSTED).replace(/\/+$/, ""),
+      supabaseFiles: [path.join(__dirname, "supabase-config.js"), path.join(__dirname, "..", "js", "supabase-config.js")],
+      dim: dim
+    });
+  }
   await ensureBackend();
   const once = args.join(" ").trim();
   if (once) { await ask([{ role: "user", content: once }]); return; }
