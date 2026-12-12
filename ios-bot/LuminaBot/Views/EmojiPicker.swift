@@ -164,7 +164,7 @@ struct EmojiPickerSheet: View {
         LazyVGrid(columns: columns, spacing: 2) {
             ForEach(emojis, id: \.self) { e in
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    Feedback.tap()
                     onPick(e)
                     dismiss()
                 } label: {

@@ -43,8 +43,13 @@ final class VoiceCall: NSObject {
     /// Sends what you said; set by the call screen.
     var onUtterance: (String) -> Void = { _ in }
 
-    /// The recognizer's language, like "th-TH".
-    let language: String
+    /// The recognizer's language, like "th-TH". Changes when you tap the
+    /// language button or say "speak English" / "พูดภาษาไทย" on the call.
+    private(set) var language: String
+    /// From Settings > Sound.
+    var speed: Double = 1
+    var volume: Double = 1
+    var haptics = true
     private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
@@ -108,11 +113,37 @@ final class VoiceCall: NSObject {
             return
         }
         startedAt = Date()
+        Feedback.callTone(start: true)
         listen()
+    }
+
+    /// Listen in another language from your next sentence on.
+    func switchLanguage(to id: String) {
+        guard id != language else { return }
+        language = id
+        guard !DemoMode.isOn else { return }
+        recognizer = SFSpeechRecognizer(locale: Locale(identifier: id)) ?? recognizer
+        if phase == .listening { listen() }
+    }
+
+    /// "Speak English please" or "พูดภาษาไทยหน่อย": the language you asked
+    /// for, if you asked for one we can listen in.
+    static func requestedLanguage(in text: String) -> String? {
+        let t = text.lowercased()
+        // A short request, not a sentence that happens to mention Thai food.
+        guard t.split(separator: " ").count <= 8, t.count <= 60 else { return nil }
+        let english = ["english", "อังกฤษ"]
+        let thai = ["thai", "ภาษาไทย", "พูดไทย"]
+        let asks = ["speak", "talk", "use", "switch", "in ", "พูด", "ใช้", "เปลี่ยน", "ภาษา"]
+        guard asks.contains(where: { t.contains($0) }) else { return nil }
+        if english.contains(where: { t.contains($0) }) { return "en-US" }
+        if thai.contains(where: { t.contains($0) }) { return "th-TH" }
+        return nil
     }
 
     func end() {
         guard phase != .ended else { return }
+        if phase != .starting, !isFailed { Feedback.callTone(start: false) }
         phase = .ended
         queue = []
         stopListening()
@@ -121,6 +152,8 @@ final class VoiceCall: NSObject {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
+
+    private var isFailed: Bool { if case .failed = phase { return true } else { return false } }
 
     // MARK: - Listening
 
@@ -143,6 +176,7 @@ final class VoiceCall: NSObject {
             phase = .failed(String(localized: "Couldn't use the microphone."))
             return
         }
+        if phase == .speaking || phase == .thinking, haptics { Feedback.tap(.soft) }
         phase = .listening
         recognition = recognizer.recognitionTask(with: req, resultHandler: Self.handler { [weak self] text, final, failed in
             guard let self, self.request === req else { return }
@@ -202,6 +236,7 @@ final class VoiceCall: NSObject {
         let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
         stopListening()
         guard !text.isEmpty else { listen(); return }
+        if let asked = Self.requestedLanguage(in: text) { switchLanguage(to: asked) }
         phase = .thinking
         saying = ""
         onUtterance(text)
@@ -251,13 +286,7 @@ final class VoiceCall: NSObject {
         speaker = who
         saying = spoken
         phase = .speaking
-        let u = AVSpeechUtterance(string: spoken)
-        u.voice = voice(for: spoken)
-        let (rate, pitch) = style(for: who, thai: u.voice?.language.hasPrefix("th") == true)
-        u.rate = rate
-        u.pitchMultiplier = pitch
-        u.postUtteranceDelay = 0.15
-        synth.speak(u)
+        synth.speak(Self.utterance(spoken, as: who, language: language, speed: speed, volume: volume))
     }
 
     /// Tap while it talks: stop everyone and listen. The call screen also
@@ -282,9 +311,23 @@ final class VoiceCall: NSObject {
         }
     }
 
+    /// A line in this companion's voice, at the speed and volume from Settings > Sound.
+    static func utterance(_ spoken: String, as who: String, language: String,
+                          speed: Double, volume: Double) -> AVSpeechUtterance {
+        let u = AVSpeechUtterance(string: spoken)
+        u.voice = voice(for: spoken, language: language)
+        let (rate, pitch) = style(for: who, thai: u.voice?.language.hasPrefix("th") == true)
+        u.rate = min(AVSpeechUtteranceMaximumSpeechRate,
+                     max(AVSpeechUtteranceMinimumSpeechRate, rate * Float(min(1.3, max(0.7, speed)))))
+        u.pitchMultiplier = pitch
+        u.volume = Float(min(1, max(0.2, volume)))
+        u.postUtteranceDelay = 0.15
+        return u
+    }
+
     /// Each built-in companion sounds a little different. The phone has one
     /// Thai voice, so in Thai the pitch carries more of the difference.
-    private func style(for who: String, thai: Bool) -> (Float, Float) {
+    private static func style(for who: String, thai: Bool) -> (Float, Float) {
         let base = AVSpeechUtteranceDefaultSpeechRate
         if thai {
             switch who {
@@ -303,7 +346,7 @@ final class VoiceCall: NSObject {
     }
 
     /// A voice in the reply's own language (Thai for Thai, and so on).
-    private func voice(for text: String) -> AVSpeechSynthesisVoice? {
+    private static func voice(for text: String, language: String) -> AVSpeechSynthesisVoice? {
         let r = NLLanguageRecognizer()
         if language.hasPrefix("th") { r.languageHints = [.thai: 0.7, .english: 0.3] }
         r.processString(text)
@@ -331,5 +374,19 @@ final class VoiceCall: NSObject {
 extension VoiceCall: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor in self.doneSpeaking() }
+    }
+}
+
+/// Settings > Sound > Play a sample: one line in a companion's voice.
+@MainActor
+final class VoiceSampler {
+    private let synth = AVSpeechSynthesizer()
+
+    func play(_ who: Companion, thai: Bool, speed: Double, volume: Double) {
+        synth.stopSpeaking(at: .immediate)
+        let line = thai ? "สวัสดี ฉันชื่อ\(who.name) เสียงแบบนี้โอเคไหม"
+                        : "Hi, I'm \(who.name). This is how I'll sound on calls."
+        synth.speak(VoiceCall.utterance(line, as: who.id, language: thai ? "th-TH" : "en-US",
+                                        speed: speed, volume: volume))
     }
 }

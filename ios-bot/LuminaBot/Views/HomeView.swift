@@ -27,6 +27,56 @@ struct HomeView: View {
     /// The message you're replying to, shown above the composer.
     @State private var replying: BotMessage.Quote? = nil
     @State private var reporting: BotMessage? = nil
+    /// A call's transcript, opened from its row in the chat.
+    @State private var openCall: CallRef? = DemoMode.screen == "call-transcript-sheet" ? CallRef(id: "demo-call") : nil
+    @State private var showHistory = ["group-history", "group-transcript"].contains(DemoMode.screen)
+
+    struct CallRef: Identifiable { let id: String }
+
+    /// The chat, with each call's lines folded into one row.
+    private enum ChatItem: Identifiable {
+        case message(BotMessage)
+        case call(String, [BotMessage])
+        var id: String {
+            switch self {
+            case .message(let m): return m.id
+            case .call(let id, _): return "call-" + id
+            }
+        }
+    }
+
+    private var items: [ChatItem] {
+        var out: [ChatItem] = []
+        var at: [String: Int] = [:]
+        for m in messages {
+            guard let c = m.call else { out.append(.message(m)); continue }
+            if let i = at[c], case .call(_, let lines) = out[i] {
+                out[i] = .call(c, lines + [m])
+            } else {
+                at[c] = out.count
+                out.append(.call(c, [m]))
+            }
+        }
+        return out
+    }
+
+    /// In a group, "@No" at the end of what you're typing: the "No".
+    private var mentionQuery: String? {
+        guard group != nil, let r = draft.range(of: #"(?:^|\s)@([^\s@]*)$"#, options: .regularExpression) else { return nil }
+        let token = draft[r].trimmingCharacters(in: .whitespaces)
+        return String(token.dropFirst())
+    }
+
+    private var mentionMatches: [Companion] {
+        guard let q = mentionQuery?.lowercased() else { return [] }
+        return members.filter { q.isEmpty || $0.name.lowercased().hasPrefix(q) }
+    }
+
+    private func insertMention(_ c: Companion) {
+        guard let q = mentionQuery else { return }
+        draft = String(draft.dropLast(q.count + 1)) + "@" + c.name + " "
+        Feedback.tap()
+    }
 
     private var companion: Companion { companions.active }
     /// A group chat, when one is picked instead of a single companion.
@@ -70,19 +120,30 @@ struct HomeView: View {
                                 }
                             } else {
                                 stage(size: 118)
-                                ForEach(messages) { m in
+                                ForEach(items) { item in
+                                  switch item {
+                                  case .call(let id, let lines):
+                                    CallRow(record: CallLog.shared.record(id), lines: lines) {
+                                        focused = false
+                                        openCall = CallRef(id: id)
+                                    }
+                                    .id(item.id)
+                                  case .message(let m):
                                     MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                                                quoteName: m.replyTo.map(name(for:)),
                                                onRetry: retry,
                                                onProposal: { pid, accept in
                                                    chat.resolve(pid, message: m.id, companion: companion.id, accept: accept)
                                                },
+                                               demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                                               onSwipeReply: { startReply(to: m) },
                                                onLongPress: {
                                                    focused = false
-                                                   UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                                   Feedback.tap(.medium)
                                                    withAnimation(.spring(duration: 0.3)) { selected = m }
                                                })
                                         .id(m.id)
+                                  }
                                 }
                             }
                             Color.clear.frame(height: 4).id("bottom")
@@ -104,13 +165,18 @@ struct HomeView: View {
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
                 if !chat.generating && !focused && group == nil { chips }
-                if let q = replying {
-                    ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 6)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                VStack(spacing: 0) {
+                    if !mentionMatches.isEmpty { mentionBar }
+                    if let q = replying {
+                        ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    composer
                 }
-                composer
+                // Taps here keep the keyboard up; anywhere else puts it away.
+                .keepsKeyboard("composer")
             }
             if let m = selected {
                 MessageActionsOverlay(message: m, speaker: m.role == .assistant ? speaker(of: m) : nil,
@@ -119,12 +185,8 @@ struct HomeView: View {
                                           withAnimation(.easeOut(duration: 0.2)) { selected = nil }
                                       },
                                       onReply: {
-                                          let who: String? = m.role == .assistant ? speaker(of: m).name : nil
-                                          withAnimation(.easeOut(duration: 0.2)) {
-                                              selected = nil
-                                              replying = .init(id: m.id, role: m.role, text: String(m.text.prefix(200)), name: who)
-                                          }
-                                          focused = true
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                          startReply(to: m)
                                       },
                                       onReport: {
                                           selected = nil
@@ -144,6 +206,20 @@ struct HomeView: View {
             }
             .presentationDetents([.large])
             .sheetBackground()
+        }
+        .sheet(item: $openCall) { ref in
+            CallTranscriptView(callID: ref.id, thread: threadID, companion: companion, members: members)
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .sheet(isPresented: $showHistory) {
+            CallHistoryView(thread: threadID, companion: companion, members: members)
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
         }
         .task { demoSetup() }
         .task {
@@ -214,6 +290,10 @@ struct HomeView: View {
                     Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
                     Divider()
                 }
+                Button { showHistory = true } label: {
+                    Label("Call history", systemImage: "phone.arrow.down.left")
+                }
+                Divider()
                 Button(role: .destructive) { chat.clear(threadID) } label: {
                     Label("Clear this chat", systemImage: "trash")
                 }
@@ -300,6 +380,30 @@ struct HomeView: View {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     }
 
+    /// Tag a companion: the group's companions that match what you typed after @.
+    private var mentionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(mentionMatches) { c in
+                    Button { insertMention(c) } label: {
+                        HStack(spacing: 6) {
+                            AvatarView(companion: c, mood: .idle, size: 22, animate: false)
+                            Text(verbatim: "@" + c.name).font(.system(size: 15, weight: .medium))
+                        }
+                        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.surface))
+                        .overlay(Capsule().strokeBorder(Theme.edge))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Tag \(c.name)"))
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Skills only apply to one-to-one chats; group replies don't use them.
@@ -378,6 +482,15 @@ struct HomeView: View {
 
     // MARK: - Actions
 
+    /// Quote a message above the composer (hold menu's Reply, or a swipe left).
+    private func startReply(to m: BotMessage) {
+        let who: String? = m.role == .assistant ? speaker(of: m).name : nil
+        withAnimation(.spring(duration: 0.3)) {
+            replying = .init(id: m.id, role: m.role, text: String(m.text.prefix(200)), name: who)
+        }
+        focused = true
+    }
+
     private func send(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
@@ -410,6 +523,7 @@ struct HomeView: View {
         switch DemoMode.screen {
         case "message-actions", "emoji-picker": selected = lastReply
         case "report": reporting = lastReply
+        case "group-mention": draft = "@"
         case "reply-compose":
             if let m = lastReply {
                 replying = .init(id: m.id, role: .assistant, text: String(m.text.prefix(200)), name: group == nil ? nil : speaker(of: m).name)
@@ -488,11 +602,31 @@ struct MessageRow: View {
     /// Add (true) or Not now (false) on a proposed calendar event,
     /// reminder, alarm or timer.
     var onProposal: (String, Bool) -> Void = { _, _ in }
+    /// Screenshot mode: show this one pulled to the left.
+    var demoSwipe = false
+    /// Swipe a message left to reply to it.
+    var onSwipeReply: (() -> Void)? = nil
     /// Hold a message for reactions, Reply, Copy and Report.
     var onLongPress: (() -> Void)? = nil
 
     /// The bubble's hold gesture: only on finished, error-free messages.
     private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
+    /// "@Nova" in the accent colour.
+    static func tagged(_ text: String) -> AttributedString {
+        var a = AttributedString(text)
+        guard text.contains("@") else { return a }
+        var from = text.startIndex
+        while let r = text.range(of: #"@[\p{L}\p{N}]+"#, options: .regularExpression, range: from..<text.endIndex) {
+            if let lo = AttributedString.Index(r.lowerBound, within: a), let hi = AttributedString.Index(r.upperBound, within: a) {
+                a[lo..<hi].foregroundColor = Theme.accent
+                a[lo..<hi].font = .system(size: 16, weight: .semibold)
+            }
+            from = r.upperBound
+        }
+        return a
+    }
+
+    private var swipeable: Bool { onSwipeReply != nil && message.error == nil && !message.text.isEmpty }
 
     var body: some View {
         if message.checkIn != nil {
@@ -515,7 +649,7 @@ struct MessageRow: View {
                         BotAttachments(attachments: files)
                     }
                     if !message.text.isEmpty {
-                        Text(verbatim: message.text)
+                        Text(Self.tagged(message.text))
                             .font(.system(size: 16))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
@@ -530,6 +664,7 @@ struct MessageRow: View {
                 }
             }
             .padding(.horizontal, 14)
+            .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
         } else {
             HStack(alignment: .top, spacing: 8) {
                 AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
@@ -543,13 +678,16 @@ struct MessageRow: View {
                     if !message.text.isEmpty {
                         Text(verbatim: message.text)
                             .font(.system(size: 16))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Theme.companionBubble(companion),
+                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
                             .overlay(alignment: .bottomTrailing) {
-                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: 4, y: 14) }
+                                if let r = message.reaction { ReactionBadge(emoji: r).offset(x: 10, y: 12) }
                             }
-                            .padding(.bottom, message.reaction == nil ? 0 : 12)
+                            .padding(.bottom, message.reaction == nil ? 0 : 10)
                         if message.reported == true {
                             Label("Reported", systemImage: "flag.fill")
                                 .font(.system(size: 12, weight: .medium))
@@ -557,6 +695,10 @@ struct MessageRow: View {
                         }
                     } else if message.error == nil {
                         TypingDots()
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Theme.companionBubble(companion),
+                                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                     ForEach(message.notes ?? [], id: \.self) { note in
                         Label(note, systemImage: note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
@@ -580,9 +722,10 @@ struct MessageRow: View {
                         .card(radius: 14)
                     }
                 }
-                Spacer(minLength: 24)
+                Spacer(minLength: 40)
             }
             .padding(.horizontal, 14)
+            .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
         }
     }
 }

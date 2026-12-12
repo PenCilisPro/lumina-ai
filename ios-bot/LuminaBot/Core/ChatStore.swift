@@ -32,6 +32,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var reported: Bool? = nil
     /// In a group chat: the companion who wrote this reply.
     var speaker: String? = nil
+    /// Said on a call (the call's id in CallLog). The chat shows these as one
+    /// "Call" row that opens the transcript.
+    var call: String? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -54,8 +57,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
 
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
          notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil,
-         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil) {
+         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil, call: String? = nil) {
         self.speaker = speaker
+        self.call = call
         self.reaction = reaction
         self.replyTo = replyTo
         self.proposals = (proposals?.isEmpty ?? true) ? nil : proposals
@@ -109,6 +113,7 @@ final class ChatStore {
         stop()
         if !demo { AttachmentStore.remove((threads[companionID] ?? []).flatMap { ($0.attachments ?? []).map(\.id) }) }
         threads[companionID] = []
+        CallLog.shared.clear(thread: companionID)
         persist()
     }
 
@@ -116,6 +121,7 @@ final class ChatStore {
         stop()
         if !demo { AttachmentStore.removeAll() }
         threads = [:]
+        CallLog.shared.clearAll()
         persist()
     }
 
@@ -135,7 +141,7 @@ final class ChatStore {
     }
 
     func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
-              language: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
+              language: String? = nil, callID: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -143,7 +149,8 @@ final class ChatStore {
         let cid = companion.id
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
         var list = threads[cid] ?? []
-        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments, replyTo: replyTo))
+        list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments,
+                               replyTo: replyTo, call: callID))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
 
         // History: everything that went well, newest last.
@@ -158,13 +165,13 @@ final class ChatStore {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name and personality while you use it, and keep using the to-do markers above."
         }
         if voice {
-            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
             system += Self.spokenLanguageNote(language)
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
 
-        let reply = BotMessage(role: .assistant, text: "", raw: "")
+        let reply = BotMessage(role: .assistant, text: "", raw: "", call: callID)
         list.append(reply)
         threads[cid] = list
         generating = true
@@ -185,7 +192,10 @@ final class ChatStore {
                                           connectors: useConnectors, auth: auth,
                                           onProgress: { p in
                                               if !p.text.isEmpty { self.talking = true }
-                                              self.edit(reply.id, in: cid) { $0.text = ActionParser.visible(p.text) }
+                                              self.edit(reply.id, in: cid) {
+                                                  let t = ActionParser.visible(p.text)
+                                                  $0.text = voice ? Self.joinLines(t) : t
+                                              }
                                           })
             let parsed = ActionParser.parse(r.text)
             var notes: [String] = []
@@ -197,7 +207,7 @@ final class ChatStore {
             }
             self.edit(reply.id, in: cid) { m in
                 m.raw = r.text
-                m.text = parsed.text
+                m.text = voice ? Self.joinLines(parsed.text) : parsed.text
                 if !notes.isEmpty { m.notes = notes }
                 if !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
@@ -211,6 +221,7 @@ final class ChatStore {
             if r.error == nil && !r.cancelled {
                 account.noteMessage(model)
                 self.finishedAt = Date()
+                if !voice { Feedback.replyArrived() }
             }
             self.generating = false
             self.talking = false
@@ -281,13 +292,13 @@ final class ChatStore {
     /// counted like a normal message. A failed or stopped reply ends the
     /// round. Group replies don't change your list or your phone.
     func sendGroup(_ text: String, group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
-                   voice: Bool = false, language: String? = nil,
+                   voice: Bool = false, language: String? = nil, callID: String? = nil,
                    settings: BotSettings, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, members.count >= 2 else { return }
         var list = threads[group.id] ?? []
-        list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, replyTo: replyTo))
+        list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, replyTo: replyTo, call: callID))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
         threads[group.id] = list
         runRound(group: group, members: members, voice: voice, language: language,
@@ -310,8 +321,13 @@ final class ChatStore {
         let lastUser = list.lastIndex(where: { $0.role == .user }) ?? -1
         let answered = Set(list.suffix(from: lastUser + 1).compactMap { $0.speaker })
         var queue = members.filter { !answered.contains($0.id) }
-        // Someone you named goes first.
-        if lastUser >= 0 {
+        let callID = lastUser >= 0 ? list[lastUser].call : nil
+        // @Name: only the companions you tagged answer, in the order you tagged them.
+        let tagged = lastUser >= 0 ? Self.mentions(in: list[lastUser].text, members: members) : []
+        if !tagged.isEmpty {
+            queue = tagged.filter { !answered.contains($0.id) }
+        } else if lastUser >= 0 {
+            // Someone you named goes first.
             let said = list[lastUser].text.lowercased()
             if let i = queue.firstIndex(where: { said.contains($0.name.lowercased()) }), i > 0 {
                 queue.insert(queue.remove(at: i), at: 0)
@@ -327,20 +343,25 @@ final class ChatStore {
         task = Task { [weak self] in
             guard let self else { return }
             for c in queue {
-                let reply = BotMessage(role: .assistant, text: "", raw: "", speaker: c.id)
+                let reply = BotMessage(role: .assistant, text: "", raw: "", speaker: c.id, call: callID)
                 var now = self.threads[gid] ?? []
                 now.append(reply)
                 self.threads[gid] = now
                 self.talking = false
                 let payload = Self.groupPayload(for: c, members: members, group: group, you: you,
                                                 history: now.dropLast().filter { $0.error == nil && !$0.raw.isEmpty },
-                                                voice: voice, language: language)
+                                                voice: voice, language: language,
+                                                tagged: tagged.contains { $0.id == c.id })
                 let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
                                               onProgress: { p in
                                                   if !p.text.isEmpty { self.talking = true }
-                                                  self.edit(reply.id, in: gid) { $0.text = Self.groupVisible(p.text, name: c.name) }
+                                                  self.edit(reply.id, in: gid) {
+                                                      let t = Self.groupVisible(p.text, name: c.name)
+                                                      $0.text = voice ? Self.joinLines(t) : t
+                                                  }
                                               })
-                let shown = Self.groupVisible(r.text, name: c.name)
+                let visible = Self.groupVisible(r.text, name: c.name)
+                let shown = voice ? Self.joinLines(visible) : visible
                 var stop = false
                 self.edit(reply.id, in: gid) { m in
                     m.raw = shown
@@ -361,6 +382,7 @@ final class ChatStore {
                 if stop || Task.isCancelled { break }
             }
             self.finishedAt = Date()
+            if !voice { Feedback.replyArrived() }
             self.generating = false
             self.talking = false
             self.task = nil
@@ -369,13 +391,55 @@ final class ChatStore {
         }
     }
 
+    /// The companions tagged with @Name in a message, in the order tagged.
+    /// Names match whole, ignoring case, so "@nova" tags Nova and "@Nov" doesn't.
+    static func mentions(in text: String, members: [Companion]) -> [Companion] {
+        var found: [(Int, Companion)] = []
+        let lower = text.lowercased()
+        for m in members {
+            let tag = "@" + m.name.lowercased()
+            var from = lower.startIndex
+            while let r = lower.range(of: tag, range: from..<lower.endIndex) {
+                let after = r.upperBound
+                let whole = after == lower.endIndex || !(lower[after].isLetter || lower[after].isNumber)
+                if whole {
+                    found.append((lower.distance(from: lower.startIndex, to: r.lowerBound), m))
+                    break
+                }
+                from = after
+            }
+        }
+        return found.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+
+    /// Call replies sometimes come one phrase per line with no full stops.
+    /// Read aloud that's fine, but in the transcript it looks like a poem:
+    /// join the lines into sentences (a full stop where an English line
+    /// had none; Thai just takes a space, as Thai writing does).
+    static func joinLines(_ text: String) -> String {
+        let lines = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard lines.count > 1 else { return lines.first ?? text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var out = ""
+        for (i, line) in lines.enumerated() {
+            out += line
+            guard i < lines.count - 1 else { break }
+            let last = line.unicodeScalars.last!
+            let latin = CharacterSet.letters.contains(last) && last.value < 0x0250
+            out += latin ? ". " : " "
+        }
+        return out
+    }
+
     /// On a call: which language to speak. "th-TH" asks for Thai; otherwise
     /// the reply follows whatever language the user just spoke.
     static func spokenLanguageNote(_ language: String?) -> String {
+        var note = " Answer in the language the user is speaking now. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before. Never mix two languages in one reply."
         if language?.hasPrefix("th") == true {
-            return " The user is speaking Thai, and your reply is read aloud by a Thai voice: answer in natural, spoken Thai (Thai script, no romanisation), even if earlier messages were in English."
+            note += " The phone is listening for Thai: when they speak Thai, answer in natural, spoken Thai (Thai script, no romanisation)."
         }
-        return " Answer in the language the user just spoke."
+        return note
     }
 
     /// Strip markers and a "Name:" the model may add in front of its own line.
@@ -392,7 +456,7 @@ final class ChatStore {
     /// with names in brackets, so roles always alternate.
     static func groupPayload(for c: Companion, members: [Companion], group: BotGroup, you: String,
                              history: [BotMessage], voice: Bool = false, language: String? = nil,
-                             now: Date = Date()) -> [[String: Any]] {
+                             tagged: Bool = false, now: Date = Date()) -> [[String: Any]] {
         let others = members.filter { $0.id != c.id }.map(\.name)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -401,8 +465,10 @@ final class ChatStore {
         You are \(c.name), an AI companion in the Lumina Bot app. Your personality: \(c.vibe)
         You're in a group chat called "\(group.name)" with \(you) and the other companions \(ListFormatter.localizedString(byJoining: others)). Each message from someone else starts with their name in brackets, like [\(others.first ?? "Nova")].
         Reply only as \(c.name), in your own voice: one to three short sentences, casual, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
+        Use the language \(you) is using in their latest message. If \(you) asks for a language, everyone switches to it completely, even if the others used another one before; never mix two languages in one reply.
         No markdown headings and no [[markers]]. It's \(f.string(from: now)).
-        """ + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, with no emoji, lists or links." + spokenLanguageNote(language) : "")
+        """ + (tagged ? "\n\n\(you) tagged you (@\(c.name)) in their latest message, so only you answer this time: answer them directly." : "")
+          + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links." + spokenLanguageNote(language) : "")
         var turns: [(role: String, text: String)] = []
         for m in history.suffix(historyCap) {
             let mine = m.role == .assistant && m.speaker == c.id

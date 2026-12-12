@@ -54,7 +54,7 @@ struct MessageActionsOverlay: View {
         HStack(spacing: 4) {
             ForEach(quick, id: \.self) { e in
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    Feedback.tap()
                     react(e)
                 } label: {
                     Text(verbatim: e)

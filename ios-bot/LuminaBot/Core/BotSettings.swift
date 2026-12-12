@@ -24,6 +24,18 @@ final class BotSettings {
     /// What you speak on calls: "auto" (the phone's languages), "en-US" or "th-TH".
     var callLanguage: String { didSet { save("callLanguage", callLanguage) } }
 
+    // Sound
+    /// How fast companions talk on calls, 0.7 to 1.3 (1 is normal).
+    var voiceSpeed: Double { didSet { save("voiceSpeed", voiceSpeed) } }
+    /// How loud companions talk on calls, 0.2 to 1, on top of the phone's volume.
+    var voiceVolume: Double { didSet { save("voiceVolume", voiceVolume) } }
+    /// A tone when a call connects and when it ends.
+    var callSounds: Bool { didSet { save("callSounds", callSounds) } }
+    /// A soft sound when a reply arrives in a chat.
+    var replySound: Bool { didSet { save("replySound", replySound) } }
+    /// Taps you feel: holding a message, swiping to reply, your turn on a call.
+    var haptics: Bool { didSet { save("haptics", haptics) } }
+
     static let callLanguages: [(id: String, name: String)] = [
         ("auto", "Automatic"), ("en-US", "English"), ("th-TH", "ไทย (Thai)")
     ]
@@ -59,6 +71,11 @@ final class BotSettings {
         morningMinutes = d.object(forKey: "set.morningMinutes") as? Int ?? 8 * 60
         eveningOn = d.object(forKey: "set.eveningOn") as? Bool ?? true
         eveningMinutes = d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60
+        voiceSpeed = d.object(forKey: "set.voiceSpeed") as? Double ?? 1.0
+        voiceVolume = d.object(forKey: "set.voiceVolume") as? Double ?? 1.0
+        callSounds = d.object(forKey: "set.callSounds") as? Bool ?? true
+        replySound = d.object(forKey: "set.replySound") as? Bool ?? false
+        haptics = d.object(forKey: "set.haptics") as? Bool ?? true
         callLanguage = DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" ? "th-TH"
             : (d.string(forKey: "set.callLanguage") ?? "auto")
         Theme.apply(theme: theme, accent: accent)
