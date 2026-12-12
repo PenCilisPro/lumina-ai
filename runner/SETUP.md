@@ -106,10 +106,35 @@ to the same address, then build.
 - Logs: `journalctl -u lumina-runner -f`. Update: `cd lumina-ai && git pull &&
   sudo bash runner/setup.sh --allow you@example.com`.
 
+## The VM's screen
+
+Each sandbox also has a small Linux desktop (1280×800) with Chromium open.
+
+- **Watch:** the monitor button in Code (or `/screen`), or **Your VM's screen**
+  in Lumina Bot's + menu. It opens on its own when Lumina starts using the
+  screen, so you see Lumina's cursor move and click.
+- **Take control:** the button on the screen. Your taps and typing go to the
+  VM, and Lumina waits until you press **Hand back**. Use this for sign-ins and
+  anything with a password or a card; Lumina is told never to type those.
+- **Lumina Bot:** Lumi proposes a screen task with a **Start** button; while
+  it runs, the card has **Watch** and **Stop**.
+- The desktop and browser need roughly half a gigabyte of memory per account (an estimate; not measured on a real VM yet) while
+  open, and stop with the sandbox after 30 idle minutes.
+- The web viewer is embedded from the runner, so the website's address must be
+  in `LUMINA_RUNNER_ORIGINS` in `/etc/lumina-runner.env` (setup puts the
+  default site there). If the runner sits behind another proxy, set
+  `RUNNER_PUBLIC_URL` to its https address.
+- Many sites block or show extra checks to cloud servers' addresses, so some
+  pages won't load the way they do at home. Lumina reads the screen through a
+  vision model, which is slower and less precise than its file and command
+  tools, so it uses the screen only when a task needs a real browser.
+
 ## Opening it to all Lumina users (not done, on purpose)
 
 Today the runner refuses anyone not on your list. Letting every signed-up user
 run commands would need, at least: a paid-plan check, per-user usage quotas and
 billing, network egress limits and abuse detection, stronger isolation than
 Docker (gVisor or Firecracker), more than one free VM, and terms of use that
-cover it. Without those, one bad user can get your Oracle account closed.
+cover it. A shared screen adds more: a real browser on a cloud address is a
+common tool for spam sign-ups and scraping, so it would also need per-user
+browsing limits. Without those, one bad user can get your Oracle account closed.

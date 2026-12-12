@@ -17,6 +17,8 @@ struct HomeView: View {
     @State private var attachTrigger: AttachSource? = nil
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
     @State private var pendingSource: AttachSource? = nil
+    /// "Your VM's screen" picked in the + sheet; opened once it's gone.
+    @State private var pendingScreen = false
     @State private var connectors = ConnectorStore()
     @State private var calling = ["call", "call-thai", "group-call", "call-island"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
@@ -133,8 +135,10 @@ struct HomeView: View {
                                                quoteName: m.replyTo.map(name(for:)),
                                                onRetry: retry,
                                                onProposal: { pid, accept in
-                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth)
+                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
+                                                                model: settings.model)
                                                },
+                                               onWatch: { chat.showScreen = true },
                                                demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
                                                onSwipeReply: { startReply(to: m) },
                                                onLongPress: {
@@ -220,6 +224,12 @@ struct HomeView: View {
                 .environment(companions)
                 .presentationDetents([.large])
                 .sheetBackground()
+        }
+        .sheet(isPresented: Binding(get: { chat.showScreen }, set: { chat.showScreen = $0 })) {
+            VMScreenSheet(note: chat.screenNote,
+                          load: { try await RunnerClient.desktop(token: try await auth.validAccessToken()) }) {
+                EmptyView()
+            }
         }
         .task { demoSetup() }
         .task {
@@ -441,8 +451,13 @@ struct HomeView: View {
             .padding(.bottom, 5)
             .sheet(isPresented: $showAdd, onDismiss: {
                 if let s = pendingSource { pendingSource = nil; attachTrigger = s }
+                if pendingScreen { pendingScreen = false; chat.showScreen = true }
             }) {
-                AddToChatSheet(connectors: connectors, attachments: $attachments) { source in
+                AddToChatSheet(connectors: connectors, attachments: $attachments,
+                               onScreen: RunnerClient.isConfigured || DemoMode.isOn ? {
+                                   pendingScreen = true
+                                   showAdd = false
+                               } : nil) { source in
                     pendingSource = source
                     showAdd = false
                 }
@@ -602,6 +617,8 @@ struct MessageRow: View {
     /// Add (true) or Not now (false) on a proposed calendar event,
     /// reminder, alarm or timer.
     var onProposal: (String, Bool) -> Void = { _, _ in }
+    /// Watch on a screen task: open the VM's live screen.
+    var onWatch: () -> Void = {}
     /// Screenshot mode: show this one pulled to the left.
     var demoSwipe = false
     /// Swipe a message left to reply to it.
@@ -709,7 +726,7 @@ struct MessageRow: View {
                             .background(Capsule().fill(Theme.accent.opacity(0.12)))
                     }
                     ForEach(message.proposals ?? []) { p in
-                        ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) })
+                        ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) }, onWatch: onWatch)
                     }
                     if let e = message.error {
                         VStack(alignment: .leading, spacing: 6) {
@@ -751,6 +768,8 @@ struct GroupFaces: View {
 struct ProposalCard: View {
     let proposal: DeviceProposal
     var onAnswer: (Bool) -> Void
+    /// Screen tasks: open the VM's live screen.
+    var onWatch: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -781,24 +800,39 @@ struct ProposalCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                 // Short output keeps its own height; long output scrolls.
-                ViewThatFits(in: .vertical) {
-                    text
-                    ScrollView { text }
+                // A flexible frame would always stretch to its full height.
+                Group {
+                    if output.count <= 500 && output.split(separator: "\n", omittingEmptySubsequences: false).count <= 8 {
+                        text
+                    } else {
+                        ScrollView { text }.frame(height: 160)
+                    }
                 }
-                .frame(maxHeight: 160)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.06)))
             }
             switch proposal.status {
             case .pending:
                 HStack(spacing: 8) {
-                    Button(proposal.isRun ? String(localized: "Run") : String(localized: "Add")) { onAnswer(true) }
+                    Button(proposal.kind == .screen ? String(localized: "Start")
+                           : proposal.isRun ? String(localized: "Run") : String(localized: "Add")) { onAnswer(true) }
                         .buttonStyle(PrimaryButtonStyle())
                     Button(String(localized: "Not now")) { onAnswer(false) }
                         .buttonStyle(GhostButtonStyle())
                 }
             case .working:
-                if proposal.kind == .shortcut {
+                if proposal.kind == .screen {
+                    // Lumi is working on the VM's screen: watch it, or stop it.
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Spacer(minLength: 0)
+                        Button(String(localized: "Watch")) { onWatch() }
+                            .buttonStyle(PrimaryButtonStyle())
+                        Button(String(localized: "Stop")) { onAnswer(false) }
+                            .buttonStyle(GhostButtonStyle())
+                    }
+                    .frame(minHeight: 42)
+                } else if proposal.kind == .shortcut {
                     // Shortcuts calls back when it finishes; if it never does
                     // (the app was closed), this lets the card go.
                     HStack(spacing: 10) {
@@ -853,6 +887,7 @@ struct ProposalCard: View {
         case .timer: String(localized: "Timer started")
         case .vm: proposal.detail.map { String(localized: "Ran on your VM · ") + $0 } ?? String(localized: "Ran on your VM")
         case .shortcut: String(localized: "Shortcut finished")
+        case .screen: String(localized: "Done on your VM's screen")
         }
     }
 }

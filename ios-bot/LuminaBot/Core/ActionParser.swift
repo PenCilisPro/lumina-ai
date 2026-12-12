@@ -11,6 +11,7 @@ import Foundation
 ///   [[timer: 10 | Pasta]]   (minutes)
 ///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
 ///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
+///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
@@ -22,7 +23,7 @@ enum ActionParser {
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|shortcut|vm)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -42,6 +43,11 @@ enum ActionParser {
                 let command = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard RunnerClient.isConfigured, !command.isEmpty, command.count <= 2000 else { continue }
                 actions.append(.propose(DeviceProposal(kind: .vm, title: command)))
+            case "screen":
+                // The whole body is the task, in words.
+                let task = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard RunnerClient.isConfigured, !task.isEmpty, task.count <= 500 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .screen, title: task)))
             case "shortcut":
                 guard first.count <= 120 else { continue }
                 let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)

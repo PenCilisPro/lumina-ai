@@ -130,7 +130,7 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
 fi
 
 # ---------------------------------------------------------------- Sandbox image
-say "Building the sandbox (the computer each workspace gets)"
+say "Building the sandbox (the computer each workspace gets, with its screen and browser; a few minutes)"
 docker build -q -t lumina-runner-sandbox:1 "$SRC/runner/sandbox"
 
 if [ -n "$DISK" ]; then
@@ -183,6 +183,10 @@ mkdir -p /opt/lumina-runner/js
 rm -rf /opt/lumina-runner/runner
 cp -r "$SRC/runner" /opt/lumina-runner/runner
 cp "$SRC/js/supabase-config.js" /opt/lumina-runner/js/supabase-config.js
+# noVNC shows the VM's screen in the apps; the lockfile pins and checks it
+NPM="$(command -v npm || echo /opt/node/bin/npm)"
+[ -x "$NPM" ] || die "npm is missing (it comes with Node)."
+(cd /opt/lumina-runner/runner && "$NPM" ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
 chown -R root:root /opt/lumina-runner
 
 MEM_MB=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 ))

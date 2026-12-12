@@ -39,12 +39,34 @@
     let data = null;
     try { data = await res.json(); } catch (e) { /* not JSON */ }
     if (!res.ok) {
-      throw Object.assign(new Error((data && data.error) || ("Your VM answered " + res.status + ".")), { status: res.status });
+      throw Object.assign(new Error((data && data.error) || ("Your VM answered " + res.status + ".")), { status: res.status, data: data || {} });
     }
     return data || {};
   }
 
   let maxTimeoutSec = 300;
+
+  /* The VM's screen (runner 1.1+): a live view served by the runner itself.
+     Anyone watching sees Lumina's cursor; "Take control" hands the mouse and
+     keyboard to the person, and Lumina waits (the runner answers 409) until
+     they hand it back. The Code tab listens for these events to show it. */
+  function emit(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) { /* old browser */ }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function waitForControl(id) {
+    emit("lumina:vm-control", { held: true });
+    for (;;) {
+      if (cancelled[id]) return false;
+      await sleep(2000);
+      try {
+        const c = await req("GET", "/v1/control", null, 10000);
+        if (!c.held) { emit("lumina:vm-control", { held: false }); return true; }
+      } catch (e) { /* keep waiting; the VM may be busy */ }
+    }
+  }
+  const cancelled = {};
 
   const remote = {
     remote: true,
@@ -54,16 +76,33 @@
       if (i.limits && i.limits.maxTimeoutSec) maxTimeoutSec = i.limits.maxTimeoutSec;
       return Object.assign({}, i, { remote: true, github: false, google: null });
     },
+    /* a viewer link for the VM's screen; starts the desktop if it isn't up */
+    desktop: function () { return req("POST", "/v1/desktop", {}, 60000); },
+    control: function () { return req("GET", "/v1/control", null, 10000); },
     describe: function (call) { return req("POST", "/v1/describe", { call: call }); },
     run: async function (id, call) {
-      try {
-        const wait = call && call.name === "bash" ? (maxTimeoutSec + 30) * 1000 : 90000;
-        return await req("POST", "/v1/run", { id: id, call: call }, wait);
-      } catch (e) {
-        return { ok: false, output: "Error: " + (e.message || e) };
+      const wait = call && call.name === "bash" ? (maxTimeoutSec + 30) * 1000 : 90000;
+      for (;;) {
+        try {
+          return await req("POST", "/v1/run", { id: id, call: call }, wait);
+        } catch (e) {
+          /* the person has taken control of the screen: wait until they hand it back */
+          if (e.status === 409 && e.data && e.data.control) {
+            if (await waitForControl(id)) continue;
+            delete cancelled[id];
+            return { ok: false, output: "Not run: the user stopped the task while they had control of the screen." };
+          }
+          return { ok: false, output: "Error: " + (e.message || e) };
+        }
       }
     },
-    cancel: function (id) { return req("POST", "/v1/cancel", { id: id }).catch(function () { return { ok: false }; }); },
+    /* Lumina is about to use the screen: show it, so the person can watch */
+    computerBegin: function () { emit("lumina:vm-screen", { reason: "agent" }); },
+    cancel: function (id) {
+      cancelled[id] = true;
+      setTimeout(function () { delete cancelled[id]; }, 60000);
+      return req("POST", "/v1/cancel", { id: id }).catch(function () { return { ok: false }; });
+    },
     reset: function () { return req("POST", "/v1/reset", {}, 60000); }
   };
 

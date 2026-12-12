@@ -16,7 +16,7 @@
 
   const bridge = window.luminaDesktop || LM.runner || null;
   const remote = !!(bridge && bridge.remote);      /* your VM, not this computer */
-  const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch"];
+  const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"];
   const MAX_STEPS = 40;
   const KEEP_FULL_RESULTS = 6;     /* older tool results are shortened in the context */
   const STORE_RESULT_CHARS = 12000;
@@ -119,7 +119,10 @@
       "Environment: Linux · shell: bash · working directory: " + info.cwd + " (the only folder you can use; files stay between sessions) · today: " + new Date().toDateString() + ".",
       "Internet from the VM: " + (info.network === "none" ? "off (no git clone, npm install or downloads; say so if a task needs them)" : "on") +
         ". Limits: " + (lim.cpus || "?") + " CPU, " + (lim.memory || "?") + " memory" + (lim.disk ? ", " + lim.disk + " disk" : "") + ", commands stop after " + (lim.maxTimeoutSec || 300) + " seconds.",
-      "There is no GitHub, Google or screen tool here. git works in bash with public repos; for private ones the user must set up their own credentials on the VM.",
+      "There is no GitHub or Google tool here. git works in bash with public repos; for private ones the user must set up their own credentials on the VM.",
+      info.screen
+        ? "The VM has its own screen: a Linux desktop with Chromium open. The user may be watching it live and can take control of it; while they do, your calls wait until they hand it back."
+        : "This VM has no screen, so the computer tool won't work here.",
       "",
       "HOW TO USE TOOLS",
       "You act on the VM only by calling the tools you have been given (function calling). Saying you will do something does nothing: call the tool in the same reply.",
@@ -135,6 +138,7 @@
       "- grep {pattern, path?, glob?, ignore_case?} — search file contents with a regular expression.",
       "- bash {command, timeout?, cwd?} — run a command in bash (timeout in seconds, default 120, max " + (lim.maxTimeoutSec || 300) + "). Node, Python 3, git and ripgrep are installed. Never start servers or watchers that don't exit; never run interactive commands.",
       "- web_fetch {url} — fetch a web page or API as text.",
+      "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the VM's screen: screenshot, move, click, double_click, right_click, scroll, type, key, cursor_position. Take a screenshot first and after each few actions; x and y are pixels in the last screenshot. Only for things that need a real browser or app; use files, bash and web_fetch when they can do the job. Never enter passwords or payment details; ask the user to take control for those.",
       "",
       "WORKING RULES",
       "- Work in " + info.cwd + "; use relative paths there. Make a folder per project.",

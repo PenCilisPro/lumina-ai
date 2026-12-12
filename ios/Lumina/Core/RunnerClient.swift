@@ -8,6 +8,8 @@ struct RunnerInfo: Decodable {
     let cwd: String
     let network: String?
     let limits: Limits?
+    /// Runner 1.1+: the VM has its own screen (a desktop with Chromium).
+    let screen: Bool?
 
     struct Limits: Decodable {
         let cpus: String?
@@ -33,7 +35,19 @@ struct RunnerResult {
     let ok: Bool
     let output: String
     let summary: String
+    /// A screenshot of the VM's screen (data: URL), from the computer tool.
+    var image: String? = nil
 }
+
+/// A link to the live view of the VM's screen (runner/public/desktop.html).
+struct RunnerScreen {
+    let url: URL
+    let width: Int
+    let height: Int
+}
+
+/// The runner answered 409: the user has control of the VM's screen.
+struct RunnerControlHeld: Error {}
 
 enum RunnerClient {
     static var baseURL: URL? { LuminaConfig.runnerURL }
@@ -55,19 +69,35 @@ enum RunnerClient {
 
     /// Never throws: a failure comes back as a result the model can read.
     /// Cancelling the Swift task stops the command on the VM.
-    static func run(id: String, name: String, args: [String: Any], token: String, maxSeconds: Int = 300) async -> RunnerResult {
+    /// While the user has control of the VM's screen, the call waits until
+    /// they hand it back; `onControl` hears when that starts and ends.
+    static func run(id: String, name: String, args: [String: Any], token: String, maxSeconds: Int = 300,
+                    onControl: ((Bool) -> Void)? = nil) async -> RunnerResult {
         do {
             let wait = TimeInterval(name == "bash" ? maxSeconds + 30 : 90)
             let body: [String: Any] = ["id": id, "call": ["name": name, "args": args] as [String: Any]]
-            let data = try await withTaskCancellationHandler {
-                try await RunnerClient.call("POST", "v1/run", body: body, token: token, timeout: wait)
-            } onCancel: {
-                Task { await RunnerClient.cancel(id: id, token: token) }
+            var data = Data()
+            while true {
+                do {
+                    data = try await withTaskCancellationHandler {
+                        try await RunnerClient.call("POST", "v1/run", body: body, token: token, timeout: wait)
+                    } onCancel: {
+                        Task { await RunnerClient.cancel(id: id, token: token) }
+                    }
+                    break
+                } catch is RunnerControlHeld {
+                    onControl?(true)
+                    repeat {
+                        try await Task.sleep(nanoseconds: 2_000_000_000)
+                    } while (try? await controlHeld(token: token)) ?? true
+                    onControl?(false)
+                }
             }
             let j = json(data)
             let ok = j["ok"] as? Bool ?? false
             let out = j["output"] as? String ?? ""
-            return RunnerResult(ok: ok, output: out, summary: j["summary"] as? String ?? (ok ? "Done" : firstLine(out)))
+            let image = (j["image"] as? String).flatMap { $0.hasPrefix("data:image/") ? $0 : nil }
+            return RunnerResult(ok: ok, output: out, summary: j["summary"] as? String ?? (ok ? "Done" : firstLine(out)), image: image)
         } catch {
             if Task.isCancelled { return RunnerResult(ok: false, output: "Stopped by the user.", summary: "Stopped") }
             let msg = "Error: " + APIError.describe(error)
@@ -77,6 +107,20 @@ enum RunnerClient {
 
     static func cancel(id: String, token: String) async {
         _ = try? await call("POST", "v1/cancel", body: ["id": id], token: token, timeout: 15)
+    }
+
+    /// A viewer link for the VM's screen; starts the desktop if it isn't up.
+    static func desktop(token: String) async throws -> RunnerScreen {
+        let j = json(try await call("POST", "v1/desktop", body: [:], token: token, timeout: 60))
+        guard let s = j["url"] as? String, let url = URL(string: s), url.scheme == "https" || url.host == "localhost" else {
+            throw APIError.message("Your VM didn't send a screen link.")
+        }
+        return RunnerScreen(url: url, width: j["width"] as? Int ?? 1280, height: j["height"] as? Int ?? 800)
+    }
+
+    /// Whether the user has control of the VM's screen (Lumina waits).
+    static func controlHeld(token: String) async throws -> Bool {
+        json(try await call("GET", "v1/control", body: nil, token: token, timeout: 10))["held"] as? Bool ?? false
     }
 
     static func reset(token: String) async throws {
@@ -107,6 +151,7 @@ enum RunnerClient {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
+            if status == 409, json(data)["control"] as? Bool == true { throw RunnerControlHeld() }
             throw APIError(status: status, message: json(data)["error"] as? String ?? "Your VM answered \(status).", code: nil)
         }
         return data
@@ -123,10 +168,10 @@ enum RunnerClient {
 
     // MARK: - What the model gets
 
-    static let toolNames = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch"]
+    static let toolNames = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"]
 
     /// OpenAI-style function definitions (the same as js/agent.js, minus
-    /// GitHub, Google and the screen, which the VM doesn't have).
+    /// GitHub and Google, which the VM doesn't have).
     static var toolSchemas: [[String: Any]] {
         func fn(_ name: String, _ desc: String, _ props: [String: Any], _ req: [String]) -> [String: Any] {
             let params: [String: Any] = ["type": "object", "properties": props, "required": req]
@@ -150,7 +195,12 @@ enum RunnerClient {
                 "ignore_case": ["type": "boolean"] as [String: Any]], ["pattern"]),
             fn("bash", "Run a shell command on the VM (git, builds, tests, package managers). Never start servers or watchers that don't exit; never run interactive commands.",
                ["command": str("The command"), "timeout": num("Seconds, default 120"), "cwd": str("Folder to run in")], ["command"]),
-            fn("web_fetch", "Fetch a web page or API as text.", ["url": str("https URL")], ["url"])
+            fn("web_fetch", "Fetch a web page or API as text.", ["url": str("https URL")], ["url"]),
+            fn("computer", "Use the VM's screen, mouse and keyboard. Take a screenshot first and after actions. Prefer files, bash and web_fetch when they can do the job.",
+               ["action": ["type": "string", "enum": ["screenshot", "click", "double_click", "right_click", "move", "scroll", "type", "key", "cursor_position"]] as [String: Any],
+                "x": num("X in pixels of the latest screenshot"), "y": num("Y in pixels"), "text": str("Text to type"),
+                "keys": str("Keys, e.g. ctrl+l, enter"), "direction": ["type": "string", "enum": ["up", "down"]] as [String: Any],
+                "amount": num("Scroll amount")], ["action"])
         ]
     }
 
@@ -163,7 +213,10 @@ enum RunnerClient {
             "You are Lumina Code, with tools that act on the user's own Linux VM: a sandboxed container they set up for Lumina, not the iPhone they're typing on.",
             "Environment: Linux · shell: bash · working directory: \(info.cwd) (the only folder you can use; files stay between sessions) · today: \(Date().formatted(date: .complete, time: .omitted)).",
             "Internet from the VM: \(info.network == "none" ? "off (no git clone, npm install or downloads; say so if a task needs them)" : "on"). Limits: \(l?.cpus ?? "?") CPU, \(l?.memory ?? "?") memory\(disk), commands stop after \(maxT) seconds.",
-            "There is no GitHub, Google or screen tool here. git works in bash with public repos.",
+            "There is no GitHub or Google tool here. git works in bash with public repos.",
+            info.screen == true
+                ? "The VM has its own screen: a Linux desktop with Chromium open. Use the computer tool for things that need a real browser: take a screenshot first, then click and type at pixels in it. The user may be watching it live and can take control; while they do, your calls wait. Never enter passwords or payment details: ask the user to take control for those."
+                : "This VM has no screen, so the computer tool won't work here.",
             "",
             "You act on the VM only by calling the tools you have been given (function calling). Saying you will do something does nothing: call the tool in the same reply. Their results come back to you; never guess or invent results. When the task is complete, reply with a short summary and no tool call.",
             "Work in \(info.cwd) with relative paths; make a folder per project. Read before you edit. After changing code, run the project's tests or build with bash when there is one. Be careful with anything destructive (rm -rf, git push --force): only when the user clearly asked.",
@@ -182,6 +235,12 @@ struct RunnerCall {
 
     /// "bash: npm test", "read_file: src/app.js"
     var label: String {
+        if name == "computer" {
+            let a = (args["action"] as? String) ?? "screenshot"
+            let at = (args["x"] as? Int).flatMap { x in (args["y"] as? Int).map { " \(x),\($0)" } } ?? ""
+            let t = (args["text"] as? String).map { " “\($0.prefix(40))”" } ?? (args["keys"] as? String).map { " \($0)" } ?? ""
+            return "screen: \(a)\(at)\(t)"
+        }
         let key = name == "bash" ? "command" : name == "web_fetch" ? "url" : name == "glob" || name == "grep" ? "pattern" : "path"
         let v = (args[key] as? String) ?? ""
         return v.isEmpty ? name : "\(name): \(v.count > 80 ? String(v.prefix(80)) + "…" : v)"
@@ -201,8 +260,12 @@ enum RunnerAgent {
     static func run(messages: [[String: Any]], model: String, effort: Effort, auth: AuthService,
                     approve: @escaping (RunnerCall, RunnerDescription) async -> Bool,
                     onActivity: @escaping (String) -> Void,
+                    onScreen: @escaping () -> Void = {},
+                    onControl: @escaping (Bool) -> Void = { _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var wire = messages
+        /// Where screenshots sit in `wire`; only the newest keeps its picture.
+        var imageTurns: [Int] = []
         var shown = ReplyResult()
         var thinkStart: Date? = nil
         var maxSeconds = 300
@@ -257,6 +320,7 @@ enum RunnerAgent {
                 let assistantTurn: [String: Any] = ["role": "assistant", "content": visible(stepText), "tool_calls": wireCalls]
                 wire.append(assistantTurn)
                 var halted = false
+                var latestImage: String? = nil
                 for call in calls {
                     let result: String
                     if halted {
@@ -275,8 +339,10 @@ enum RunnerAgent {
                         } else {
                             try Task.checkCancellation()
                             onActivity("● \(call.label)")
+                            if call.name == "computer" { onScreen() }
                             let r = await RunnerClient.run(id: newID(), name: call.name, args: call.args,
-                                                           token: token, maxSeconds: maxSeconds)
+                                                           token: token, maxSeconds: maxSeconds, onControl: onControl)
+                            if let img = r.image { latestImage = img }
                             try Task.checkCancellation()
                             let out = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
                             let tail = call.name == "bash" && !out.isEmpty ? "\n" + String(out.suffix(600)) : ""
@@ -286,6 +352,19 @@ enum RunnerAgent {
                     }
                     let toolTurn: [String: Any] = ["role": "tool", "tool_call_id": call.id, "content": result]
                     wire.append(toolTurn)
+                }
+                // Tool results are text only, so a screenshot follows as a user
+                // message with the picture (js/agent.js does the same).
+                if let img = latestImage {
+                    for i in imageTurns where i < wire.count {
+                        wire[i] = ["role": "user", "content": "[An older screenshot of the VM's screen was here.]"]
+                    }
+                    let parts: [[String: Any]] = [
+                        ["type": "text", "text": "The VM's screen after the last action:"],
+                        ["type": "image_url", "image_url": ["url": img] as [String: Any]]
+                    ]
+                    imageTurns.append(wire.count)
+                    wire.append(["role": "user", "content": parts])
                 }
             }
         } catch is CancellationError {

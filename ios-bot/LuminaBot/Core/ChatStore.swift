@@ -92,6 +92,13 @@ final class ChatStore {
     private var task: Task<Void, Never>? = nil
     /// The phone's Calendar, Reminders and alarms; set by RootView.
     var device: DeviceStore? = nil
+    /// The VM's live screen (VMScreenSheet), opened from the + sheet, a
+    /// screen task's Watch button, or when a screen task starts.
+    var showScreen = DemoMode.screen == "vm-screen"
+    /// A line under the sheet's title ("Lumi is using the screen").
+    private(set) var screenNote = DemoMode.screen == "vm-screen" ? "Lumi is using the screen. Watch, or take control." : ""
+    /// Screen tasks running now, by proposal id, so Stop can end them.
+    private var screenTasks: [String: Task<Void, Never>] = [:]
 
     static let historyCap = 30
     static let storeCap = 300
@@ -106,7 +113,7 @@ final class ChatStore {
         if demo {
             threads["lumi"] = DemoMode.screen == "home" ? [] :
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
-                    (DemoMode.screen == "runs" ? DemoMode.runMessages() : DemoMode.messages()))
+                    (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages() : DemoMode.messages()))
             threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
@@ -270,12 +277,15 @@ final class ChatStore {
 
     /// Add (or Run) or Not now on a proposal. Only a tap on Add touches the
     /// phone, runs a shortcut or runs a command on the VM.
-    func resolve(_ proposalID: String, message: String, companion cid: String, accept: Bool, auth: AuthService? = nil) {
+    func resolve(_ proposalID: String, message: String, companion cid: String, accept: Bool, auth: AuthService? = nil,
+                 model: String = "lumina-flash") {
         guard let m = threads[cid]?.first(where: { $0.id == message }),
               let p = m.proposals?.first(where: { $0.id == proposalID }) else { return }
         // A shortcut that never called back can still be set aside.
         let stuckShortcut = p.kind == .shortcut && p.status == .working && !accept
-        guard p.status == .pending || p.status == .failed || stuckShortcut else { return }
+        // A screen task can be stopped while it runs.
+        let stopScreen = p.kind == .screen && p.status == .working && !accept
+        guard p.status == .pending || p.status == .failed || stuckShortcut || stopScreen else { return }
         func set(_ q: DeviceProposal) {
             edit(message, in: cid) { msg in
                 guard let i = msg.proposals?.firstIndex(where: { $0.id == proposalID }) else { return }
@@ -284,6 +294,11 @@ final class ChatStore {
             persist()
         }
         guard accept else {
+            if stopScreen {
+                screenTasks[proposalID]?.cancel()
+                screenTasks[proposalID] = nil
+                screenNote = ""
+            }
             var q = p
             q.status = .declined
             set(q)
@@ -297,6 +312,16 @@ final class ChatStore {
         case .vm:
             set(busy)
             Task { set(await Self.runOnVM(busy, auth: auth)) }
+        case .screen:
+            set(busy)
+            screenTasks[proposalID] = Task { [weak self] in
+                guard let self else { return }
+                let done = await self.runOnScreen(busy, auth: auth, model: model) { q in set(q) }
+                // Stop already marked it; a late finish doesn't undo that.
+                if !Task.isCancelled { set(done) }
+                self.screenTasks[proposalID] = nil
+                self.screenNote = ""
+            }
         case .shortcut:
             busy.startedAt = Date()
             set(busy)
@@ -342,6 +367,65 @@ final class ChatStore {
         q.status = reached ? .added : .failed
         q.output = String(r.output.suffix(1500))
         q.detail = r.ok ? nil : r.summary
+        return q
+    }
+
+    /// What a screen task is told, after the VM's own instructions.
+    private static let screenTaskPrompt = """
+        This task comes from Lumina Bot, the person's companion app. They tapped Start on it, so you may use the VM's screen for it now. Do it with the computer tool, and web_fetch to read pages; don't run commands or edit files. Start with a screenshot.
+        Don't sign in, type passwords or payment details, buy, book, post, send or delete anything: stop there and say they can take control of the screen to do that part themselves.
+        When you're done, answer in two or three short, plain sentences with what you found or did, as a friend would text it.
+        """
+
+    /// One task on the VM's screen: a small Lumina Code loop (RunnerAgent)
+    /// with the live view open, so the person sees the cursor. `update`
+    /// shows the steps on the card as they happen.
+    private func runOnScreen(_ p: DeviceProposal, auth: AuthService?, model: String,
+                             update: @escaping (DeviceProposal) -> Void) async -> DeviceProposal {
+        var q = p
+        func fail(_ why: String) -> DeviceProposal { q.status = .failed; q.detail = why; return q }
+        guard RunnerClient.isConfigured else { return fail(String(localized: "No VM is set up for Lumina Bot.")) }
+        guard let auth, let token = try? await auth.validAccessToken() else {
+            return fail(String(localized: "Sign in to Lumina to use your VM."))
+        }
+        let info: RunnerInfo
+        do { info = try await RunnerClient.info(token: token) } catch {
+            return fail(String(localized: "Your VM isn't available: ") + APIError.describe(error))
+        }
+        guard info.screen == true else {
+            return fail(String(localized: "Your VM's runner has no screen yet. Update it with runner/setup.sh."))
+        }
+        screenNote = String(localized: "Lumi is using the screen. Watch, or take control.")
+        showScreen = true
+        var steps: [String] = []
+        let base = q
+        let messages: [[String: Any]] = [
+            ["role": "system", "content": RunnerClient.systemPrompt(info) + "\n\n" + Self.screenTaskPrompt],
+            ["role": "user", "content": p.title]
+        ]
+        let r = await RunnerAgent.run(
+            messages: messages, model: model, effort: .low, auth: auth,
+            // The Start tap was the yes for the screen; nothing else runs.
+            approve: { _, d in d.risk == "screen" || d.risk == "computer" },
+            onActivity: { line in
+                guard line.hasPrefix("●") || line.hasPrefix("✗") else { return }
+                steps.append(line)
+                var live = base
+                live.output = steps.suffix(6).joined(separator: "\n")
+                update(live)
+            },
+            onScreen: { [weak self] in if self?.showScreen == false { self?.showScreen = true } },
+            onControl: { [weak self] held in
+                self?.screenNote = held ? String(localized: "You have control. Lumi is waiting.")
+                                        : String(localized: "Lumi is using the screen. Watch, or take control.")
+            },
+            onProgress: { _ in })
+        if r.cancelled { q.status = .declined; return q }
+        if let e = r.error { return fail(APIError.describe(e)) }
+        let answer = r.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        q.status = .added
+        q.detail = nil
+        q.output = String((answer.isEmpty ? steps.suffix(6).joined(separator: "\n") : answer).suffix(1500))
         return q
     }
 
@@ -656,6 +740,9 @@ final class ChatStore {
         They also have a Lumina VM: a small Linux computer in the cloud (not their iPhone) with its own empty sandbox, working folder /workspace. You can run one shell command on it per marker, and it shows a Run button first:
         [[vm: shell command]]
         Use it when they ask for something a computer does well (fetch a page, run a script, check a site is up, work with files you made there). Keep commands short and safe, never delete outside /workspace, and don't run anything they didn't ask for. It has no access to their phone or accounts.
+        The VM also has a screen with a web browser. For something that needs a real browser (search a site, compare prices, read a page that needs clicking), propose one task in plain words; it shows a Start button, and they can watch your cursor and take control:
+        [[screen: what to do, in one sentence]]
+        Prefer [[vm: …]] for a quick fetch. On the screen you never sign in, pay, buy, book or send for them.
         """
 
     static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, now: Date = Date()) -> String {

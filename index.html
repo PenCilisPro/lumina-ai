@@ -45,6 +45,8 @@
     <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5.5"/><circle cx="12" cy="4" r="1.5"/><path d="M9 13h.01"/><path d="M15 13h.01"/><path d="M9.5 16.5h5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></symbol>
@@ -250,9 +252,25 @@
             <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span class="term-brand"><span id="code-lumi" class="term-lumi"></span> Lumina Code</span>
             <span class="term-ver" id="code-tagline">v1.0 · agentic coding assistant</span>
+            <button type="button" class="term-head-btn" id="code-screen" title="Your VM's screen (/screen)" aria-label="Show your VM's screen" hidden>
+              <svg class="icon"><use href="#i-monitor"/></svg>
+            </button>
             <button type="button" class="term-head-btn" id="code-clear" title="New session (/clear)" aria-label="New session">
               <svg class="icon"><use href="#i-compose"/></svg>
             </button>
+          </div>
+          <div class="term-screen" id="code-screen-panel" hidden>
+            <div class="term-screen-bar">
+              <span class="term-screen-title">Your VM's screen</span>
+              <span class="term-screen-note" id="code-screen-note"></span>
+              <button type="button" class="term-head-btn" id="code-screen-big" title="Bigger" aria-label="Make the screen bigger">
+                <svg class="icon"><use href="#i-expand"/></svg>
+              </button>
+              <button type="button" class="term-head-btn" id="code-screen-close" title="Hide the screen" aria-label="Hide the screen">
+                <svg class="icon"><use href="#i-close"/></svg>
+              </button>
+            </div>
+            <div class="term-screen-frame" id="code-screen-frame"></div>
           </div>
           <div class="term-body" id="code-output" aria-live="polite" aria-label="Lumina Code session output"></div>
           <div id="code-attach-tray" class="term-tray" hidden></div>

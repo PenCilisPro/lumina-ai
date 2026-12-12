@@ -18,16 +18,20 @@ struct AddToChatSheet: View {
     let connectors: ConnectorStore
     @Binding var attachments: [Attachment]
     let onPick: (AttachSource) -> Void
+    /// Opens the VM's live screen; nil when no VM is set up.
+    let onScreen: (() -> Void)?
 
     @State private var path: [AddRoute]
     @State private var recent = RecentPhotos()
     @State private var picked: [String]
     @State private var adding = false
 
-    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, onPick: @escaping (AttachSource) -> Void) {
+    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, onScreen: (() -> Void)? = nil,
+         onPick: @escaping (AttachSource) -> Void) {
         self.connectors = connectors
         _attachments = attachments
         self.onPick = onPick
+        self.onScreen = onScreen
         var start: [AddRoute] = []
         switch DemoMode.screen {
         case "connectors": start = [.connectors]
@@ -76,6 +80,12 @@ struct AddToChatSheet: View {
                             row("Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true)
                         }
                         .buttonStyle(.plain)
+                    }
+                    if let onScreen {
+                        card {
+                            Button { onScreen() } label: { row("Your VM's screen", icon: "display", detail: String(localized: "Watch or take control")) }
+                                .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)

@@ -95,6 +95,7 @@ function createSandbox(cfg) {
         "--cpus", String(cfg.cpus),
         "--memory", String(cfg.memory), "--memory-swap", String(cfg.memory),
         "--pids-limit", String(cfg.pids),
+        "--shm-size", "256m",            /* Chromium on the VM's screen */
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
         "--network", cfg.network,
@@ -156,6 +157,40 @@ function createSandbox(cfg) {
     };
   }
 
+  /* the VM's screen: start it if needed (desktop.sh is idempotent) */
+  async function startDesktop(userId) {
+    const name = await ensure(userId);
+    touch(name);
+    const r = await docker(["exec", name, "sh", "/opt/lumina/desktop.sh"], { bin: cfg.bin, mergeErr: true, timeoutMs: 45000 });
+    if (r.code !== 0) throw new Error("The VM's screen didn't start: " + r.out.trim().slice(0, 300));
+    const m = /ok (\d+)x(\d+)/.exec(r.out);
+    return { width: m ? Number(m[1]) : 1280, height: m ? Number(m[2]) : 800 };
+  }
+
+  /* one mouse, keyboard or screenshot action (computer.js in the container) */
+  async function computer(userId, args) {
+    const name = await ensure(userId);
+    touch(name);
+    const r = await docker(["exec", "-i", name, "node", "/opt/lumina/computer.js"], {
+      bin: cfg.bin, stdin: JSON.stringify(args || {}), timeoutMs: 60000
+    });
+    touch(name);
+    if (r.killed) return { ok: false, output: "The screen action took too long and was stopped." };
+    try { return JSON.parse(r.out); }
+    catch (e) { return { ok: false, output: "Sandbox error: " + (r.err || r.out || "no output").trim().slice(0, 500) }; }
+  }
+
+  /* a byte pipe to one of the screen's VNC servers inside the container
+     (5900 watch, 5901 control); returns the child process */
+  async function vnc(userId, port) {
+    const name = await ensure(userId);
+    touch(name);
+    return spawn(cfg.bin, ["exec", "-i", name, "socat", "-", "TCP:127.0.0.1:" + Number(port)], { stdio: ["pipe", "pipe", "ignore"] });
+  }
+
+  /* someone is watching: don't stop the container as idle */
+  function keepAlive(userId) { touch(nameFor(userId)); }
+
   async function cancel(id) {
     const job = jobs.get(id);
     if (!job) return false;
@@ -185,7 +220,10 @@ function createSandbox(cfg) {
     return stopped;
   }
 
-  return { nameFor: nameFor, ensure: ensure, file: file, exec: exec, cancel: cancel, reset: reset, reap: reap, config: cfg };
+  return {
+    nameFor: nameFor, ensure: ensure, file: file, exec: exec, cancel: cancel, reset: reset, reap: reap,
+    startDesktop: startDesktop, computer: computer, vnc: vnc, keepAlive: keepAlive, config: cfg
+  };
 }
 
 module.exports = { createSandbox: createSandbox, cap: cap };

@@ -39,8 +39,15 @@ final class CodeStore {
     private var approvalWaiter: CheckedContinuation<ApprovalChoice, Never>? = nil
     /// Risks allowed with "Always" until the app closes.
     private var granted: Set<String> = []
+    /// A yes to the screen covers the rest of that reply's screen steps.
+    private var screenAllowedThisTurn = false
+    /// The VM's live screen (VMScreenSheet): shown when asked (/screen, the
+    /// monitor button) and when Lumina starts using the screen.
+    var showScreen = DemoMode.screen == "code-vm-screen"
+    /// A line under the sheet's title ("Lumina is using the screen").
+    private(set) var screenNote = ""
 
-    var usesVM: Bool { RunnerClient.isConfigured || DemoMode.screen == "code-vm" }
+    var usesVM: Bool { RunnerClient.isConfigured || DemoMode.screen.hasPrefix("code-vm") }
     static let maxSessions = 100
     static let maxMessages = 60
 
@@ -52,6 +59,7 @@ final class CodeStore {
         ]
         if RunnerClient.isConfigured {
             list.append(("/vm", "", "Show your VM's status and limits"))
+            list.append(("/screen", "", "Watch your VM's screen, or take control of it"))
             list.append(("/reset", "", "Delete everything in your VM workspace"))
         }
         return list
@@ -69,7 +77,7 @@ final class CodeStore {
         }
         let active = UserDefaults.standard.string(forKey: "code.active") ?? ""
         if let s = sessions.first(where: { $0.id == active }) { current = s }
-        if DemoMode.screen == "code-vm" { showVMDemo() }
+        if DemoMode.screen == "code-vm" || DemoMode.screen == "code-vm-screen" { showVMDemo() }
     }
 
     /// Screenshot mode: a VM session waiting on the user's OK for a command.
@@ -89,6 +97,21 @@ final class CodeStore {
         pendingApproval = PendingApproval(title: "Run command on your VM (bash)",
                                           detail: "cd todo-app && npm install && npm test",
                                           preview: "", risk: "exec")
+        if DemoMode.screen == "code-vm-screen" {
+            c.title = "Find a flight"
+            c.messages = [
+                ChatMessage(role: .user, content: "Find me the cheapest flight from Bangkok to Tokyo next Friday"),
+                ChatMessage(role: .assistant, content: "I'll open Google Flights on your VM and look.")
+            ]
+            current = c
+            sysLines = [
+                SysLine(text: "● screen: screenshot", after: 2),
+                SysLine(text: "  ⎿ 1280×800", after: 2),
+                SysLine(text: "● screen: click 742,496", after: 2)
+            ]
+            screenNote = "Lumina is using the screen. Watch, or take control."
+            pendingApproval = nil
+        }
     }
 
     static func blank() -> Conversation { Conversation(id: "code-" + newID(), title: "New session") }
@@ -180,6 +203,9 @@ final class CodeStore {
                     sys("Your VM isn't available: " + APIError.describe(error))
                 }
             }
+        case "/screen" where usesVM:
+            screenNote = ""
+            showScreen = true
         case "/reset" where usesVM:
             guard let auth else { return }
             if arg.lowercased() != "confirm" {
@@ -219,6 +245,7 @@ final class CodeStore {
         if text.hasPrefix("/") { command(text, settings: settings, auth: auth); return }
         current.messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
         save()
+        screenAllowedThisTurn = false
 
         let model = CodeModel.key(settings.codeModel)
         let history = current.messages.filter {
@@ -253,6 +280,14 @@ final class CodeStore {
                     r = await RunnerAgent.run(messages: wire, model: model.id, effort: effort, auth: auth,
                                               approve: { call, d in await self.askApproval(call, d) },
                                               onActivity: { line in self.sys(line) },
+                                              onScreen: {
+                                                  self.screenNote = String(localized: "Lumina is using the screen. Watch, or take control.")
+                                                  if !self.showScreen { self.showScreen = true }
+                                              },
+                                              onControl: { held in
+                                                  if held { self.sys(String(localized: "You have control of your VM's screen, so Lumina is waiting. Tap Hand back when you're done.")) }
+                                                  self.screenNote = held ? String(localized: "You have control. Lumina is waiting.") : ""
+                                              },
                                               onProgress: onProgress)
                 } catch {
                     r.error = APIError.message("Your VM isn't available: " + APIError.describe(error))
@@ -290,10 +325,16 @@ final class CodeStore {
         task?.cancel()
     }
 
+    /// A link to the VM's live screen, for VMScreenSheet.
+    func screenLink(auth: AuthService) async throws -> RunnerScreen {
+        try await RunnerClient.desktop(token: try await auth.validAccessToken())
+    }
+
     // MARK: - Approvals (Lumina Code on your VM)
 
     private func askApproval(_ call: RunnerCall, _ d: RunnerDescription) async -> Bool {
         if granted.contains(d.risk) { return true }
+        if screenAllowedThisTurn, d.risk == "screen" || d.risk == "computer" { return true }
         let choice: ApprovalChoice = await withCheckedContinuation { cont in
             approvalWaiter = cont
             pendingApproval = PendingApproval(title: d.title.isEmpty ? call.name : d.title,
@@ -301,6 +342,9 @@ final class CodeStore {
                                               preview: d.preview, risk: d.risk)
         }
         if choice == .always { granted.insert(d.risk) }
+        // Seeing the screen and using its mouse and keyboard are one thing
+        // to the person: one yes covers both, for the rest of this reply.
+        if choice != .deny, d.risk == "screen" || d.risk == "computer" { screenAllowedThisTurn = true }
         return choice != .deny
     }
 

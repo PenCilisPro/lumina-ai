@@ -29,12 +29,13 @@ function startRunner() {
     exec: async function (uid, job, cmd) { calls.push(["exec", uid, job, cmd]); return { ok: true, output: "hi\n", summary: "Done" }; },
     file: async function (uid, c) { calls.push(["file", uid, c.name]); return { ok: true, output: "a.txt" }; },
     cancel: async function (job) { calls.push(["cancel", job]); return true; },
-    reset: async function (uid) { calls.push(["reset", uid]); }
+    reset: async function (uid) { calls.push(["reset", uid]); },
+    startDesktop: async function (uid) { calls.push(["desktop", uid]); return { width: 1280, height: 800 }; }
   };
   const r = createRunner(cfg, { auth: auth, sandbox: sandbox });
   return new Promise(function (resolve) {
     r.server.listen(0, "127.0.0.1", function () {
-      resolve({ url: "http://127.0.0.1:" + r.server.address().port, calls: calls, close: function () { r.server.close(); } });
+      resolve({ url: "http://127.0.0.1:" + r.server.address().port, calls: calls, desktop: r.desktop, close: function () { r.server.close(); } });
     });
   });
 }
@@ -51,7 +52,10 @@ function browser(config, token, desktop) {
   win.window = win;
   const ctx = vm.createContext(Object.assign(win, {
     fetch: fetch, AbortController: AbortController, setTimeout: setTimeout, clearTimeout: clearTimeout,
-    localStorage: { getItem: function () { return null; }, setItem: function () {} }, console: console
+    localStorage: { getItem: function () { return null; }, setItem: function () {} }, console: console,
+    events: [],
+    CustomEvent: function (name, o) { this.type = name; this.detail = o && o.detail; },
+    dispatchEvent: function (e) { win.events.push([e.type, e.detail]); return true; }
   }));
   vm.runInContext(fs.readFileSync(path.join(ROOT, "js/runner.js"), "utf8"), ctx);
   return ctx;
@@ -100,6 +104,38 @@ test("js/runner.js turns refusals into plain errors", async function () {
   } finally { r.close(); }
 });
 
+test("js/runner.js gets a screen link and waits while the user has control", async function () {
+  const r = await startRunner();
+  try {
+    const ctx = browser({ runnerUrl: r.url }, "good-token-good-token-1");
+    const run = ctx.LM.runner;
+    const d = await run.desktop();
+    assert.match(d.url, /\/desktop#s=[A-Za-z0-9_-]{20,}$/);
+    assert.strictEqual((await run.control()).held, false);
+    run.computerBegin();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.events[0])), ["lumina:vm-screen", { reason: "agent" }]);
+    /* the user takes control from a screen: Lumina's next call waits */
+    const fakeWs = { close: function () {}, sendJSON: function () {}, send: function () {} };
+    r.desktop.screenOpened("u1", fakeWs, "control");
+    assert.strictEqual((await run.control()).held, true);
+    const started = Date.now();
+    const pending = run.run("job9", { name: "bash", args: { command: "echo hi" } });
+    setTimeout(function () { r.desktop.screenClosed("u1", fakeWs); }, 600);
+    const out = await pending;
+    assert.strictEqual(out.output, "hi\n");
+    assert.ok(Date.now() - started >= 1500, "it waited for the hand-back");
+    const ev = JSON.parse(JSON.stringify(ctx.events.map(function (e) { return e[0] + ":" + e[1].held; })));
+    assert.deepStrictEqual(ev.slice(1), ["lumina:vm-control:true", "lumina:vm-control:false"]);
+    /* stopping the task while the user has control ends the wait */
+    r.desktop.screenOpened("u1", fakeWs, "control");
+    const stopped = run.run("job10", { name: "bash", args: { command: "echo hi" } });
+    setTimeout(function () { run.cancel("job10"); }, 300);
+    const o2 = await stopped;
+    assert.strictEqual(o2.ok, false);
+    assert.match(o2.output, /stopped the task/);
+  } finally { r.close(); }
+});
+
 test("js/agent.js uses the VM with only the VM's tools", function () {
   const ctx = browser({ runnerUrl: "https://vm.example" }, "t");
   vm.runInContext(fs.readFileSync(path.join(ROOT, "js/agent.js"), "utf8"), ctx);
@@ -107,7 +143,7 @@ test("js/agent.js uses the VM with only the VM's tools", function () {
   assert.strictEqual(a.available(), true);
   assert.strictEqual(a.remote, true);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(a.TOOLS.map(function (t) { return t.function.name; }))),
-    ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch"]);
+    ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"]);
   /* commands still ask by default */
   assert.strictEqual(a.policyFor("exec"), "ask");
 });

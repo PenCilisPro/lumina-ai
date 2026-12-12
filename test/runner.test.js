@@ -133,7 +133,7 @@ test("API: health is open, everything else needs an allowed sign-in", async func
   assert.equal((await s.call("/v1/info", { token: OTHER })).status, 403);
   const info = await (await s.call("/v1/info")).json();
   assert.equal(info.cwd, "/workspace");
-  assert.deepEqual(info.tools, ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch"]);
+  assert.deepEqual(info.tools, ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"]);
   assert.equal(s.sandbox.calls.length, 0, "a refused caller never reaches the sandbox");
 });
 
@@ -145,7 +145,7 @@ test("API: runs tools in the caller's own sandbox", async function (t) {
   const b = await (await s.call("/v1/run", { body: { id: "job-1", call: { name: "bash", args: { command: "ls", timeout: 9, cwd: "src" } } } })).json();
   assert.equal(b.ok, true);
   assert.deepEqual(s.sandbox.calls[1], ["exec", "owner", "owner:job-1", "ls", 9, "/workspace/src"]);
-  const u = await (await s.call("/v1/run", { body: { call: { name: "computer", args: {} } } })).json();
+  const u = await (await s.call("/v1/run", { body: { call: { name: "github", args: {} } } })).json();
   assert.equal(u.ok, false);
   assert.match(u.output, /Unknown tool/);
 });

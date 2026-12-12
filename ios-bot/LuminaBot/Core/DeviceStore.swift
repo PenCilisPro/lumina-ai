@@ -12,7 +12,7 @@ import AlarmKit
 /// run a command on your Lumina VM. Nothing happens until you tap Add (or
 /// Run) under the message; Not now drops it.
 struct DeviceProposal: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut }
+    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut, screen }
     enum Status: String, Codable { case pending, working, added, declined, failed }
 
     var id: String = newID()
@@ -36,14 +36,14 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
 
     /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
     /// something to the phone.
-    var isRun: Bool { kind == .vm || kind == .shortcut }
+    var isRun: Bool { kind == .vm || kind == .shortcut || kind == .screen }
 
     /// How a VM command or shortcut went, in the history the companion reads.
     var historyNote: String {
-        let what = kind == .vm ? "VM command `\(title)`" : "shortcut \"\(title)\""
+        let what = kind == .vm ? "VM command `\(title)`" : kind == .screen ? "task on the VM's screen (\(title))" : "shortcut \"\(title)\""
         let out = output.map { $0.isEmpty ? "" : " Output:\n" + $0 } ?? ""
         switch status {
-        case .pending: return "[The \(what) is waiting for them to tap Run.]"
+        case .pending: return "[The \(what) is waiting for them to tap \(kind == .screen ? "Start" : "Run").]"
         case .working: return "[The \(what) is still running.]"
         case .added: return "[They ran the \(what).\(out.isEmpty ? " It gave no output." : out)]"
         case .declined: return "[They chose not to run the \(what).]"
@@ -59,6 +59,7 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .timer: "timer"
         case .vm: "terminal"
         case .shortcut: "square.stack.3d.up"
+        case .screen: "display"
         }
     }
 
@@ -70,12 +71,14 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .timer: String(localized: "Start a timer")
         case .vm: String(localized: "Run on your VM")
         case .shortcut: String(localized: "Run a shortcut")
+        case .screen: String(localized: "Use your VM's screen")
         }
     }
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
         if kind == .vm { return String(localized: "In your VM's sandbox") }
+        if kind == .screen { return String(localized: "In your VM's browser · you can watch or take over") }
         if kind == .shortcut {
             guard let input, !input.isEmpty else { return String(localized: "No input") }
             return String(localized: "Input: ") + input
@@ -307,7 +310,7 @@ final class DeviceStore {
             case .event: try await addEvent(p)
             case .reminder: try await addReminder(p)
             case .alarm, .timer: try await addAlarm(p)
-            case .vm, .shortcut:
+            case .vm, .shortcut, .screen:
                 // ChatStore runs these; they never reach the phone's stores.
                 throw DeviceError(message: String(localized: "That isn't something to add to your iPhone."))
             }

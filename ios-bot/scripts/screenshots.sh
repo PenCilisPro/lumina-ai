@@ -58,6 +58,10 @@ done
 for screen in chat; do
   shot lumina-dark "$screen"
 done
+# Lumi working on the VM's screen, and the live screen sheet.
+for screen in screen-task vm-screen; do
+  shot midnight "$screen"
+done
 
 # The call's Live Activity: the app's own drawing of all three layouts,
 # then the real compact Dynamic Island with a call running behind Settings.
