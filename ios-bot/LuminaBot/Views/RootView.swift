@@ -2,6 +2,24 @@ import SwiftUI
 
 enum BotTab: Hashable { case bot, tasks, you }
 
+/// Where you are in the app. It lives above the screen that rebuilds when
+/// the theme changes (theme colours are static), so a new theme or accent
+/// keeps you on the same tab and the same part of Settings.
+@MainActor
+@Observable
+final class NavState {
+    var tab: BotTab = {
+        switch DemoMode.screen {
+        case "tasks", "todo-edit": return .tasks
+        case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
+             "settings-look", "theme-demo": return .you
+        default: return .bot
+        }
+    }()
+    /// A Settings section to scroll back to once the screen rebuilds.
+    var settingsAnchor: String? = nil
+}
+
 /// Three tabs: your companion, your list, and you (settings).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
@@ -13,16 +31,12 @@ struct RootView: View {
     @Environment(DeviceStore.self) private var device
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var tab: BotTab = {
-        switch DemoMode.screen {
-        case "tasks", "todo-edit": return .tasks
-        case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound": return .you
-        default: return .bot
-        }
-    }()
+    /// Kept above the theme rebuild, so changing the theme leaves you where you were.
+    @Environment(NavState.self) private var nav
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var nav = nav
+        TabView(selection: $nav.tab) {
             HomeView()
                 .tabItem { Label("Bot", systemImage: "sparkles") }
                 .tag(BotTab.bot)
@@ -53,6 +67,7 @@ struct RootView: View {
         // Usage is counted on the server per account, so the main Lumina app
         // spends the same daily limit. Read it again whenever we come back.
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { chat.flush() }
             guard phase == .active, !DemoMode.isOn else { return }
             Task {
                 await device.refresh()
@@ -63,10 +78,10 @@ struct RootView: View {
             if let kind = note.object as? String { runCheckIn(kind) }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openTasks)) { _ in
-            tab = .tasks
+            nav.tab = .tasks
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in
-            tab = .bot
+            nav.tab = .bot
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiAskBridge.ask)) { _ in
             askLumiIfPending()
@@ -80,7 +95,7 @@ struct RootView: View {
     /// companion. If a reply is still coming, it waits for the next one.
     private func askLumiIfPending() {
         guard let text = LumiAskBridge.pending, !DemoMode.isOn else { return }
-        tab = .bot
+        nav.tab = .bot
         guard !chat.generating else { return }
         LumiAskBridge.pending = nil
         chat.send(text, companion: companions.active, settings: settings, todos: todos, auth: auth, account: account)
@@ -88,7 +103,7 @@ struct RootView: View {
 
     private func runCheckIn(_ kind: String) {
         AppDelegate.pendingCheckIn = nil
-        tab = .bot
+        nav.tab = .bot
         chat.checkIn(kind, companion: companions.active, settings: settings, todos: todos, auth: auth, account: account)
     }
 }

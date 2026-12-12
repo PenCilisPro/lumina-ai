@@ -83,6 +83,34 @@ shot midnight composer-mic
 shot light composer-mic
 # A file waiting to send in a group chat.
 shot midnight group-attach
+
+# 1.6: the voice picker, the theme section, a call ringing, what a call
+# added (on the call and in the chat afterwards).
+for screen in settings-voices settings-look call-ringing call-added call-actions; do
+  shot midnight "$screen"
+done
+shot light call-actions
+
+# 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
+# call button opening a ringing call, and a theme change that stays put.
+record() { # theme screen seconds
+  local theme="$1" screen="$2" secs="$3"
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}-${theme}.mp4" &
+  local rec=$!
+  sleep 1
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
+  sleep "$secs"
+  kill -INT "$rec" 2>/dev/null || true
+  wait "$rec" 2>/dev/null || true
+  echo "recorded ${screen}-${theme}"
+}
+record midnight send-demo 9 || true
+record light send-demo 9 || true
+record midnight call-demo 7 || true
+record midnight theme-demo 7 || true
+shot midnight theme-demo
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen call-island -set.theme midnight >/dev/null
 sleep 6
