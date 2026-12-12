@@ -21,6 +21,11 @@ enum LuminaConfig {
     /// Empty = "Checkout opens soon", as on the website.
     static let checkout: [String: String] = ["pro": "", "max": "", "ultra": ""]
 
+    /// Your own VM for Lumina Code and Lumina Bot (runner/SETUP.md), e.g.
+    /// URL(string: "https://1-2-3-4.sslip.io"). nil = Code is chat-only.
+    /// Only the accounts listed on the VM can use it.
+    static let runnerURL: URL? = nil
+
     /// Lumina Bot's App Store page (the app in ios-bot/). nil until it's
     /// published, so "Get Lumina Bot" says it isn't out yet.
     static let luminaBotAppStoreURL: URL? = nil

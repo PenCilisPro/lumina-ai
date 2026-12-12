@@ -17,7 +17,7 @@ struct CodeView: View {
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
     @State private var historyIndex = -1
-    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model"
+    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model" && !DemoMode.screen.hasPrefix("code-vm")
     @State private var showModel = DemoMode.screen == "code-model"
     /// Camera, Photos or Files picked in the + sheet; opened once it's gone.
     @State private var pendingPick: AttachSource?
@@ -34,6 +34,7 @@ struct CodeView: View {
         VStack(spacing: 0) {
             head
             output
+            if let a = code.pendingApproval { approvalCard(a) }
             if !commandMatches.isEmpty { commandMenu }
             AttachTray(attachments: $attachments, busy: attachBusy)
                 .padding(.horizontal, 12)
@@ -59,6 +60,11 @@ struct CodeView: View {
             }
         }
         .sheet(isPresented: $showModel) { CodeModelSheet() }
+        .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
+            VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
+                if let a = code.pendingApproval { approvalCard(a) }
+            }
+        }
         .task { await connectors.load(auth: auth) }
     }
 
@@ -114,6 +120,17 @@ struct CodeView: View {
                 .foregroundStyle(Self.termDim)
                 .lineLimit(1)
             Spacer(minLength: 4)
+            if code.usesVM {
+                Button {
+                    code.command("/screen", settings: settings, auth: auth)
+                } label: {
+                    Image(systemName: "display")
+                        .font(.system(size: 15))
+                        .foregroundStyle(code.showScreen ? Theme.accent : Self.termDim)
+                        .frame(width: 32, height: 32)
+                }
+                .accessibilityLabel("Show your VM's screen")
+            }
             Button {
                 code.command("/clear", settings: settings)
             } label: {
@@ -164,8 +181,13 @@ struct CodeView: View {
             Text(verbatim: "✻ Welcome to Lumina Code")
                 .font(.system(size: 14, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
-            Text("Your agentic coding assistant — build, debug, refactor, explain.")
-            Text("Type / for commands · switch models from the status bar below.")
+            if code.usesVM {
+                Text(verbatim: "Runs on your VM (\(RunnerClient.baseURL?.host ?? "")) in /workspace.")
+                Text("Commands and edits ask first · /screen shows the VM's screen · /vm shows limits · /reset wipes the workspace.")
+            } else {
+                Text("Your agentic coding assistant — build, debug, refactor, explain.")
+                Text("Type / for commands · switch models from the status bar below.")
+            }
         }
         .font(.system(size: 12.5, design: .monospaced))
         .foregroundStyle(Self.termDim)
@@ -175,9 +197,54 @@ struct CodeView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
     }
 
+    /// "Run command on your VM (bash)" with Allow / Always / Deny.
+    private func approvalCard(_ a: PendingApproval) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "? " + a.title)
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Self.termText)
+            // Short commands keep their own height; long ones scroll.
+            let detailText = Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(Color(hex: 0xc8c8d0))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            if Self.isShort(a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview) {
+                detailText
+            } else {
+                ScrollView { detailText }.frame(height: 160)
+            }
+            HStack(spacing: 8) {
+                Button("Allow") { code.answer(.once) }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button(a.risk == "exec" ? "Always for commands"
+                       : a.risk == "screen" || a.risk == "computer" ? "Always for the screen" : "Always for edits") { code.answer(.always) }
+                    .buttonStyle(.bordered)
+                Button("Deny", role: .destructive) { code.answer(.deny) }
+                    .buttonStyle(.bordered)
+            }
+            .font(.system(size: 13))
+        }
+        .padding(12)
+        .background(Self.termHead, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// Fits in the card without scrolling (a flexible frame would always
+    /// stretch to its full height).
+    static func isShort(_ text: String) -> Bool {
+        text.count <= 500 && text.split(separator: "\n", omittingEmptySubsequences: false).count <= 8
+    }
+
     private func sysLine(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(verbatim: "ℹ").foregroundStyle(Theme.accent)
+        // Tool activity ("● bash: …", "  ⎿ Done", "✗ …") reads like the
+        // desktop transcript, without the info mark.
+        let lead = text.trimmingCharacters(in: .whitespaces)
+        let activity = lead.hasPrefix("●") || lead.hasPrefix("⎿") || lead.hasPrefix("✗")
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if !activity { Text(verbatim: "ℹ").foregroundStyle(Theme.accent) }
             Text(verbatim: text).foregroundStyle(Color(hex: 0x9a9aa4))
         }
         .font(.system(size: 12.5, design: .monospaced))

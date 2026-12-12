@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Your VM's screen · Lumina</title>
+<link rel="stylesheet" href="/desktop.css">
+<script type="module" src="/desktop.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="state" id="state" role="status" aria-live="polite">
+      <span class="dot" id="dot"></span><span id="stateText">Connecting to your VM…</span>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="kbd" type="button" hidden aria-label="Show keyboard">Keyboard</button>
+      <button class="primary" id="take" type="button" disabled>Take control</button>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <div class="screen" id="screen"></div>
+    <div class="overlay" id="overlay" aria-hidden="true">
+      <div class="lumi" id="lumi">
+        <svg class="arrow" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5l15.5 9.2-6.6 1.6 3.9 7.1-3 1.6-3.9-7.2L4 19.5z"/></svg>
+        <span class="tag" id="lumiTag">Lumina</span>
+      </div>
+      <div class="ripple" id="ripple"></div>
+    </div>
+    <div class="note" id="note" hidden></div>
+  </main>
+  <textarea id="keys" class="keys" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Type on your VM"></textarea>
+</body>
+</html>

@@ -42,6 +42,13 @@ const LUMINA_CONFIG = {
   },
 
   /* ------------------------------------------------------------------
+   * RUNNER — your own VM for Lumina Code on the web (runner/SETUP.md).
+   * Empty = the web Code tab is chat-only. On Vercel, set the env var
+   * LUMINA_RUNNER_URL instead; the build writes it here.
+   * ------------------------------------------------------------------ */
+  runnerUrl: "",
+
+  /* ------------------------------------------------------------------
    * BILLING — checkout links for the Upgrade buttons (js/plans.js has
    * the plans and limits). Paste a payment link per plan, e.g. a Stripe
    * Payment Link. Empty = the button reads "Checkout opens soon".

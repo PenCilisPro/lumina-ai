@@ -17,6 +17,8 @@
   const MAX_SESSIONS = 100;   // oldest unpinned ones go first
   /* per session; agent sessions in the desktop app hold tool steps too */
   const DESKTOP = !!(LM.agent && LM.agent.available());
+  /* on the web with a VM runner (js/runner.js): tools work, on the VM */
+  const REMOTE = DESKTOP && !!LM.agent.remote;
   const MAX_MESSAGES = DESKTOP ? 400 : 60;
 
   const code = {
@@ -39,7 +41,13 @@
     { cmd: "/usage", args: "", desc: "Show your daily limit, this session and the context window" },
     { cmd: "/compact", args: "[focus]", desc: "Summarize this session to free context" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
-  ].concat(DESKTOP ? [
+  ].concat(REMOTE ? [
+    { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
+    { cmd: "/vm", args: "", desc: "Show your VM's status and limits" },
+    { cmd: "/screen", args: "", desc: "Watch your VM's screen, or take control of it" },
+    { cmd: "/reset", args: "", desc: "Delete everything in your VM workspace" },
+    { cmd: "/autocompact", args: "[on|off]", desc: "Compact automatically near the context limit" }
+  ] : DESKTOP ? [
     { cmd: "/folder", args: "", desc: "Choose the project folder" },
     { cmd: "/cd", args: "<path>", desc: "Change the project folder" },
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
@@ -516,10 +524,16 @@
   function renderWelcome() {
     if (code.session.messages.length) return;
     const info = DESKTOP ? (LM.agent.info || {}) : null;
-    const where = DESKTOP
+    const where = REMOTE
+      ? (info.cwd ? "On your VM · cwd: " + esc(info.cwd) : "Your VM isn't answering" + (LM.agent.infoError ? ": " + esc(LM.agent.infoError) : "."))
+      : DESKTOP
       ? (info.cwd ? "cwd: " + esc(info.cwd) : 'No folder yet. Type <b>/folder</b> to choose one.')
       : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
-    const tips = DESKTOP
+    const tips = REMOTE
+      ? ["Ask Lumina Code to build, run or fix something on your VM",
+         "Commands ask first · <b>/screen</b> shows the VM's screen · <b>/vm</b> shows limits · <b>/reset</b> wipes it",
+         "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
+      : DESKTOP
       ? ["Ask Lumina Code to build, fix or explain something in this folder",
          "<b>/github login</b> and <b>/google login</b> connect your accounts",
          "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
@@ -926,11 +940,123 @@
     return true;
   }
 
+  /* ---------------- your VM's screen (web, with a VM runner) ----------------
+     The runner serves a live viewer of the VM's desktop (runner/public/).
+     It opens docked above the session when you ask (/screen or the monitor
+     button) and on its own when Lumina starts using the screen, so you can
+     watch Lumina's cursor. "Take control" inside it hands you the mouse and
+     keyboard; Lumina waits until you hand it back.                      */
+
+  const screen = { open: false, big: false, loading: false, url: "" };
+
+  function screenEls() {
+    return {
+      panel: document.getElementById("code-screen-panel"),
+      frame: document.getElementById("code-screen-frame"),
+      note: document.getElementById("code-screen-note"),
+      btn: document.getElementById("code-screen"),
+      big: document.getElementById("code-screen-big")
+    };
+  }
+
+  function screenMsg(text) {
+    const e = screenEls();
+    e.frame.innerHTML = '<div class="term-screen-msg">' + esc(text) + '</div>';
+  }
+
+  function setScreenNote(text) {
+    const e = screenEls();
+    if (e.note) e.note.textContent = text || "";
+  }
+
+  async function openScreen(why) {
+    if (!REMOTE) return;
+    const e = screenEls();
+    if (!e.panel) return;
+    e.panel.hidden = false;
+    screen.open = true;
+    e.btn.classList.add("is-live");
+    if (why === "agent") setScreenNote("Lumina is using the screen. You can watch, or take control.");
+    if (screen.url || screen.loading) return;
+    screen.loading = true;
+    screenMsg("Starting your VM's screen…");
+    try {
+      const d = await LM.agent.bridge.desktop();
+      if (!d || !d.url || !/^https?:\/\//.test(d.url)) throw new Error("Your VM didn't send a screen link.");
+      if (!screen.open) return;   /* closed while it was starting */
+      screen.url = d.url;
+      const f = document.createElement("iframe");
+      f.title = "Your VM's screen";
+      f.src = d.url;
+      f.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
+      e.frame.innerHTML = "";
+      e.frame.appendChild(f);
+      if (!why || why === "you") setScreenNote(d.width ? d.width + "×" + d.height : "");
+    } catch (err) {
+      screenMsg(err && err.status === 404
+        ? "This VM's runner is too old for a screen. Update it with runner/setup.sh, then try again."
+        : cleanErr(err));
+    } finally { screen.loading = false; }
+  }
+
+  function closeScreen() {
+    const e = screenEls();
+    if (!e.panel) return;
+    e.panel.hidden = true;
+    e.panel.classList.remove("is-big");
+    e.btn.classList.remove("is-live");
+    e.frame.innerHTML = "";      /* closes the viewer, which hands control back */
+    screen.open = false;
+    screen.big = false;
+    screen.url = "";
+  }
+
+  function initScreen() {
+    const e = screenEls();
+    if (!REMOTE || !e.btn) return;
+    e.btn.addEventListener("click", function () { if (screen.open) closeScreen(); else openScreen("you"); });
+    document.getElementById("code-screen-close").addEventListener("click", closeScreen);
+    e.big.addEventListener("click", function () {
+      screen.big = !screen.big;
+      e.panel.classList.toggle("is-big", screen.big);
+      e.big.setAttribute("aria-label", screen.big ? "Make the screen smaller" : "Make the screen bigger");
+      e.big.title = screen.big ? "Smaller" : "Bigger";
+    });
+    window.addEventListener("lumina:vm-screen", function () { if (!screen.open) openScreen("agent"); });
+    window.addEventListener("lumina:vm-control", function (ev) {
+      const held = !!(ev.detail && ev.detail.held);
+      if (held) sysLine("You have control of your VM's screen, so Lumina is waiting. Press Hand back on the screen when you're done.");
+      setScreenNote(held ? "You have control. Lumina is waiting." : "");
+    });
+    LM.agent.refreshInfo().then(function (i) { e.btn.hidden = !(i && i.screen); });
+  }
+
   /* ---------------- desktop-only commands ---------------- */
 
   function desktopCommand(cmd, arg, parts) {
     const b = LM.agent.bridge;
     const sub = (parts[1] || "").toLowerCase();
+    if (REMOTE) {
+      if (["/folder", "/cd", "/open", "/github", "/google"].indexOf(cmd) >= 0) {
+        sysLine(cmd + " is for the desktop app. Here Lumina Code works in /workspace on your VM.");
+        return true;
+      }
+      if (cmd === "/vm") {
+        LM.agent.refreshInfo().then(function (i) {
+          if (!i.cwd) { sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer")); return; }
+          const l = i.limits || {};
+          sysLine("Your VM (" + b.url.replace(/^https:\/\//, "") + ") is up. Workspace " + i.cwd + " · " + l.cpus + " CPU · " + l.memory + " memory" +
+            (l.disk ? " · " + l.disk + " disk" : "") + " · commands stop after " + l.maxTimeoutSec + "s · internet " + (i.network === "none" ? "off" : "on") + ".");
+        });
+        return true;
+      }
+      if (cmd === "/screen") { openScreen("you"); return true; }
+      if (cmd === "/reset") {
+        if (sub !== "confirm") { sysLine("This deletes every file in /workspace on your VM and stops anything running there. Type /reset confirm to do it."); return true; }
+        b.reset().then(function () { sysLine("Your VM workspace is empty again."); }).catch(function (e) { sysLine(cleanErr(e)); });
+        return true;
+      }
+    }
     if (cmd === "/folder") { pickFolder(); return true; }
     if (cmd === "/cd") {
       if (!arg) { pickFolder(); return true; }
@@ -1186,6 +1312,10 @@
   /* desktop: the model works in steps, using tools (js/agent.js) */
   async function agentSend(sess) {
     if (!(LM.agent.info && LM.agent.info.cwd)) await LM.agent.refreshInfo();
+    if (LM.agent.remote && !LM.agent.info.cwd) {
+      sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer") + " Lumina Code runs there on the web (runner/SETUP.md).");
+      return;
+    }
     if (!LM.agent.info.cwd) {
       sysLine("Choose a project folder first — Lumina Code works inside it.");
       const d = await LM.agent.bridge.pickFolder();
@@ -1483,6 +1613,7 @@
     }
 
     els.clear.addEventListener("click", function () { handleCommand("/clear"); els.input.focus(); });
+    initScreen();
 
     els.input.addEventListener("input", function () {
       code.histIdx = -1;

@@ -10,8 +10,21 @@ struct SysLine: Identifiable, Equatable {
     let after: Int
 }
 
+/// A tool call waiting for the user's OK (Lumina Code on your VM).
+struct PendingApproval: Identifiable {
+    let id = UUID()
+    let title: String
+    let detail: String
+    let preview: String
+    let risk: String
+}
+
+enum ApprovalChoice { case once, always, deny }
+
 /// Lumina Code sessions (js/code.js): their own history, apart from chats,
 /// kept on this device only (not synced, like the website).
+/// With LuminaConfig.runnerURL set, replies can use tools on the user's VM
+/// (RunnerAgent); otherwise Code is chat-only.
 @MainActor
 @Observable
 final class CodeStore {
@@ -21,14 +34,36 @@ final class CodeStore {
     private(set) var generating = false
     private(set) var sysLines: [SysLine] = []
     private var task: Task<Void, Never>? = nil
+    /// A VM tool call waiting for Allow / Deny.
+    private(set) var pendingApproval: PendingApproval? = nil
+    private var approvalWaiter: CheckedContinuation<ApprovalChoice, Never>? = nil
+    /// Risks allowed with "Always" until the app closes.
+    private var granted: Set<String> = []
+    /// A yes to the screen covers the rest of that reply's screen steps.
+    private var screenAllowedThisTurn = false
+    /// The VM's live screen (VMScreenSheet): shown when asked (/screen, the
+    /// monitor button) and when Lumina starts using the screen.
+    var showScreen = DemoMode.screen == "code-vm-screen"
+    /// A line under the sheet's title ("Lumina is using the screen").
+    private(set) var screenNote = ""
+
+    var usesVM: Bool { RunnerClient.isConfigured || DemoMode.screen.hasPrefix("code-vm") }
     static let maxSessions = 100
     static let maxMessages = 60
 
-    static let commands: [(cmd: String, args: String, desc: String)] = [
-        ("/model", "[name]", "Switch model, or list them"),
-        ("/clear", "", "Start a new session"),
-        ("/help", "", "Show commands and shortcuts")
-    ]
+    static let commands: [(cmd: String, args: String, desc: String)] = {
+        var list: [(cmd: String, args: String, desc: String)] = [
+            ("/model", "[name]", "Switch model, or list them"),
+            ("/clear", "", "Start a new session"),
+            ("/help", "", "Show commands and shortcuts")
+        ]
+        if RunnerClient.isConfigured {
+            list.append(("/vm", "", "Show your VM's status and limits"))
+            list.append(("/screen", "", "Watch your VM's screen, or take control of it"))
+            list.append(("/reset", "", "Delete everything in your VM workspace"))
+        }
+        return list
+    }()
 
     private let fileURL: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -42,6 +77,41 @@ final class CodeStore {
         }
         let active = UserDefaults.standard.string(forKey: "code.active") ?? ""
         if let s = sessions.first(where: { $0.id == active }) { current = s }
+        if DemoMode.screen == "code-vm" || DemoMode.screen == "code-vm-screen" { showVMDemo() }
+    }
+
+    /// Screenshot mode: a VM session waiting on the user's OK for a command.
+    private func showVMDemo() {
+        var c = Self.blank()
+        c.title = "Fix the failing test"
+        c.messages = [
+            ChatMessage(role: .user, content: "Clone my todo app and fix the failing test"),
+            ChatMessage(role: .assistant, content: "I'll clone it, run the tests, and look at the failure.")
+        ]
+        current = c
+        sysLines = [
+            SysLine(text: "● bash: git clone https://github.com/example/todo-app", after: 2),
+            SysLine(text: "  ⎿ Done", after: 2),
+            SysLine(text: "● read_file: todo-app/src/list.js", after: 2)
+        ]
+        pendingApproval = PendingApproval(title: "Run command on your VM (bash)",
+                                          detail: "cd todo-app && npm install && npm test",
+                                          preview: "", risk: "exec")
+        if DemoMode.screen == "code-vm-screen" {
+            c.title = "Find a flight"
+            c.messages = [
+                ChatMessage(role: .user, content: "Find me the cheapest flight from Bangkok to Tokyo next Friday"),
+                ChatMessage(role: .assistant, content: "I'll open Google Flights on your VM and look.")
+            ]
+            current = c
+            sysLines = [
+                SysLine(text: "● screen: screenshot", after: 2),
+                SysLine(text: "  ⎿ 1280×800", after: 2),
+                SysLine(text: "● screen: click 742,496", after: 2)
+            ]
+            screenNote = "Lumina is using the screen. Watch, or take control."
+            pendingApproval = nil
+        }
     }
 
     static func blank() -> Conversation { Conversation(id: "code-" + newID(), title: "New session") }
@@ -101,7 +171,7 @@ final class CodeStore {
     func sys(_ text: String) { sysLines.append(SysLine(text: text, after: current.messages.count)) }
 
     /// A line starting with "/" is a command. Returns the new model key when /model switched it.
-    func command(_ text: String, settings: AppSettings) {
+    func command(_ text: String, settings: AppSettings, auth: AuthService? = nil) {
         let parts = text.trimmingCharacters(in: .whitespaces).split(separator: " ", omittingEmptySubsequences: true)
         let cmd = parts.first.map { $0.lowercased() } ?? ""
         let arg = parts.dropFirst().joined(separator: " ")
@@ -121,6 +191,34 @@ final class CodeStore {
                 setModel(m.key, settings: settings)
             } else {
                 sys("No model called “\(arg)”. Try: " + CodeModel.all.map(\.key).joined(separator: ", ") + ".")
+            }
+        case "/vm" where usesVM:
+            guard let auth else { return }
+            Task {
+                do {
+                    let i = try await RunnerClient.info(token: try await auth.validAccessToken())
+                    let l = i.limits
+                    sys("Your VM (\(RunnerClient.baseURL?.host ?? "")) is up. Workspace \(i.cwd) · \(l?.cpus ?? "?") CPU · \(l?.memory ?? "?") memory · commands stop after \(l?.maxTimeoutSec ?? 300)s · internet \(i.network == "none" ? "off" : "on").")
+                } catch {
+                    sys("Your VM isn't available: " + APIError.describe(error))
+                }
+            }
+        case "/screen" where usesVM:
+            screenNote = ""
+            showScreen = true
+        case "/reset" where usesVM:
+            guard let auth else { return }
+            if arg.lowercased() != "confirm" {
+                sys("This deletes every file in /workspace on your VM and stops anything running there. Type /reset confirm to do it.")
+                return
+            }
+            Task {
+                do {
+                    try await RunnerClient.reset(token: try await auth.validAccessToken())
+                    sys("Your VM workspace is empty again.")
+                } catch {
+                    sys(APIError.describe(error))
+                }
             }
         default:
             sys("Unknown command \(cmd) — try /help")
@@ -144,9 +242,10 @@ final class CodeStore {
               auth: AuthService, account: AccountState,
               skill: InstalledSkill? = nil, connectors: Bool = false) {
         guard !generating else { return }
-        if text.hasPrefix("/") { command(text, settings: settings); return }
+        if text.hasPrefix("/") { command(text, settings: settings, auth: auth); return }
         current.messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
         save()
+        screenAllowedThisTurn = false
 
         let model = CodeModel.key(settings.codeModel)
         let history = current.messages.filter {
@@ -161,17 +260,42 @@ final class CodeStore {
         generating = true
         let sessionID = current.id
         let effort = settings.effort
+        let vm = usesVM
 
         task = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort,
-                                          connectors: connectors, auth: auth,
-                                          onProgress: { p in
+            let onProgress: (ReplyResult) -> Void = { p in
                 self.update(reply.id, in: sessionID) { m in
                     m.content = p.text
                     m.reasoning = p.reasoning.isEmpty ? nil : p.reasoning
                 }
-            })
+            }
+            var r = ReplyResult()
+            if vm {
+                // Lumina Code on your VM: the model gets the VM's tools.
+                var wire = payload
+                do {
+                    let info = try await RunnerClient.info(token: try await auth.validAccessToken())
+                    wire.insert(["role": "system", "content": RunnerClient.systemPrompt(info)], at: 0)
+                    r = await RunnerAgent.run(messages: wire, model: model.id, effort: effort, auth: auth,
+                                              approve: { call, d in await self.askApproval(call, d) },
+                                              onActivity: { line in self.sys(line) },
+                                              onScreen: {
+                                                  self.screenNote = String(localized: "Lumina is using the screen. Watch, or take control.")
+                                                  if !self.showScreen { self.showScreen = true }
+                                              },
+                                              onControl: { held in
+                                                  if held { self.sys(String(localized: "You have control of your VM's screen, so Lumina is waiting. Tap Hand back when you're done.")) }
+                                                  self.screenNote = held ? String(localized: "You have control. Lumina is waiting.") : ""
+                                              },
+                                              onProgress: onProgress)
+                } catch {
+                    r.error = APIError.message("Your VM isn't available: " + APIError.describe(error))
+                }
+            } else {
+                r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort,
+                                          connectors: connectors, auth: auth, onProgress: onProgress)
+            }
             self.update(reply.id, in: sessionID) { m in
                 m.content = r.text
                 m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
@@ -196,7 +320,41 @@ final class CodeStore {
         }
     }
 
-    func stop() { task?.cancel() }
+    func stop() {
+        answer(.deny)
+        task?.cancel()
+    }
+
+    /// A link to the VM's live screen, for VMScreenSheet.
+    func screenLink(auth: AuthService) async throws -> RunnerScreen {
+        try await RunnerClient.desktop(token: try await auth.validAccessToken())
+    }
+
+    // MARK: - Approvals (Lumina Code on your VM)
+
+    private func askApproval(_ call: RunnerCall, _ d: RunnerDescription) async -> Bool {
+        if granted.contains(d.risk) { return true }
+        if screenAllowedThisTurn, d.risk == "screen" || d.risk == "computer" { return true }
+        let choice: ApprovalChoice = await withCheckedContinuation { cont in
+            approvalWaiter = cont
+            pendingApproval = PendingApproval(title: d.title.isEmpty ? call.name : d.title,
+                                              detail: d.detail.isEmpty ? call.label : d.detail,
+                                              preview: d.preview, risk: d.risk)
+        }
+        if choice == .always { granted.insert(d.risk) }
+        // Seeing the screen and using its mouse and keyboard are one thing
+        // to the person: one yes covers both, for the rest of this reply.
+        if choice != .deny, d.risk == "screen" || d.risk == "computer" { screenAllowedThisTurn = true }
+        return choice != .deny
+    }
+
+    /// The user's answer to `pendingApproval`.
+    func answer(_ choice: ApprovalChoice) {
+        let w = approvalWaiter
+        approvalWaiter = nil
+        pendingApproval = nil
+        w?.resume(returning: choice)
+    }
 
     /// "≈3% context"
     var contextPercent: Double? {

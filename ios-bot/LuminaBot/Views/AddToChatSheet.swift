@@ -20,6 +20,8 @@ struct AddToChatSheet: View {
     /// Group chats: connectors and skills don't apply there, so only the model shows.
     var inGroup = false
     let onPick: (AttachSource) -> Void
+    /// Opens the VM's live screen; nil when no VM is set up.
+    let onScreen: (() -> Void)?
 
     @State private var path: [AddRoute]
     @State private var recent = RecentPhotos()
@@ -27,11 +29,13 @@ struct AddToChatSheet: View {
     @State private var adding = false
 
     init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, inGroup: Bool = false,
+         onScreen: (() -> Void)? = nil,
          onPick: @escaping (AttachSource) -> Void) {
         self.connectors = connectors
         _attachments = attachments
         self.inGroup = inGroup
         self.onPick = onPick
+        self.onScreen = onScreen
         var start: [AddRoute] = []
         switch DemoMode.screen {
         case "connectors": start = [.connectors]
@@ -82,6 +86,12 @@ struct AddToChatSheet: View {
                             row("Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true)
                         }
                         .buttonStyle(.plain)
+                    }
+                    if let onScreen {
+                        card {
+                            Button { onScreen() } label: { row("Your VM's screen", icon: "display", detail: String(localized: "Watch or take control")) }
+                                .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)

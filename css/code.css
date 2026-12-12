@@ -643,6 +643,57 @@
 .term-when { margin-left: 6px; font-size: 12px; color: #6e6e78; }
 .term-acts button.speaking, .msg-action.speaking { color: var(--accent-primary); }
 
+/* ---------------- your VM's screen (web, with a VM runner) ----------------
+   A live view of the VM's desktop, served by the runner. Lumina's cursor
+   shows in it; the viewer's own "Take control" button hands over the mouse
+   and keyboard. Docked above the session, or filling the terminal.      */
+
+#code-screen + #code-clear { margin-left: 0; }
+#code-screen.is-live { color: var(--accent, #8b7cf6); }
+
+.term-screen {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #26262b;
+  background: #0b0b10;
+}
+.term-screen[hidden] { display: none; }
+.term-screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 14px;
+  background: #151519;
+  font-size: 12px;
+}
+.term-screen-bar .term-head-btn { width: 26px; height: 26px; }
+.term-screen-bar .term-head-btn + .term-head-btn { margin-left: 0; }
+.term-screen-title { color: #e8e8ec; font-weight: 600; }
+.term-screen-note { color: #8a8a93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.term-screen-frame {
+  position: relative;
+  height: min(46vh, 520px);
+  min-height: 220px;
+}
+.term-screen-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0b0b10; }
+.term-screen-msg {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  padding: 20px; text-align: center;
+  color: #a1a1aa; font-size: 13px; line-height: 1.5;
+}
+.term-screen.is-big {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-bottom: 0;
+}
+.term-screen.is-big .term-screen-frame { flex: 1; height: auto; }
+
+@media (max-width: 640px) {
+  .term-screen-frame { height: 38vh; min-height: 200px; }
+}
+
 /* ---------------- "Runs on": your own computer (js/remote.js) ---------------- */
 
 .term-where {

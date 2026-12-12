@@ -9,6 +9,9 @@ import Foundation
 ///   [[reminder: Pay rent | 2026-12-15 09:00]]
 ///   [[alarm: 2026-12-12 06:30 | Gym]]
 ///   [[timer: 10 | Pasta]]   (minutes)
+///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
+///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
+///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
 /// and now and then reacts to your message:
 ///   [[react: 😂]]
 /// The app hides them and shows what changed, or what's proposed, under the message.
@@ -22,8 +25,9 @@ enum ActionParser {
     }
 
     private static let regex: NSRegularExpression = {
-        // [[ kind : title ( | when )? ]]
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react)\s*:\s*([^\]]*?)\s*\]\]"#
+        // [[ kind : title ( | when )? ]]. The body may hold a single "]"
+        // (a shell test like [ -f x ]), but not "]]".
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -38,6 +42,21 @@ enum ActionParser {
             guard let first = fields.first, !first.isEmpty else { continue }
             let second = fields.count > 1 ? fields[1] : ""
             switch kind {
+            case "vm":
+                // The whole body is the command: pipes belong to the shell.
+                let command = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard RunnerClient.isConfigured, !command.isEmpty, command.count <= 2000 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .vm, title: command)))
+            case "screen":
+                // The whole body is the task, in words.
+                let task = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard RunnerClient.isConfigured, !task.isEmpty, task.count <= 500 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .screen, title: task)))
+            case "shortcut":
+                guard first.count <= 120 else { continue }
+                let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)
+                actions.append(.propose(DeviceProposal(kind: .shortcut, title: first,
+                                                       input: input.isEmpty ? nil : String(input.prefix(2000)))))
             case "react":
                 // One emoji, nothing else.
                 guard first.count == 1, let ch = first.first,

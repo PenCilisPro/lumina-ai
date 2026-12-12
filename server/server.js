@@ -101,6 +101,7 @@ const STATIC_ROUTES = [
   "/js/api.js", "js/api.js",
   "/js/ai.js", "js/ai.js",
   "/js/chat.js", "js/chat.js",
+  "/js/runner.js", "js/runner.js",
   "/js/agent.js", "js/agent.js",
   "/js/code.js", "js/code.js",
   "/js/bot.js", "js/bot.js",

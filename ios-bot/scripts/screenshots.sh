@@ -49,7 +49,7 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
-for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device attach connectors skills models call tasks todo-edit companions companion-edit companion-look settings settings-device settings-bottom signin; do
+for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-look settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done
 for screen in home chat message-actions emoji-picker group device companion-look attach connectors models call tasks settings settings-device settings-bottom; do
@@ -57,6 +57,10 @@ for screen in home chat message-actions emoji-picker group device companion-look
 done
 for screen in chat; do
   shot lumina-dark "$screen"
+done
+# Lumi working on the VM's screen, and the live screen sheet.
+for screen in screen-task vm-screen; do
+  shot midnight "$screen"
 done
 
 # The call's Live Activity: the app's own drawing of all three layouts,
