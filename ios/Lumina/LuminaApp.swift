@@ -17,6 +17,8 @@ struct LuminaApp: App {
     @State private var sync = SyncService()
     @State private var skills = SkillStore()
     @State private var connectors = ConnectorStore()
+    /// The branded splash after the launch screen, once per cold start.
+    @State private var showSplash = LaunchSplash.shouldShow
 
     var body: some Scene {
         WindowGroup {
@@ -43,6 +45,11 @@ struct LuminaApp: App {
             .id(language.current)
             .preferredColorScheme(settings.theme == "light" ? .light : .dark)
             .animation(.default, value: auth.isSignedIn)
+            .overlay {
+                if showSplash {
+                    LaunchSplash { showSplash = false }
+                }
+            }
         }
     }
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the keys Xcode generates from the build settings.
+	     The launch screen has no INFOPLIST_KEY_ build setting for its image,
+	     so it lives here: the frosted glass moon (Assets LaunchMoon, 200 pt),
+	     centred on black. Views/LaunchSplash.swift picks up from it. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchMoon</string>
+	</dict>
+</dict>
+</plist>
