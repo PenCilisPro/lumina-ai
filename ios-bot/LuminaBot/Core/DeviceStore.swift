@@ -75,10 +75,10 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
-        if kind == .vm { return String(localized: "On your Lumina VM, in its own sandbox") }
+        if kind == .vm { return String(localized: "In your VM's sandbox") }
         if kind == .shortcut {
-            guard let input, !input.isEmpty else { return String(localized: "From your Shortcuts app, no input") }
-            return String(localized: "From your Shortcuts app, with: ") + input
+            guard let input, !input.isEmpty else { return String(localized: "No input") }
+            return String(localized: "Input: ") + input
         }
         if kind == .timer, let s = seconds {
             let f = DateComponentsFormatter()

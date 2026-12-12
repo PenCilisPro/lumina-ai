@@ -766,7 +766,8 @@ struct ProposalCard: View {
                         .foregroundStyle(Theme.muted)
                         .textCase(.uppercase)
                     Text(verbatim: proposal.title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(proposal.kind == .vm ? .system(size: 14, weight: .medium, design: .monospaced)
+                                                   : .system(size: 16, weight: .semibold))
                     Text(verbatim: proposal.when)
                         .font(.system(size: 14))
                         .foregroundStyle(Theme.textSecondary)
@@ -774,12 +775,15 @@ struct ProposalCard: View {
                 Spacer(minLength: 0)
             }
             if let output = proposal.output, !output.isEmpty {
-                ScrollView {
-                    Text(verbatim: output)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
+                let text = Text(verbatim: output)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                // Short output keeps its own height; long output scrolls.
+                ViewThatFits(in: .vertical) {
+                    text
+                    ScrollView { text }
                 }
                 .frame(maxHeight: 160)
                 .padding(8)

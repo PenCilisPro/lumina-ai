@@ -187,12 +187,15 @@ struct CodeView: View {
             Text(verbatim: "? " + a.title)
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
-            ScrollView {
-                Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(Color(hex: 0xc8c8d0))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
+            // Short commands keep their own height; long ones scroll.
+            let detailText = Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(Color(hex: 0xc8c8d0))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            ViewThatFits(in: .vertical) {
+                detailText
+                ScrollView { detailText }
             }
             .frame(maxHeight: 160)
             HStack(spacing: 8) {
@@ -213,8 +216,12 @@ struct CodeView: View {
     }
 
     private func sysLine(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(verbatim: "ℹ").foregroundStyle(Theme.accent)
+        // Tool activity ("● bash: …", "  ⎿ Done", "✗ …") reads like the
+        // desktop transcript, without the info mark.
+        let lead = text.trimmingCharacters(in: .whitespaces)
+        let activity = lead.hasPrefix("●") || lead.hasPrefix("⎿") || lead.hasPrefix("✗")
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if !activity { Text(verbatim: "ℹ").foregroundStyle(Theme.accent) }
             Text(verbatim: text).foregroundStyle(Color(hex: 0x9a9aa4))
         }
         .font(.system(size: 12.5, design: .monospaced))
