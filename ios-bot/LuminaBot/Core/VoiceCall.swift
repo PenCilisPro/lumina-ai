@@ -29,6 +29,9 @@ final class VoiceCall: NSObject {
     /// What the companion is saying.
     private(set) var saying = ""
     private(set) var startedAt = Date()
+    /// How loud your voice is, about 0 to 1, while it listens. For the
+    /// sound wave on the Dynamic Island.
+    private(set) var level: Float = 0
     var muted = false { didSet { muted ? stopListening() : resumeListening() } }
 
     /// Who is talking right now (a companion id).
@@ -131,7 +134,9 @@ final class VoiceCall: NSObject {
         request = req
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.feeder(req))
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.feeder(req) { [weak self] v in
+            Task { @MainActor in self?.level = v }
+        })
         tapInstalled = true
         engine.prepare()
         do { try engine.start() } catch {
@@ -150,8 +155,20 @@ final class VoiceCall: NSObject {
     }
 
     /// Built outside the main actor: the audio engine calls it on its own thread.
-    private nonisolated static func feeder(_ req: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-        { buffer, _ in req.append(buffer) }
+    private nonisolated static func feeder(_ req: SFSpeechAudioBufferRecognitionRequest,
+                                           level: @escaping @Sendable (Float) -> Void) -> AVAudioNodeTapBlock {
+        var count = 0
+        return { buffer, _ in
+            req.append(buffer)
+            count += 1
+            // About five times a second: the loudness of this buffer.
+            guard count % 8 == 0, let data = buffer.floatChannelData?[0] else { return }
+            let n = Int(buffer.frameLength)
+            guard n > 0 else { return }
+            var sum: Float = 0
+            for i in 0..<n { sum += data[i] * data[i] }
+            level(min(1, (sum / Float(n)).squareRoot() * 8))
+        }
     }
 
     /// Speech recognition calls back on its own queue; hop to the main actor.

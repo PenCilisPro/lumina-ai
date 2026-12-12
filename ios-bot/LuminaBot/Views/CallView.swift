@@ -138,7 +138,24 @@ struct CallView: View {
                               todos: todos, auth: auth, account: account)
                 }
             }
+            LiveCall.shared.begin(current, name: group?.name ?? companion.name, state: liveState)
             await call.start()
+        }
+        .task {
+            // Keep the Dynamic Island's sound wave moving while the call runs.
+            while !Task.isCancelled {
+                LiveCall.shared.update(liveState)
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        .onChange(of: call.phase) { _, _ in LiveCall.shared.update(liveState) }
+        .onChange(of: call.muted) { _, _ in LiveCall.shared.update(liveState) }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.endCall)) { _ in
+            call.end()
+            dismiss()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.toggleMute)) { _ in
+            call.muted.toggle()
         }
         .onChange(of: chat.generating) { _, now in
             if group != nil {
@@ -152,12 +169,39 @@ struct CallView: View {
         .onChange(of: chat.messages(thread).count) { _, _ in
             if group != nil { readGroupLines(roundOver: !chat.generating) }
         }
-        .onDisappear { call.end() }
+        .onDisappear {
+            call.end()
+            LiveCall.shared.end()
+        }
         .preferredColorScheme(Theme.scheme)
         .statusBarHidden(false)
         .persistentSystemOverlays(.hidden)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    /// What the Dynamic Island and the Lock Screen show.
+    private var liveState: LumiCallAttributes.ContentState {
+        let status: LumiCallStatus
+        let level: Int
+        switch call.phase {
+        case .listening:
+            status = .listening
+            level = Int((call.level * 4).rounded())
+        case .thinking:
+            status = .thinking
+            level = 0
+        case .speaking:
+            status = .talking
+            // The phone's voice gives no loudness: step the bars each second.
+            level = 2 + Int(Date().timeIntervalSinceReferenceDate) % 3
+        default:
+            status = .calling
+            level = 0
+        }
+        let line = call.saying.isEmpty ? call.heard : call.saying
+        return .init(status: status, startedAt: call.startedAt, lastLine: String(line.prefix(140)),
+                     muted: call.muted, level: level)
     }
 
     /// Hand each finished group line to the call once. A line is finished

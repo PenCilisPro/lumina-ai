@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import UserNotifications
 
@@ -122,6 +123,22 @@ struct SettingsView: View {
                     Text("What you speak on calls. Thai uses Apple's Thai speech recognition and the Thai voice, and your companion answers in Thai. Automatic picks Thai when Thai is one of your iPhone's languages.")
                 }
 
+                Section {
+                    SiriTipView(intent: StartLumiCallIntent())
+                        .siriTipViewStyle(.automatic)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                    ShortcutsLink()
+                        .shortcutsLinkStyle(.automaticOutline)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                } header: {
+                    Text("Siri and Action Button")
+                } footer: {
+                    Text("Say \"Hey Siri, talk to Lumi in Lumina Bot\" to start a call, even from the Lock Screen. You can also put Talk to Lumi on the Action Button (Settings > Action Button > Shortcut) or in Control Center. iPhone doesn't let apps listen for their own \"Hey Lumi\", so it goes through Siri.")
+                }
+                .id("siri")
+
                 Section("Look") {
                     Picker("Theme", selection: $settings.theme) {
                         ForEach(BotSettings.themes, id: \.id) { t in Text(verbatim: t.name).tag(t.id) }
@@ -177,6 +194,9 @@ struct SettingsView: View {
                 case "settings-device":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("device", anchor: .top)
+                case "settings-siri":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("siri", anchor: .top)
                 default: break
                 }
             }

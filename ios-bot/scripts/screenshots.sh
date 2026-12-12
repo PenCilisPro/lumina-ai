@@ -58,3 +58,14 @@ done
 for screen in chat; do
   shot lumina-dark "$screen"
 done
+
+# The call's Live Activity: the app's own drawing of all three layouts,
+# then the real compact Dynamic Island with a call running behind Settings.
+shot midnight live-activity
+shot midnight settings-siri
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen call-island -set.theme midnight >/dev/null
+sleep 6
+xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null || true
+sleep 4
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/island-compact-real.png" && echo "captured island-compact-real"

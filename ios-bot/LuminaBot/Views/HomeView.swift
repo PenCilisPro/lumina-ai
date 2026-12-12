@@ -18,7 +18,7 @@ struct HomeView: View {
     @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
     @State private var pendingSource: AttachSource? = nil
     @State private var connectors = ConnectorStore()
-    @State private var calling = ["call", "call-thai", "group-call"].contains(DemoMode.screen)
+    @State private var calling = ["call", "call-thai", "group-call", "call-island"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
     @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
@@ -35,6 +35,15 @@ struct HomeView: View {
     private var threadID: String { group?.id ?? companion.id }
     private var messages: [BotMessage] { chat.messages(threadID) }
     private var title: String { group?.name ?? companion.name }
+
+    /// Siri, the Action Button or the Control Center button: call Lumi.
+    private func startLumiCall() {
+        LumiCallBridge.pendingStart = false
+        guard !calling else { return }
+        companions.activeGroupID = nil
+        if companions.all.contains(where: { $0.id == "lumi" }) { companions.activeID = "lumi" }
+        calling = true
+    }
 
     private func speaker(of m: BotMessage) -> Companion {
         if let id = m.speaker, let c = (members.first { $0.id == id } ?? companions.all.first { $0.id == id }) { return c }
@@ -137,6 +146,11 @@ struct HomeView: View {
             .sheetBackground()
         }
         .task { demoSetup() }
+        .task {
+            // "Hey Siri, talk to Lumi" that opened the app from cold.
+            if LumiCallBridge.pendingStart { startLumiCall() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
         .fullScreenCover(isPresented: $calling) {
             CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage)
                 .environment(auth)
