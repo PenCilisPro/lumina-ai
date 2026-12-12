@@ -19,6 +19,9 @@ struct LuminaBotApp: App {
     init() {
         // A call's Dynamic Island left behind by a call that's gone.
         LiveCall.shared.cleanUp()
+        // Load the phone's voice list now, off the main thread, so the
+        // Voice row and the first call don't wait for it.
+        VoiceCatalog.warm()
     }
 
     var body: some Scene {

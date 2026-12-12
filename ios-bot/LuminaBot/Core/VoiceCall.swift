@@ -384,7 +384,7 @@ final class VoiceCall: NSObject {
     /// voices sound far less robotic; people can download them in
     /// Settings > Accessibility > Spoken Content > Voices.
     static func voices(for lang: String) -> [AVSpeechSynthesisVoice] {
-        let all = AVSpeechSynthesisVoice.speechVoices().filter { v in
+        let all = VoiceCatalog.all().filter { v in
             guard v.language.hasPrefix(lang) else { return false }
             if v.voiceTraits.contains(.isNoveltyVoice) || v.voiceTraits.contains(.isPersonalVoice) { return false }
             return true
@@ -424,8 +424,8 @@ final class VoiceCall: NSObject {
 
     /// Every real voice on the phone for a language (no novelty voices),
     /// for the voice picker: best quality first, then by name.
-    static func allVoices(for lang: String) -> [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { v in
+    nonisolated static func allVoices(for lang: String) -> [AVSpeechSynthesisVoice] {
+        VoiceCatalog.all().filter { v in
             v.language.hasPrefix(lang) && !v.voiceTraits.contains(.isNoveltyVoice) && !v.voiceTraits.contains(.isPersonalVoice)
         }
         .sorted {

@@ -68,6 +68,8 @@ struct RootView: View {
         // spends the same daily limit. Read it again whenever we come back.
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { chat.flush() }
+            // Voices downloaded in iPhone Settings show up on return.
+            if phase == .active { VoiceCatalog.refresh() }
             guard phase == .active, !DemoMode.isOn else { return }
             Task {
                 await device.refresh()

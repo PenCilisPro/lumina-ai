@@ -68,10 +68,13 @@ struct VoicePickerView: View {
         .background(AmbientBackground())
         .navigationTitle(Text("Voice for \(companion.name)"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            voices = VoiceCall.allVoices(for: language)
+        .task {
+            // Read the list off the main thread: the first read can take a moment.
+            let lang = language
+            let list = await Task.detached(priority: .userInitiated) { VoiceCall.allVoices(for: lang) }.value
             chosen = VoiceCall.chosenVoice(for: companion.id, language: language)
-            if DemoMode.isOn, chosen == nil { chosen = voices.dropFirst().first?.identifier }
+            if DemoMode.isOn, chosen == nil { chosen = list.dropFirst().first?.identifier }
+            withAnimation(.easeOut(duration: 0.2)) { voices = list }
         }
     }
 
