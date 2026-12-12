@@ -8,6 +8,16 @@
 	<string>Lumina Bot sets alarms and timers you confirm in the chat, so they ring like Clock alarms.</string>
 	<!-- luminabot:// is how the Shortcuts app reports back on a shortcut
 	     you ran from the chat (x-success / x-error / x-cancel). -->
+	<!-- The launch screen: Lumi's moon with the face left off (Assets
+	     LaunchLumi, 180 pt), centred on black. Views/LaunchSplash.swift
+	     draws the face, so Lumi opens its eyes as the app starts. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLumi</string>
+	</dict>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

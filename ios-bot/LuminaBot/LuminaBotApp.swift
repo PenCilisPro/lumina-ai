@@ -12,6 +12,8 @@ struct LuminaBotApp: App {
     @State private var todos = TodoStore()
     @State private var chat = ChatStore()
     @State private var device = DeviceStore()
+    /// Lumi waking up after the launch screen, once per cold start.
+    @State private var showSplash = LaunchSplash.shouldShow
 
     init() {
         // A call's Dynamic Island left behind by a call that's gone.
@@ -42,6 +44,11 @@ struct LuminaBotApp: App {
             .animation(.default, value: auth.isSignedIn)
             // The Shortcuts app reporting back on a shortcut Lumi ran.
             .onOpenURL { url in chat.shortcutCallback(url) }
+            .overlay {
+                if showSplash {
+                    LaunchSplash { showSplash = false }
+                }
+            }
         }
     }
 }

@@ -13,7 +13,9 @@ import Foundation
 /// library-connectors, library-skills,
 /// library-market, or get-bot; for the animation recordings
 /// (ios/scripts/animations.sh), anim-tabs, anim-chips, anim-plus, anim-send
-/// or anim-copy, which play the animation a few times on their own. `-set.theme light` picks the theme, as the Settings
+/// or anim-copy, which play the animation a few times on their own; launch
+/// (the start-up splash, ios/scripts/launch.sh; the splash is off on every
+/// other screen). `-set.theme light` picks the theme, as the Settings
 /// screen would; `-set.codeSkill <id>` turns a skill on in Code.
 enum DemoMode {
     static let isOn: Bool = {

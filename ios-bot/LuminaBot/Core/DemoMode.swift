@@ -12,7 +12,9 @@ import Foundation
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
-/// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet) or signin. `-set.theme light` picks the theme.
+/// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
+/// launch screen, ios/scripts/launch.sh; that splash is off on every other
+/// screen) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
