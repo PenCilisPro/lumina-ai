@@ -298,7 +298,9 @@ struct AppearanceSettings: View {
                             Spacer()
                             if settings.theme == t.id { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
                         }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             } header: {
                 Text("Theme")
