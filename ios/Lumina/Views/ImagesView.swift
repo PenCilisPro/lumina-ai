@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Images (js/images.js): describe a picture, pick a shape and a style,
-/// and Lumina generates it. The library lives on this device.
+/// and Lumina generates it. Pictures are saved to the account once
+/// lumina_images exists (ImagesStore), and show in Library too.
 struct ImagesView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ImagesStore.self) private var images
@@ -33,7 +34,9 @@ struct ImagesView: View {
                         empty
                     } else {
                         grid
-                        Text("Each image uses your daily limit like a few chat messages. Images stay on this device until you delete them.")
+                        Text(images.cloudOn
+                             ? "Each image uses your daily limit like a few chat messages. Images are saved to your account until you delete them."
+                             : "Each image uses your daily limit like a few chat messages. Images stay on this device until you delete them.")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity)
@@ -57,6 +60,8 @@ struct ImagesView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .onAppear { takeDraft(proxy) }
+            .onChange(of: router.imageDraft) { _, _ in takeDraft(proxy) }
             .sheet(item: $opened) { item in
                 ImageDetailSheet(item: item,
                                  onAgain: { again(item) },
@@ -244,6 +249,22 @@ struct ImagesView: View {
     }
 
     // MARK: actions
+
+    /// "Edit prompt" from Library or Creations: put it in the composer.
+    private func takeDraft(_ proxy: ScrollViewProxy) {
+        guard let item = router.imageDraft else { return }
+        let run = router.imageDraftRun
+        router.imageDraft = nil
+        router.imageDraftRun = false
+        withAnimation { proxy.scrollTo("top", anchor: .top) }
+        if run {
+            again(item)
+        } else {
+            use(item)
+            prompt = item.prompt
+            focused = true
+        }
+    }
 
     private func use(_ item: GeneratedImage) {
         aspect = ImageAspect.from(item.aspect)

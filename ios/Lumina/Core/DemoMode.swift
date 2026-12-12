@@ -9,7 +9,8 @@ import Foundation
 /// welcome, chat, drawer, settings, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// or code-model; in Creations: creations, creations-page, creations-doc or
-/// creations-images; library, library-connectors, library-skills,
+/// creations-images; library, library-images, library-image,
+/// library-connectors, library-skills,
 /// library-market, or get-bot. `-set.theme light` picks the theme, as the Settings
 /// screen would; `-set.codeSkill <id>` turns a skill on in Code.
 enum DemoMode {

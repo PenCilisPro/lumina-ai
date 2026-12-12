@@ -680,6 +680,34 @@ function serviceHeaders(extra) {
   return Object.assign(h, extra || {});
 }
 
+/* Saved images (lumina-images bucket, supabase/migrations/20261212010000_lumina_images.sql)
+   are files, which deleting the user doesn't remove, so they go first.
+   Best effort: a missing bucket or a failure doesn't stop the delete. */
+async function purgeImages(userId) {
+  const prefix = String(userId) + "/";
+  try {
+    for (let round = 0; round < 50; round++) {
+      const list = await fetch(SUPA.url + "/storage/v1/object/list/lumina-images", {
+        method: "POST",
+        headers: serviceHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefix: prefix, limit: 1000, offset: 0 })
+      });
+      if (!list.ok) return;
+      const items = await list.json();
+      if (!Array.isArray(items) || items.length === 0) return;
+      const names = items.map(function (o) { return prefix + o.name; });
+      const del = await fetch(SUPA.url + "/storage/v1/object/lumina-images", {
+        method: "DELETE",
+        headers: serviceHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefixes: names })
+      });
+      if (!del.ok || items.length < 1000) return;
+    }
+  } catch (e) {
+    console.warn("[lumina] image cleanup on account delete failed: " + (e && e.message));
+  }
+}
+
 async function deleteAccount(authHeader) {
   if (!GATED) return { status: 400, body: { error: { message: "Accounts are not enabled on this server." } } };
   if (!serviceKey()) {
@@ -693,6 +721,7 @@ async function deleteAccount(authHeader) {
   userCache.delete(token);
   const user = await supabaseUser(token);
   if (!user) return { status: 401, body: { error: { message: "Your session expired. Please sign in again.", code: "sign_in" } } };
+  await purgeImages(user.id);
   const r = await fetch(SUPA.url + "/auth/v1/admin/users/" + encodeURIComponent(user.id), {
     method: "DELETE",
     headers: serviceHeaders()
