@@ -13,10 +13,11 @@
 # leaves the link as WSL set it.
 want=${LUMINA_MTU:-1500}
 dev=${LUMINA_NET_DEV:-eth0}
+sys=${LUMINA_SYS_NET:-/sys/class/net}   # tests point this at a fake folder
 [ "$want" = off ] && exit 0
 case $want in ''|*[!0-9]*) echo "LUMINA_MTU must be a number or off, not '$want'"; exit 0 ;; esac
-[ -r "/sys/class/net/$dev/mtu" ] || exit 0
-have=$(cat "/sys/class/net/$dev/mtu")
+[ -r "$sys/$dev/mtu" ] || exit 0
+have=$(cat "$sys/$dev/mtu")
 [ "$have" -lt "$want" ] || exit 0
 if ip link set dev "$dev" mtu "$want" 2>/dev/null; then
   echo "raised the $dev packet size from $have to $want"

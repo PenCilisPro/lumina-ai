@@ -22,9 +22,18 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/src:ro" alpine:latest sh -ec '
             sh /src/runner/pc/setup-wsl.sh --allow ci@example.com --no-tunnel
-            # a real PC had WSL's link at 1280, which stalled https through Funnel
-            ip link set dev eth0 mtu 1280
+            # net.sh: a real PC had WSL's link at 1280, which stalled https through
+            # Funnel. CI containers may not change eth0, so a fake link and a stub ip.
             grep -q "^LUMINA_MTU=" /etc/lumina/runner.env
+            n=/tmp/nettest; mkdir -p $n/bin $n/sys/eth0
+            printf "#!/bin/sh\necho \"\$*\" >>$n/ip.log\n" >$n/bin/ip; chmod +x $n/bin/ip
+            net() { echo "$1" >$n/sys/eth0/mtu; : >$n/ip.log; PATH=$n/bin:$PATH LUMINA_SYS_NET=$n/sys LUMINA_MTU="$2" sh /opt/lumina/net.sh; }
+            [ "$(net 1280 "")" = "raised the eth0 packet size from 1280 to 1500" ] || exit 1
+            grep -qx "link set dev eth0 mtu 1500" $n/ip.log
+            [ -z "$(net 1500 "")" ] && [ ! -s $n/ip.log ] || exit 1
+            [ -z "$(net 1280 off)" ] && [ ! -s $n/ip.log ] || exit 1
+            [ "$(net 1280 1400)" = "raised the eth0 packet size from 1280 to 1400" ] || exit 1
+            echo "network: net.sh raises a 1280 link to 1500, leaves 1500 and off alone"
 
             (sh /opt/lumina/start.sh >/tmp/start.out 2>&1 &)
             i=0
@@ -32,9 +41,6 @@ jobs:
               i=$((i+1)); [ $i -lt 60 ] || { cat /var/log/lumina/*.log; exit 1; }; sleep 1
             done
             echo "runner: healthy"
-            [ "$(cat /sys/class/net/eth0/mtu)" = 1500 ] || { echo "start.sh left eth0 at $(cat /sys/class/net/eth0/mtu)"; cat /var/log/lumina/start.log; exit 1; }
-            grep -q "raised the eth0 packet size from 1280 to 1500" /var/log/lumina/start.log
-            echo "network: start raised the link from 1280 to 1500"
             grep " /workspace " /proc/mounts
             grep " /tmp tmpfs " /proc/mounts
             # the sandbox user can write nowhere on the system disk
