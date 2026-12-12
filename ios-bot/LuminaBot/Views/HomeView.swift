@@ -183,12 +183,10 @@ struct HomeView: View {
                     // A reply lands whole, so scroll once, on the same curve as
                     // the bubble growing, rather than chasing every word.
                     .onChange(of: messages.last?.text.isEmpty) { _, _ in
-                        withAnimation(reduceMotion ? nil : Motion.reveal) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        toBottom(proxy, Motion.reveal)
                     }
                     .onChange(of: messages.count) { _, _ in
-                        withAnimation(reduceMotion ? nil : Motion.settle) {
-                            proxy.scrollTo("bottom", anchor: .bottom)
-                        }
+                        toBottom(proxy, Motion.settle)
                     }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
@@ -285,6 +283,18 @@ struct HomeView: View {
     }
 
     // MARK: - Parts
+
+    /// Scrolls to the newest message. Asked again on the next frame, because
+    /// the lazy list hasn't laid out a row that was just added (a sent message
+    /// could stay below the screen until the reply arrived).
+    private func toBottom(_ proxy: ScrollViewProxy, _ curve: Animation) {
+        let anim = reduceMotion ? nil : curve
+        withAnimation(anim) { proxy.scrollTo("bottom", anchor: .bottom) }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(40))
+            withAnimation(anim) { proxy.scrollTo("bottom", anchor: .bottom) }
+        }
+    }
 
     /// Yours rises from the composer; a companion's fades and grows in.
     private func rowTransition(_ m: BotMessage) -> AnyTransition {
