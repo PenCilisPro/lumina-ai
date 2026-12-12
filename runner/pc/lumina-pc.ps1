@@ -8,8 +8,9 @@
   there are no router ports to open.
 
   Everything stays under 5 GB, for good:
-    - the distro's virtual disk is capped at 4 GB (wsl --manage --resize)
-    - inside it, your workspace is a fixed 2 GB disk image
+    - Lumina's sandbox user can write only to a fixed 2 GB workspace and to
+      memory, so nothing it does grows the distro's disk (a 4 GB WSL disk
+      cap is tried too, where WSL can shrink it)
     - temp files live in memory; logs and caches are trimmed every 30 min
     - nothing else is written on Windows except this script and a shortcut
 
@@ -48,8 +49,9 @@ function Say([string]$t) { Write-Host $t }
 function Step([string]$t) { Write-Host ''; Write-Host "== $t" -ForegroundColor Cyan }
 function Stop-Setup([string]$t) { Write-Host ''; Write-Host $t -ForegroundColor Yellow; exit 1 }
 
-function Invoke-Wsl {
-  param([Parameter(ValueFromRemainingArguments = $true)][string[]]$WslArgs)
+function Invoke-Wsl([string[]]$WslArgs) {
+  # Takes wsl.exe's arguments as one array. Passed loose, PowerShell would
+  # read -d as its own -Debug switch and drop "--", so wsl.exe never saw them.
   & wsl.exe @WslArgs
   if ($LASTEXITCODE -ne 0) { throw "wsl.exe $($WslArgs -join ' ') failed (exit $LASTEXITCODE)" }
 }
@@ -142,7 +144,7 @@ function Install-Runner {
 
   Step "Creating the lumina distro in $Location"
   New-Item -ItemType Directory -Force -Path $Location | Out-Null
-  Invoke-Wsl --import $Distro $Location $tar --version 2
+  Invoke-Wsl @('--import', $Distro, $Location, $tar, '--version', '2')
   Remove-Item $tar -Force
 
   Step "Capping its disk at $DiskCap"
@@ -152,13 +154,21 @@ function Install-Runner {
   }
   if ($Yes -or $ok -match '^[yY]') {
     & wsl.exe --shutdown
-    & wsl.exe --manage $Distro --resize $DiskCap
-    if ($LASTEXITCODE -ne 0) { Say "WSL couldn't cap the disk. The workspace and cleanup limits still keep it small; status shows the real size." }
+    Start-Sleep -Seconds 8   # let the WSL service finish stopping
+    & wsl.exe --manage $Distro --resize $DiskCap 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+      # Some WSL versions (3.0.5 among them) can't shrink a new distro's
+      # disk below its 1 TB default. The cap that matters still holds: the
+      # sandbox user can write only to the fixed 2 GB workspace and to RAM.
+      Say "WSL can't shrink this disk on your version, which is fine: Lumina can only write to its fixed $WorkspaceMB MB workspace, so it stays small. status shows the real size."
+    }
+    # give deleted space back to Windows (best effort; not on every WSL)
+    & wsl.exe --manage $Distro --set-sparse true 2>$null | Out-Null
   }
 
   Step 'Setting up the runner inside the distro (about 10 minutes)'
   $boot = 'apk add --no-cache git >/dev/null && git clone -q --depth 1 --filter=blob:none --no-checkout $1 /opt/lumina-src && cd /opt/lumina-src && git sparse-checkout set --no-cone /runner/ /js/supabase-config.js && git checkout -q && sh runner/pc/setup-wsl.sh --allow $2 --workspace-mb $3'
-  Invoke-Wsl -d $Distro -u root --cd / -- sh -c $boot sh $Repo $Allow "$WorkspaceMB"
+  Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', $boot, 'sh', $Repo, $Allow, "$WorkspaceMB")
 
   Step 'Starting it now and whenever you sign in to Windows'
   & wsl.exe --terminate $Distro | Out-Null   # applies the sandbox settings
@@ -190,7 +200,7 @@ switch ($Action) {
   'stop' { & wsl.exe --terminate $Distro | Out-Null; Say 'Stopped. It starts again when you sign in, or with .\lumina-pc.ps1 start.' }
   'update' {
     if (-not (Test-Distro)) { Stop-Setup 'Not installed yet.' }
-    Invoke-Wsl -d $Distro -u root --cd / -- sh -c 'cd /opt/lumina-src && git pull -q --depth 1 && sh runner/pc/setup-wsl.sh --update'
+    Invoke-Wsl @('-d', $Distro, '-u', 'root', '--cd', '/', '--', 'sh', '-c', 'cd /opt/lumina-src && git pull -q --depth 1 && sh runner/pc/setup-wsl.sh --update')
     & wsl.exe --terminate $Distro | Out-Null
     if (Start-Runner) { Say 'Updated and running.' } else { Say 'Updated. No answer yet; check .\lumina-pc.ps1 status in a minute.' }
   }
