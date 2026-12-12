@@ -62,7 +62,6 @@ function createLocalSandbox(cfg) {
     HOME: cfg.workspace,
     LUMINA_WORKSPACE: cfg.workspace,
     LUMINA_CODE: "1",
-    LUMINA_VNC_UNIX: "1",
     GIT_TERMINAL_PROMPT: "0",
     GIT_PAGER: "cat",
     PAGER: "cat",
@@ -151,12 +150,14 @@ function createLocalSandbox(cfg) {
     return jsonTool("computer.js", args || {}, 60000);
   }
 
-  /* the screen's VNC servers listen on Unix sockets only (desktop.sh with
-     LUMINA_VNC_UNIX=1), so nothing else on the PC can reach them */
+  /* the screen's VNC servers listen on 127.0.0.1 only. On a PC that is
+     reachable from Windows and its other WSL distros, which is no new
+     exposure: anything there can already open this distro as root with
+     wsl.exe. Nothing outside the PC can reach it; the tunnel carries only
+     the runner's port, which checks the owner's sign-in. */
   async function vnc(userId, port) {
     await ensure(userId);
-    const sock = "/tmp/.lumina-desktop/vnc-" + Number(port) + ".sock";
-    return spawn("socat", ["-", "UNIX-CONNECT:" + sock], { stdio: ["pipe", "pipe", "ignore"] });
+    return spawn("socat", ["-", "TCP4:127.0.0.1:" + Number(port)], { stdio: ["pipe", "pipe", "ignore"] });
   }
 
   function keepAlive() { lastUsed = Date.now(); }
