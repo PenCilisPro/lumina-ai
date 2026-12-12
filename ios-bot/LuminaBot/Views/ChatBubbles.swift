@@ -16,6 +16,9 @@ extension Theme {
 /// the message is quoted above the composer.
 struct SwipeToReply: ViewModifier {
     var enabled: Bool
+    /// Pull to the right (a companion's bubble, on the left of the screen)
+    /// or to the left (your own bubble, on the right).
+    var toRight = false
     /// Screenshot mode: start pulled past the point where it replies.
     var demo = false
     var onReply: () -> Void
@@ -24,12 +27,14 @@ struct SwipeToReply: ViewModifier {
     @State private var armed = false
     private let trigger: CGFloat = 60
 
+    private var sign: CGFloat { toRight ? 1 : -1 }
+
     func body(content: Content) -> some View {
         content
             .offset(x: dx)
-            .overlay(alignment: .trailing) {
-                if dx < -2 {
-                    let shown = min(1, -dx / trigger)
+            .overlay(alignment: toRight ? .leading : .trailing) {
+                if dx * sign > 2 {
+                    let shown = min(1, dx * sign / trigger)
                     Image(systemName: "arrowshape.turn.up.left.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(armed ? Theme.onText : Theme.textSecondary)
@@ -37,19 +42,21 @@ struct SwipeToReply: ViewModifier {
                         .background(Circle().fill(armed ? Theme.accent : Theme.elevated))
                         .scaleEffect(0.6 + 0.4 * shown)
                         .opacity(shown)
-                        .padding(.trailing, 12)
+                        .padding(toRight ? .leading : .trailing, 12)
                         .accessibilityHidden(true)
                 }
             }
-            // Alongside the scroll view and the hold gesture, never instead of them.
+            // Alongside the scroll view and the hold gesture, never instead
+            // of them. Measured on the screen, not on the bubble: the bubble
+            // moves with the finger, so its own coordinates would too.
             .simultaneousGesture(
-                DragGesture(minimumDistance: 16, coordinateSpace: .local)
+                DragGesture(minimumDistance: 12, coordinateSpace: .global)
                     .onChanged { v in
-                        let h = v.translation.width
-                        // Only a leftward pull that is mostly sideways; up and down is scrolling.
-                        guard dx != 0 || (h < 0 && abs(h) > abs(v.translation.height) * 1.5) else { return }
-                        let pulled = max(0, -h)
-                        dx = -(pulled <= trigger ? pulled : trigger + (pulled - trigger) * 0.25)
+                        let h = v.translation.width * sign
+                        // Only a sideways pull the right way; up and down is scrolling.
+                        guard dx != 0 || (h > 0 && abs(h) > abs(v.translation.height) * 1.2) else { return }
+                        let pulled = max(0, h)
+                        dx = sign * (pulled <= trigger ? pulled : trigger + (pulled - trigger) * 0.25)
                         let now = pulled >= trigger
                         if now != armed {
                             armed = now
@@ -64,6 +71,6 @@ struct SwipeToReply: ViewModifier {
                 including: enabled ? .all : .subviews
             )
             .accessibilityAction(named: Text("Reply")) { if enabled { onReply() } }
-            .onAppear { if demo { dx = -trigger; armed = true } }
+            .onAppear { if demo { dx = sign * trigger; armed = true } }
     }
 }

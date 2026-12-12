@@ -72,6 +72,11 @@ done
 for screen in swipe-reply group-callrow; do
   shot light "$screen"
 done
+
+# 1.5: the mic beside Send while it listens, the companion's tapback on your
+# message (in chat), and the call voice row in Settings > Sound.
+shot midnight composer-mic
+shot light composer-mic
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen call-island -set.theme midnight >/dev/null
 sleep 6

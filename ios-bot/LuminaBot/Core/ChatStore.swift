@@ -24,8 +24,11 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// Calendar events, reminders, alarms and timers the companion
     /// proposed; each waits for a tap on Add.
     var proposals: [DeviceProposal]? = nil
-    /// An emoji you reacted with (long-press the message).
+    /// An emoji you reacted with (long-press or double-tap the message).
     var reaction: String? = nil
+    /// On your own message: an emoji a companion reacted with, and who.
+    var botReaction: String? = nil
+    var botReactor: String? = nil
     /// The message you were replying to when you sent this one.
     var replyTo: Quote? = nil
     /// You reported this reply to Lumina.
@@ -135,7 +138,7 @@ final class ChatStore {
         if kind == "evening" {
             ask = "(Evening check-in) Ask how my day went in one line, say what I finished today and what's still open, and offer to move anything unfinished to tomorrow. Keep it short."
         } else {
-            ask = "(Morning check-in) Greet me and give me a quick plan for today from my list: anything overdue, what's due today, and the one thing to start with. Keep it short."
+            ask = "(Morning check-in) Say morning and give me a quick read of today from my list: anything overdue, what's due today, and the one thing to start with. Keep it to a line or two. If my list is empty, just say so casually; don't invent tasks or add any."
         }
         send(ask, checkIn: kind, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
@@ -160,12 +163,13 @@ final class ChatStore {
         let asChat = history.map { m in
             ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
         }
-        var system = Self.systemPrompt(companion, todos: todos, device: device)
+        var system = Self.systemPrompt(companion, todos: todos, device: device,
+                                       canReact: !voice && Self.canReact(in: list))
         if let skill = BotSkill.key(settings.skill) {
-            system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name and personality while you use it, and keep using the to-do markers above."
+            system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name, personality and texting voice while you use it; use structure like steps or lists only when the content needs it, and keep using the to-do markers above."
         }
         if voice {
-            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. If you propose a calendar event, reminder, alarm or timer, say they can tap Add under your message in the chat."
             system += Self.spokenLanguageNote(language)
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
@@ -205,9 +209,15 @@ final class ChatStore {
                 proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
                     .prefix(6).map { $0 }
             }
+            let shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+            if r.error == nil && !r.cancelled && !voice, let emoji = parsed.actions.compactMap({ a -> String? in
+                if case let .react(e) = a { return e } else { return nil }
+            }).first {
+                self.botReact(emoji, by: companion.id, in: cid)
+            }
             self.edit(reply.id, in: cid) { m in
-                m.raw = r.text
-                m.text = voice ? Self.joinLines(parsed.text) : parsed.text
+                m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
+                m.text = voice ? Self.joinLines(shown) : shown
                 if !notes.isEmpty { m.notes = notes }
                 if !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
@@ -254,7 +264,7 @@ final class ChatStore {
                 if let item = todos.complete(matching: title) {
                     notes.append(String(localized: "Done: ") + item.title)
                 }
-            case .propose:
+            case .propose, .react:
                 continue
             }
         }
@@ -351,7 +361,8 @@ final class ChatStore {
                 let payload = Self.groupPayload(for: c, members: members, group: group, you: you,
                                                 history: now.dropLast().filter { $0.error == nil && !$0.raw.isEmpty },
                                                 voice: voice, language: language,
-                                                tagged: tagged.contains { $0.id == c.id })
+                                                tagged: tagged.contains { $0.id == c.id },
+                                                canReact: !voice && Self.canReact(in: now.dropLast()))
                 let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
                                               onProgress: { p in
                                                   if !p.text.isEmpty { self.talking = true }
@@ -360,8 +371,13 @@ final class ChatStore {
                                                       $0.text = voice ? Self.joinLines(t) : t
                                                   }
                                               })
-                let visible = Self.groupVisible(r.text, name: c.name)
+                let visible = Natural.tidy(Self.groupVisible(r.text, name: c.name))
                 let shown = voice ? Self.joinLines(visible) : visible
+                if r.error == nil && !r.cancelled && !voice, let emoji = ActionParser.parse(r.text).actions.compactMap({ a -> String? in
+                    if case let .react(e) = a { return e } else { return nil }
+                }).first {
+                    self.botReact(emoji, by: c.id, in: gid)
+                }
                 var stop = false
                 self.edit(reply.id, in: gid) { m in
                     m.raw = shown
@@ -456,7 +472,7 @@ final class ChatStore {
     /// with names in brackets, so roles always alternate.
     static func groupPayload(for c: Companion, members: [Companion], group: BotGroup, you: String,
                              history: [BotMessage], voice: Bool = false, language: String? = nil,
-                             tagged: Bool = false, now: Date = Date()) -> [[String: Any]] {
+                             tagged: Bool = false, canReact: Bool = true, now: Date = Date()) -> [[String: Any]] {
         let others = members.filter { $0.id != c.id }.map(\.name)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -464,11 +480,12 @@ final class ChatStore {
         let system = """
         You are \(c.name), an AI companion in the Lumina Bot app. Your personality: \(c.vibe)
         You're in a group chat called "\(group.name)" with \(you) and the other companions \(ListFormatter.localizedString(byJoining: others)). Each message from someone else starts with their name in brackets, like [\(others.first ?? "Nova")].
-        Reply only as \(c.name), in your own voice: one to three short sentences, casual, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
+        Reply only as \(c.name), in your own voice: usually one or two short sentences, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
         Use the language \(you) is using in their latest message. If \(you) asks for a language, everyone switches to it completely, even if the others used another one before; never mix two languages in one reply.
-        No markdown headings and no [[markers]]. It's \(f.string(from: now)).
+        \(Natural.rules)
+        The only marker you may use is [[react: one emoji]] at the very end, to put that emoji on \(you)'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages. \(canReact ? "" : "Someone already reacted to one of \(you)'s last few messages, so don't react this time.") It's \(f.string(from: now)).
         """ + (tagged ? "\n\n\(you) tagged you (@\(c.name)) in their latest message, so only you answer this time: answer them directly." : "")
-          + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links." + spokenLanguageNote(language) : "")
+          + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + Natural.spoken + " Don't use the react marker on a call." + spokenLanguageNote(language) : "")
         var turns: [(role: String, text: String)] = []
         for m in history.suffix(historyCap) {
             let mine = m.role == .assistant && m.speaker == c.id
@@ -523,6 +540,23 @@ final class ChatStore {
         persist()
     }
 
+    /// A companion may react to your latest message, but not often: not if
+    /// it (or anyone) reacted to one of your last four messages.
+    static func canReact<C: Collection>(in list: C) -> Bool where C.Element == BotMessage {
+        !list.filter { $0.role == .user && $0.checkIn == nil }.suffix(4).contains { $0.botReaction != nil }
+    }
+
+    /// Put a companion's emoji on your latest message, if it's allowed now.
+    func botReact(_ emoji: String, by who: String, in cid: String) {
+        guard var list = threads[cid],
+              let i = list.lastIndex(where: { $0.role == .user && $0.checkIn == nil }),
+              list[i].botReaction == nil, Self.canReact(in: list.prefix(i)) else { return }
+        list[i].botReaction = emoji
+        list[i].botReactor = who
+        threads[cid] = list
+        persist()
+    }
+
     private func edit(_ id: String, in cid: String, _ change: (inout BotMessage) -> Void) {
         guard var list = threads[cid], let i = list.firstIndex(where: { $0.id == id }) else { return }
         change(&list[i])
@@ -539,7 +573,9 @@ final class ChatStore {
 
     // MARK: - Prompt
 
-    static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, now: Date = Date()) -> String {
+    static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, canReact: Bool = true,
+                             now: Date = Date()) -> String {
+        let reactNote = canReact ? "" : "You reacted to one of their last few messages, so don't react this time."
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE yyyy-MM-dd HH:mm"
@@ -552,9 +588,11 @@ final class ChatStore {
 
         You are an AI companion. Stay in character and have your own personality, opinions and humor, but never claim to be human. If the user sincerely asks whether you're an AI, say so, warmly, and carry on.
 
-        Talk like a friend texting: short, warm and natural, one to three sentences unless they ask for more (a plan, a draft, ideas). Plain prose, no markdown headings or tables. Reply in the same language as the user's latest message (for example Thai to Thai).
+        \(Natural.rules)
 
-        You also look after their day like a good personal assistant: notice what's due, nudge gently about what slipped, celebrate what got done, and offer a concrete next step instead of an open question. When they ask for something you can just do (a plan, a draft, an idea, a decision), do it.
+        Reply in the same language as the user's latest message (for example Thai to Thai).
+
+        You also look after their day like a good personal assistant: notice what's due, nudge gently about what slipped, celebrate what got done, and offer a concrete next step instead of an open question. Don't turn every message into a task: if they're just chatting, just chat. When they ask for something you can just do (a plan, a draft, an idea, a decision), do it.
 
         Now: \(f.string(from: now)) (\(TimeZone.current.identifier)).
         \(list)\(doneLine)
@@ -564,7 +602,10 @@ final class ChatStore {
         [[todo: short title | YYYY-MM-DD]] adds a to-do for that day
         [[todo: short title]] adds one with no date
         [[done: title of an open to-do]] marks it done
-        Only add a to-do when they ask you to or clearly say yes to your suggestion, and only mark one done when they say it's done. Never invent a time they didn't give or agree to. Don't mention the markers.
+        [[react: one emoji]] puts that emoji on their latest message, like a tapback
+
+        Only add a to-do when they ask you to or clearly say yes to your suggestion, never on your own initiative (not in a check-in either, and never filler like "relax" or "enjoy the weekend"), and only mark one done when they say it's done. Never invent a time they didn't give or agree to. Don't mention the markers.
+        React only now and then, when their message really lands (good news, a joke, something sweet or a win), about one message in five at most and never twice in a row; most replies have no reaction. \(reactNote)
 
         Their iPhone:
         \(device?.promptContext(now: now) ?? "You can't see their iPhone calendar or Reminders.")
