@@ -22,7 +22,7 @@ concurrency:
 jobs:
   record:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +46,7 @@ jobs:
           tail -n 5 build.log
 
       - name: Record
+        timeout-minutes: 8
         run: ios/scripts/animations.sh build/Debug-iphonesimulator/Lumina.app recordings
 
       - uses: actions/upload-artifact@v4

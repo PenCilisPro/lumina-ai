@@ -5,6 +5,9 @@
 #   ios/scripts/animations.sh <path to Lumina.app> <output folder>
 # Used by .github/workflows/ios-animations.yml; runs on any Mac with Xcode.
 set -euo pipefail
+# Job control on: without it, background jobs ignore SIGINT and
+# recordVideo would never stop and save its file.
+set -m
 
 APP="$1"
 OUT="$2"
@@ -50,7 +53,10 @@ record() { # screen seconds [extra launch arguments]
   local rec=$!
   sleep "$secs"
   kill -INT "$rec"
-  wait "$rec" || true
+  # Give it a moment to write the file; never hang the run.
+  for _ in $(seq 1 20); do kill -0 "$rec" 2>/dev/null || break; sleep 0.5; done
+  kill -9 "$rec" 2>/dev/null || true
+  wait "$rec" 2>/dev/null || true
   # A GIF too, so it shows inline in a pull request.
   if command -v ffmpeg >/dev/null; then
     ffmpeg -loglevel error -y -i "$OUT/${screen}.mp4" \
