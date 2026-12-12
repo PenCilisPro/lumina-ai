@@ -47,7 +47,7 @@ jobs:
             echo "screen: up, VNC on localhost only"
 
             echo "--- disk (MB)"
-            # du, not df: in a container df shows the host's disk
+            # du, not df: in a container df shows the disk of the machine around it
             used=$(du -sxm / 2>/dev/null | cut -f1)
             echo "system in use:   $used"
             echo "  chromium:      $(du -sm /usr/lib/chromium | cut -f1)"
