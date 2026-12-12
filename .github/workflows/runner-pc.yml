@@ -22,6 +22,9 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/src:ro" alpine:latest sh -ec '
             sh /src/runner/pc/setup-wsl.sh --allow ci@example.com --no-tunnel
+            # a real PC had WSL's link at 1280, which stalled https through Funnel
+            ip link set dev eth0 mtu 1280
+            grep -qx "LUMINA_MTU=''" /etc/lumina/runner.env
 
             (sh /opt/lumina/start.sh >/tmp/start.out 2>&1 &)
             i=0
@@ -29,6 +32,9 @@ jobs:
               i=$((i+1)); [ $i -lt 60 ] || { cat /var/log/lumina/*.log; exit 1; }; sleep 1
             done
             echo "runner: healthy"
+            [ "$(cat /sys/class/net/eth0/mtu)" = 1500 ] || { echo "start.sh left eth0 at $(cat /sys/class/net/eth0/mtu)"; cat /var/log/lumina/start.log; exit 1; }
+            grep -q "raised the eth0 packet size from 1280 to 1500" /var/log/lumina/start.log
+            echo "network: start raised the link from 1280 to 1500"
             grep " /workspace " /proc/mounts
             grep " /tmp tmpfs " /proc/mounts
             # the sandbox user can write nowhere on the system disk
