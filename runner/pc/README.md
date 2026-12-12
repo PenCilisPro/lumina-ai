@@ -14,8 +14,8 @@ address through Tailscale Funnel, so there are no router ports to open.
 
 | Part | Size | How it's capped |
 |---|---|---|
-| The distro's virtual disk (everything below lives in it) | 4 GB max | `wsl --manage lumina --resize 4GB` |
-| System: Alpine, Node, Chromium, fonts, Tailscale, runner | about 1 GB | root-only, nothing installs on its own |
+| The distro's virtual disk (everything below lives in it) | what's written below | Lumina can't write anywhere else; `wsl --manage lumina --resize 4GB` is tried too, but some WSL versions (3.0.5 among them) can't shrink a new disk |
+| System: Alpine, Node, Chromium, fonts, Tailscale, runner | 1.3 GB (measured) | root-only, nothing installs on its own; a check warns past 3.3 GB |
 | Your workspace (files Lumina makes) | 2 GB max | a fixed-size disk image; full means full |
 | Temp files | 0 on disk | `/tmp` is in memory (512 MB) |
 | Logs | a few MB | trimmed to 1 MB each every 30 minutes |
@@ -23,8 +23,10 @@ address through Tailscale Funnel, so there are no router ports to open.
 | On Windows: this script and a Startup shortcut | under 1 MB | |
 | WSL itself, if you don't have it yet | about 0.3 GB | Windows component |
 
-Worst case is about **4.3 GB**. The disk file only grows to what's
-actually written, so it usually sits nearer 1.5 GB.
+Worst case is about **4.3 GB**. The cap doesn't rest on WSL: Lumina's
+sandbox user can write only to the fixed 2 GB workspace and to `/tmp` in
+memory, so nothing it does can grow the disk. The disk file only grows to
+what's actually written, so it usually sits nearer 1.5 GB.
 `.\lumina-pc.ps1 status` shows the real size of the disk file.
 
 ## Background mode (#24) vs this runner
@@ -60,7 +62,8 @@ Use your Lumina sign-in email. Along the way it:
 
 1. Downloads Alpine Linux (4 MB, checksum checked) and makes the `lumina`
    distro in `%LOCALAPPDATA%\Lumina\wsl`.
-2. Asks to restart WSL for a moment to cap the disk at 4 GB.
+2. Asks to restart WSL for a moment to try capping the disk at 4 GB. If
+   your WSL can't, it says so; that's fine (see above).
 3. Installs the runner (about 10 minutes).
 4. Shows a **Tailscale sign-in link**. Open it and sign in with any free
    account (Google works).
@@ -78,6 +81,13 @@ At the end it prints your address, like `https://lumina.tail1234.ts.net`.
 2. **Web:** in Vercel, set `LUMINA_RUNNER_URL` to your address and redeploy.
 3. **iPhone apps:** set `runnerURL` in `ios/Lumina/Core/Config.swift` and
    `ios-bot/LuminaBot/Shared/Config.swift` to the same address.
+
+If an earlier install stopped partway, remove what it left first, then
+install again:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\lumina-pc.ps1 uninstall
+```
 
 ## Every day
 

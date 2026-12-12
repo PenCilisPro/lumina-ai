@@ -6,10 +6,10 @@ name: PC runner
 
 on:
   pull_request:
-    paths: ["runner/**", ".github/workflows/runner-pc.yml"]
+    paths: ["runner/**", "test/pc/**", ".github/workflows/runner-pc.yml"]
   push:
     branches: [main]
-    paths: ["runner/**", ".github/workflows/runner-pc.yml"]
+    paths: ["runner/**", "test/pc/**", ".github/workflows/runner-pc.yml"]
   workflow_dispatch:
 
 jobs:
@@ -31,6 +31,11 @@ jobs:
             echo "runner: healthy"
             grep " /workspace " /proc/mounts
             grep " /tmp tmpfs " /proc/mounts
+            # the sandbox user can write nowhere on the system disk
+            # (/tmp and /var/tmp are the in-memory temp folder)
+            w=$(/opt/lumina/run-as.sh find / -xdev -writable ! -path "/proc/*" 2>/dev/null | grep -vxE "/workspace|/tmp|/var/tmp" || true)
+            [ -z "$w" ] || { echo "the sandbox user can write here:"; echo "$w"; exit 1; }
+            echo "sandbox user: writes only to /workspace and /tmp"
 
             cd /workspace
             env -i PATH=/usr/bin:/bin HOME=/workspace /opt/lumina/run-as.sh sh /opt/lumina/desktop.sh | tee /tmp/desk.out
@@ -71,3 +76,10 @@ jobs:
           if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
           powershell.exe -NoProfile -Command "& { `$e=`$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$PWD\runner\pc\lumina-pc.ps1',[ref]`$null,[ref]`$e); if(`$e){`$e; exit 1} }"
           Write-Host "parses in PowerShell 7 and Windows PowerShell 5.1"
+      - name: wsl.exe calls keep their arguments, survive stderr and catch failures
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File test\pc\invoke-wsl.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File test\pc\invoke-wsl.ps1
+          if ($LASTEXITCODE -ne 0) { exit 1 }

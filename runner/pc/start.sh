@@ -10,6 +10,7 @@ export SUPABASE_URL SUPABASE_ANON_KEY LUMINA_RUNNER_ALLOW LUMINA_RUNNER_ORIGINS 
   RUNNER_SANDBOX RUNNER_MEMORY RUNNER_CPUS PORT HOST
 LOG=/var/log/lumina
 mkdir -p "$LOG" /run/tailscale /var/lib/tailscale
+chmod 700 /run/tailscale /var/lib/tailscale   # only root talks to Tailscale
 
 # one copy at a time
 exec 9>/run/lumina-start.lock

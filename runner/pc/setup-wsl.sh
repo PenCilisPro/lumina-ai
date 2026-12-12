@@ -58,6 +58,11 @@ done
 
 step "The sandbox user"
 id lumina >/dev/null 2>&1 || adduser -D -u 1000 -h /workspace -s /bin/bash lumina
+# It may write only in /workspace (a fixed 2 GB image) and /tmp (512 MB of
+# RAM), so nothing it does can grow the distro's disk, even where WSL can't
+# cap that disk.
+rm -rf /var/tmp && ln -s /tmp /var/tmp
+find / -xdev -type d -perm -0002 ! -path /tmp -exec chmod o-w {} + 2>/dev/null || true
 mkdir -p /opt/lumina /opt/lumina-runner /etc/lumina /var/lib/lumina /var/log/lumina /workspace
 chmod 700 /etc/lumina /var/lib/lumina
 
@@ -123,7 +128,7 @@ CONF
 
 if [ "$TUNNEL" = 1 ] && [ "$UPDATE" = 0 ] && [ -z "$OLD_URL" ]; then
   step "Your fixed https address (Tailscale)"
-  mkdir -p /run/tailscale /var/lib/tailscale
+  mkdir -p /run/tailscale /var/lib/tailscale && chmod 700 /run/tailscale /var/lib/tailscale
   if ! pgrep -x tailscaled >/dev/null; then
     tailscaled --tun=userspace-networking --state=/var/lib/tailscale/tailscaled.state \
       --socket=/run/tailscale/tailscaled.sock >/var/log/lumina/tailscaled.log 2>&1 &
