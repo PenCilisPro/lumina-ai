@@ -17,6 +17,8 @@
   const MAX_SESSIONS = 100;   // oldest unpinned ones go first
   /* per session; agent sessions in the desktop app hold tool steps too */
   const DESKTOP = !!(LM.agent && LM.agent.available());
+  /* on the web with a VM runner (js/runner.js): tools work, on the VM */
+  const REMOTE = DESKTOP && !!LM.agent.remote;
   const MAX_MESSAGES = DESKTOP ? 400 : 60;
 
   const code = {
@@ -39,7 +41,12 @@
     { cmd: "/usage", args: "", desc: "Show your daily limit, this session and the context window" },
     { cmd: "/compact", args: "[focus]", desc: "Summarize this session to free context" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
-  ].concat(DESKTOP ? [
+  ].concat(REMOTE ? [
+    { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
+    { cmd: "/vm", args: "", desc: "Show your VM's status and limits" },
+    { cmd: "/reset", args: "", desc: "Delete everything in your VM workspace" },
+    { cmd: "/autocompact", args: "[on|off]", desc: "Compact automatically near the context limit" }
+  ] : DESKTOP ? [
     { cmd: "/folder", args: "", desc: "Choose the project folder" },
     { cmd: "/cd", args: "<path>", desc: "Change the project folder" },
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
@@ -513,10 +520,16 @@
   function renderWelcome() {
     if (code.session.messages.length) return;
     const info = DESKTOP ? (LM.agent.info || {}) : null;
-    const where = DESKTOP
+    const where = REMOTE
+      ? (info.cwd ? "On your VM · cwd: " + esc(info.cwd) : "Your VM isn't answering" + (LM.agent.infoError ? ": " + esc(LM.agent.infoError) : "."))
+      : DESKTOP
       ? (info.cwd ? "cwd: " + esc(info.cwd) : 'No folder yet. Type <b>/folder</b> to choose one.')
       : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
-    const tips = DESKTOP
+    const tips = REMOTE
+      ? ["Ask Lumina Code to build, run or fix something on your VM",
+         "Commands ask first · <b>/vm</b> shows limits · <b>/reset</b> wipes the workspace",
+         "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
+      : DESKTOP
       ? ["Ask Lumina Code to build, fix or explain something in this folder",
          "<b>/github login</b> and <b>/google login</b> connect your accounts",
          "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
@@ -928,6 +941,26 @@
   function desktopCommand(cmd, arg, parts) {
     const b = LM.agent.bridge;
     const sub = (parts[1] || "").toLowerCase();
+    if (REMOTE) {
+      if (["/folder", "/cd", "/open", "/github", "/google"].indexOf(cmd) >= 0) {
+        sysLine(cmd + " is for the desktop app. Here Lumina Code works in /workspace on your VM.");
+        return true;
+      }
+      if (cmd === "/vm") {
+        LM.agent.refreshInfo().then(function (i) {
+          if (!i.cwd) { sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer")); return; }
+          const l = i.limits || {};
+          sysLine("Your VM (" + b.url.replace(/^https:\/\//, "") + ") is up. Workspace " + i.cwd + " · " + l.cpus + " CPU · " + l.memory + " memory" +
+            (l.disk ? " · " + l.disk + " disk" : "") + " · commands stop after " + l.maxTimeoutSec + "s · internet " + (i.network === "none" ? "off" : "on") + ".");
+        });
+        return true;
+      }
+      if (cmd === "/reset") {
+        if (sub !== "confirm") { sysLine("This deletes every file in /workspace on your VM and stops anything running there. Type /reset confirm to do it."); return true; }
+        b.reset().then(function () { sysLine("Your VM workspace is empty again."); }).catch(function (e) { sysLine(cleanErr(e)); });
+        return true;
+      }
+    }
     if (cmd === "/folder") { pickFolder(); return true; }
     if (cmd === "/cd") {
       if (!arg) { pickFolder(); return true; }
@@ -1182,6 +1215,10 @@
   /* desktop: the model works in steps, using tools (js/agent.js) */
   async function agentSend(sess) {
     if (!(LM.agent.info && LM.agent.info.cwd)) await LM.agent.refreshInfo();
+    if (LM.agent.remote && !LM.agent.info.cwd) {
+      sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer") + " Lumina Code runs there on the web (runner/SETUP.md).");
+      return;
+    }
     if (!LM.agent.info.cwd) {
       sysLine("Choose a project folder first — Lumina Code works inside it.");
       const d = await LM.agent.bridge.pickFolder();
