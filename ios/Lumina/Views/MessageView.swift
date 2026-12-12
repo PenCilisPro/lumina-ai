@@ -16,6 +16,7 @@ struct MessageView: View {
     var onUpgrade: (() -> Void)? = nil
 
     @State private var copied = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if message.role == .user {
@@ -103,17 +104,36 @@ struct MessageView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Screen recordings (ios/scripts/animations.sh): copy twice.
+    @State private var demoCopies = 0
+    private func playCopyDemo() async {
+        guard demoCopies < 2 else { return }
+        try? await Task.sleep(for: .seconds(demoCopies == 0 ? 2.5 : 1.2))
+        demoCopies += 1
+        withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
+    }
+
     private var actions: some View {
         HStack(spacing: 22) {
             Button {
                 UIPasteboard.general.string = message.content
-                withAnimation(.snappy) { copied += 1 }
+                withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
             } label: {
-                Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 19)
-                    .id(copied > 0)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                // Copy turns into a tick for 1.5 s, then back.
+                ZStack {
+                    Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 19)
+                        .id(copied > 0)
+                        .transition(.iconSwap(reduceMotion: reduceMotion))
+                }
+                .foregroundStyle(copied > 0 ? Theme.accent : Theme.muted)
             }
-            .accessibilityLabel("Copy response")
+            .accessibilityLabel(LocalizedStringKey(copied > 0 ? "Copied" : "Copy response"))
+            .task(id: copied) {
+                if DemoMode.screen == "anim-copy", copied == 0 { await playCopyDemo() }
+                guard copied > 0 else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied = 0 }
+            }
             ShareLink(item: message.content) {
                 Icon("square.and.arrow.up", size: 19)
             }
@@ -127,7 +147,7 @@ struct MessageView: View {
         .foregroundStyle(Theme.muted)
         .buttonStyle(.plain)
         .padding(.leading, 2)
-        .sensoryFeedback(.success, trigger: copied)
+        .sensoryFeedback(.success, trigger: copied) { _, new in new > 0 }
     }
 }
 

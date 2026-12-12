@@ -11,7 +11,9 @@ import Foundation
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
 /// library-connectors, library-skills,
-/// library-market, or get-bot. `-set.theme light` picks the theme, as the Settings
+/// library-market, or get-bot; for the animation recordings
+/// (ios/scripts/animations.sh), anim-tabs, anim-chips, anim-plus, anim-send
+/// or anim-copy, which play the animation a few times on their own. `-set.theme light` picks the theme, as the Settings
 /// screen would; `-set.codeSkill <id>` turns a skill on in Code.
 enum DemoMode {
     static let isOn: Bool = {

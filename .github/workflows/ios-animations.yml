@@ -1,0 +1,67 @@
+name: iOS animations
+
+# Builds the iOS app for the Simulator and records its small animations
+# (tab highlight, filter chips, the + menu, send/stop, copy/tick) with
+# ios/scripts/animations.sh. The MP4s and GIFs are uploaded as the
+# "ios-animations" artifact and also kept on a branch named
+# animations/<branch>, so they can be linked from a PR. Nothing is signed
+# or released.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-micro-animations]
+    paths: ["ios/**", ".github/workflows/ios-animations.yml"]
+
+permissions:
+  contents: write  # only to push the animations/<branch> branch
+
+concurrency:
+  group: ios-animations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode (the app uses the iOS 26 SDK)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Build for the Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
+            -sdk iphonesimulator -arch arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SYMROOT="$PWD/build" build > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -n 80
+              tail -n 40 build.log
+              exit 1
+            }
+          tail -n 5 build.log
+
+      - name: Record
+        run: ios/scripts/animations.sh build/Debug-iphonesimulator/Lumina.app recordings
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-animations
+          path: recordings
+          if-no-files-found: warn
+
+      - name: Keep the recordings on animations/${{ github.ref_name }}
+        run: |
+          cd recordings
+          git init -q -b rec
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "iOS animation recordings for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "rec:refs/heads/animations/${{ github.ref_name }}"

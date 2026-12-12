@@ -91,6 +91,8 @@ final class AppRouter {
         case let s where s.hasPrefix("creations"): tab = .creations
         case let s where s.hasPrefix("library"): sheet = .library
         case "get-bot": sheet = .getBot
+        case "anim-copy": chatID = DemoMode.chatID
+        case "anim-chips": tab = .creations
         case let s where s.hasPrefix("code"): tab = .code
         default: break
         }
@@ -159,6 +161,7 @@ struct RootView: View {
                 .environment(router)
                 .preferredColorScheme(Theme.scheme)
         }
+        .task { await playTabsDemo() }
         .task {
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)
@@ -245,6 +248,17 @@ struct RootView: View {
         case .code: CodeView()
         case .creations: CreationsView()
         case .tasks: TasksView()
+        }
+    }
+
+    /// Screen recordings (ios/scripts/animations.sh): visit every tab and back,
+    /// so the tab bar's sliding highlight shows.
+    private func playTabsDemo() async {
+        guard DemoMode.screen == "anim-tabs" else { return }
+        try? await Task.sleep(for: .seconds(2.5))
+        for t in [AppTab.code, .creations, .tasks, .creations, .code, .chat] {
+            withAnimation(.spring(duration: 0.32, bounce: 0.2)) { router.tab = t }
+            try? await Task.sleep(for: .seconds(1.1))
         }
     }
 

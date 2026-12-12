@@ -1,0 +1,67 @@
+#!/bin/bash
+# Records the app's small animations in the iOS Simulator, in screenshot
+# mode (see ios/Lumina/Core/DemoMode.swift). Each anim-* screen plays its
+# animation a few times by itself, so no taps are needed.
+#   ios/scripts/animations.sh <path to Lumina.app> <output folder>
+# Used by .github/workflows/ios-animations.yml; runs on any Mac with Xcode.
+set -euo pipefail
+
+APP="$1"
+OUT="$2"
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+mkdir -p "$OUT"
+
+# Newest iPhone Pro simulator, as in screenshots.sh.
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+d = json.load(sys.stdin)["devices"]
+best = None
+for runtime, devs in d.items():
+    if "iOS" not in runtime:
+        continue
+    v = tuple(int(x) for x in re.findall(r"\d+", runtime.split("iOS")[-1]))
+    for dev in devs:
+        n = dev["name"]
+        if n.startswith("iPhone") and "Pro" in n and "Max" not in n:
+            num = tuple(int(x) for x in re.findall(r"\d+", n)) or (0,)
+            key = (v, num)
+            if best is None or key > best[0]:
+                best = (key, dev["udid"], n, runtime)
+if not best:
+    sys.exit("no iPhone Pro simulator found")
+print(best[1])
+print("using", best[2], best[3], file=sys.stderr)
+')
+
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active \
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+xcrun simctl ui "$UDID" appearance dark || true
+xcrun simctl install "$UDID" "$APP"
+
+record() { # screen seconds [extra launch arguments]
+  local screen="$1" secs="$2"
+  shift 2
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme midnight "$@" >/dev/null
+  sleep 1
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}.mp4" &
+  local rec=$!
+  sleep "$secs"
+  kill -INT "$rec"
+  wait "$rec" || true
+  # A GIF too, so it shows inline in a pull request.
+  if command -v ffmpeg >/dev/null; then
+    ffmpeg -loglevel error -y -i "$OUT/${screen}.mp4" \
+      -vf "fps=24,scale=360:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a" \
+      "$OUT/${screen}.gif" || true
+  fi
+  echo "recorded ${screen}"
+}
+
+record anim-tabs 9
+record anim-chips 11
+record anim-plus 10
+record anim-send 11
+record anim-copy 11
