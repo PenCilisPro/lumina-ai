@@ -23,6 +23,11 @@ enum LuminaConfig {
     /// Checkout links for the Upgrade buttons (js/config.js → billing).
     /// Empty = "Checkout opens soon", as on the website.
     static let checkout: [String: String] = ["pro": "", "max": "", "ultra": ""]
+
+    /// Your own VM for Lumina Code and Lumina Bot (runner/SETUP.md), e.g.
+    /// URL(string: "https://1-2-3-4.sslip.io"). nil = Code is chat-only.
+    /// Only the accounts listed on the VM can use it.
+    static let runnerURL: URL? = nil
 }
 
 /// Chat models. Mirrors js/config.js (models, moreModels, legacyModels,

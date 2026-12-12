@@ -17,7 +17,7 @@ struct CodeView: View {
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
     @State private var historyIndex = -1
-    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model"
+    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model" && DemoMode.screen != "code-vm"
     @State private var showModel = DemoMode.screen == "code-model"
     /// Camera, Photos or Files picked in the + sheet; opened once it's gone.
     @State private var pendingPick: AttachSource?
@@ -34,6 +34,7 @@ struct CodeView: View {
         VStack(spacing: 0) {
             head
             output
+            if let a = code.pendingApproval { approvalCard(a) }
             if !commandMatches.isEmpty { commandMenu }
             AttachTray(attachments: $attachments, busy: attachBusy)
                 .padding(.horizontal, 12)
@@ -164,8 +165,13 @@ struct CodeView: View {
             Text(verbatim: "✻ Welcome to Lumina Code")
                 .font(.system(size: 14, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
-            Text("Your agentic coding assistant — build, debug, refactor, explain.")
-            Text("Type / for commands · switch models from the status bar below.")
+            if code.usesVM {
+                Text(verbatim: "Runs on your VM (\(RunnerClient.baseURL?.host ?? "")) in /workspace.")
+                Text("Commands and edits ask first · /vm shows limits · /reset wipes the workspace.")
+            } else {
+                Text("Your agentic coding assistant — build, debug, refactor, explain.")
+                Text("Type / for commands · switch models from the status bar below.")
+            }
         }
         .font(.system(size: 12.5, design: .monospaced))
         .foregroundStyle(Self.termDim)
@@ -173,6 +179,37 @@ struct CodeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Self.termHead, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
+    }
+
+    /// "Run command on your VM (bash)" with Allow / Always / Deny.
+    private func approvalCard(_ a: PendingApproval) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "? " + a.title)
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Self.termText)
+            ScrollView {
+                Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Color(hex: 0xc8c8d0))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
+            .frame(maxHeight: 160)
+            HStack(spacing: 8) {
+                Button("Allow") { code.answer(.once) }
+                    .buttonStyle(PrimaryButtonStyle())
+                Button(a.risk == "exec" ? "Always for commands" : "Always for edits") { code.answer(.always) }
+                    .buttonStyle(.bordered)
+                Button("Deny", role: .destructive) { code.answer(.deny) }
+                    .buttonStyle(.bordered)
+            }
+            .font(.system(size: 13))
+        }
+        .padding(12)
+        .background(Self.termHead, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
     }
 
     private func sysLine(_ text: String) -> some View {

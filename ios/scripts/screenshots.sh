@@ -62,7 +62,7 @@ done
 
 # Lumina Code: the terminal with a skill on, the + sheet, connectors,
 # skills, the skills marketplace, and the model and effort sheet.
-for screen in code code-add code-connectors code-skills code-market code-model; do
+for screen in code code-add code-connectors code-skills code-market code-model code-vm; do
   shot lumina-dark "$screen" -set.codeSkill frontend-design
 done
 shot light code-add -set.codeSkill frontend-design

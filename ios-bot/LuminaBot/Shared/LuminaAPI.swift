@@ -8,6 +8,9 @@ enum StreamEvent {
     case reasoning(String)
     /// Server progress, e.g. "searching_web", "search_done", "upstream_error".
     case status(String)
+    /// A piece of a function call (only when `tools` were sent): the first
+    /// piece for an index has its id and name, the rest add to `arguments`.
+    case toolCall(index: Int, id: String?, name: String?, arguments: String)
 }
 
 /// Talks to the Lumina backend: the same /api/chat, /api/usage and
@@ -45,6 +48,7 @@ enum LuminaAPI {
     /// POST /api/chat, streamed. `messages` already holds the system prompt.
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
                            webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                           tools: [[String: Any]]? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -67,6 +71,9 @@ enum LuminaAPI {
                     if webSearch { body["web_search"] = true }
                     if deepThink { body["deep_think"] = true }
                     if connectors { body["connectors"] = true }
+                    // Lumina Code on your VM (RunnerClient): the tools go to the
+                    // model as function calling, like the desktop agent.
+                    if let tools, !tools.isEmpty { body["agent"] = true; body["tools"] = tools }
                     req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
@@ -102,6 +109,21 @@ enum LuminaAPI {
                             if let c = delta["content"] as? String, !c.isEmpty {
                                 gotText = true
                                 continuation.yield(.text(c))
+                            }
+                            if let calls = delta["tool_calls"] as? [[String: Any]] {
+                                gotText = true
+                                for (k, c) in calls.enumerated() {
+                                    let fn = c["function"] as? [String: Any]
+                                    var args = (fn?["arguments"] as? String) ?? ""
+                                    if let obj = fn?["arguments"] as? [String: Any],
+                                       let d = try? JSONSerialization.data(withJSONObject: obj) {
+                                        args = String(decoding: d, as: UTF8.self)
+                                    }
+                                    continuation.yield(.toolCall(index: (c["index"] as? Int) ?? k,
+                                                                 id: c["id"] as? String,
+                                                                 name: fn?["name"] as? String,
+                                                                 arguments: args))
+                                }
                             }
                         }
                     }
@@ -151,6 +173,8 @@ enum ReplyRunner {
                 case .status(let s):
                     if s == "upstream_error" { r.upstreamError = true }
                     onStatus(s)
+                case .toolCall:
+                    break   // only sent with tools; RunnerAgent handles those
                 }
                 if Date().timeIntervalSince(lastFlush) > 0.05 {
                     lastFlush = Date()
