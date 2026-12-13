@@ -6,7 +6,7 @@
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/chat.js": {
-      "maxDuration": 60,
+      "maxDuration": 180,
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/connectors/index.js": {

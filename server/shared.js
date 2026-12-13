@@ -855,14 +855,17 @@ async function proxyChat(parsed, res, opts) {
   }
 }
 
-/* Vercel stops the function at maxDuration (60 s). The upstream call is
-   cut a little earlier, so a slow model ends in a refund and a clear
-   error instead of the platform killing the request mid-way. Elsewhere
+/* Vercel stops the function at maxDuration (180 s, api/chat.js). The
+   upstream call is cut a little earlier, so a slow model ends in a refund
+   and a clear error instead of the platform killing the request mid-way.
+   It was 60 s, and a busy NVIDIA model (15 s in its queue before a 503,
+   then the backup's own wait) used all of it on one Code step. 170 s also
+   stays under the iPhone apps' 180 s wait for the first byte. Elsewhere
    there is no overall limit, only an idle limit on streams.           */
 function upstreamDeadlineMs() {
   const v = Number(process.env.LUMINA_UPSTREAM_DEADLINE_MS);
   if (v > 0) return v;
-  return process.env.VERCEL ? 55000 : 0;
+  return process.env.VERCEL ? 170000 : 0;
 }
 /* Upstream models that answered 429/503 recently. Kept per function
    instance (warm instances are reused), so a busy model costs one 15 s
