@@ -259,6 +259,16 @@
         }
         if (mdlink.charAt(0) === "!") {
           if (!isSafeUrl(url)) return label || "";
+          /* Only inline (data:) and same-site images load by themselves. A
+             remote image in a reply is shown as a link instead: loading it
+             would send its URL to that server, and a prompt-injected reply
+             could hide the user's chat or connector data in that URL. */
+          if (/^(https?:)?\/\//i.test(url) || /^mailto:/i.test(url)) {
+            let host = "";
+            try { host = new URL(url.replace(/&amp;/g, "&"), "https://x.invalid").hostname; } catch (e) { host = ""; }
+            return '<a class="md-img-link" href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+              "Image: " + (label || host || "open") + "</a>";
+          }
           return '<img class="md-img" src="' + url + '" alt="' + (label || "") + '" loading="lazy">';
         }
         if (!isSafeUrl(url)) return label || "";
