@@ -8,7 +8,7 @@ name: iOS screenshots
 on:
   workflow_dispatch:
   push:
-    branches: [ios-quiet-standard, ios-before-shots]
+    branches: [ios-quiet-standard, ios-before-shots, ios-theme-everywhere]
     paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
   pull_request:
     paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]

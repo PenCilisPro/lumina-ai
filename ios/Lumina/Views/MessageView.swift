@@ -16,7 +16,9 @@ struct MessageView: View {
     var onUpgrade: (() -> Void)? = nil
 
     @State private var copied = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
         if message.role == .user {
@@ -33,8 +35,8 @@ struct MessageView: View {
                 MessageAttachments(message: message)
                 if !message.content.isEmpty {
                     Text(message.content)
-                        .font(.system(size: 16))
-                        .lineSpacing(5)
+                        .font(.system(size: 16 * AppSettings.shared.textScale))
+                        .lineSpacing(5 * AppSettings.shared.textScale)
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
                         .padding(.horizontal, 16)
@@ -84,8 +86,8 @@ struct MessageView: View {
 
             if !message.content.isEmpty {
                 MarkdownText(message.content)
-                    .font(.system(size: 16))
-                    .lineSpacing(8)
+                    .font(.system(size: 16 * AppSettings.shared.textScale))
+                    .lineSpacing(8 * AppSettings.shared.textScale)
                     .foregroundStyle(Theme.text)
             }
 
@@ -149,7 +151,7 @@ struct MessageView: View {
         .foregroundStyle(Theme.muted)
         .buttonStyle(.plain)
         .padding(.leading, 2)
-        .sensoryFeedback(.success, trigger: copied) { _, new in new > 0 }
+        .haptic(.success, trigger: copied) { _, new in new > 0 }
     }
 }
 
@@ -179,7 +181,7 @@ struct ThinkBlock: View {
             .buttonStyle(.plain)
             if isOpen {
                 Text(verbatim: reasoning)
-                    .font(.system(size: 14, design: mono ? .monospaced : .default))
+                    .font(.system(size: 14 * AppSettings.shared.textScale, design: mono ? .monospaced : .default))
                     .foregroundStyle(Theme.textSecondary)
                     .textSelection(.enabled)
                     .padding(.leading, 12)

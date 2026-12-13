@@ -383,6 +383,7 @@ struct CodeSkillsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $installing) { mode in
             InstallSkillSheet(mode: mode) { s in settings.codeSkill = s.id }
+                .themedSheet()
         }
         .fileImporter(isPresented: $showFile, allowedContentTypes: Self.fileTypes) { result in
             guard case .success(let url) = result else { return }
@@ -627,12 +628,14 @@ struct InstallSkillSheet: View {
                     } footer: {
                         Text("A GitHub repository, folder or SKILL.md, or any direct link to a SKILL.md.")
                     }
+                    .themedRows()
                 case .paste:
                     Section {
                         TextField("Name", text: $name)
                     } footer: {
                         Text("Leave it empty to use the name in the SKILL.md.")
                     }
+                    .themedRows()
                     Section {
                         TextEditor(text: $text)
                             .font(.system(size: 14, design: .monospaced))
@@ -644,9 +647,11 @@ struct InstallSkillSheet: View {
                     } footer: {
                         Text("Plain instructions, or a whole SKILL.md with its name and description at the top.")
                     }
+                    .themedRows()
                 }
                 if let error {
                     Section { Text(verbatim: error).foregroundStyle(Theme.danger) }
+                        .themedRows()
                 }
             }
             .scrollContentBackground(.hidden)
@@ -717,6 +722,7 @@ struct CodeModelSheet: View {
                 } header: {
                     Text("Thinking")
                 }
+                .themedRows()
                 if let pct = code.contextPercent {
                     Section {
                         VStack(alignment: .leading, spacing: 6) {
@@ -726,6 +732,7 @@ struct CodeModelSheet: View {
                     } header: {
                         Text("Context window")
                     }
+                    .themedRows()
                 }
             }
             .scrollContentBackground(.hidden)

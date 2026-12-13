@@ -87,7 +87,8 @@ final class AppRouter {
         switch DemoMode.screen {
         case "chat", "attach", "models": chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
-        case "settings": sheet = .settings
+        case let s where s.hasPrefix("settings"): sheet = .settings
+        case let s where s.hasPrefix("tasks"): tab = .tasks
         case let s where s.hasPrefix("creations"): tab = .creations
         case let s where s.hasPrefix("library"): sheet = .library
         case "get-bot": sheet = .getBot
@@ -144,7 +145,6 @@ struct RootView: View {
             // Drags that start on the tab bar belong to it.
             .simultaneousGesture(drawerSwipe(width: width, tabBarTop: geo.size.height - 90))
         }
-        .id(settings.theme + settings.accent)
         .environment(router)
         .sheet(item: $router.sheet) { sheet in
             sheetView(sheet)
@@ -159,7 +159,7 @@ struct RootView: View {
                 .environment(images)
                 .environment(sync)
                 .environment(router)
-                .preferredColorScheme(Theme.scheme)
+                .themedSheet()
         }
         .task { await playTabsDemo() }
         .task {
@@ -185,6 +185,10 @@ struct RootView: View {
         }
         .onChange(of: code.generating) { _, on in
             if !on { Task { await account.refresh(auth: auth) } }
+        }
+        // Settings › General › Keep screen on while replying.
+        .onChange(of: settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
+            UIApplication.shared.isIdleTimerDisabled = awake
         }
         .onChange(of: router.tab) { _, tab in
             if tab == .tasks { Task { await tasks.load(auth: auth) } }

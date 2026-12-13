@@ -12,7 +12,11 @@ import SwiftUI
 struct EffortSlider: View {
     @Binding var effort: Effort
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
     @State private var dragging = false
     /// Set each time Extra High is reached; drives the one-time burst.
     @State private var burst: Date?
@@ -46,8 +50,8 @@ struct EffortSlider: View {
                 .padding(.top, 10)
         }
         .padding(.vertical, 8)
-        .sensoryFeedback(.selection, trigger: effort)
-        .sensoryFeedback(.impact(weight: .heavy), trigger: burst)
+        .haptic(.selection, trigger: effort)
+        .haptic(.impact(weight: .heavy), trigger: burst)
         .onChange(of: effort) { old, new in
             if new == levels.last, old != new { burst = .now }
         }

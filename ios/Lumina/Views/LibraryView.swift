@@ -207,6 +207,7 @@ struct LibraryImagesView: View {
                              onAgain: { open(item, run: true) },
                              onEdit: { open(item, run: false) })
                 .environment(images)
+                .themedSheet()
         }
         .onAppear {
             if opened == nil, DemoMode.screen == "library-image" { opened = images.items.first }

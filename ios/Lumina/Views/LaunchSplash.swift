@@ -12,7 +12,11 @@ import SwiftUI
 struct LaunchSplash: View {
     var onFinish: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
     @State private var glow = false
     @State private var sheen: CGFloat = -1
     @State private var leaving = false

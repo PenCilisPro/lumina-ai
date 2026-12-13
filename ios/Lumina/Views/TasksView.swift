@@ -11,7 +11,7 @@ struct TasksView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
 
-    @State private var editing: LuminaTask?
+    @State private var editing: LuminaTask? = DemoMode.screen == "tasks-new" ? LuminaTask() : nil
     @State private var history: LuminaTask?
     @State private var toast: String?
     @State private var confirmDelete: LuminaTask?
@@ -57,11 +57,13 @@ struct TasksView: View {
             TaskEditor(task: t) { msg in show(msg) }
                 .environment(auth).environment(tasks).environment(router)
                 .environment(settings).environment(account)
+                .themedSheet()
         }
         .sheet(item: $history) { t in
             TaskHistorySheet(task: t)
                 .environment(auth).environment(tasks).environment(router)
                 .presentationDetents([.medium, .large])
+                .themedSheet()
         }
         .confirmationDialog("Delete this task?", isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }),
                             titleVisibility: .visible, presenting: confirmDelete) { t in
@@ -304,10 +306,12 @@ struct TaskEditor: View {
                 Section("Name") {
                     TextField("Morning briefing", text: $t.title)
                 }
+                .themedRows()
                 Section("What should Lumina do?") {
                     TextField("Summarize today's top AI news in five bullet points.", text: $t.prompt, axis: .vertical)
                         .lineLimit(4...10)
                 }
+                .themedRows()
                 Section {
                     Picker("Repeat", selection: $t.schedule) {
                         ForEach(TasksService.scheduleLabels) { Text(LocalizedStringKey($0.label)).tag($0.id) }
@@ -331,6 +335,7 @@ struct TaskEditor: View {
                         DatePicker("Date and time", selection: $runAt, in: Date()...)
                     }
                 }
+                .themedRows()
                 Section {
                     Picker("Model", selection: $t.model) {
                         ForEach(models) { m in
@@ -342,10 +347,13 @@ struct TaskEditor: View {
                 } footer: {
                     Text("Times are in your time zone (\(TimeZone.current.identifier)). Lumina can't ask you questions while a task runs, so say exactly what you want.")
                 }
+                .themedRows()
                 if let error {
                     Section { Text(verbatim: error).foregroundStyle(Theme.danger) }
+                        .themedRows()
                 }
             }
+            .themedList()
             .navigationTitle(LocalizedStringKey(editing ? "Edit task" : "New task"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -438,6 +446,7 @@ struct TaskHistorySheet: View {
                         .font(.footnote).foregroundStyle(.secondary)
                     Text(verbatim: task.prompt)
                 }
+                .themedRows()
                 Section("Results") {
                     let runs = tasks.runsFor(task.id)
                     if runs.isEmpty {
@@ -466,7 +475,9 @@ struct TaskHistorySheet: View {
                         .disabled(r.status == "running")
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle(task.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
@@ -521,6 +532,7 @@ struct TaskRunSheet: View {
                 }
                 .padding(18)
             }
+            .background { Theme.background.ignoresSafeArea() }
             .navigationTitle(task?.title ?? String(localized: "Result"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }

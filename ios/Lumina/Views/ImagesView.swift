@@ -72,6 +72,7 @@ struct ImagesView: View {
                                      focused = true
                                  })
                     .environment(images)
+                    .themedSheet()
             }
         }
     }

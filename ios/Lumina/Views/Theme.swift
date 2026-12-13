@@ -4,7 +4,7 @@ import UIKit
 /// The website's themes and accents (css/themes.css, js/themes.js),
 /// translated to SwiftUI. RootView rebuilds the screen when they change.
 enum Theme {
-    struct Palette {
+    struct Palette: Equatable {
         let app: UInt32, background: UInt32, bubble: UInt32
         let text: UInt32, textSecondary: UInt32, muted: UInt32
         /// Border tint (white on dark themes) and its opacity.
@@ -30,15 +30,31 @@ enum Theme {
         "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x6e6e6e, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
     ]
 
-    private(set) static var palette = palettes["lumina-dark"]!
-    private(set) static var accentA: UInt32 = 0x3b82f6
-    private(set) static var accentB: UInt32 = 0x8b5cf6
+    /// The chosen palette and accent live in an observable object, so every
+    /// view that reads a Theme color redraws the moment the theme changes:
+    /// open sheets and pushed screens included, without rebuilding the
+    /// screen the person is on.
+    @Observable
+    final class Live: @unchecked Sendable {
+        var palette = Theme.palettes["lumina-dark"]!
+        var accentA: UInt32 = 0x3b82f6
+        var accentB: UInt32 = 0x8b5cf6
+    }
+    static let state = Live()
+
+    static var palette: Palette { state.palette }
+    static var accentA: UInt32 { state.accentA }
+    static var accentB: UInt32 { state.accentB }
+
+    /// A theme's palette without choosing it (for Settings' swatches).
+    static func preview(_ id: String) -> Palette { palettes[id] ?? palettes["lumina-dark"]! }
 
     static func apply(theme: String, accent: String) {
-        palette = palettes[theme] ?? palettes["lumina-dark"]!
+        let p = palettes[theme] ?? palettes["lumina-dark"]!
         let a = accents.first { $0.id == accent } ?? accents[0]
-        accentA = a.a
-        accentB = a.b
+        if state.palette != p { state.palette = p }
+        if state.accentA != a.a { state.accentA = a.a }
+        if state.accentB != a.b { state.accentB = a.b }
     }
 
     static var isDark: Bool { palette.dark }
@@ -229,12 +245,37 @@ struct GhostButtonStyle: ButtonStyle {
 extension View {
     /// Sheet backgrounds: iOS 26 draws its own (Liquid Glass at partial
     /// heights), so leave it alone there; earlier iOS gets the theme color.
-    @ViewBuilder func sheetBackground() -> some View {
-        if #available(iOS 26.0, *) {
-            self
-        } else {
-            self.background(Theme.background)
-        }
+    /// Every sheet takes the theme's own background (Midnight's black,
+    /// Light's white), on every iOS version, instead of the system's grey
+    /// glass.
+    func sheetBackground() -> some View {
+        self
+            .background { Theme.background.ignoresSafeArea() }
+            .presentationBackground(Theme.background)
+    }
+
+    /// A sheet in the chosen theme: its background, accent and light or dark.
+    func themedSheet() -> some View {
+        self
+            .presentationBackground(Theme.background)
+            .tint(Theme.accent)
+            .preferredColorScheme(Theme.scheme)
+    }
+
+    /// System lists and forms (Settings, Schedule, pickers) in the theme's
+    /// colors instead of iPhone's grey: the theme background behind, and
+    /// the theme's surface behind each row. Rows take their color from
+    /// `themedRows()` on each Section.
+    func themedList() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background { Theme.background.ignoresSafeArea() }
+            .tint(Theme.accent)
+    }
+
+    /// The row color for a Section (or a single row) in a themed list.
+    func themedRows() -> some View {
+        listRowBackground(Theme.surface)
     }
 }
 

@@ -43,7 +43,7 @@ struct ChatView: View {
                          isStreaming: store.isStreaming, editing: editingID != nil,
                          onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() })
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: sendCount)
+        .haptic(.impact(weight: .light), trigger: sendCount)
         .onChange(of: account.plan) { _, _ in
             // A plan without the chosen model falls back to one it has.
             if !account.canUse(model: LuminaModel.named(settings.defaultModel).id),
@@ -222,7 +222,9 @@ struct WelcomeView: View {
 /// letter is laid out from the start (the rest are clear) so the text
 /// never jumps while it types.
 struct GreetingView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
     @State private var shown = 0
     @State private var line = GreetingView.lineForNow()
 
