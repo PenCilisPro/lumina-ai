@@ -356,9 +356,10 @@ const MODELS = {
   /* Lumina Code / Code Fast / Guard are exclusive to the Lumina Code tab —
      they are not selectable as chat models. The upstream model behind
      each persona is an implementation detail the UI never shows.     */
-  /* Kimi is often overloaded on NVIDIA (503 after a 15 s queue): the step
-     then runs on the 550B Nemotron, which Code used before. */
-  "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE", "moonshotai/kimi-k3.1-pro"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false, persona: "code" },
+  /* Kimi is often overloaded on NVIDIA (503 after a 15 s queue). The step
+     then runs on GLM 5.3 Flash: the 550B Nemotron used before was too slow
+     to finish a step inside the 60 s function limit after that wait. */
+  "lumina-code":      { label: "Lumina Code 1.0", id: upstreamId("CODE", "moonshotai/kimi-k3.1-pro"), fallbackId: "z-ai/glm-5.3-flash", reasoning: false, persona: "code" },
   /* Code Fast runs on GPT-OSS 120B. NVIDIA has been reported to answer
      it with 410 "end of life" since 2026-09; the step then runs on the
      30B Nemotron Lightning model Code Fast used before. */
@@ -863,6 +864,21 @@ function upstreamDeadlineMs() {
   if (v > 0) return v;
   return process.env.VERCEL ? 55000 : 0;
 }
+/* Upstream models that answered 429/503 recently. Kept per function
+   instance (warm instances are reused), so a busy model costs one 15 s
+   wait per instance per OVERLOAD_MS instead of one per request. */
+const OVERLOAD_MS = 2 * 60 * 1000;
+const overloadedUntil = new Map();
+function markOverloaded(model) { overloadedUntil.set(model, Date.now() + OVERLOAD_MS); }
+function isOverloaded(model) {
+  const until = overloadedUntil.get(model);
+  if (!until) return false;
+  if (until > Date.now()) return true;
+  overloadedUntil.delete(model);
+  return false;
+}
+function clearOverloaded() { overloadedUntil.clear(); }
+
 function upstreamIdleMs() {
   const v = Number(process.env.LUMINA_UPSTREAM_IDLE_MS);
   return v > 0 ? v : 120000;
@@ -971,6 +987,12 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     }
   }
 
+  /* the primary said it was overloaded moments ago: don't queue behind it
+     again (NVIDIA holds an overloaded request 15 s before the 503) */
+  if (!vision && picked.fallbackId && isOverloaded(payload.model)) {
+    payload.model = picked.fallbackId;
+  }
+
   function callUpstream() {
     return fetch(NVIDIA_BASE + "/chat/completions", {
       method: "POST",
@@ -1020,6 +1042,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
        run the same request on the model's fallback instead of failing */
     if (!vision && picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
+      if (upstream.status === 429 || upstream.status === 503) markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
@@ -1110,6 +1133,7 @@ module.exports = {
   formatSearchBlock: formatSearchBlock,
 
   MODELS: MODELS,
+  clearOverloaded: clearOverloaded,
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,
