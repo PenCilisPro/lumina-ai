@@ -171,7 +171,7 @@ enum VMScreenDemo {
         <div class="l" style="margin-top:14px"></div><div class="l" style="width:55%"></div></div>
       <div class="task"></div>
       <div class="ring"></div>
-      <div class="cur"><svg width="18" height="22" viewBox="0 0 18 22"><path d="M1 1 L1 17 L5.5 13 L8.5 20 L11 19 L8 12 L14 12 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Lumina</span></div>
+      <div class="cur"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5.38 3.32 L18.12 10.88 Q19.5 11.7 17.95 12.08 L13.87 13.06 Q12.9 13.3 13.38 14.18 L16.22 19.35 Q16.8 20.4 15.74 20.96 L14.86 21.44 Q13.8 22 13.23 20.94 L10.38 15.68 Q9.9 14.8 9.12 15.42 L5.25 18.5 Q4 19.5 4 17.9 L4 4.1 Q4 2.5 5.38 3.32Z" fill="#7c6cff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Lumina</span></div>
     </div>
     <div class="note">Lumina's cursor shows here as it works. Take control to use the mouse and keyboard yourself; Lumina waits until you hand it back.</div>
     </body></html>
