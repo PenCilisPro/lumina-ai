@@ -992,7 +992,9 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
 
   /* the primary said it was overloaded moments ago: don't queue behind it
      again (NVIDIA holds an overloaded request 15 s before the 503) */
+  let skippedPrimary = null;
   if (!vision && picked.fallbackId && isOverloaded(payload.model)) {
+    skippedPrimary = payload.model;
     payload.model = picked.fallbackId;
   }
 
@@ -1014,7 +1016,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     try {
       upstream = await callUpstream();
     } catch (netErr) {
-      if (vision || !picked.fallbackId || signal.aborted) throw netErr;
+      if (vision || !picked.fallbackId || payload.model === picked.fallbackId || signal.aborted) throw netErr;
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
@@ -1043,12 +1045,28 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     }
     /* the primary upstream is unavailable (retired, unknown, overloaded):
        run the same request on the model's fallback instead of failing */
-    if (!vision && picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
+    if (!vision && picked.fallbackId && payload.model !== picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
       if (upstream.status === 429 || upstream.status === 503) markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
+    }
+    /* the primary was skipped as busy, and now the backup is busy too: the
+       primary may have recovered, so it gets one more try before we give up */
+    if (skippedPrimary && (upstream.status === 429 || upstream.status === 503)) {
+      const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
+      markOverloaded(payload.model);
+      console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); trying " + skippedPrimary + " again");
+      payload.model = skippedPrimary;
+      upstream = await callUpstream();
+    }
+    /* every model we tried said no: say which, so the logs show why the
+       person saw an error (this used to fail without a trace) */
+    if (!upstream.ok) {
+      const txt = await upstream.text().catch(function () { return ""; });
+      console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + txt.slice(0, 200) + "); no model left to try");
+      upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
     }
   } catch (err) {
     /* unreachable even after the fallback, or past the deadline: the
