@@ -99,15 +99,24 @@
   };
   agent.shownPolicy = function (risk) { return overrides[risk] || presetFor(risk); };
 
-  agent.refreshInfo = async function () {
-    if (!bridge) return null;
-    agent.infoError = "";
-    try { agent.info = await bridge.info(); }
-    catch (e) {
-      agent.infoError = String(e && e.message || e);
-      agent.info = remote ? {} : (agent.info || {});
-    }
-    return agent.info;
+  /* Calls that overlap share one request: two at once used to clear each
+     other's error, so "/vm" said "no answer" instead of what went wrong. */
+  let infoInFlight = null;
+  agent.refreshInfo = function () {
+    if (!bridge) return Promise.resolve(null);
+    if (infoInFlight) return infoInFlight;
+    infoInFlight = (async function () {
+      try {
+        agent.info = await bridge.info();
+        agent.infoError = "";
+      } catch (e) {
+        agent.infoError = String(e && e.message || e);
+        agent.info = remote ? {} : (agent.info || {});
+      }
+      return agent.info;
+    })();
+    infoInFlight.finally(function () { infoInFlight = null; });
+    return infoInFlight;
   };
 
   /* ---------------- the instructions the model gets ---------------- */
