@@ -410,6 +410,23 @@
           <h2>About</h2>
           <p class="section-desc">Application information.</p>
 
+          <!-- desktop app only (js/updates.js) -->
+          <div id="upd-box" class="upd-box" hidden>
+            <div class="set-group">
+              <div class="setting-row">
+                <div class="info">
+                  <h3 id="upd-version">Lumina</h3>
+                  <p id="upd-line" class="upd-line" aria-live="polite">Checking for updates…</p>
+                  <div id="upd-progress" class="upd-progress" hidden><span></span></div>
+                </div>
+                <div class="setting-control upd-actions">
+                  <button type="button" class="btn" id="btn-upd" hidden>Check for updates</button>
+                </div>
+              </div>
+            </div>
+            <p class="upd-note">Updates download in the background. While Lumina is only in the tray, it restarts into a new version by itself once nothing is running. <button type="button" class="upd-link" id="btn-upd-page">All releases</button></p>
+          </div>
+
           <div class="about-card">
             <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
               <defs>
@@ -458,6 +475,7 @@
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
   <script src="js/computer-settings.js"></script>
+  <script src="js/updates.js"></script>
   <script src="js/skills-settings.js"></script>
   <script src="js/market.js"></script>
   <script>

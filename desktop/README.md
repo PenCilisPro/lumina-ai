@@ -29,6 +29,22 @@ Building the installer needs Windows (or Wine on Linux for the zip only). The
 `Desktop app` GitHub Actions workflow builds it on `windows-latest`; download
 the `Lumina-Windows` artifact from the run.
 
+## Updates
+
+Pushes to `main` publish a GitHub Release. The installed app (the `.exe`
+installer) checks it at launch and every 5 minutes and downloads a newer
+version in the background (`lib/updates.js`).
+
+- **Settings → About → Updates** shows your version, a *Check for updates*
+  button, the download's progress and *Restart to update* once it's ready.
+  The same button appears as a banner at the bottom of the sidebar, and in
+  the tray menu.
+- While the window is open, Lumina waits for that button (quitting also
+  installs it). While it's only in the tray, it restarts into the update by
+  itself once no command, reply or phone task is running.
+- The `.zip` build can't replace itself: it still checks for new versions
+  and its button opens the releases page to download the installer.
+
 ## Connecting accounts (inside Lumina Code)
 
 - `/folder`: choose the project folder. File tools are confined to it unless
