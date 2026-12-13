@@ -69,6 +69,8 @@ function connect(nextMode) {
   r.viewOnly = mode !== "control";
   r.scaleViewport = true;
   r.resizeSession = false;
+  r.qualityLevel = 8;            /* crisper text than the default 6 */
+  r.compressionLevel = 2;
   r.background = "#0b0b10";
   r.focusOnClick = mode === "control";
   r.addEventListener("connect", () => { if (rfb === r) refreshBar(); });
