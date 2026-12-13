@@ -48,9 +48,10 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
         Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora-2", "Lumina Aurora 2.0", upstream("AURORA_2", "nvidia/nemotron-3-ultra-550b-a55b")) },
         Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-eclipse-3", "Lumina Eclipse 3.0", upstream("ECLIPSE_3", REASONING_MODEL)) },
         // Code-tab only
-        // Kimi is often overloaded on NVIDIA: the step then runs on the 550B Nemotron.
+        // Kimi is often overloaded on NVIDIA: the step then runs on GLM 5.3 Flash
+        // (the 550B Nemotron was too slow after NVIDIA's 15 s queue).
         Model {
-            fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), persona: Some("code"),
+            fallback_id: Some("z-ai/glm-5.3-flash"), persona: Some("code"),
             ..m("lumina-code", "Lumina Code 1.0", upstream("CODE", "moonshotai/kimi-k3.1-pro"))
         },
         // GPT-OSS 120B, with the 30B Nemotron Lightning model as fallback.

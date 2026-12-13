@@ -22,7 +22,7 @@ async function send(req, body) {
   return { status: r.status, headers: r.headers, text: text };
 }
 
-test.afterEach(function () { mock.nvidia = DEFAULT_NVIDIA; });
+test.afterEach(function () { mock.nvidia = DEFAULT_NVIDIA; shared.clearOverloaded(); });
 
 test("every model maps to an upstream id and a label", function () {
   for (const [key, m] of Object.entries(shared.MODELS)) {
@@ -202,6 +202,50 @@ test("when the backup model fails too, its upstream error passes through", async
   assert.equal(r.status, 503);
   assert.equal(mock.nvidiaCalls.length - before, 2, "first choice, then the backup, then stop");
   assert.equal(last().model, shared.MODELS["lumina-comet"].fallbackId);
+});
+
+test("Code falls back to the fast GLM model when Kimi is overloaded", async function (t) {
+  const req = await serve(t, chat);
+  assert.equal(shared.MODELS["lumina-code"].fallbackId, "z-ai/glm-5.3-flash");
+  mock.nvidia = function (payload, i) {
+    if (payload.model === shared.MODELS["lumina-code"].id) return json(503, { error: "overloaded" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  const r = await send(req, { model: "lumina-code", messages: MSG });
+  assert.equal(r.status, 200);
+  assert.equal(last().model, "z-ai/glm-5.3-flash");
+});
+
+test("after a 503, the next request skips the overloaded model for a while", async function (t) {
+  const req = await serve(t, chat);
+  const kimi = shared.MODELS["lumina-code"].id;
+  mock.nvidia = function (payload, i) {
+    if (payload.model === kimi) return json(503, { error: "overloaded" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  await send(req, { model: "lumina-code", messages: MSG });
+  const before = mock.nvidiaCalls.length;
+  const r = await send(req, { model: "lumina-code", messages: MSG });
+  assert.equal(r.status, 200);
+  assert.equal(mock.nvidiaCalls.length - before, 1, "straight to the backup, no second wait on Kimi");
+  assert.equal(last().model, shared.MODELS["lumina-code"].fallbackId);
+  shared.clearOverloaded();
+  mock.nvidia = DEFAULT_NVIDIA;
+  await send(req, { model: "lumina-code", messages: MSG });
+  assert.equal(last().model, kimi, "back to Kimi once the memory clears");
+});
+
+test("a model that is merely retired (410) is not remembered as overloaded", async function (t) {
+  const req = await serve(t, chat);
+  const id = shared.MODELS["lumina-eclipse"].id;
+  mock.nvidia = function (payload, i) {
+    if (payload.model === id) return json(410, { error: "gone" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  await send(req, { model: "lumina-eclipse", messages: MSG });
+  mock.nvidia = DEFAULT_NVIDIA;
+  await send(req, { model: "lumina-eclipse", messages: MSG });
+  assert.equal(last().model, id);
 });
 
 test("NVIDIA unreachable for the model and its backup: 502", async function (t) {
