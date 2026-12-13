@@ -103,6 +103,14 @@ shortcut, starting it and showing the address) once setup has run.
   servers (1.1.1.1 and 8.8.8.8) next to WSL's, and asks all of them at once,
   so a slow one doesn't stop it. Downloads during setup get three tries.
 
+- The https address can stall during the secure handshake when WSL's
+  network link uses packets smaller than 1500 bytes (a VPN adapter on
+  Windows can cause that; one real PC had 1280). Each start raises the link
+  to 1500 if it's lower, and `status` shows the size as "Packet size". All
+  WSL 2 distros on the PC share that link, so they get 1500 too until WSL
+  restarts. To keep WSL's own size, set `LUMINA_MTU=off` in
+  `/etc/lumina/runner.env` in the distro (or a number to use instead).
+
 - Lumina can only use it while the PC is on and you're signed in. If the PC
   sleeps, the apps say your computer isn't available.
 - `wsl --shutdown` stops it too. `.\lumina-pc.ps1 start` brings it back.

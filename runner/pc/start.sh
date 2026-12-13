@@ -20,6 +20,8 @@ say() { echo "[lumina $(date '+%H:%M:%S')] $*" >>"$LOG/start.log"; }
 
 # public DNS next to WSL's, which can time out (WSL rewrites resolv.conf at start)
 sh /opt/lumina/dns.sh
+# full-size packets, so https through Tailscale Funnel doesn't stall
+m=$(LUMINA_MTU="${LUMINA_MTU:-}" sh /opt/lumina/net.sh); [ -z "$m" ] || say "$m"
 
 # --- limits for everything Lumina runs (best effort) ---------------------
 CG=/sys/fs/cgroup

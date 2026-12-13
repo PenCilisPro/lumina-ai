@@ -198,8 +198,11 @@ function Show-Status {
     $ws = (In-Distro 'df -m /workspace | awk ''NR==2 {print $3, $2}''') -split ' '
     Say "System:      $sys MB used"
     if ($ws.Count -eq 2) { Say "Workspace:   $($ws[0]) of $($ws[1]) MB used" }
+    $mtu = In-Distro 'cat /sys/class/net/eth0/mtu 2>/dev/null'
+    $mtu = "$mtu".Trim()
+    if ($mtu -match '^\d+$') { Say ("Packet size: $mtu" + $(if ([int]$mtu -lt 1500) { ' (below 1500: https through Funnel can stall; see the README)' } else { '' })) }
   }
-  Say ("Starts with Windows: " + $(if (Test-Path $Startup) { 'yes' } else { 'no' }))
+  Say ("Starts with Windows: " + $(if (Test-Path $Startup) { 'yes' } else { 'no (.\lumina-pc.ps1 update adds it back)' }))
 }
 
 function Install-Runner {
