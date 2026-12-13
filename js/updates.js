@@ -86,6 +86,8 @@
       b.textContent = t(LABEL[d.button]);
       b.className = "btn" + (d.button === "install" ? " btn-primary" : "");
     }
+    const note = $("upd-note-text");
+    if (note && st.kind === "manual") note.textContent = t("This copy can't replace itself. Install Lumina with the .exe installer and it keeps itself up to date.");
     const dl = $("btn-upd-page");
     dl.hidden = d.button === "download";
     const val = $("val-about");
