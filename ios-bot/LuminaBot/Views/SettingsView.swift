@@ -10,12 +10,17 @@ struct SettingsView: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(ChatStore.self) private var chat
     @Environment(DeviceStore.self) private var device
+    @Environment(NavState.self) private var nav
 
     @State private var showCompanions = false
     @State private var confirmDelete = false
     @State private var deleteError: String? = nil
     @State private var notificationsOff = false
     @State private var sampler = VoiceSampler()
+    /// Bumped when a voice is picked, so the Voice row shows the new name.
+    @State private var voiceRefresh = 0
+    /// Screenshot mode: open the voice picker.
+    @State private var demoVoices = DemoMode.screen == "settings-voices"
 
     /// "Ava · Premium": the voice your companion speaks with on calls.
     private var voiceText: String {
@@ -159,10 +164,17 @@ struct SettingsView: View {
                         }
                         Slider(value: $settings.voiceVolume, in: 0.2...1, step: 0.05)
                     }
-                    HStack {
-                        Label("Voice", systemImage: "waveform")
-                        Spacer()
-                        Text(verbatim: voiceText).foregroundStyle(Theme.muted)
+                    NavigationLink {
+                        VoicePickerView(companion: companions.active,
+                                        language: String(settings.resolvedCallLanguage.prefix(2)),
+                                        onChange: { voiceRefresh += 1 })
+                    } label: {
+                        HStack {
+                            Label("Voice", systemImage: "waveform")
+                            Spacer()
+                            Text(verbatim: voiceText).foregroundStyle(Theme.muted)
+                                .id(voiceRefresh)
+                        }
                     }
                     Button {
                         sampler.play(companions.active, thai: settings.isThaiCall,
@@ -171,12 +183,22 @@ struct SettingsView: View {
                         Label("Play a sample", systemImage: "play.circle")
                     }
                     Toggle(isOn: $settings.callSounds) { Label("Call sounds", systemImage: "phone.arrow.up.right") }
+                    if settings.callSounds {
+                        Picker(selection: Binding(get: { settings.ringtone }, set: { id in
+                            settings.ringtone = id
+                            Ringtone.shared.play(id, loop: false)
+                        })) {
+                            ForEach(Ringtone.all) { t in Text(verbatim: t.name).tag(t.id) }
+                        } label: {
+                            Label("Ringtone", systemImage: "bell.and.waves.left.and.right")
+                        }
+                    }
                     Toggle(isOn: $settings.replySound) { Label("Sound when a reply arrives", systemImage: "bell") }
                     Toggle(isOn: $settings.haptics) { Label("Haptics", systemImage: "hand.tap") }
                 } header: {
                     Text("Sound")
                 } footer: {
-                    Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds play when a call connects and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nFor a more natural voice, download an Enhanced or Premium voice in iPhone Settings > Accessibility > Spoken Content > Voices. Lumina Bot uses the best one you have.")
+                    Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds ring while a call connects, then play a tone when it picks up and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nFor a more natural voice, download an Enhanced or Premium voice in iPhone Settings > Accessibility > Spoken Content > Voices. Lumina Bot uses the best one you have, or pick one under Voice.")
                 }
                 .id("sound")
 
@@ -197,13 +219,20 @@ struct SettingsView: View {
                 .id("siri")
 
                 Section("Look") {
-                    Picker("Theme", selection: $settings.theme) {
+                    Picker("Theme", selection: Binding(get: { settings.theme }, set: { t in
+                        // The screen rebuilds with the new colours: come back here.
+                        nav.settingsAnchor = "look"
+                        settings.theme = t
+                    })) {
                         ForEach(BotSettings.themes, id: \.id) { t in Text(verbatim: t.name).tag(t.id) }
                     }
                     .pickerStyle(.segmented)
                     HStack(spacing: 14) {
                         ForEach(Theme.accents, id: \.id) { a in
-                            Button { settings.accent = a.id } label: {
+                            Button {
+                                nav.settingsAnchor = "look"
+                                settings.accent = a.id
+                            } label: {
                                 Circle()
                                     .fill(LinearGradient(colors: [Color(hex: a.a), Color(hex: a.b)],
                                                          startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -216,6 +245,7 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, 4)
                 }
+                .id("look")
 
                 Section("Account") {
                     LabeledContent("Signed in as", value: auth.email)
@@ -243,6 +273,14 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .task {
+                // Back after a theme change: the same spot, without a jump.
+                if let anchor = nav.settingsAnchor {
+                    nav.settingsAnchor = nil
+                    proxy.scrollTo(anchor, anchor: .center)
+                    try? await Task.sleep(for: .milliseconds(60))
+                    proxy.scrollTo(anchor, anchor: .center)
+                    return
+                }
                 // Screenshot mode: show the bottom half of this screen.
                 switch DemoMode.screen {
                 case "settings-bottom":
@@ -254,6 +292,18 @@ struct SettingsView: View {
                 case "settings-sound":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("sound", anchor: .top)
+                case "settings-look":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("look", anchor: .center)
+                case "theme-demo":
+                    // Record a theme change: it should stay right here.
+                    guard !DemoMode.themeDemoDone else { break }
+                    try? await Task.sleep(for: .milliseconds(400))
+                    withAnimation { proxy.scrollTo("look", anchor: .center) }
+                    try? await Task.sleep(for: .seconds(1.8))
+                    DemoMode.themeDemoDone = true
+                    nav.settingsAnchor = "look"
+                    settings.theme = "light"
                 case "settings-siri":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("siri", anchor: .top)
@@ -263,6 +313,9 @@ struct SettingsView: View {
             }
             .background(AmbientBackground())
             .navigationTitle("You")
+            .navigationDestination(isPresented: $demoVoices) {
+                VoicePickerView(companion: companions.active, language: String(settings.resolvedCallLanguage.prefix(2)))
+            }
             .sheet(isPresented: $showCompanions) { CompanionsView().sheetBackground() }
             .confirmationDialog("Delete your Lumina account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) {

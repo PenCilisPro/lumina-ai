@@ -84,6 +84,8 @@ struct CallView: View {
                         AvatarView(companion: current, mood: mood, size: group == nil ? 250 : 210)
                             .id(current.id)
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
+                            // Rings go out from the companion while it rings.
+                            .background { CallRipple(active: call.phase == .starting, size: group == nil ? 250 : 210) }
                         if group != nil {
                             Text(verbatim: current.name).font(.system(size: 17, weight: .semibold))
                         }
@@ -128,11 +130,30 @@ struct CallView: View {
                 .padding(.bottom, 40)
             }
             .foregroundStyle(Theme.text)
+            // "Added: Call mum · 18:00" when the companion adds something.
+            if let note = chat.callNotice {
+                VStack {
+                    Label(note, systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Theme.edge))
+                        .padding(.top, 8)
+                        .padding(.horizontal, 24)
+                    Spacer()
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: chat.callNotice)
         .task {
             call.speed = settings.voiceSpeed
             call.volume = settings.voiceVolume
             call.haptics = settings.haptics
+            call.ringtone = settings.callSounds ? settings.ringtone : nil
             if !DemoMode.isOn { callID = CallLog.shared.begin(thread: thread, title: group?.name ?? companion.name) }
             call.onUtterance = { text in
                 if let group {
@@ -170,7 +191,8 @@ struct CallView: View {
                 return
             }
             guard !now, call.phase == .thinking else { return }
-            let last = chat.messages(companion.id).last
+            // This call's reply: a note of what it added may come after it.
+            let last = chat.messages(companion.id).last { $0.role == .assistant && (callID == nil || $0.call == callID) }
             if let e = last?.error { call.reply(e.title) } else { call.reply(last?.text ?? "") }
         }
         .onChange(of: chat.messages(thread).count) { _, _ in
@@ -309,6 +331,37 @@ struct CallView: View {
             }
             .buttonStyle(PressableStyle())
             Text(label).font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+        }
+    }
+}
+
+/// Soft rings that go out from the companion while a call is ringing.
+/// With Reduce Motion on, a still glow instead.
+struct CallRipple: View {
+    let active: Bool
+    let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if active {
+            if reduceMotion {
+                Circle().fill(Theme.accent.opacity(0.12)).frame(width: size * 1.25, height: size * 1.25)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    ZStack {
+                        ForEach(0..<3, id: \.self) { i in
+                            let p = (t / 1.8 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+                            Circle()
+                                .stroke(Theme.accent.opacity(0.55 * (1 - p)), lineWidth: 2)
+                                .frame(width: size, height: size)
+                                .scaleEffect(0.9 + p * 0.55)
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
         }
     }
 }

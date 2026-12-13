@@ -304,7 +304,7 @@ struct ConnectorsView: View {
                 Toggle(isOn: $settings.useConnectors) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Use in chat").foregroundStyle(Theme.text)
-                        Text("Your companion can read from the apps you've connected.")
+                        Text("Your companion reads from your apps when a message mentions one, like email, a repo or a doc. Other replies skip them so they start faster.")
                             .font(.system(size: 13)).foregroundStyle(Theme.muted)
                     }
                 }

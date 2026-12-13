@@ -12,12 +12,16 @@ struct LuminaBotApp: App {
     @State private var todos = TodoStore()
     @State private var chat = ChatStore()
     @State private var device = DeviceStore()
+    @State private var nav = NavState()
     /// Lumi waking up after the launch screen, once per cold start.
     @State private var showSplash = LaunchSplash.shouldShow
 
     init() {
         // A call's Dynamic Island left behind by a call that's gone.
         LiveCall.shared.cleanUp()
+        // Load the phone's voice list now, off the main thread, so the
+        // Voice row and the first call don't wait for it.
+        VoiceCatalog.warm()
     }
 
     var body: some Scene {
@@ -38,6 +42,7 @@ struct LuminaBotApp: App {
             .environment(todos)
             .environment(chat)
             .environment(device)
+            .environment(nav)
             // Theme colours are static: rebuild the screen when they change.
             .id(settings.theme + "/" + settings.accent)
             .preferredColorScheme(settings.theme == "light" ? .light : .dark)

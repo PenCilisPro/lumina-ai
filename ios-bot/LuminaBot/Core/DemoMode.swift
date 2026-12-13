@@ -173,6 +173,27 @@ enum DemoMode {
     /// The group chat on the `group` screens: Lumi, Nova and Volt answer
     /// one message in a single round.
     /// Screens that show a finished call in the group chat.
+    /// Screenshot mode, theme-demo: the theme has already been switched once.
+    static var themeDemoDone = false
+
+    /// The chat after a call where Lumi added a to-do and proposed a reminder.
+    static func callActionMessages(now: Date = Date()) -> [BotMessage] {
+        let cal = Calendar.current
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        let six = cal.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
+        let id = "demo-lumi-call"
+        return [
+            BotMessage(role: .user, text: "hey, can you add buy milk to my list and remind me to call mum at six",
+                       raw: "", createdAt: ago(3), call: id),
+            BotMessage(role: .assistant, text: "Done, milk's on your list. The reminder for mum is in the chat, tap Add after the call.",
+                       raw: "", createdAt: ago(2.9), call: id),
+            BotMessage(role: .assistant,
+                       text: "From our call, when you said “hey, can you add buy milk to my list and remind me to call mum at six”. Tap Add and it goes on your phone:",
+                       raw: "", createdAt: ago(2.9), notes: ["Added: Buy milk"],
+                       proposals: [DeviceProposal(kind: .reminder, title: "Call mum", start: six)]),
+        ]
+    }
+
     static var showsCall: Bool { ["group-callrow", "group-transcript", "group-history"].contains(screen) }
 
     /// The group call in the call screenshots: Thai first, then English
