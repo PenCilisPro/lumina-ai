@@ -15,7 +15,11 @@
   window.LM = window.LM || {};
 
   const bridge = window.luminaDesktop || LM.runner || null;
-  const remote = !!(bridge && bridge.remote);      /* your VM, not this computer */
+  /* Only the VM bridge (js/runner.js) sets remote: true. The desktop app's
+     bridge has its own remote: {...} for background mode, so a plain
+     truthy check sent the desktop Code tab to the VM ("Your VM isn't
+     available") instead of this computer. */
+  const remote = !!(bridge && bridge.remote === true);   /* your VM, not this computer */
   const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"];
   const MAX_STEPS = 40;
   const KEEP_FULL_RESULTS = 6;     /* older tool results are shortened in the context */
