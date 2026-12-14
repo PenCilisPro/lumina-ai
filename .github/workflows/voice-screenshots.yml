@@ -1,0 +1,59 @@
+# Checks voice chat (js/voice.js) in real Chrome and records it
+# (tools/voice-shots.js): a pretend recognizer and voice for the browser
+# path, and Chrome's fake microphone playing a speech sample through the
+# real on-device Whisper model for the desktop path. Nothing real is
+# signed in to and no model is called.
+name: Voice screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, "screenshots/**"]
+    paths:
+      - "js/voice.js"
+      - "css/voice.css"
+      - "js/chat.js"
+      - "js/ai.js"
+      - "index.html"
+      - "tools/voice-shots.js"
+      - ".github/workflows/voice-screenshots.yml"
+
+permissions:
+  contents: write   # to keep the shots on screenshots/voice-<branch>
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - name: Speech sample (JFK, public domain, from whisper.cpp)
+        run: curl -sSfL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
+      - run: node tools/voice-shots.js shots /tmp/jfk.wav
+      - name: Recording as MP4
+        if: always()
+        run: |
+          if [ -f shots/voice-chat-demo.webm ]; then
+            sudo apt-get install -y -qq ffmpeg >/dev/null
+            ffmpeg -loglevel error -y -i shots/voice-chat-demo.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart shots/voice-chat-demo.mp4
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-screenshots
+          path: shots
+          if-no-files-found: warn
+      - name: Keep the shots on screenshots/voice-${{ github.ref_name }}
+        if: always()
+        run: |
+          cd shots
+          git init -q -b shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Voice screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "shots:refs/heads/screenshots/voice-${{ github.ref_name }}"

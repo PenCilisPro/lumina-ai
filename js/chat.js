@@ -615,6 +615,7 @@
           aiMsg.content += t;
           aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
+          if (chat.onVoiceDelta) chat.onVoiceDelta(t);
         },
         onReason: function (t) {
           if (!aiMsg.reasoning) aiMsg.thinkStart = Date.now();
@@ -1040,6 +1041,20 @@
       (LM.config.models || {})[currentModelName()], n ? { connectors: n } : null);
   };
   chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
+  /* voice chat (js/voice.js): send one spoken turn like a typed message and
+     resolve with Lumina's reply, or null if nothing was sent */
+  chat.onVoiceDelta = null;
+  chat.sendText = async function (text) {
+    if (chat.generating || chat.editingMessageId || !els.input) return null;
+    const conv = chat.conversation;
+    const before = conv ? conv.messages.length : 0;
+    els.input.value = text;
+    await handleSend();
+    const after = chat.conversation;
+    if (!after || after.messages.length <= before) return null;
+    const last = after.messages[after.messages.length - 1];
+    return last && last.role === "assistant" ? last : null;
+  };
   chat.init = init;
   chat.newChat = newChat;
   chat.openConversation = openConversation;
