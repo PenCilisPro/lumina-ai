@@ -38,7 +38,8 @@ const LUMINA_CONFIG = {
     chatUrl: "/api/chat",
     testUrl: "/api/health",
     usageUrl: "/api/usage",
-    deleteAccountUrl: "/api/account/delete"
+    deleteAccountUrl: "/api/account/delete",
+    shareUrl: "/api/share"
   },
 
   /* ------------------------------------------------------------------

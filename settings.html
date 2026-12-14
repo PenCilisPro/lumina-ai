@@ -399,6 +399,12 @@
           <h2>Data controls</h2>
           <p class="section-desc">Your saved conversations.</p>
 
+          <div class="share-section" data-share-section hidden>
+            <h3>Shared links</h3>
+            <p class="section-desc">Chats you've shared. Anyone with a link can read that chat as it was when you shared it. Delete a link to turn it off.</p>
+            <div id="share-root"><p class="section-desc">Loading…</p></div>
+          </div>
+
           <div class="danger-zone">
             <h3>Delete all conversations</h3>
             <p>Permanently removes every conversation stored in this browser.</p>
@@ -456,6 +462,7 @@
   <script src="js/api.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
   <script src="js/computer-settings.js"></script>
@@ -470,6 +477,7 @@
       LM.connectors.init(document.getElementById("conn-root"));
       LM.skillsSettings.init(document.getElementById("skills-root"));
       LM.market.init(document.getElementById("market-root"));
+      LM.share.renderSettings(document.getElementById("share-root"));
 
       /* Account deletion (App Store Guideline 5.1.1(v)) */
       const delBtn = document.getElementById("btn-delete-account");

@@ -160,6 +160,10 @@
       '<button type="button" role="menuitem" data-act="pin">' +
         '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>' +
         (conv.pinned ? "Unpin" : "Pin") + "</button>" +
+      (src === CHAT_SRC && LM.share && LM.share.available() && LM.share.shareable(conv)
+        ? '<button type="button" role="menuitem" data-act="share">' +
+          '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share</button>'
+        : "") +
       '<button type="button" role="menuitem" class="danger" data-act="delete">' +
         '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Delete</button>';
 
@@ -180,6 +184,7 @@
       closeMenu();
       if (act === "rename") renameConversation(conv, src);
       else if (act === "pin") togglePin(conv, src);
+      else if (act === "share") LM.share.share(conv);
       else if (act === "delete") deleteConversation(conv, src);
     });
 
@@ -740,6 +745,7 @@
     }
     if (els.spaceOpts) renderSpaceMenu(); else renderTabbar();
     renderTopTitle();
+    if (LM.share) LM.share.refresh();
     /* the sidebar follows the space: Code has its own history */
     if ((prev === "code") !== (v === "code")) { els.search.value = ""; refreshSidebar(); }
     if (v === "code") {
