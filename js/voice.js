@@ -160,11 +160,11 @@
         const cb = function (x) { if (x.status === "progress" && onProgress) onProgress(x.progress / 100); };
         if (navigator.gpu) {
           try { return await tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
-          catch (e) { /* wasm below */ }
+          catch (e) { console.warn("[voice] WebGPU speech model failed, using WASM:", e); }
         }
         return tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb });
       });
-      asrPromise.catch(function () { asrPromise = null; });
+      asrPromise.catch(function (e) { console.warn("[voice] speech model failed to load:", e); asrPromise = null; });
     }
     return asrPromise;
   }

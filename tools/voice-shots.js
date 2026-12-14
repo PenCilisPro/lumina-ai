@@ -78,6 +78,13 @@ function fakeSpeech() {
   window.__utterances = [];
   window.__spoken = [];
   window.__recStarts = 0;
+  window.__heardLog = [];
+  document.addEventListener("DOMContentLoaded", function () {
+    new MutationObserver(function () {
+      const h = document.querySelector(".vc-heard");
+      if (h && h.textContent && window.__heardLog[window.__heardLog.length - 1] !== h.textContent) window.__heardLog.push(h.textContent);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   function FakeRec() { this.lang = ""; this.continuous = false; this.interimResults = false; this._on = false; }
   FakeRec.prototype.start = function () {
     const self = this;
@@ -140,7 +147,7 @@ function fakeDesktop() {
 
 async function phase(page) { return page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? r.dataset.phase : ""; }); }
 async function waitPhase(page, want, ms) {
-  await page.waitForFunction(function (w) { const r = document.querySelector(".voice-call"); return r && r.dataset.phase === w; }, want, { timeout: ms || 15000 });
+  await page.waitForFunction(function (w) { const r = document.querySelector(".voice-call"); return r && r.dataset.phase === w; }, want, { timeout: ms || 15000, polling: 50 });
 }
 
 async function browserSpeech(browser, base, size) {
@@ -165,7 +172,7 @@ async function browserSpeech(browser, base, size) {
   try { await runTurns(page, n, size, seen, errors); }
   catch (e) {
     await page.screenshot({ path: path.join(OUT, n + "-failed.png") }).catch(function () {});
-    const st = await page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? { phase: r.dataset.phase, status: r.querySelector(".vc-status").textContent, heard: r.querySelector(".vc-heard").textContent, starts: window.__recStarts } : null; }).catch(function () { return null; });
+    const st = await page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? { phase: r.dataset.phase, status: r.querySelector(".vc-status").textContent, heard: r.querySelector(".vc-heard").textContent, starts: window.__recStarts, heardLog: window.__heardLog, spoken: window.__spoken.length } : null; }).catch(function () { return null; });
     console.error("[state] " + JSON.stringify(st));
     throw e;
   } finally { await ctx.close(); }
@@ -177,7 +184,7 @@ async function runTurns(page, n, size, seen, errors) {
 
   await page.evaluate(function () { window.__utterances.push("What's the capital of Thailand"); });
   await page.click("#composer-voice");
-  await page.waitForFunction(function () { const h = document.querySelector(".vc-heard"); return h && h.textContent.split(" ").length >= 3; });
+  await page.waitForFunction(function () { return window.__heardLog.some(function (t) { return t.split(" ").length >= 3; }); }, null, { polling: 100, timeout: 30000 });
   await page.screenshot({ path: path.join(OUT, n + "-2-listening.png") });
   await waitPhase(page, "thinking");
   await page.waitForTimeout(250);
@@ -238,6 +245,8 @@ async function desktopWhisper(base) {
     await ctx.route("**/api/chat", chatRoute(seen));
     const page = await ctx.newPage();
     page.on("pageerror", function (e) { console.error("[page] " + e.message); });
+    page.on("console", function (m) { if (m.type() === "error" || m.type() === "warning" || /\[voice\]/.test(m.text())) console.error("[console:" + m.type() + "] " + m.text()); });
+    page.on("requestfailed", function (r) { console.error("[reqfail] " + r.url() + " " + (r.failure() && r.failure().errorText)); });
     page.on("console", function (m) { if (m.type() === "error") console.error("[console] " + m.text()); });
     await page.goto(base + "/index.html");
     await page.waitForSelector("#composer-voice", { timeout: 15000 });
