@@ -156,7 +156,7 @@ test("catalog: unique ids and addresses, https only, known categories, no Figma"
 test("both iPhone apps carry the same catalog as the server", function () {
   const want = gen.render(connectors.CATALOG);
   for (const target of gen.TARGETS) {
-    assert.equal(fs.readFileSync(gen.outFile(target), "utf8"), want,
+    assert.equal(fs.readFileSync(gen.outFile(target), "utf8").replace(/\r\n/g, "\n"), want,
       path.relative(ROOT, gen.outFile(target)) + " is out of date: run node ios/scripts/gen-connector-catalog.js");
   }
 });
