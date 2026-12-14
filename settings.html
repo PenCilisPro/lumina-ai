@@ -67,6 +67,7 @@
         <a href="#sec-general">General</a>
         <a href="#sec-appearance">Appearance</a>
         <a href="#sec-ai">AI</a>
+        <a href="#sec-memory" data-memory-only hidden>Memory</a>
         <a href="#sec-skills">Skills</a>
 
         <span class="nav-h">Discover</span>
@@ -131,6 +132,12 @@
               <svg class="icon set-ico"><use href="#i-spark"/></svg>
               <span class="set-label">AI</span>
               <span class="set-val" id="val-ai"></span>
+              <svg class="icon set-chev"><use href="#i-chev"/></svg>
+            </a>
+            <a class="set-item" href="#sec-memory" data-memory-only hidden>
+              <svg class="icon set-ico"><use href="#i-spark"/></svg>
+              <span class="set-label">Memory</span>
+              <span class="set-val" id="val-memory"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
             <a class="set-item" href="#sec-marketplace">
@@ -314,6 +321,45 @@
           </div>
         </section>
 
+        <!-- ================= MEMORY (js/memory-settings.js) ================= -->
+        <section id="sec-memory" class="settings-section" data-memory-only hidden>
+          <h2>Memory</h2>
+          <p class="section-desc">Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.</p>
+
+          <div class="set-group">
+          <div class="setting-row">
+            <div class="info">
+              <h3>Remember things across chats</h3>
+              <p>Lumina saves useful facts from your chats and uses them in new ones. It never saves passwords, keys, card numbers or health details. Turning this off stops both, on every device; what's saved stays until you delete it.</p>
+            </div>
+            <div class="setting-control">
+              <label class="switch">
+                <input type="checkbox" id="chk-memory" aria-label="Remember things across chats">
+                <span class="track"></span>
+              </label>
+            </div>
+          </div>
+          </div>
+
+          <div class="set-group mem-box">
+            <div class="mem-head">
+              <h3>Saved memories <span class="mem-count" id="mem-count" data-no-i18n></span></h3>
+            </div>
+            <form class="mem-add" id="mem-add" autocomplete="off">
+              <input type="text" id="mem-new" maxlength="300" placeholder="Add something to remember, e.g. I'm a student in Bangkok" aria-label="New memory">
+              <button type="submit" class="btn">Add</button>
+            </form>
+            <ul class="mem-list" id="mem-list" aria-live="polite"></ul>
+            <p class="mem-empty" id="mem-empty" hidden>Nothing saved yet. Tell Lumina about yourself in a chat, or add something here.</p>
+          </div>
+
+          <div class="danger-zone">
+            <h3>Delete all memories</h3>
+            <p>Removes everything Lumina remembers about you. Your chats stay.</p>
+            <button type="button" id="btn-clear-memory" class="btn btn-danger">Delete all memories</button>
+          </div>
+        </section>
+
         <!-- ================= MARKETPLACE ================= -->
         <section id="sec-marketplace" class="settings-section">
           <h2>Marketplace</h2>
@@ -462,6 +508,7 @@
   <script src="js/ai.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/share.js"></script>
+  <script src="js/memory-settings.js"></script>
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
   <script src="js/computer-settings.js"></script>

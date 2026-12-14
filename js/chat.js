@@ -195,6 +195,11 @@
     if (msg.via) {
       html += '<div class="msg-via">' + ui.escapeHtml(msg.via) + "</div>";
     }
+    if (msg.memoryUpdated) {
+      html += '<a class="msg-memory" href="settings.html#sec-memory" title="See what Lumina remembers">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.3 4.6.7.7 1.2 1.3 1.2 2.4h5c0-1.1.5-1.7 1.2-2.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6Zm-2.5 15h5m-4 3h3"/></svg>' +
+        ui.escapeHtml(LM.i18n && LM.i18n.t ? LM.i18n.t("Memory updated") : "Memory updated") + "</a>";
+    }
 
     /* deep-thinking block: streamed reasoning, collapsed once the answer starts */
     if (msg.reasoning) {
@@ -268,7 +273,7 @@
      restarting or popping in.                                         */
   const FADE_MS = 650;
   const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
-  const SKIP_FADE = ".think-block, .msg-via, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
+  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fadeNewText(contentEl, msg) {
@@ -600,6 +605,8 @@
         deep_think: !!chat.deepThink,
         /* Settings → Connectors: only sent while something is connected */
         connectors: (function () { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } })(),
+        /* Settings → Memory: the server checks whether it's on for this account */
+        memory: true,
         signal: chat.controller.signal,
         onDelta: function (t) {
           if (!aiMsg.content && aiMsg.reasoning) {
@@ -627,6 +634,7 @@
             aiMsg.statusText = null;
           }
           else if (s === "upstream_error") aiMsg.upstreamError = true;
+          else if (s === "memory_updated") aiMsg.memoryUpdated = true;
           else aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
         }
