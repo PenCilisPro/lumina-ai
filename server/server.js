@@ -59,6 +59,7 @@ const STATIC_ROUTES = [
   "/README.md", "README.md",
   "/package.json", "package.json",
   "/assets/lumina-logo.svg", "assets/lumina-logo.svg",
+  "/assets/share-card.png", "assets/share-card.png",
   "/assets/styles/none.jpg", "assets/styles/none.jpg",
   "/assets/styles/illustration.jpg", "assets/styles/illustration.jpg",
   "/assets/styles/anime.jpg", "assets/styles/anime.jpg",
@@ -85,6 +86,8 @@ const STATIC_ROUTES = [
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
   "/css/glass.css", "css/glass.css",
+  "/css/share.css", "css/share.css",
+  "/js/share.js", "js/share.js",
   "/js/i18n.js", "js/i18n.js",
   "/js/i18n/th.js", "js/i18n/th.js",
   "/js/config.js", "js/config.js",
@@ -184,6 +187,26 @@ const server = http.createServer(function (req, res) {
   if (pathname === "/api/account/delete" && req.method === "POST") {
     shared.deleteAccount(req.headers.authorization)
       .then(function (r) { shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
+  /* share links: /api/share (owner) and /s/<id> (public read-only page) */
+  if (pathname.startsWith("/s/") && (req.method === "GET" || req.method === "HEAD")) {
+    require("./shares").sharePage(decodeURIComponent(pathname.slice(3)), res, req.headers)
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+  if (pathname === "/api/share") {
+    const shares = require("./shares");
+    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return null; }
+        return shares.shareApi(req.method, { id: url.searchParams.get("id") || "" }, body, req.headers.authorization, req.headers);
+      })
+      .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
       .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
     return;
   }

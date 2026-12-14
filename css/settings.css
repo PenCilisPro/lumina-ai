@@ -569,3 +569,20 @@
 #btn-pc-add { margin-top: 12px; }
 .pc-warn { margin: 14px 0 0; font-size: 13px; color: var(--text-secondary); }
 .pc-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--bg-hover); color: var(--text-secondary); }
+
+/* ---------------- Data controls → Shared links (js/share.js) ---------------- */
+.share-section { margin-top: 6px; }
+.share-section h3 { margin: 0 0 4px; font-size: 14px; }
+.share-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.share-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.share-row:first-child { border-top: 0; }
+.share-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.share-info b { font-weight: 550; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-info small { color: var(--text-muted); font-size: 12.5px; }
+.share-acts { display: flex; gap: 4px; flex: none; }
+.share-acts .btn-sm { height: 32px; padding: 0 10px; font-size: 13px; text-decoration: none; }
+.share-acts .share-del:hover { color: var(--danger); }
+@media (max-width: 560px) {
+  .share-row { flex-wrap: wrap; }
+  .share-acts { width: 100%; justify-content: flex-end; }
+}
