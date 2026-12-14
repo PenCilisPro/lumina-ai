@@ -303,7 +303,9 @@ async function identify(authHeader) {
   const user = await supabaseUser(token);
   if (!user) return { ok: false, status: 401, error: { message: "Your session expired. Please sign in again.", code: "sign_in" } };
   const plan = PLANS.normalize(user.app_metadata && user.app_metadata.plan);
-  return { ok: true, account: { id: user.id, plan: plan, email: user.email || "", token: token } };
+  /* memory across chats is on unless the user turned it off (Settings → Memory) */
+  const memory = !(user.user_metadata && user.user_metadata.lumina_memory === false);
+  return { ok: true, account: { id: user.id, plan: plan, email: user.email || "", token: token, memory: memory } };
 }
 
 /* GET /api/usage */
@@ -948,6 +950,25 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   const agentTools = parsed.agent ? sanitizeTools(parsed.tools) : null;
   if (agentTools) { payload.tools = agentTools; payload.tool_choice = "auto"; }
 
+  /* memory across chats (server/memory.js): the user's saved facts as one
+     short system note, and a save that runs while the reply streams. Only
+     ordinary chats ask for it; Lumina Code's agent and other callers don't. */
+  let mem = null;
+  if (parsed.memory === true && !parsed.agent) {
+    try {
+      mem = await require("./memory").prepare({
+        supa: SUPA, account: account, messages: rawMessages, key: key, nvidiaBase: NVIDIA_BASE,
+        model: process.env.LUMINA_MEMORY_MODEL || MODELS["lumina-flash"].fallbackId,
+        fallbackModel: MODELS["lumina-flash"].id
+      });
+    } catch (e) { mem = null; }
+    if (mem && mem.block) {
+      let at = 0;
+      while (at < payload.messages.length && payload.messages[at].role === "system") at++;
+      payload.messages.splice(at, 0, { role: "system", content: mem.block });
+    }
+  }
+
   /* deep think: push reasoning to maximum on reasoning-capable models,
      raise the token budget to fit the longer chain of thought, and
      inject the deep-think instructions (works on every model) */
@@ -999,7 +1020,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
           });
         }
       });
-      if (handled) return;
+      if (handled) { if (mem) await mem.settle(); return; }
     } catch (err) {
       console.warn("[lumina] connectors failed: " + (err && err.stack || err));
       sink.add(err, "chat:connectors " + parsed.model);
@@ -1119,7 +1140,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     try { text = await upstream.text(); } catch (e) { readFailed = true; }
     if (readFailed) sink.add({ name: "UpstreamError", message: payload.model + " stopped before it answered" + (signal.aborted ? " (too slow)" : "") }, "chat:upstream " + parsed.model);
     else if (upstream.ok && !jsonHasAnswer(text)) sink.add({ name: "EmptyAnswer", message: payload.model + " answered with no text" }, "chat:upstream " + parsed.model, { level: "warning" });
-    await Promise.all([!upstream.ok || readFailed || !jsonHasAnswer(text) ? bill.refund() : null, sink.flush()]);
+    const failed = !upstream.ok || readFailed || !jsonHasAnswer(text);
+    await Promise.all([failed ? bill.refund() : (mem ? mem.settle() : null), sink.flush()]);
     if (res.headersSent) {
       /* the SSE search path already answered 200: signal the failure */
       if (!upstream.ok || readFailed) res.write(sseStatus("upstream_error"));
@@ -1164,6 +1186,9 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   }
   await Promise.all([out.answered ? null : bill.refund(), sink.flush()]);
   if (out.end === "broken" && !res.destroyed) res.write(sseStatus("upstream_error"));
+  /* the memory save ran alongside the reply: give it a moment to finish
+     before the response ends (serverless functions may freeze after) */
+  if (mem && out.answered && !res.destroyed && await mem.settle() && !res.destroyed) res.write(sseStatus("memory_updated"));
   if (!res.writableEnded) res.end();
 }
 

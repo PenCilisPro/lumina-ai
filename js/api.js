@@ -62,6 +62,8 @@
     if (opts.web_search) body.web_search = true;
     if (opts.deep_think) body.deep_think = true;
     if (opts.connectors) body.connectors = true;
+    /* memory across chats: the server adds saved facts unless the user turned it off */
+    if (opts.memory) body.memory = true;
     if (opts.agent) body.agent = true;
     if (opts.tools && opts.tools.length) body.tools = opts.tools;
     return body;

@@ -130,6 +130,9 @@ struct Conversation: Codable, Identifiable, Equatable {
     var model: String? = nil
     var pinned: Bool
     var messages: [ChatMessage]
+    /// Chat project this chat belongs to (set on web/desktop). Kept so an
+    /// edit on iPhone doesn't take the chat out of its project.
+    var projectId: String? = nil
 
     init(id: String = newID(), title: String) {
         self.id = id
@@ -140,7 +143,7 @@ struct Conversation: Codable, Identifiable, Equatable {
         messages = []
     }
 
-    enum CodingKeys: String, CodingKey { case id, title, createdAt, updatedAt, model, pinned, messages }
+    enum CodingKeys: String, CodingKey { case id, title, createdAt, updatedAt, model, pinned, messages, projectId }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -151,6 +154,7 @@ struct Conversation: Codable, Identifiable, Equatable {
         model = try? c.decode(String.self, forKey: .model)
         pinned = (try? c.decode(Bool.self, forKey: .pinned)) ?? false
         messages = (try? c.decode([ChatMessage].self, forKey: .messages)) ?? []
+        projectId = try? c.decode(String.self, forKey: .projectId)
     }
 
     var updatedDate: Date { Date(millis: updatedAt) }

@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+/* Checks voice chat (js/voice.js) in real Chrome and takes screenshots and a
+   screen recording, for review. Run by .github/workflows/voice-screenshots.yml:
+
+     node tools/voice-shots.js <out-dir> <speech.wav>
+
+   Serves a copy of the site with Supabase switched off and answers
+   /api/chat with a canned reply, so no account or model is used.
+   1. Browser speech recognition (as in Chrome and Edge): a pretend
+      recognizer "hears" scripted sentences; the system voice is replaced by
+      one that records what it was asked to say. Checks a full turn, that
+      the reply is read sentence by sentence, code is skipped, Space cuts
+      Lumina off, and the turn lands in the chat.
+   2. The desktop app: the page gets a desktop bridge, Chrome's fake
+      microphone plays <speech.wav>, and the real Whisper model transcribes
+      it on the machine. Checks that the transcript becomes a message.
+   Exits non-zero if a check fails; results.json lists what was seen.   */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const http = require("http");
+const { chromium } = require("playwright-core");
+
+const ROOT = path.resolve(__dirname, "..");
+const OUT = path.resolve(process.argv[2] || "shots");
+const WAV = process.argv[3] ? path.resolve(process.argv[3]) : "";
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+const results = { checks: [] };
+
+function check(name, ok, detail) {
+  results.checks.push({ name: name, ok: !!ok, detail: detail === undefined ? "" : detail });
+  console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + JSON.stringify(detail).slice(0, 300) : ""));
+}
+
+function serve() {
+  const server = http.createServer(function (req, res) {
+    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (rel === "/") rel = "/index.html";
+    if (rel === "/sw.js") { res.writeHead(404); res.end(); return; }
+    const file = path.join(ROOT, rel);
+    if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+    let body;
+    try { body = fs.readFileSync(file); } catch (e) { res.writeHead(404); res.end(); return; }
+    if (rel === "/js/supabase-config.js") body = Buffer.from(String(body).replace(/url:\s*"[^"]*"/, 'url: ""').replace(/anonKey:\s*"[^"]*"/, 'anonKey: ""'));
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.end(body);
+  });
+  return new Promise(function (r) { server.listen(0, "127.0.0.1", function () { r(server); }); });
+}
+
+const REPLIES = [
+  "Bangkok is the capital of Thailand. It's also the biggest city in the country, with about eleven million people. Want some places to visit?",
+  "Sure. Here's a tiny script that prints the date:\n\n```js\nconsole.log(new Date().toISOString());\n```\n\nSave it as date.js and run it with Node. " +
+    "It prints the current time in UTC. You can change the format with toLocaleString if you want your own time zone. " +
+    "That's handy for logs. It also works in the browser console. Let me know if you want it to run every minute."
+];
+
+/* /api/chat: OpenAI-style stream, a few words at a time */
+function chatRoute(seen) {
+  return async function (route) {
+    const body = route.request().postDataJSON() || {};
+    seen.push(body);
+    const user = (body.messages || []).filter(function (m) { return m.role === "user"; }).pop();
+    const text = REPLIES[Math.min(seen.length - 1, REPLIES.length - 1)];
+    const words = text.split(/(?<= )/);
+    let sse = "";
+    words.forEach(function (w) { sse += "data: " + JSON.stringify({ choices: [{ delta: { content: w } }] }) + "\n\n"; });
+    sse += "data: [DONE]\n\n";
+    void user;
+    await new Promise(function (r) { setTimeout(r, 700); });
+    await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: sse });
+  };
+}
+
+/* runs before the page: a recognizer that "hears" window.__utterances and a
+   system voice that records what it says and takes ~45 ms a letter */
+function fakeSpeech() {
+  window.__utterances = [];
+  window.__spoken = [];
+  window.__recStarts = 0;
+  window.__heardLog = [];
+  document.addEventListener("DOMContentLoaded", function () {
+    new MutationObserver(function () {
+      const h = document.querySelector(".vc-heard");
+      if (h && h.textContent && window.__heardLog[window.__heardLog.length - 1] !== h.textContent) window.__heardLog.push(h.textContent);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  function FakeRec() { this.lang = ""; this.continuous = false; this.interimResults = false; this._on = false; }
+  FakeRec.prototype.start = function () {
+    const self = this;
+    self._on = true;
+    window.__recStarts++;
+    const said = window.__utterances.shift();
+    if (!said) return;
+    const words = said.split(" ");
+    let i = 0;
+    function result(text, final) {
+      const res = [{ transcript: text, confidence: 0.9 }]; res.isFinal = final;
+      return { resultIndex: 0, results: [res] };
+    }
+    (function step() {
+      if (!self._on) return;
+      i++;
+      if (i <= words.length) {
+        if (self.onresult) self.onresult(result(words.slice(0, i).join(" "), i === words.length));
+        setTimeout(step, 180);
+      }
+    })();
+  };
+  FakeRec.prototype.abort = function () { this._on = false; };
+  FakeRec.prototype.stop = function () { this._on = false; };
+  window.SpeechRecognition = FakeRec;
+  window.webkitSpeechRecognition = FakeRec;
+
+  function Utt(text) { this.text = text; this.lang = ""; this.voice = null; this.rate = 1; }
+  window.SpeechSynthesisUtterance = Utt;
+  const voices = [
+    { name: "Microsoft Aria Online (Natural) - English (United States)", lang: "en-US", voiceURI: "aria", default: false },
+    { name: "Microsoft David - English (United States)", lang: "en-US", voiceURI: "david", default: true },
+    { name: "Google UK English Female", lang: "en-GB", voiceURI: "g-uk", default: false },
+    { name: "Microsoft Premwadee Online (Natural) - Thai (Thailand)", lang: "th-TH", voiceURI: "premwadee", default: false }
+  ];
+  let current = null, timer = null;
+  const synth = {
+    getVoices: function () { return voices; },
+    addEventListener: function () {},
+    speak: function (u) {
+      if (!u.text) return;
+      window.__spoken.push({ text: u.text, voice: u.voice && u.voice.name, rate: u.rate });
+      current = u;
+      timer = setTimeout(function () { current = null; if (u.onend) u.onend(); }, 300 + u.text.length * 45);
+    },
+    cancel: function () { clearTimeout(timer); const u = current; current = null; if (u && u.onerror) u.onerror({ error: "interrupted" }); },
+    get speaking() { return !!current; }
+  };
+  Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+}
+
+/* the desktop app's bridge: every call answers with nothing */
+function fakeDesktop() {
+  const noop = async function () { return {}; };
+  const sub = new Proxy({}, { get: function (t, k) { return /^on[A-Z]/.test(k) ? function () {} : noop; } });
+  window.luminaDesktop = new Proxy({}, { get: function (t, k) { return k === "remote" ? sub : (/^on[A-Z]/.test(k) ? function () {} : noop); } });
+}
+
+async function phase(page) { return page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? r.dataset.phase : ""; }); }
+async function waitPhase(page, want, ms) {
+  await page.waitForFunction(function (w) { const r = document.querySelector(".voice-call"); return r && r.dataset.phase === w; }, want, { timeout: ms || 15000, polling: 50 });
+}
+
+async function browserSpeech(browser, base, size) {
+  const ctx = await browser.newContext({
+    viewport: { width: size.w, height: size.h }, deviceScaleFactor: 2, isMobile: !!size.mobile, hasTouch: !!size.mobile,
+    colorScheme: "dark", permissions: ["microphone"],
+    recordVideo: size.video ? { dir: path.join(OUT, "video-tmp"), size: { width: size.w, height: size.h } } : undefined
+  });
+  await ctx.addInitScript(fakeSpeech);
+  const seen = [];
+  await ctx.route("**/api/chat", chatRoute(seen));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", function (e) { errors.push(e.message); console.error("[page] " + e.message); });
+  page.on("crash", function () { console.error("[crash] page crashed (" + size.name + ")"); });
+  page.on("console", function (m) { if (m.type() === "error") console.error("[console] " + m.text()); });
+  console.log("open " + size.name);
+  await page.goto(base + "/index.html");
+  console.log("loaded " + size.name);
+  await page.waitForSelector("#composer-voice", { timeout: 15000 });
+  const n = size.name;
+  try { await runTurns(page, n, size, seen, errors); }
+  catch (e) {
+    await page.screenshot({ path: path.join(OUT, n + "-failed.png") }).catch(function () {});
+    const st = await page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? { phase: r.dataset.phase, status: r.querySelector(".vc-status").textContent, heard: r.querySelector(".vc-heard").textContent, starts: window.__recStarts, heardLog: window.__heardLog, spoken: window.__spoken.length } : null; }).catch(function () { return null; });
+    console.error("[state] " + JSON.stringify(st));
+    throw e;
+  } finally { await ctx.close(); }
+}
+
+async function runTurns(page, n, size, seen, errors) {
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT, n + "-1-composer.png") });
+
+  await page.evaluate(function () { window.__utterances.push("What's the capital of Thailand"); });
+  await page.click("#composer-voice");
+  await page.waitForFunction(function () { return window.__heardLog.some(function (t) { return t.split(" ").length >= 3; }); }, null, { polling: 100, timeout: 30000 });
+  await page.screenshot({ path: path.join(OUT, n + "-2-listening.png") });
+  await waitPhase(page, "thinking");
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(OUT, n + "-3-thinking.png") });
+  await waitPhase(page, "speaking");
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(OUT, n + "-4-speaking.png") });
+  await waitPhase(page, "listening", 30000);
+  const spoken1 = await page.evaluate(function () { return window.__spoken.map(function (s) { return s.text; }); });
+  if (size.name === "desktop") {
+    check("turn 1: heard text was sent as a chat message", seen.length === 1 && JSON.stringify(seen[0].messages).indexOf("capital of Thailand") >= 0);
+    check("turn 1: system prompt asks for short spoken replies", JSON.stringify(seen[0].messages[0]).indexOf("voice call") >= 0);
+    check("turn 1: reply read out sentence by sentence", spoken1.length === 3 && spoken1[0] === "Bangkok is the capital of Thailand.", spoken1);
+    const v = await page.evaluate(function () { return window.__spoken[0].voice; });
+    check("turn 1: best-sounding English voice picked", /Aria Online \(Natural\)/.test(v || ""), v);
+    check("back to listening after the reply", (await phase(page)) === "listening");
+
+    /* turn 2: cut Lumina off with Space while it reads a long reply */
+    await page.evaluate(function () { window.__utterances.push("Write me a script that prints the date"); });
+    await page.evaluate(function () { LM.voice.stop(); });
+    await page.waitForTimeout(200);
+    await page.click("#composer-voice");
+    await waitPhase(page, "speaking", 20000);
+    await page.waitForTimeout(3500);
+    const before = await page.evaluate(function () { return window.__spoken.length; });
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    const ph = await phase(page);
+    await page.waitForTimeout(2500);
+    const spoken2 = await page.evaluate(function () { return window.__spoken.map(function (s) { return s.text; }); });
+    check("turn 2: code block not read, a note said instead", spoken2.indexOf("I've put the code in the chat.") >= 0 && !spoken2.some(function (s) { return /console\.log/.test(s); }), spoken2.slice(spoken1.length));
+    check("Space interrupts: listening again, nothing more read", ph === "listening" && spoken2.length === before, { phase: ph, before: before, after: spoken2.length });
+    await page.click(".vc-gear");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, n + "-5-settings.png") });
+    await page.click(".vc-done");
+    await page.click(".vc-end");
+    await page.waitForTimeout(500);
+    const chatText = await page.evaluate(function () { return document.getElementById("messages").innerText; });
+    check("both turns are in the chat after the call", /capital of Thailand/.test(chatText) && /prints the date/.test(chatText) && /Bangkok is the capital/.test(chatText));
+    check("call screen closed", await page.evaluate(function () { return document.querySelector(".voice-call").hidden; }));
+    await page.screenshot({ path: path.join(OUT, n + "-6-chat-after.png") });
+    check("no page errors", errors.length === 0, errors);
+  }
+}
+
+async function desktopWhisper(base) {
+  if (!WAV) { check("whisper: skipped (no wav given)", true); return; }
+  const browser = await chromium.launch({
+    channel: process.env.CHROME_CHANNEL || "chrome",
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + WAV, "--autoplay-policy=no-user-gesture-required"]
+  });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark", permissions: ["microphone"] });
+    await ctx.addInitScript(fakeSpeech);
+    await ctx.addInitScript(fakeDesktop);
+    const seen = [];
+    await ctx.route("**/api/chat", chatRoute(seen));
+    const page = await ctx.newPage();
+    page.on("pageerror", function (e) { console.error("[page] " + e.message); });
+    page.on("console", function (m) { if (m.type() === "error" || m.type() === "warning" || /\[voice\]/.test(m.text())) console.error("[console:" + m.type() + "] " + m.text()); });
+    page.on("requestfailed", function (r) { console.error("[reqfail] " + r.url() + " " + (r.failure() && r.failure().errorText)); });
+    page.on("console", function (m) { if (m.type() === "error") console.error("[console] " + m.text()); });
+    await page.goto(base + "/index.html");
+    await page.waitForSelector("#composer-voice", { timeout: 15000 });
+    await page.click("#composer-voice");
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(OUT, "desktop-app-1-model-loading.png") });
+    const engine = await page.evaluate(function () { return { status: document.querySelector(".vc-status").textContent, browserRecognizerStarts: window.__recStarts }; });
+    check("desktop app: uses on-device speech model, not the browser's", engine.browserRecognizerStarts === 0, engine);
+    /* first use downloads the model (~80 MB), then transcribes on the CPU */
+    for (let i = 0; i < 480 && !seen.length; i++) {
+      await page.waitForTimeout(500);
+      if (i === 20) await page.screenshot({ path: path.join(OUT, "desktop-app-1b-status.png") });
+    }
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(OUT, "desktop-app-2-transcribed.png") });
+    const heard = seen.length ? JSON.stringify(seen[0].messages.filter(function (m) { return m.role === "user"; }).pop()) : "";
+    results.whisperTranscript = heard;
+    check("desktop app: Whisper turned the microphone audio into a message", /\b(and so|fellow americ|ask not|your country)/i.test(heard), heard);
+    await page.click(".vc-end").catch(function () {});
+    await ctx.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+(async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await serve();
+  const base = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  browser.on("disconnected", function () { console.error("[browser] disconnected"); });
+  try {
+    for (const size of [{ name: "desktop", w: 1280, h: 800, video: true }, { name: "phone", w: 393, h: 852, mobile: true }]) {
+      try { await browserSpeech(browser, base, size); }
+      catch (e) { check(size.name + ": browser speech run", false, String(e && e.stack || e).slice(0, 600)); }
+    }
+  } finally {
+    await browser.close();
+  }
+  try { await desktopWhisper(base); } catch (e) { check("desktop app: whisper run", false, String(e && e.message)); }
+  server.close();
+  /* the screen recording, under a fixed name */
+  const vt = path.join(OUT, "video-tmp");
+  if (fs.existsSync(vt)) {
+    const f = fs.readdirSync(vt).find(function (x) { return x.endsWith(".webm"); });
+    if (f) fs.renameSync(path.join(vt, f), path.join(OUT, "voice-chat-demo.webm"));
+    fs.rmSync(vt, { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
+  const failed = results.checks.filter(function (c) { return !c.ok; });
+  console.log(results.checks.length - failed.length + "/" + results.checks.length + " checks passed");
+  if (failed.length) process.exit(1);
+})().catch(function (e) { console.error(e); process.exit(1); });
