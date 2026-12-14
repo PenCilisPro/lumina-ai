@@ -38,6 +38,10 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifi
   --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 
+# The home screen, so the app icon can be checked next to Apple's own.
+sleep 4
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/home-screen.png" && echo "captured home-screen"
+
 shot() { # theme screen [extra launch arguments]
   local theme="$1" screen="$2"
   shift 2
