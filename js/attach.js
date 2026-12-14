@@ -325,6 +325,16 @@
     item.bytes = item.payload.length;
   }
 
+  /* Read a text file or PDF for a chat project (js/projects.js): same
+     readers and limits as the composer, without the tray.             */
+  async function readDocument(file) {
+    const item = { name: file.name };
+    if (isPdf(file)) { item.kind = "pdf"; await readPdf(item, file); }
+    else if (isText(file)) { item.kind = "text"; await readText(item, file); }
+    else throw new Error("Projects take text, code and PDF files.");
+    return item;
+  }
+
   /* ================= shared rendering ================= */
 
   const ICON_DOC = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>';
@@ -777,6 +787,7 @@
     openViewer: openViewer,
     buildMessages: buildMessages,
     describeReaders: describeReaders,
+    readDocument: readDocument,
     fmtBytes: fmtBytes
   };
 })();

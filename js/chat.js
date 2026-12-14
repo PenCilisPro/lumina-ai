@@ -499,6 +499,7 @@
   function newChat() {
     cancelEdit();
     chat.conversation = null;
+    chat.pendingProjectId = null;  /* js/projects.js sets it for "New chat in this project" */
     renderAll();
     updateModelControls();
     els.input.value = "";
@@ -507,6 +508,7 @@
     /* phones: don't throw the keyboard up while the drawer slides away */
     if (!(LM.device && LM.device.mobile)) els.input.focus();
     if (LM.app) { LM.app.setActiveConversation(null); LM.app.closeDrawer(); }
+    if (LM.projects) LM.projects.refreshChip();
   }
 
   function openConversation(id) {
@@ -518,6 +520,7 @@
     renderAll();
     updateModelControls();
     if (LM.app) { LM.app.setActiveConversation(id); LM.app.closeDrawer(); }
+    if (LM.projects) LM.projects.refreshChip();
   }
 
   function ensureConversation() {
@@ -531,6 +534,10 @@
       messages: [],
       pinned: false
     };
+    if (chat.pendingProjectId && LM.projects && LM.projects.get(chat.pendingProjectId)) {
+      chat.conversation.projectId = chat.pendingProjectId;
+    }
+    chat.pendingProjectId = null;
     return chat.conversation;
   }
 
@@ -1037,8 +1044,14 @@
 
   chat.contextEstimate = function () {
     const n = LM.connectors && LM.connectors.active() && LM.connectors.list ? LM.connectors.list().length : 0;
-    return LM.context.estimate(chat.conversation ? chat.conversation.messages : [],
-      (LM.config.models || {})[currentModelName()], n ? { connectors: n } : null);
+    const modelId = (LM.config.models || {})[currentModelName()];
+    const opts = {};
+    if (n) opts.connectors = n;
+    /* a project's instructions and files are part of every request */
+    const proj = LM.projects ? LM.projects.sentChars(chat.conversation, modelId) : 0;
+    if (proj) opts.systemChars = proj;
+    return LM.context.estimate(chat.conversation ? chat.conversation.messages : [], modelId,
+      Object.keys(opts).length ? opts : null);
   };
   chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
   /* voice chat (js/voice.js): send one spoken turn like a typed message and

@@ -116,17 +116,22 @@
       return;
     }
 
-    if (!convs.length) {
-      list.innerHTML = '<div class="conv-empty">' + src.empty + "</div>";
+    /* chat projects sit on top; their chats are listed under them (js/projects.js) */
+    const projects = src === CHAT_SRC && LM.projects
+      ? LM.projects.sidebarHtml(function (c) { return convItemHtml(c, "", src); }) : "";
+    const loose = projects ? convs.filter(function (c) { return !LM.projects.inProject(c); }) : convs;
+
+    if (!loose.length) {
+      list.innerHTML = projects + (convs.length ? "" : '<div class="conv-empty">' + src.empty + "</div>");
       return;
     }
 
     const groups = {};
-    convs.forEach(function (c) {
+    loose.forEach(function (c) {
       const b = bucketOf(c);
       (groups[b] = groups[b] || []).push(c);
     });
-    let html = "";
+    let html = projects;
     BUCKET_ORDER.forEach(function (b) {
       if (!groups[b] || !groups[b].length) return;
       html += '<div class="conv-group-label">' + b + "</div>";
@@ -160,6 +165,9 @@
       '<button type="button" role="menuitem" data-act="pin">' +
         '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>' +
         (conv.pinned ? "Unpin" : "Pin") + "</button>" +
+      (src === CHAT_SRC && LM.projects ? '<button type="button" role="menuitem" data-act="project">' +
+        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
+        (LM.projects.projectOf(conv) ? "Move to another project" : "Move to project") + "</button>" : "") +
       (src === CHAT_SRC && LM.share && LM.share.available() && LM.share.shareable(conv)
         ? '<button type="button" role="menuitem" data-act="share">' +
           '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share</button>'
@@ -181,9 +189,11 @@
       if (!btn) return;
       e.stopPropagation();
       const act = btn.dataset.act;
+      const rect = menuEl.getBoundingClientRect();
       closeMenu();
       if (act === "rename") renameConversation(conv, src);
       else if (act === "pin") togglePin(conv, src);
+      else if (act === "project") LM.projects.openMoveMenu(conv, { left: rect.left, top: rect.top - 6, bottom: rect.top - 6 });
       else if (act === "share") LM.share.share(conv);
       else if (act === "delete") deleteConversation(conv, src);
     });
