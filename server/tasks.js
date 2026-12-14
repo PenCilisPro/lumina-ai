@@ -470,6 +470,10 @@ async function runTask(task, siteUrl) {
     output = (await complete(task)).output;
   } catch (err) {
     error = String(err && err.message || err).slice(0, 500);
+    /* plan and limit messages are expected; anything else is a failure */
+    if (!pause && !/limit|included with/i.test(error)) {
+      await shared.settle(shared.reportError(err, "tasks:run " + task.model));
+    }
   }
   await db("lumina_task_runs?id=eq." + enc(run.id), {
     method: "PATCH", prefer: "return=minimal",
@@ -515,8 +519,9 @@ async function tick(headers) {
     });
     const due = await db("rpc/lumina_tasks_claim", { method: "POST", body: { lim: PER_TICK } });
     const results = await Promise.all((due || []).map(function (t) {
-      return runTask(t, siteUrl).catch(function (err) {
+      return runTask(t, siteUrl).catch(async function (err) {
         console.error("[lumina] task " + t.id + " failed: " + (err && err.message || err));
+        await shared.settle(shared.reportError(err, "tasks:tick"));
         return { id: null, ok: false };
       });
     }));
