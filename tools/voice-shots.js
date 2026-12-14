@@ -262,7 +262,7 @@ async function desktopWhisper(base) {
     await page.screenshot({ path: path.join(OUT, "desktop-app-2-transcribed.png") });
     const heard = seen.length ? JSON.stringify(seen[0].messages.filter(function (m) { return m.role === "user"; }).pop()) : "";
     results.whisperTranscript = heard;
-    check("desktop app: Whisper turned the microphone audio into a message", /ask not what your country/i.test(heard) || /fellow americans/i.test(heard), heard);
+    check("desktop app: Whisper turned the microphone audio into a message", /ask not what your country/i.test(heard) || /my fellow americ/i.test(heard), heard);
     await page.click(".vc-end").catch(function () {});
     await ctx.close();
   } finally {
