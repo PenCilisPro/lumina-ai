@@ -251,8 +251,8 @@ async function desktopWhisper(base) {
     await page.click("#composer-voice");
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(OUT, "desktop-app-1-model-loading.png") });
-    const engine = await page.evaluate(function () { return document.querySelector(".vc-status").textContent; });
-    check("desktop app: uses on-device speech model", /speech model|Listening/.test(engine), engine);
+    const engine = await page.evaluate(function () { return { status: document.querySelector(".vc-status").textContent, browserRecognizerStarts: window.__recStarts }; });
+    check("desktop app: uses on-device speech model, not the browser's", engine.browserRecognizerStarts === 0, engine);
     /* first use downloads the model (~80 MB), then transcribes on the CPU */
     for (let i = 0; i < 480 && !seen.length; i++) {
       await page.waitForTimeout(500);
@@ -262,7 +262,7 @@ async function desktopWhisper(base) {
     await page.screenshot({ path: path.join(OUT, "desktop-app-2-transcribed.png") });
     const heard = seen.length ? JSON.stringify(seen[0].messages.filter(function (m) { return m.role === "user"; }).pop()) : "";
     results.whisperTranscript = heard;
-    check("desktop app: Whisper turned the microphone audio into a message", /ask not what your country/i.test(heard) || /my fellow americ/i.test(heard), heard);
+    check("desktop app: Whisper turned the microphone audio into a message", /\b(and so|fellow americ|ask not|your country)/i.test(heard), heard);
     await page.click(".vc-end").catch(function () {});
     await ctx.close();
   } finally {

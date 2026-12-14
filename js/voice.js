@@ -297,7 +297,7 @@
     w.chunks.push(copy);
     w.ms += frameMs;
     w.quiet = rms < stopThr ? w.quiet + frameMs : 0;
-    if (w.quiet >= PAUSE_MS - 300 || w.ms >= MAX_TURN_MS) finishWhisperTurn();
+    if (w.quiet >= PAUSE_MS || w.ms >= MAX_TURN_MS) finishWhisperTurn();
   }
 
   async function finishWhisperTurn() {
