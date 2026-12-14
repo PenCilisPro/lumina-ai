@@ -224,6 +224,9 @@ struct RootView: View {
 
     // MARK: tabs
 
+    /// The tab bar's height with the space around it.
+    private static let barSpace: CGFloat = LiquidTabBar.height + 8
+
     /// The spaces side by side. Only the one showing takes touches and is
     /// read by VoiceOver; the others wait off screen, keeping their place,
     /// as the system tab view did. Switching slides the row across: the
@@ -236,6 +239,12 @@ struct RootView: View {
                 ForEach(AppTab.allCases) { t in
                     NavigationStack {
                         screen(t)
+                            // Room for the tab bar, so the composer and lists end above it.
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                Color.clear
+                                    .frame(height: keyboardUp ? 0 : Self.barSpace)
+                                    .allowsHitTesting(false)
+                            }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background { AmbientBackground() }
                             .navigationBarTitleDisplayMode(.inline)
@@ -253,7 +262,7 @@ struct RootView: View {
             }
         }
         .background { AmbientBackground() }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             if !keyboardUp {
                 LiquidTabBar(tabs: AppTab.allCases,
                              selected: router.tab,
