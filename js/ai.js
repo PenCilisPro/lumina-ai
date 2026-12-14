@@ -24,7 +24,9 @@
   /* System prompt + recent history; attachment handling lives in
      LM.attach.buildMessages (shared with Lumina Code and bots). */
   async function buildPayload(conversation, settings) {
-    const sys = buildSystemPrompt(settings);
+    /* a chat in a project: its instructions and files ride along (js/projects.js) */
+    const project = LM.projects ? LM.projects.systemFor(conversation, resolveModelId(conversation.model || settings.ai.defaultModel)) : "";
+    const sys = [buildSystemPrompt(settings), project].filter(Boolean).join("\n\n");
     const history = conversation.messages.filter(function (m) {
       if (m.error) return false;
       const hasText = typeof m.content === "string" && m.content.trim() !== "";
