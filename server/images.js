@@ -143,6 +143,7 @@ async function generate(body, authHeader) {
     } catch (e) {
       const slow = e && (e.name === "TimeoutError" || e.name === "AbortError");
       console.warn("[lumina] image model " + (slow ? "timed out" : "unreachable: " + (e && e.message)));
+      await shared.settle(shared.reportError({ name: slow ? "UpstreamTimeout" : "UpstreamUnreachable", message: IMAGE_MODEL + (slow ? " timed out" : " unreachable: " + (e && e.message)) }, "images:upstream"));
       return { status: slow ? 504 : 502, body: { error: {
         message: slow ? "The image service is slow right now. Try again in a moment." : "Could not reach the image service. Try again in a moment.",
         code: "upstream_error"
@@ -153,6 +154,7 @@ async function generate(body, authHeader) {
   try { data = JSON.parse(text); } catch (e) { data = null; }
   if (!r.ok) {
     console.warn("[lumina] image upstream " + r.status + ": " + text.slice(0, 300));
+    await shared.settle(shared.reportError({ name: "UpstreamError", message: "image model returned " + r.status }, "images:upstream"));
     const busy = r.status === 429 || r.status === 503;
     return { status: 502, body: { error: {
       message: busy ? "The image service is busy. Try again in a moment." : "Image generation failed (" + r.status + "). Try again.",

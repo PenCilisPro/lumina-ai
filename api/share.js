@@ -24,6 +24,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     shared.sendJSON(res, r.status, r.body);
   } catch (err) {
+    await shared.settle(shared.reportError(err, "api/share"));
     shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } });
   }
 };

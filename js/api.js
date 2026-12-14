@@ -150,14 +150,31 @@
       const e = new Error("network");
       e.kind = "network";
       e.cause = String(err && err.message || err);
+      if (navigator.onLine !== false) reportReplyFailure(opts, "network: " + e.cause);
       throw e;
     }
     if (!res.ok) {
       let text = "";
       try { text = await res.text(); } catch (e) { /* ignore */ }
+      /* 5xx: the server or the model failed (limits and plans are 4xx) */
+      if (res.status >= 500) reportReplyFailure(opts, "HTTP " + res.status + errorCode(text));
       throw httpError(res.status, text);
     }
     return res;
+  }
+
+  /* error tracking (js/errors.js): the status and the server's error
+     code only, never the message or the reply */
+  function errorCode(text) {
+    try {
+      const j = JSON.parse(text);
+      const c = j && j.error && j.error.code;
+      return c ? " (" + String(c).slice(0, 40) + ")" : "";
+    } catch (e) { return ""; }
+  }
+  function reportReplyFailure(opts, what) {
+    if (!LM.reportFailure) return;
+    LM.reportFailure("ReplyFailed", what, "chat " + String(opts && opts.model || "").slice(0, 40));
   }
 
   /**
@@ -236,6 +253,7 @@
         if (r && opts.onReason) opts.onReason(r);
         const ch = json.choices && json.choices[0];
         if (ch && ch.delta && ch.delta.tool_calls) collect(ch.delta.tool_calls);
+        if (json.lumina_status === "upstream_error") reportReplyFailure(opts, "stream: upstream_error");
         if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status, json);
       });
       flushCalls();

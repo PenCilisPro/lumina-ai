@@ -337,6 +337,37 @@ setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `C
 
 ---
 
+## Error tracking
+
+Crashes and failed replies from every Lumina app land in your own Supabase,
+in the `lumina_errors` table, and show on `errors.html` (owner only). No
+extra service or account. What is kept: the kind of error, a short scrubbed
+message (never chat text, emails or tokens), where it happened, the app's
+version and the device type. Repeats are counted on one row per day; rows
+older than 30 days are removed.
+
+- **Server:** crashes in every API route, NVIDIA errors (503, 504, timeouts),
+  replies that broke off or came back empty, and a busy model swapped for its
+  backup (as a warning).
+- **Website and desktop apps:** uncaught page errors and failed replies.
+  The Electron app also reports window and process crashes and a backend it
+  can't reach.
+- **iPhone apps (Lumina and Lumina Bot):** server errors and network failures,
+  Objective-C exceptions (sent on the next launch), and crashes and hangs from
+  MetricKit (a real iPhone only, delivered on a later launch).
+
+To turn it on, run `supabase/migrations/20261214000000_lumina_errors.sql` once
+in Supabase, then mark your account as the owner in the SQL editor:
+
+```sql
+update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"admin":true}'
+ where email = 'you@example.com';
+```
+
+Until the migration runs, the apps' reports are refused by Supabase and
+nothing else changes.
+
 ## Chats synced to the account
 
 Conversations are kept in the browser (fast, offline) and mirrored to the

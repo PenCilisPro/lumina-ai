@@ -49,6 +49,9 @@ function supabaseConfig() {
 }
 const SUPA = supabaseConfig();
 const GATED = !!(SUPA.url && SUPA.anon);
+const errors = require("./errors");
+/* reportError(err, place, { token, level, kind }) -> Promise, never rejects (server/errors.js) */
+const reportError = errors.createReporter(GATED ? SUPA : null);
 
 const userCache = new Map();
 async function supabaseUser(token) {
@@ -893,14 +896,27 @@ async function answerChat(parsed, res, cors, key, account, bill) {
   const deadlineMs = upstreamDeadlineMs();
   const abort = new AbortController();
   const deadline = deadlineMs ? setTimeout(function () { abort.abort(new Error("the model took too long")); }, deadlineMs) : null;
+  /* error tracking: what went wrong on this request, sent before it ends */
+  const sink = errors.makeSink(reportError, account && !account.local ? account.token : "");
   try {
-    await answerChatInner(parsed, res, cors, key, account, bill, abort.signal);
+    await answerChatInner(parsed, res, cors, key, account, bill, abort.signal, sink);
   } finally {
     if (deadline) clearTimeout(deadline);
+    await sink.flush();
   }
 }
 
-async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
+/* "returned 503 (busy)" for the error list: the status and, for 429/5xx,
+   the start of NVIDIA's own reason. 4xx bodies are left out: they can
+   quote the request back.                                            */
+function upstreamWhy(status, text) {
+  if (status !== 429 && status < 500) return "returned " + status;
+  const t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  return "returned " + status + (t ? " (" + t + ")" : "");
+}
+
+async function answerChatInner(parsed, res, cors, key, account, bill, signal, sink) {
+  sink = sink || { add: function () {}, flush: function () { return Promise.resolve(); } };
   const rawMessages = Array.isArray(parsed.messages) ? parsed.messages : [];
   const vision = hasImageParts(rawMessages);
   const picked = MODELS[parsed.model];
@@ -1007,7 +1023,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
       if (handled) { if (mem) await mem.settle(); return; }
     } catch (err) {
       console.warn("[lumina] connectors failed: " + (err && err.stack || err));
-      if (res.headersSent) { await bill.refund(); res.write(sseStatus("upstream_error")); res.end(); return; }
+      sink.add(err, "chat:connectors " + parsed.model);
+      if (res.headersSent) { await Promise.all([bill.refund(), sink.flush()]); res.write(sseStatus("upstream_error")); res.end(); return; }
     }
   }
 
@@ -1039,6 +1056,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     } catch (netErr) {
       if (vision || !picked.fallbackId || payload.model === picked.fallbackId || signal.aborted) throw netErr;
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
+      sink.add({ name: "ModelUnreachable", message: payload.model + " unreachable (" + (netErr && netErr.message || netErr) + "); used " + picked.fallbackId }, "chat:upstream " + parsed.model, { level: "warning" });
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
     }
@@ -1070,6 +1088,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
       if (upstream.status === 429 || upstream.status === 503) markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
+      sink.add({ name: "ModelFallback", message: payload.model + " " + upstreamWhy(upstream.status, why) + "; used " + picked.fallbackId }, "chat:upstream " + parsed.model, { level: "warning" });
       payload.model = picked.fallbackId;
       upstream = await callUpstream();
     }
@@ -1079,6 +1098,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
       markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); trying " + skippedPrimary + " again");
+      sink.add({ name: "ModelFallback", message: payload.model + " " + upstreamWhy(upstream.status, why) + "; tried " + skippedPrimary + " again" }, "chat:upstream " + parsed.model, { level: "warning" });
       payload.model = skippedPrimary;
       upstream = await callUpstream();
     }
@@ -1087,12 +1107,17 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     if (!upstream.ok) {
       const txt = await upstream.text().catch(function () { return ""; });
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + txt.slice(0, 200) + "); no model left to try");
+      sink.add({ name: "UpstreamError", message: payload.model + " " + upstreamWhy(upstream.status, txt) + "; no model left to try" }, "chat:upstream " + parsed.model);
       upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
     }
   } catch (err) {
     /* unreachable even after the fallback, or past the deadline: the
        user got nothing, so the units go back before we answer */
-    await bill.refund();
+    sink.add({
+      name: signal.aborted ? "UpstreamTimeout" : "UpstreamUnreachable",
+      message: payload.model + (signal.aborted ? " took too long (" + Math.round(upstreamDeadlineMs() / 1000) + " s)" : " unreachable: " + (err && err.message || err))
+    }, "chat:upstream " + parsed.model);
+    await Promise.all([bill.refund(), sink.flush()]);
     if (res.headersSent) {
       res.write(sseStatus("upstream_error"));
       res.end();
@@ -1113,8 +1138,10 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
     let text = "";
     let readFailed = false;
     try { text = await upstream.text(); } catch (e) { readFailed = true; }
-    if (!upstream.ok || readFailed || !jsonHasAnswer(text)) await bill.refund();
-    else if (mem) await mem.settle();
+    if (readFailed) sink.add({ name: "UpstreamError", message: payload.model + " stopped before it answered" + (signal.aborted ? " (too slow)" : "") }, "chat:upstream " + parsed.model);
+    else if (upstream.ok && !jsonHasAnswer(text)) sink.add({ name: "EmptyAnswer", message: payload.model + " answered with no text" }, "chat:upstream " + parsed.model, { level: "warning" });
+    const failed = !upstream.ok || readFailed || !jsonHasAnswer(text);
+    await Promise.all([failed ? bill.refund() : (mem ? mem.settle() : null), sink.flush()]);
     if (res.headersSent) {
       /* the SSE search path already answered 200: signal the failure */
       if (!upstream.ok || readFailed) res.write(sseStatus("upstream_error"));
@@ -1152,7 +1179,12 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal) {
      refunded, and the refund is done before the response ends */
   const out = await pumpStream(upstream.body, res, upstreamIdleMs());
   if (out.end === "client") return;
-  if (!out.answered) await bill.refund();
+  if (out.end === "broken") {
+    sink.add({ name: "StreamBroke", message: payload.model + " stream " + (out.answered ? "broke mid-answer" : "broke before answering") + (signal.aborted ? " (too slow)" : "") }, "chat:stream " + parsed.model);
+  } else if (!out.answered) {
+    sink.add({ name: "EmptyAnswer", message: payload.model + " stream ended with no answer" }, "chat:stream " + parsed.model, { level: "warning" });
+  }
+  await Promise.all([out.answered ? null : bill.refund(), sink.flush()]);
   if (out.end === "broken" && !res.destroyed) res.write(sseStatus("upstream_error"));
   /* the memory save ran alongside the reply: give it a moment to finish
      before the response ends (serverless functions may freeze after) */
@@ -1186,5 +1218,7 @@ module.exports = {
   deleteAccount: deleteAccount,
   readBody: readBody,
   proxyChat: proxyChat,
-  usageReport: usageReport
+  usageReport: usageReport,
+  reportError: reportError,
+  settle: errors.settle
 };
