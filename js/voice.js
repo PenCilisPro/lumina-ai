@@ -158,11 +158,15 @@
     if (!asrPromise) {
       asrPromise = import(TRANSFORMERS).then(async function (tf) {
         const cb = function (x) { if (x.status === "progress" && onProgress) onProgress(x.progress / 100); };
-        if (navigator.gpu) {
+        /* WebGPU only when the computer really has a usable GPU adapter:
+           a failed WebGPU attempt can leave the runtime unable to fall back */
+        let gpu = null;
+        try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { gpu = null; }
+        if (gpu) {
           try { return await tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
           catch (e) { console.warn("[voice] WebGPU speech model failed, using WASM:", e); }
         }
-        return tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb });
+        return tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "wasm", dtype: "q8" });
       });
       asrPromise.catch(function (e) { console.warn("[voice] speech model failed to load:", e); asrPromise = null; });
     }

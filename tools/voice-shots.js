@@ -95,9 +95,7 @@ function fakeSpeech() {
     const words = said.split(" ");
     let i = 0;
     function result(text, final) {
-      const alt = [{ transcript: text, confidence: 0.9 }];
-      alt.isFinal = final;
-      const res = [alt]; res.isFinal = final;
+      const res = [{ transcript: text, confidence: 0.9 }]; res.isFinal = final;
       return { resultIndex: 0, results: [res] };
     }
     (function step() {
