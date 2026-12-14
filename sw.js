@@ -46,6 +46,7 @@ self.addEventListener("fetch", function (event) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf("/api/") === 0) return;
+  if (url.pathname.indexOf("/s/") === 0) return; /* shared chats: always fresh, never kept offline */
 
   /* pages: fresh when online, cached when offline */
   if (req.mode === "navigate") {
