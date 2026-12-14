@@ -13,6 +13,11 @@
     if (skill) parts.push(LM.skills.promptFor(skill));
     parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
+    if (LM.voice && LM.voice.active()) {
+      parts.push("The user is talking with you in a voice call and your reply is read aloud. " +
+        "Answer in short, natural spoken sentences (two to four unless they ask for more). " +
+        "No markdown, lists, tables, emoji or links. If code is needed, keep it short; it is shown in the chat.");
+    }
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");
     } else if (settings.ai.responseLength === "detailed") {
