@@ -92,7 +92,7 @@ final class AppRouter {
         case let s where s.hasPrefix("creations"): tab = .creations
         case let s where s.hasPrefix("library"): sheet = .library
         case "get-bot": sheet = .getBot
-        case "anim-copy": chatID = DemoMode.chatID
+        case "anim-copy", "anim-tabs": chatID = DemoMode.chatID
         case "anim-chips": tab = .creations
         case let s where s.hasPrefix("code"): tab = .code
         default: break
@@ -102,11 +102,11 @@ final class AppRouter {
     func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
 }
 
-/// Signed-in shell, built from the system's own pieces so it looks and
-/// behaves like every other iPhone app: a TabView (Liquid Glass tab bar
-/// on iOS 26, the standard bar before), a NavigationStack per space with
-/// a toolbar (☰, the space switcher, ✎), and Lumina's sidebar that
-/// slides in from the left (tap ☰ or swipe right).
+/// Signed-in shell: the four spaces side by side, each a NavigationStack
+/// with a toolbar (☰, the space switcher, ✎). Picking a space in Lumina's
+/// glass tab bar (LiquidTabBar) slides the screens across, the new one
+/// pushing the old one out. Lumina's sidebar slides in from the left (tap
+/// ☰ or swipe right).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
@@ -122,6 +122,10 @@ struct RootView: View {
 
     @State private var router = AppRouter()
     @State private var drag: CGFloat = 0
+    /// The tab bar steps aside while the keyboard is up, as the system's did.
+    @State private var keyboardUp = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
 
     var body: some View {
         GeometryReader { geo in
@@ -130,7 +134,7 @@ struct RootView: View {
             let progress = 1 + offset / width     // 0 closed … 1 open
 
             ZStack(alignment: .leading) {
-                tabView
+                pager
 
                 Color.black.opacity(0.5 * progress)
                     .ignoresSafeArea()
@@ -193,6 +197,12 @@ struct RootView: View {
         .onChange(of: router.tab) { _, tab in
             if tab == .tasks { Task { await tasks.load(auth: auth) } }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.18)) { keyboardUp = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.22)) { keyboardUp = false }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openRun)) { note in
             if let id = note.object as? String {
                 router.tab = .tasks
@@ -214,36 +224,58 @@ struct RootView: View {
 
     // MARK: tabs
 
-    /// The system tab bar. Spaces the plan doesn't include show a lock and
-    /// open the plans sheet instead of switching.
-    private var tabView: some View {
-        TabView(selection: tabSelection) {
-            ForEach(AppTab.allCases) { t in
-                NavigationStack {
-                    screen(t)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background { AmbientBackground() }
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { toolbar }
-                }
-                .tabItem {
-                    Label { Text(t.label) } icon: {
-                        account.canUse(space: space(t)) ? Icons.image(t.icon) : Image(systemName: "lock")
+    /// The tab bar's height with the space around it.
+    private static let barSpace: CGFloat = LiquidTabBar.height + 8
+
+    /// The spaces side by side. Only the one showing takes touches and is
+    /// read by VoiceOver; the others wait off screen, keeping their place,
+    /// as the system tab view did. Switching slides the row across: the
+    /// new space comes in from the side it sits on in the tab bar.
+    private var pager: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let index = CGFloat(AppTab.allCases.firstIndex(of: router.tab) ?? 0)
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases) { t in
+                    NavigationStack {
+                        screen(t)
+                            // Room for the tab bar, so the composer and lists end above it.
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                Color.clear
+                                    .frame(height: keyboardUp ? 0 : Self.barSpace)
+                                    .allowsHitTesting(false)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background { AmbientBackground() }
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { toolbar(t) }
                     }
+                    .frame(width: w)
+                    .allowsHitTesting(t == router.tab)
+                    .accessibilityHidden(t != router.tab)
                 }
-                .badge(t == .tasks ? tasks.unseen : 0)
-                .tag(t)
+            }
+            .frame(width: w, alignment: .leading)
+            // Only the slide animates here, not whatever else changes with the tab.
+            .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0)) {
+                $0.offset(x: -index * w)
+            }
+        }
+        .background { AmbientBackground() }
+        .overlay(alignment: .bottom) {
+            if !keyboardUp {
+                LiquidTabBar(tabs: AppTab.allCases,
+                             selected: router.tab,
+                             locked: { !account.canUse(space: space($0)) },
+                             badge: { $0 == .tasks ? tasks.unseen : 0 },
+                             onSelect: { open($0) })
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                    .transition(.opacity.combined(with: .offset(y: 12)))
             }
         }
         .tint(Theme.accent)
-        .modifier(MinimizeTabBarOnScroll())
-    }
-
-    private var tabSelection: Binding<AppTab> {
-        Binding(
-            get: { router.tab },
-            set: { t in open(t) }
-        )
     }
 
     @ViewBuilder private func screen(_ t: AppTab) -> some View {
@@ -270,7 +302,7 @@ struct RootView: View {
 
     /// ☰ · "Trip to Japan · 23% ⌄" · ✎ — on iOS 26 the buttons sit in
     /// the system's glass, like Mail or Notes.
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ t: AppTab) -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
                 Icon("line.3.horizontal", size: 22)
@@ -279,20 +311,20 @@ struct RootView: View {
             .accessibilityLabel("Open menu")
         }
         ToolbarItem(placement: .principal) {
-            spaceMenu
+            spaceMenu(t)
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: newItem) {
                 Icon("square.and.pencil", size: 21)
                     .foregroundStyle(Theme.text)
             }
-            .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
+            .accessibilityLabel(LocalizedStringKey(t == .code ? "New session" : "New chat"))
         }
     }
 
     /// The open chat's name and today's usage, with ⌄: switches between
     /// Lumina, Code, Creations and Scheduled.
-    private var spaceMenu: some View {
+    private func spaceMenu(_ page: AppTab) -> some View {
         Menu {
             ForEach(AppTab.allCases) { t in
                 Button {
@@ -301,17 +333,17 @@ struct RootView: View {
                     Label {
                         Text(verbatim: t.name + (account.canUse(space: space(t)) ? "" : " 🔒"))
                     } icon: {
-                        router.tab == t ? Icons.image("checkmark") : Icons.image(t.icon)
+                        page == t ? Icons.image("checkmark") : Icons.image(t.icon)
                     }
                 }
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: title)
+                Text(verbatim: title(page))
                     .font(.headline)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                if showsUsage, let pct = account.usedPercent {
+                if showsUsage(page), let pct = account.usedPercent {
                     Text(verbatim: "· \(pct)%")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.muted)
@@ -348,17 +380,17 @@ struct RootView: View {
         }
     }
 
-    private var showsUsage: Bool { router.tab == .chat || router.tab == .code }
+    private func showsUsage(_ t: AppTab) -> Bool { t == .chat || t == .code }
 
-    private var title: String {
-        switch router.tab {
+    private func title(_ t: AppTab) -> String {
+        switch t {
         case .chat:
             if let c = store.conversation(router.chatID), !c.messages.isEmpty { return c.displayTitle }
             return String(localized: "New chat")
         case .code:
             return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
         case .creations, .tasks:
-            return router.tab.name
+            return t.name
         }
     }
 
@@ -408,18 +440,6 @@ struct RootView: View {
                     setDrawer(projected > width / 2)
                 }
             }
-    }
-}
-
-/// iOS 26: the tab bar shrinks while you scroll down and comes back when
-/// you scroll up, as in Music and News.
-private struct MinimizeTabBarOnScroll: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
     }
 }
 
