@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - run: npx playwright-core install ffmpeg   # for the screen recording
       - name: Speech sample (JFK, public domain, from whisper.cpp)
         run: curl -sSfL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
       - run: node tools/voice-shots.js shots /tmp/jfk.wav

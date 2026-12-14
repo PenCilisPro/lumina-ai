@@ -162,6 +162,16 @@ async function browserSpeech(browser, base, size) {
   console.log("loaded " + size.name);
   await page.waitForSelector("#composer-voice", { timeout: 15000 });
   const n = size.name;
+  try { await runTurns(page, n, size, seen, errors); }
+  catch (e) {
+    await page.screenshot({ path: path.join(OUT, n + "-failed.png") }).catch(function () {});
+    const st = await page.evaluate(function () { const r = document.querySelector(".voice-call"); return r ? { phase: r.dataset.phase, status: r.querySelector(".vc-status").textContent, heard: r.querySelector(".vc-heard").textContent, starts: window.__recStarts } : null; }).catch(function () { return null; });
+    console.error("[state] " + JSON.stringify(st));
+    throw e;
+  } finally { await ctx.close(); }
+}
+
+async function runTurns(page, n, size, seen, errors) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(OUT, n + "-1-composer.png") });
 
@@ -212,7 +222,6 @@ async function browserSpeech(browser, base, size) {
     await page.screenshot({ path: path.join(OUT, n + "-6-chat-after.png") });
     check("no page errors", errors.length === 0, errors);
   }
-  await ctx.close();
 }
 
 async function desktopWhisper(base) {
