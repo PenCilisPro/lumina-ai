@@ -9,6 +9,7 @@ struct ComposerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(AppRouter.self) private var router
+    @Environment(SkillStore.self) private var skills
 
     @Binding var draft: String
     @Binding var attachments: [Attachment]
@@ -41,7 +42,14 @@ struct ComposerView: View {
         !busy && (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty)
     }
     private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
-    private var hasChips: Bool { webSearch || deepThink || Skill.key(settings.skill) != nil }
+    private var hasChips: Bool { webSearch || deepThink || skillLabel != nil }
+    /// The chat's skill: one from SkillStore (built in or installed), or an
+    /// original quick mode (Skill.all).
+    private var skillLabel: String? { skills.get(settings.skill)?.name ?? Skill.key(settings.skill)?.label }
+    /// Quick modes that aren't also installed from the marketplace.
+    private var quickModes: [Skill] {
+        Skill.all.filter { q in !skills.installed.contains { $0.source == "market:" + q.key } }
+    }
 
     static let spring = Animation.spring(response: 0.34, dampingFraction: 0.84)
 
@@ -72,8 +80,8 @@ struct ComposerView: View {
                     HStack(spacing: 6) {
                         if webSearch { chip("Search", icon: "magnifyingglass") { webSearch = false } }
                         if deepThink { chip("Deep Think", icon: "lightbulb") { deepThink = false } }
-                        if let s = Skill.key(settings.skill) {
-                            chip(LocalizedStringKey(s.label), icon: "square.stack.3d.up") { settings.skill = "" }
+                        if let s = skillLabel {
+                            chip(LocalizedStringKey(s), icon: "square.stack.3d.up") { settings.skill = "" }
                         }
                     }
                     .padding(.horizontal, 4)
@@ -269,14 +277,24 @@ struct ComposerView: View {
             Menu {
                 Picker("Skill", selection: Binding(get: { settings.skill }, set: { settings.skill = $0 })) {
                     Text("No skill").tag("")
-                    ForEach(Skill.all) { s in
+                    // Built in, and installed from the marketplace, a link or a file
+                    ForEach(skills.all) { s in
+                        Text(verbatim: s.name).tag(s.id)
+                    }
+                    ForEach(quickModes) { s in
                         Text(verbatim: s.label).tag(s.key)
                     }
                 }
                 .pickerStyle(.inline)
+                Button {
+                    close()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { router.sheet = .library }
+                } label: {
+                    Label("Get more skills", systemImage: "bag")
+                }
             } label: {
                 MenuRowLabel(title: "Skills", icon: "square.stack.3d.up",
-                             detail: Skill.key(settings.skill)?.label)
+                             detail: skillLabel)
             }
             .buttonStyle(MenuRowStyle())
             MenuRow(title: "Model", icon: "cpu", detail: LuminaModel.named(model).shortName) {

@@ -101,6 +101,8 @@ final class ConversationStore {
         var webSearch: Bool
         var deepThink: Bool
         var systemPrompt: String
+        /// Let the reply use the account's connectors (as the website's chat does).
+        var connectors = false
     }
 
     /// Sends a message. Creates the conversation when `id` is nil and
@@ -190,9 +192,13 @@ final class ConversationStore {
             guard let self else { return }
             let r = await ReplyRunner.run(
                 messages: payload, model: modelID, effort: options.effort,
-                webSearch: options.webSearch, deepThink: options.deepThink, auth: auth,
+                webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors, auth: auth,
                 onStatus: { s in
-                    self.statusText = s == "searching_web" ? String(localized: "Searching the web…") : nil
+                    switch s {
+                    case "searching_web": self.statusText = String(localized: "Searching the web…")
+                    case "connectors": self.statusText = String(localized: "Checking your connectors…")
+                    default: self.statusText = nil
+                    }
                 },
                 onProgress: { p in
                     if !p.text.isEmpty { self.statusText = nil }

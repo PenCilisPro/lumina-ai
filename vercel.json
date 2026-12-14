@@ -39,6 +39,12 @@
       "includeFiles": "js/{supabase-config,plans}.js"
     }
   },
+  "rewrites": [
+    {
+      "source": "/oauth/client.json",
+      "destination": "/api/connectors?cimd=1"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

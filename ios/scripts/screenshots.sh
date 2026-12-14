@@ -67,6 +67,9 @@ done
 for screen in welcome chat attach; do
   shot midnight "$screen"
 done
+# Chat with a skill installed from the marketplace (the chip above the box)
+shot lumina-dark chat -set.skill frontend-design
+shot lumina-dark library-market
 
 # Lumina Code: the terminal with a skill on, the + sheet, connectors,
 # skills, the skills marketplace, and the model and effort sheet.

@@ -9,6 +9,8 @@ struct ChatView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(AppRouter.self) private var router
+    @Environment(SkillStore.self) private var skills
+    @Environment(ConnectorStore.self) private var connectors
 
     @State private var draft = ""
     @State private var attachments: [Attachment] = []
@@ -44,6 +46,8 @@ struct ChatView: View {
                          onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() })
         }
         .haptic(.impact(weight: .light), trigger: sendCount)
+        // Which connectors the account has, so replies can use them.
+        .task { if !connectors.loaded && account.canUse(space: "connectors") { await connectors.load(auth: auth) } }
         .onChange(of: account.plan) { _, _ in
             // A plan without the chosen model falls back to one it has.
             if !account.canUse(model: LuminaModel.named(settings.defaultModel).id),
@@ -108,7 +112,15 @@ struct ChatView: View {
 
     private var options: ConversationStore.Options {
         ConversationStore.Options(model: model, effort: settings.effort, webSearch: webSearch,
-                                  deepThink: deepThink, systemPrompt: settings.systemPromptText)
+                                  deepThink: deepThink,
+                                  systemPrompt: settings.systemPromptText(installed: skills.get(settings.skill)),
+                                  connectors: useConnectors)
+    }
+
+    /// The same switch as Lumina Code (Library → Connectors → "Use in chats
+    /// and Lumina Code"), on a plan that has connectors, with one connected.
+    private var useConnectors: Bool {
+        settings.codeConnectors && account.canUse(space: "connectors") && connectors.count > 0
     }
 
     private func setModel(_ name: String) {
