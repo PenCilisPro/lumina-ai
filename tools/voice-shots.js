@@ -155,7 +155,11 @@ async function browserSpeech(browser, base, size) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", function (e) { errors.push(e.message); console.error("[page] " + e.message); });
+  page.on("crash", function () { console.error("[crash] page crashed (" + size.name + ")"); });
+  page.on("console", function (m) { if (m.type() === "error") console.error("[console] " + m.text()); });
+  console.log("open " + size.name);
   await page.goto(base + "/index.html");
+  console.log("loaded " + size.name);
   await page.waitForSelector("#composer-voice", { timeout: 15000 });
   const n = size.name;
   await page.waitForTimeout(600);
@@ -255,9 +259,12 @@ async function desktopWhisper(base) {
   const server = await serve();
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  browser.on("disconnected", function () { console.error("[browser] disconnected"); });
   try {
-    await browserSpeech(browser, base, { name: "desktop", w: 1280, h: 800, video: true });
-    await browserSpeech(browser, base, { name: "phone", w: 393, h: 852, mobile: true });
+    for (const size of [{ name: "desktop", w: 1280, h: 800, video: true }, { name: "phone", w: 393, h: 852, mobile: true }]) {
+      try { await browserSpeech(browser, base, size); }
+      catch (e) { check(size.name + ": browser speech run", false, String(e && e.stack || e).slice(0, 600)); }
+    }
   } finally {
     await browser.close();
   }
