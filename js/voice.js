@@ -161,10 +161,15 @@
         /* WebGPU only when the computer really has a usable GPU adapter:
            a failed WebGPU attempt can leave the runtime unable to fall back */
         let gpu = null;
-        try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { gpu = null; }
+        let noGpu = false;
+        try { noGpu = localStorage.getItem("lumina.voice.nogpu") === "1"; } catch (e) { /* private mode */ }
+        try { gpu = navigator.gpu && !noGpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { gpu = null; }
         if (gpu) {
           try { return await tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
-          catch (e) { console.warn("[voice] WebGPU speech model failed, using WASM:", e); }
+          catch (e) {
+            console.warn("[voice] WebGPU speech model failed, using WASM:", e);
+            try { localStorage.setItem("lumina.voice.nogpu", "1"); } catch (e2) { /* private mode */ }
+          }
         }
         return tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "wasm", dtype: "q8" });
       });
