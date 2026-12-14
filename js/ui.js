@@ -216,6 +216,9 @@
     }
   };
 
+  /* any body: resolves true on confirm (or the input's value when opts.input is set) */
+  ui.modal.open = openModal;
+
   ui.closeModal = function () { if (activeModal) activeModal.close(false); };
 
   /* ---------------- shared bits ---------------- */

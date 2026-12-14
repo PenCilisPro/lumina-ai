@@ -535,3 +535,11 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ---------------- Share (js/share.js) ---------------- */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 40px; padding: 0 10px; }
+@media (max-width: 860px) { .share-btn { padding: 0; } }
+.share-btn[hidden] { display: none; }
+.share-btn-label { font-size: 13.5px; font-weight: 550; }
+.modal-body .share-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+.modal-input.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }

@@ -314,6 +314,7 @@
   }
 
   function renderAll() {
+    if (LM.share) LM.share.refresh();
     els.messages.innerHTML = "";
     const has = chat.conversation && chat.conversation.messages.length > 0;
     const welcomeWasHidden = els.welcome.hidden;
@@ -474,6 +475,7 @@
     if (els.skillChip) els.skillChip.disabled = on;
     if (chat.tray) chat.tray.disable(on);
     refreshSendButton();
+    if (LM.share) LM.share.refresh();
   }
 
   function updateApiNote() {

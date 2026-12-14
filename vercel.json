@@ -37,6 +37,9 @@
     },
     "api/connectors/callback.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
+    },
+    "api/share.js": {
+      "includeFiles": "js/{supabase-config,plans,markdown}.js"
     }
   },
   "headers": [
@@ -96,6 +99,12 @@
           "value": "application/manifest+json"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/s/:id",
+      "destination": "/api/share?view=:id"
     }
   ]
 }
