@@ -19,6 +19,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("/js/sidepane.js", "js/sidepane.js"),
     ("/js/skills-builtin.js", "js/skills-builtin.js"),
     ("/js/skills-settings.js", "js/skills-settings.js"),
+    ("/js/memory-settings.js", "js/memory-settings.js"),
     ("/js/skills-ui.js", "js/skills-ui.js"),
     ("/js/skills.js", "js/skills.js"),
     ("/README.md", "README.md"),
