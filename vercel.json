@@ -105,6 +105,10 @@
     {
       "source": "/s/:id",
       "destination": "/api/share?view=:id"
+    },
+    {
+      "source": "/oauth/client.json",
+      "destination": "/api/connectors?cimd=1"
     }
   ]
 }

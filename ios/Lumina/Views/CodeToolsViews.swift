@@ -195,7 +195,7 @@ struct CodeConnectorsView: View {
             Section {
                 Toggle(isOn: $settings.codeConnectors) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Use in Lumina Code").foregroundStyle(Theme.text)
+                        Text("Use in chats and Lumina Code").foregroundStyle(Theme.text)
                         Text("Lumina reads from your connected apps when a question needs them.")
                             .font(.system(size: 13)).foregroundStyle(Theme.muted)
                     }
@@ -211,7 +211,7 @@ struct CodeConnectorsView: View {
                 } else if let e = store.error {
                     Text(verbatim: e)
                 } else {
-                    Text("Connectors are shared with Lumina on the web, the desktop app and Lumina Bot.")
+                    Text("Connectors are shared with Lumina on the web, the desktop app and Lumina Bot. \"Set up\" ones need an app made on the website first.")
                 }
             }
 
@@ -265,6 +265,16 @@ struct CodeConnectorsView: View {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 21)).foregroundStyle(Theme.accent)
                 }
                 .accessibilityLabel("Connected")
+            } else if allowed && store.needsSetup(info) {
+                // GitHub, Google and a few services need an app made on the
+                // website first; the phone opens that page instead of failing.
+                Button("Set up") { store.signInURL = ConnectorStore.setupURL }
+                    .font(.system(size: 14, weight: .semibold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(Theme.textSecondary)
+                    .disabled(!store.serverReady)
+                    .accessibilityHint("Opens Lumina's website, where this connector is set up")
             } else if allowed {
                 Button("Connect") { Task { await store.connect(info, auth: auth) } }
                     .font(.system(size: 14, weight: .semibold))

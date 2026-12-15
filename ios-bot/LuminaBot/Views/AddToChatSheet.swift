@@ -373,6 +373,14 @@ struct ConnectorsView: View {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 21)).foregroundStyle(Theme.accent)
                 }
                 .accessibilityLabel("Connected")
+            } else if allowed && store.needsSetup(info) {
+                Button("Set up") { store.signInURL = ConnectorStore.setupURL }
+                    .font(.system(size: 14, weight: .semibold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(Theme.textSecondary)
+                    .disabled(!store.serverReady)
+                    .accessibilityHint("Opens Lumina's website, where this connector is set up")
             } else {
                 Button("Connect") { Task { await store.connect(info, auth: auth) } }
                     .font(.system(size: 14, weight: .semibold))

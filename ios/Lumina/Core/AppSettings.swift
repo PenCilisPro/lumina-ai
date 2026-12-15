@@ -80,12 +80,15 @@ final class AppSettings {
         LuminaModel.all.filter { !$0.legacy || showLegacyModels || $0.name == current }
     }
 
-    /// js/ai.js buildSystemPrompt.
-    var systemPromptText: String {
+    /// js/ai.js buildSystemPrompt. `installed` is the chat's skill when it's
+    /// one from SkillStore (built in, or installed from the marketplace, a
+    /// link or a file); the original quick modes (Skill.all) still work.
+    func systemPromptText(installed: InstalledSkill?) -> String {
         var parts: [String] = []
         let custom = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         if !custom.isEmpty { parts.append(custom) }
-        if let s = Skill.key(skill) { parts.append(s.prompt) }
+        if let installed { parts.append(SkillStore.prompt(for: installed)) }
+        else if let s = Skill.key(skill) { parts.append(s.prompt) }
         parts.append("Reply in the same language as the user's latest message (for example Thai to Thai). Keep code, commands and proper names as they are.")
         if responseLength == "concise" { parts.append("Keep responses concise and to the point.") }
         if responseLength == "detailed" { parts.append("Give thorough, detailed and well-structured responses.") }

@@ -251,9 +251,9 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
-  if (pathname === "/api/connectors" || pathname === "/api/connectors/callback") {
+  if (pathname === "/api/connectors" || pathname === "/api/connectors/callback" || pathname === "/oauth/client.json") {
     const connectors = require("./connectors");
-    const query = url.searchParams;
+    const query = pathname === "/oauth/client.json" ? new URLSearchParams("cimd=1") : url.searchParams;
     if (pathname === "/api/connectors/callback") {
       connectors.callback(query, req.headers)
         .then(function (r) { res.writeHead(r.status, { "Content-Type": "text/html; charset=utf-8" }); res.end(r.html); })
