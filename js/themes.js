@@ -41,6 +41,9 @@
 
     root.classList.toggle("lumina-compact", a.density === "compact");
     root.classList.toggle("no-animations", !s.general.animations);
+
+    /* a plugin's theme (desktop app, js/plugins.js) goes on top */
+    if (LM.plugins && LM.plugins.applyTheme) LM.plugins.applyTheme();
   }
 
   function set(patch) {

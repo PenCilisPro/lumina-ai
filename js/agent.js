@@ -674,7 +674,19 @@
         let d;
         try { d = await bridge.describe(call); } catch (e) { d = { risk: "unknown" }; }
         t.preview = d.preview || "";
-        const pol = agent.policyFor(d.risk);
+        let pol = agent.policyFor(d.risk);
+        /* a plugin's tool rule (js/plugins.js) can only tighten: block, or ask even when allowed */
+        const rule = LM.plugins && LM.plugins.check ? LM.plugins.check(call, d) : null;
+        if (rule && rule.action === "block") {
+          t.status = "denied";
+          t.summary = "Blocked by the " + rule.plugin + " plugin";
+          addResult(call, { ok: false, output: "Blocked by the user's \"" + rule.plugin + "\" plugin" + (rule.reason ? ": " + rule.reason : ".") + " Don't retry it or work around it. Tell the user, and carry on a different way or stop." });
+          continue;
+        }
+        if (rule && rule.action === "ask" && pol !== "block") {
+          pol = "ask";
+          d = Object.assign({}, d, { title: (d.title || "Allow this?") + " · " + rule.plugin + " plugin asks first", detail: (rule.reason ? rule.reason + "\n" : "") + (d.detail || "") });
+        }
         if (pol === "block") {
           const rk = RISKS.filter(function (r) { return r.id === d.risk; })[0];
           t.status = "denied";
@@ -686,7 +698,8 @@
           if (bridge.computerEnd) { try { await bridge.computerEnd(); } catch (e) { /* ignore */ } }   /* bring Lumina back so the question is visible */
           h.setController({ abort: function () { if (t.cancelAsk) t.cancelAsk(); } });
           const v = await ask(h.output, t, d, h.input);
-          if (v === "always" || (v === "yes" && isScreenRisk(d.risk))) agent.granted[d.risk] = true;
+          /* a plugin rule asks every time: "always" doesn't switch it off */
+          if ((v === "always" && !(rule && rule.action === "ask")) || (v === "yes" && isScreenRisk(d.risk))) agent.granted[d.risk] = true;
           /* seeing the screen and using mouse/keyboard are one thing to the user: ask once */
           if ((v === "always" || v === "yes") && isScreenRisk(d.risk)) { agent.granted.screen = true; agent.granted.computer = true; }
           if (v === "no" || v === "stop") {

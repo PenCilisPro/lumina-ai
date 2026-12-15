@@ -1,6 +1,8 @@
 /* Lumina AI — Settings → Marketplace.
    One place to find things to add: Connectors (the services catalog in
-   js/connectors.js) and Skills.
+   js/connectors.js), Skills, and, in the desktop app, Plugins
+   (js/plugins.js: skills, commands, connectors, a theme, a side panel and
+   tool rules in one install; every install shows what it can do first).
 
    Skills here are two kinds, and each card says which:
    - "Lumina": short instruction sets written for Lumina, saved straight
@@ -130,8 +132,159 @@
     } finally { delete busy[id]; paintSkills(); }
   }
 
+  /* ---------------- plugins (desktop app) ---------------- */
+
+  let pluginsEl = null, pBusy = false, pUrl = "";
+  const P = function () { return LM.plugins && LM.plugins.available() ? LM.plugins : null; };
+
+  const PLUG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/></svg>';
+
+  function kinds(p) {
+    const k = [];
+    if (p.skills.length) k.push(p.skills.length + (p.skills.length === 1 ? " skill" : " skills"));
+    if (p.commands.length) k.push(p.commands.length + (p.commands.length === 1 ? " command" : " commands"));
+    if (p.connectors.length) k.push(p.connectors.length + (p.connectors.length === 1 ? " connector" : " connectors"));
+    if (p.theme) k.push("theme");
+    if (p.panel) k.push("side panel");
+    if (p.rules.length) k.push(p.rules.length + (p.rules.length === 1 ? " tool rule" : " tool rules"));
+    return k;
+  }
+
+  function pluginIcon(p) {
+    const c = p.theme && p.theme.accent ? p.theme.accent : "";
+    return c ? '<span class="cn-ico cn-mono" style="--c:' + esc(c) + '">' + esc((p.displayName || p.name).charAt(0)) + "</span>"
+      : '<span class="cn-ico pl-ico">' + PLUG_SVG + "</span>";
+  }
+
+  function installedCard(p) {
+    const on = p.enabled !== false;
+    const conns = p.connectors.length ? '<div class="pl-conns">' + p.connectors.map(function (c) {
+      const done = LM.connectors && LM.connectors.isConnected && LM.connectors.isConnected(c.id || c.url);
+      return '<button type="button" class="cn-chip pl-conn' + (done ? " on" : "") + '" data-pl-connect="' + esc(c.label) + '"' + (done ? " disabled" : "") + ">" +
+        (done ? "✓ " : "Connect ") + esc(c.label) + "</button>";
+    }).join("") + "</div>" : "";
+    const cmds = p.commands.length && on ? '<div class="pl-cmds" data-no-i18n>' + p.commands.map(function (c) { return "<code>/" + esc(p.name) + ":" + esc(c.name) + "</code>"; }).join(" ") + "</div>" : "";
+    return '<div class="cn-card pl-card' + (on ? "" : " pl-off") + '">' + pluginIcon(p) +
+      '<div class="cn-text"><strong>' + esc(p.displayName || p.name) + ' <em class="cn-tag' + (on ? " cn-on" : "") + '">' + (on ? "On" : "Off") + "</em></strong>" +
+      "<span>" + esc(p.description || kinds(p).join(" · ")) + "</span>" +
+      '<span class="pl-kinds">' + esc(kinds(p).join(" · ")) + (p.version ? " · v" + esc(p.version) : "") + "</span>" + cmds + conns + "</div>" +
+      '<div class="pl-actions"><label class="switch" title="' + (on ? "Turn off" : "Turn on") + '"><input type="checkbox" data-pl-toggle="' + esc(p.name) + '"' + (on ? " checked" : "") + ' aria-label="' + esc((on ? "Turn off " : "Turn on ") + (p.displayName || p.name)) + '"><span class="track"></span></label>' +
+      '<button type="button" class="btn btn-ghost cn-go" data-pl-info="' + esc(p.name) + '">Details</button>' +
+      '<button type="button" class="btn cn-go" data-pl-remove="' + esc(p.name) + '">Remove</button></div></div>';
+  }
+
+  function sampleCard(p) {
+    const have = LM.plugins.get(p.name);
+    return '<div class="cn-card">' + pluginIcon(p) +
+      '<div class="cn-text"><strong>' + esc(p.displayName) + ' <em class="cn-tag' + (have ? " cn-on" : "") + '">' + (have ? "Installed" : "Lumina") + "</em></strong>" +
+      "<span>" + esc(p.description) + '</span><span class="pl-kinds">' + esc(kinds(p).join(" · ")) + "</span></div>" +
+      (have ? '<button type="button" class="btn btn-ghost cn-go" data-pl-info="' + esc(p.name) + '">Details</button>'
+        : '<button type="button" class="btn btn-primary cn-go" data-pl-sample="' + esc(p.name) + '">Install</button>') + "</div>";
+  }
+
+  function paintPlugins() {
+    if (!pluginsEl) return;
+    const Pl = P();
+    if (!Pl) {
+      pluginsEl.innerHTML = '<p class="section-desc cn-empty">Plugins work in the Lumina desktop app.</p>';
+      return;
+    }
+    const mine = Pl.list();
+    let html = '<p class="section-desc">A plugin adds several things at once: skills, slash commands, suggested connectors, a theme, a side panel beside the chat, and rules that make Lumina Code more careful. ' +
+      "Before anything installs you see what it can do. Plugin code never touches your files or your account, and Claude Code plugins work too (from their .zip).</p>";
+    html += '<h3 class="cn-sub">Installed <span class="cn-count">' + mine.length + "</span></h3>";
+    html += mine.length ? '<div class="pl-list">' + mine.map(installedCard).join("") + "</div>"
+      : '<p class="section-desc cn-empty">No plugins yet. Try one of these.</p>';
+    html += '<h3 class="cn-sub">From Lumina</h3><div class="cn-grid pl-grid">' + Pl.samples().map(sampleCard).join("") + "</div>";
+    html += '<h3 class="cn-sub">Install your own</h3><div class="pl-own">' +
+      '<button type="button" class="btn" data-pl-file' + (pBusy ? " disabled" : "") + ">Choose a file…</button>" +
+      '<input type="file" id="pl-file" accept=".json,.zip,application/json,application/zip" hidden>' +
+      '<input type="url" id="pl-url" placeholder="https:// link to a plugin .json or .zip" aria-label="Plugin link" value="' + esc(pUrl) + '" autocomplete="off">' +
+      '<button type="button" class="btn btn-primary" data-pl-link' + (pBusy ? " disabled" : "") + ">" + (pBusy ? "Reading…" : "Install") + "</button></div>" +
+      '<p class="section-desc cn-note">Lumina reads its own plugin.json, or a Claude Code plugin .zip (.claude-plugin/plugin.json with skills/, commands/, .mcp.json and themes/). ' +
+      "Shell hooks, local MCP servers, scripts and JavaScript mods are never run; the install screen lists anything left out.</p>";
+    const keep = document.activeElement && document.activeElement.id === "pl-url";
+    pluginsEl.innerHTML = html;
+    if (keep) { const i = pluginsEl.querySelector("#pl-url"); i.focus(); i.setSelectionRange(pUrl.length, pUrl.length); }
+  }
+
+  function previewHtml(p, installing) {
+    const perms = LM.plugins.permissions(p);
+    return '<div class="pl-preview">' +
+      '<p class="pl-pv-sub">' + esc([p.author ? "By " + p.author : "", p.version ? "v" + p.version : "", p.source && p.source !== "sample" ? p.source : ""].filter(Boolean).join(" · ")) + "</p>" +
+      (p.description ? "<p>" + esc(p.description) + "</p>" : "") +
+      '<p class="pl-pv-h">' + (installing ? "This plugin will:" : "This plugin:") + "</p>" +
+      '<ul class="pl-perms">' + perms.map(function (x) { return '<li class="pl-' + esc(x.level) + '">' + esc(x.text) + "</li>"; }).join("") + "</ul>" +
+      (p.rules.length ? '<details class="pl-rules"><summary>Tool rules</summary><ul>' + p.rules.map(function (r) {
+        return "<li><b>" + (r.action === "block" ? "Block" : "Ask first") + "</b> " + esc(r.tool === "*" ? "any tool" : r.tool) + (r.match ? " matching <code>" + esc(r.match) + "</code>" : "") + (r.reason ? " · " + esc(r.reason) : "") + "</li>";
+      }).join("") + "</ul></details>" : "") +
+      "</div>";
+  }
+
+  async function confirmInstall(p) {
+    const ok = await LM.ui.modal.open({
+      title: (LM.plugins.get(p.name) ? "Update " : "Install ") + (p.displayName || p.name) + "?",
+      bodyHtml: previewHtml(p, true),
+      confirmLabel: LM.plugins.get(p.name) ? "Update" : "Install",
+      cancelLabel: "Cancel"
+    });
+    if (!ok) return;
+    try {
+      LM.plugins.install(p);
+      const tips = [];
+      if (p.commands.length) tips.push("type /" + p.name + ": to use its commands");
+      if (p.panel) tips.push("its panel is in the side pane next to the chat");
+      LM.ui.toast((p.displayName || p.name) + " installed" + (tips.length ? ". " + tips[0].charAt(0).toUpperCase() + tips[0].slice(1) + "." : "."), "ok");
+    } catch (err) { LM.ui.toast(err.message || "Couldn't install that.", "error"); }
+    paintPlugins();
+  }
+
+  async function readAndConfirm(fn) {
+    if (pBusy) return;
+    pBusy = true; paintPlugins();
+    let p = null;
+    try { p = await fn(); }
+    catch (err) { LM.ui.toast(err.message || "Couldn't read that plugin.", "error"); }
+    finally { pBusy = false; paintPlugins(); }
+    if (p) await confirmInstall(p);
+  }
+
+  function onPluginClick(e) {
+    const s = e.target.closest("[data-pl-sample]");
+    if (s) { const p = LM.plugins.samples().filter(function (x) { return x.name === s.getAttribute("data-pl-sample"); })[0]; if (p) confirmInstall(p); return true; }
+    const info = e.target.closest("[data-pl-info]");
+    if (info) {
+      const name = info.getAttribute("data-pl-info");
+      const p = LM.plugins.get(name) || LM.plugins.samples().filter(function (x) { return x.name === name; })[0];
+      if (p) LM.ui.modal.open({ title: p.displayName || p.name, bodyHtml: previewHtml(p, false), confirmLabel: "Done", cancelLabel: "Close" });
+      return true;
+    }
+    const rm = e.target.closest("[data-pl-remove]");
+    if (rm) {
+      const name = rm.getAttribute("data-pl-remove");
+      const p = LM.plugins.get(name);
+      LM.ui.modal.confirm({ title: "Remove " + (p ? p.displayName || p.name : name) + "?", body: "Its skills, commands, theme, panel and notes go with it. Connectors you signed in to stay connected.", confirmLabel: "Remove", danger: true })
+        .then(function (ok) { if (ok) { LM.plugins.remove(name); paintPlugins(); } });
+      return true;
+    }
+    const cn = e.target.closest("[data-pl-connect]");
+    if (cn) {
+      setTab("connectors");
+      if (LM.connectors && LM.connectors.focus) LM.connectors.focus(cn.getAttribute("data-pl-connect"));
+      return true;
+    }
+    if (e.target.closest("[data-pl-file]")) { pluginsEl.querySelector("#pl-file").click(); return true; }
+    if (e.target.closest("[data-pl-link]")) {
+      const url = (pluginsEl.querySelector("#pl-url") || {}).value || "";
+      if (!url.trim()) { LM.ui.toast("Paste a link first.", "warn"); return true; }
+      readAndConfirm(function () { return LM.plugins.fromUrl(url); });
+      return true;
+    }
+    return false;
+  }
+
   function setTab(t) {
-    tab = t === "skills" ? "skills" : "connectors";
+    tab = t === "skills" ? "skills" : t === "plugins" && P() ? "plugins" : "connectors";
     try { localStorage.setItem(K_TAB, tab); } catch (e) { /* ignore */ }
     query = ""; cat = "all";
     root.querySelectorAll("[data-tab]").forEach(function (b) {
@@ -141,24 +294,29 @@
     });
     connEl.hidden = tab !== "connectors";
     skillsEl.hidden = tab !== "skills";
+    pluginsEl.hidden = tab !== "plugins";
     if (tab === "skills") paintSkills();
+    if (tab === "plugins") paintPlugins();
   }
 
   function init(el) {
     root = el;
     if (!root) return;
-    try { tab = localStorage.getItem(K_TAB) === "skills" ? "skills" : "connectors"; } catch (e) { /* ignore */ }
+    try { tab = localStorage.getItem(K_TAB) || "connectors"; } catch (e) { /* ignore */ }
     root.innerHTML =
       '<div class="mk-tabs" role="tablist">' +
       '<button type="button" role="tab" class="mk-tab" data-tab="connectors">Connectors</button>' +
-      '<button type="button" role="tab" class="mk-tab" data-tab="skills">Skills</button></div>' +
-      '<div id="mk-connectors"></div><div id="mk-skills" hidden></div>';
+      '<button type="button" role="tab" class="mk-tab" data-tab="skills">Skills</button>' +
+      (P() ? '<button type="button" role="tab" class="mk-tab" data-tab="plugins">Plugins</button>' : "") + "</div>" +
+      '<div id="mk-connectors"></div><div id="mk-skills" hidden></div><div id="mk-plugins" hidden></div>';
     connEl = root.querySelector("#mk-connectors");
     skillsEl = root.querySelector("#mk-skills");
+    pluginsEl = root.querySelector("#mk-plugins");
     if (LM.connectors && LM.connectors.initBrowse) LM.connectors.initBrowse(connEl);
     root.addEventListener("click", function (e) {
       const t = e.target.closest("[data-tab]");
       if (t) { setTab(t.getAttribute("data-tab")); return; }
+      if (tab === "plugins" && LM.plugins && onPluginClick(e)) return;
       const c = e.target.closest("[data-cat]");
       if (c) { cat = c.getAttribute("data-cat"); paintSkills(); return; }
       const i = e.target.closest("[data-sk-install]");
@@ -171,11 +329,25 @@
         paintSkills();
       }
     });
-    root.addEventListener("input", function (e) { if (e.target.id === "mk-search") { query = e.target.value; paintSkills(); } });
+    root.addEventListener("input", function (e) {
+      if (e.target.id === "mk-search") { query = e.target.value; paintSkills(); }
+      else if (e.target.id === "pl-url") pUrl = e.target.value;
+    });
+    root.addEventListener("change", function (e) {
+      const tg = e.target.closest("[data-pl-toggle]");
+      if (tg) { LM.plugins.setEnabled(tg.getAttribute("data-pl-toggle"), tg.checked); paintPlugins(); return; }
+      if (e.target.id === "pl-file" && e.target.files && e.target.files[0]) {
+        const f = e.target.files[0];
+        e.target.value = "";
+        readAndConfirm(function () { return LM.plugins.fromFile(f); });
+      }
+    });
     LM.skills.onChange(function () { if (tab === "skills") paintSkills(); });
+    if (LM.plugins) LM.plugins.onChange(function () { if (tab === "plugins") paintPlugins(); });
+    if (LM.connectors && LM.connectors.onChange) LM.connectors.onChange(function () { if (tab === "plugins") paintPlugins(); });
     let want = "";
     try { want = new URLSearchParams(location.search).get("market") || ""; } catch (e) { /* ignore */ }
-    setTab(want === "skills" || want === "connectors" ? want : tab);
+    setTab(want === "skills" || want === "connectors" || want === "plugins" ? want : tab);
   }
 
   LM.market = { init: init, setTab: setTab, SKILLS: SKILLS };
