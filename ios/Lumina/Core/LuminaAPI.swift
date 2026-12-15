@@ -32,9 +32,15 @@ enum LuminaAPI {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let data: Data, response: URLResponse
+        do { (data, response) = try await URLSession.shared.data(for: req) }
+        catch { ErrorReporter.requestFailed(path, error: error); throw error }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw APIError.from(status: status, data: data) }
+        guard (200..<300).contains(status) else {
+            let err = APIError.from(status: status, data: data)
+            ErrorReporter.requestFailed(path, error: err)
+            throw err
+        }
         return data
     }
 
@@ -93,6 +99,7 @@ enum LuminaAPI {
                               let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
 
                         if let s = json["lumina_status"] as? String {
+                            if s == "upstream_error" { ErrorReporter.upstreamError(model: model) }
                             continuation.yield(.status(s))
                         }
                         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String, !gotText {
@@ -126,6 +133,7 @@ enum LuminaAPI {
                     }
                     continuation.finish()
                 } catch {
+                    if !Task.isCancelled { ErrorReporter.requestFailed("chat \(model)", error: error) }
                     continuation.finish(throwing: error)
                 }
             }

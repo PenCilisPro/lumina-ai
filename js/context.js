@@ -84,7 +84,8 @@
       messages: Math.round(chars / CHARS_PER_TOKEN),
       attachments: Math.round(attChars / CHARS_PER_TOKEN),
       skill: sent.length ? Math.round(skillChars / CHARS_PER_TOKEN) : 0,
-      system: sent.length ? SYSTEM_TOKENS : 0,
+      /* opts.systemChars: extra system text, e.g. a chat project's instructions and files */
+      system: sent.length ? SYSTEM_TOKENS + Math.round(((opts && opts.systemChars) || 0) / CHARS_PER_TOKEN) : 0,
       tools: sent.length ? toolTokens(opts) : 0
     };
     const tokens = parts.messages + parts.attachments + parts.skill + parts.system + parts.tools;

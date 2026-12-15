@@ -47,6 +47,10 @@ const STATIC_ROUTES = [
   "/changelog.html", "changelog.html",
   "/privacy.html", "privacy.html",
   "/terms.html", "terms.html",
+  "/errors.html", "errors.html",
+  "/js/errors.js", "js/errors.js",
+  "/js/errors-page.js", "js/errors-page.js",
+  "/css/errors.css", "css/errors.css",
   "/js/connectors.js", "js/connectors.js",
   "/css/skills.css", "css/skills.css",
   "/js/brand-icons.js", "js/brand-icons.js",
@@ -54,11 +58,13 @@ const STATIC_ROUTES = [
   "/js/sidepane.js", "js/sidepane.js",
   "/js/skills-builtin.js", "js/skills-builtin.js",
   "/js/skills-settings.js", "js/skills-settings.js",
+  "/js/memory-settings.js", "js/memory-settings.js",
   "/js/skills-ui.js", "js/skills-ui.js",
   "/js/skills.js", "js/skills.js",
   "/README.md", "README.md",
   "/package.json", "package.json",
   "/assets/lumina-logo.svg", "assets/lumina-logo.svg",
+  "/assets/share-card.png", "assets/share-card.png",
   "/assets/styles/none.jpg", "assets/styles/none.jpg",
   "/assets/styles/illustration.jpg", "assets/styles/illustration.jpg",
   "/assets/styles/anime.jpg", "assets/styles/anime.jpg",
@@ -85,6 +91,8 @@ const STATIC_ROUTES = [
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
   "/css/glass.css", "css/glass.css",
+  "/css/share.css", "css/share.css",
+  "/js/share.js", "js/share.js",
   "/js/i18n.js", "js/i18n.js",
   "/js/i18n/th.js", "js/i18n/th.js",
   "/js/config.js", "js/config.js",
@@ -101,6 +109,8 @@ const STATIC_ROUTES = [
   "/js/api.js", "js/api.js",
   "/js/ai.js", "js/ai.js",
   "/js/chat.js", "js/chat.js",
+  "/js/projects.js", "js/projects.js",
+  "/css/projects.css", "css/projects.css",
   "/js/runner.js", "js/runner.js",
   "/js/agent.js", "js/agent.js",
   "/js/code.js", "js/code.js",
@@ -182,6 +192,26 @@ const server = http.createServer(function (req, res) {
   if (pathname === "/api/account/delete" && req.method === "POST") {
     shared.deleteAccount(req.headers.authorization)
       .then(function (r) { shared.sendJSON(res, r.status, r.body); })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
+  /* share links: /api/share (owner) and /s/<id> (public read-only page) */
+  if (pathname.startsWith("/s/") && (req.method === "GET" || req.method === "HEAD")) {
+    require("./shares").sharePage(decodeURIComponent(pathname.slice(3)), res, req.headers)
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+  if (pathname === "/api/share") {
+    const shares = require("./shares");
+    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) {
+        let body;
+        try { body = JSON.parse(raw || "{}"); }
+        catch (e) { shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } }); return null; }
+        return shares.shareApi(req.method, { id: url.searchParams.get("id") || "" }, body, req.headers.authorization, req.headers);
+      })
+      .then(function (r) { if (r) shared.sendJSON(res, r.status, r.body); })
       .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
     return;
   }

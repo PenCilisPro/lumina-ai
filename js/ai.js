@@ -13,6 +13,11 @@
     if (skill) parts.push(LM.skills.promptFor(skill));
     parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
+    if (LM.voice && LM.voice.active()) {
+      parts.push("The user is talking with you in a voice call and your reply is read aloud. " +
+        "Answer in short, natural spoken sentences (two to four unless they ask for more). " +
+        "No markdown, lists, tables, emoji or links. If code is needed, keep it short; it is shown in the chat.");
+    }
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");
     } else if (settings.ai.responseLength === "detailed") {
@@ -24,7 +29,9 @@
   /* System prompt + recent history; attachment handling lives in
      LM.attach.buildMessages (shared with Lumina Code and bots). */
   async function buildPayload(conversation, settings) {
-    const sys = buildSystemPrompt(settings);
+    /* a chat in a project: its instructions and files ride along (js/projects.js) */
+    const project = LM.projects ? LM.projects.systemFor(conversation, resolveModelId(conversation.model || settings.ai.defaultModel)) : "";
+    const sys = [buildSystemPrompt(settings), project].filter(Boolean).join("\n\n");
     const history = conversation.messages.filter(function (m) {
       if (m.error) return false;
       const hasText = typeof m.content === "string" && m.content.trim() !== "";

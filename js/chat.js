@@ -195,6 +195,11 @@
     if (msg.via) {
       html += '<div class="msg-via">' + ui.escapeHtml(msg.via) + "</div>";
     }
+    if (msg.memoryUpdated) {
+      html += '<a class="msg-memory" href="settings.html#sec-memory" title="See what Lumina remembers">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.3 4.6.7.7 1.2 1.3 1.2 2.4h5c0-1.1.5-1.7 1.2-2.4C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6Zm-2.5 15h5m-4 3h3"/></svg>' +
+        ui.escapeHtml(LM.i18n && LM.i18n.t ? LM.i18n.t("Memory updated") : "Memory updated") + "</a>";
+    }
 
     /* deep-thinking block: streamed reasoning, collapsed once the answer starts */
     if (msg.reasoning) {
@@ -268,7 +273,7 @@
      restarting or popping in.                                         */
   const FADE_MS = 650;
   const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
-  const SKIP_FADE = ".think-block, .msg-via, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
+  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fadeNewText(contentEl, msg) {
@@ -314,6 +319,7 @@
   }
 
   function renderAll() {
+    if (LM.share) LM.share.refresh();
     els.messages.innerHTML = "";
     const has = chat.conversation && chat.conversation.messages.length > 0;
     const welcomeWasHidden = els.welcome.hidden;
@@ -474,6 +480,7 @@
     if (els.skillChip) els.skillChip.disabled = on;
     if (chat.tray) chat.tray.disable(on);
     refreshSendButton();
+    if (LM.share) LM.share.refresh();
   }
 
   function updateApiNote() {
@@ -492,6 +499,7 @@
   function newChat() {
     cancelEdit();
     chat.conversation = null;
+    chat.pendingProjectId = null;  /* js/projects.js sets it for "New chat in this project" */
     renderAll();
     updateModelControls();
     els.input.value = "";
@@ -500,6 +508,7 @@
     /* phones: don't throw the keyboard up while the drawer slides away */
     if (!(LM.device && LM.device.mobile)) els.input.focus();
     if (LM.app) { LM.app.setActiveConversation(null); LM.app.closeDrawer(); }
+    if (LM.projects) LM.projects.refreshChip();
   }
 
   function openConversation(id) {
@@ -511,6 +520,7 @@
     renderAll();
     updateModelControls();
     if (LM.app) { LM.app.setActiveConversation(id); LM.app.closeDrawer(); }
+    if (LM.projects) LM.projects.refreshChip();
   }
 
   function ensureConversation() {
@@ -524,6 +534,10 @@
       messages: [],
       pinned: false
     };
+    if (chat.pendingProjectId && LM.projects && LM.projects.get(chat.pendingProjectId)) {
+      chat.conversation.projectId = chat.pendingProjectId;
+    }
+    chat.pendingProjectId = null;
     return chat.conversation;
   }
 
@@ -598,6 +612,8 @@
         deep_think: !!chat.deepThink,
         /* Settings → Connectors: only sent while something is connected */
         connectors: (function () { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } })(),
+        /* Settings → Memory: the server checks whether it's on for this account */
+        memory: true,
         signal: chat.controller.signal,
         onDelta: function (t) {
           if (!aiMsg.content && aiMsg.reasoning) {
@@ -606,6 +622,7 @@
           aiMsg.content += t;
           aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
+          if (chat.onVoiceDelta) chat.onVoiceDelta(t);
         },
         onReason: function (t) {
           if (!aiMsg.reasoning) aiMsg.thinkStart = Date.now();
@@ -625,6 +642,7 @@
             aiMsg.statusText = null;
           }
           else if (s === "upstream_error") aiMsg.upstreamError = true;
+          else if (s === "memory_updated") aiMsg.memoryUpdated = true;
           else aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
         }
@@ -1026,10 +1044,30 @@
 
   chat.contextEstimate = function () {
     const n = LM.connectors && LM.connectors.active() && LM.connectors.list ? LM.connectors.list().length : 0;
-    return LM.context.estimate(chat.conversation ? chat.conversation.messages : [],
-      (LM.config.models || {})[currentModelName()], n ? { connectors: n } : null);
+    const modelId = (LM.config.models || {})[currentModelName()];
+    const opts = {};
+    if (n) opts.connectors = n;
+    /* a project's instructions and files are part of every request */
+    const proj = LM.projects ? LM.projects.sentChars(chat.conversation, modelId) : 0;
+    if (proj) opts.systemChars = proj;
+    return LM.context.estimate(chat.conversation ? chat.conversation.messages : [], modelId,
+      Object.keys(opts).length ? opts : null);
   };
   chat.openFiles = function () { if (chat.tray) chat.tray.open(); };
+  /* voice chat (js/voice.js): send one spoken turn like a typed message and
+     resolve with Lumina's reply, or null if nothing was sent */
+  chat.onVoiceDelta = null;
+  chat.sendText = async function (text) {
+    if (chat.generating || chat.editingMessageId || !els.input) return null;
+    const conv = chat.conversation;
+    const before = conv ? conv.messages.length : 0;
+    els.input.value = text;
+    await handleSend();
+    const after = chat.conversation;
+    if (!after || after.messages.length <= before) return null;
+    const last = after.messages[after.messages.length - 1];
+    return last && last.role === "assistant" ? last : null;
+  };
   chat.init = init;
   chat.newChat = newChat;
   chat.openConversation = openConversation;

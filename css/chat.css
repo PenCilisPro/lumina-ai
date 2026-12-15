@@ -183,6 +183,30 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* "Memory updated": the reply saved something to Settings → Memory */
+.msg-memory, .msg-content a.msg-memory {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.msg-memory:hover, .msg-content a.msg-memory:hover { color: var(--text-primary); background: var(--bg-hover); text-decoration: none; }
+.msg-memory svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* full-size image viewer */
 .img-viewer {
   position: fixed;
@@ -535,3 +559,11 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ---------------- Share (js/share.js) ---------------- */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 40px; padding: 0 10px; }
+@media (max-width: 860px) { .share-btn { padding: 0; } }
+.share-btn[hidden] { display: none; }
+.share-btn-label { font-size: 13.5px; font-weight: 550; }
+.modal-body .share-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+.modal-input.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
