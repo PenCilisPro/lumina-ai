@@ -10,7 +10,7 @@ body { overflow: auto; }
   font: inherit; font-size: 13px; color: var(--text-primary); background: var(--bg-elevated);
   border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; cursor: pointer;
 }
-.er-filters button.on { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+.er-filters button.on { background: var(--bg-hover); border-color: var(--accent-primary); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--accent-primary); }
 .er-check { font-size: 13px; color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
 .er-status { color: var(--text-muted); font-size: 14px; margin: 8px 0 14px; }
 .er-totals { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
