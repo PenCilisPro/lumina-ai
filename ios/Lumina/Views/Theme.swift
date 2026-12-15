@@ -135,26 +135,52 @@ struct FrostedGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// Liquid Glass, turned down. On iOS 26 the surface is real glass tinted most
-/// of the way toward the theme's own surface colour, so it reads as a calm panel
-/// with only a hint of what scrolls under it; earlier iOS gets the solid fill.
+/// Lumina's glass, in the style of Claude Duet's bars: real Liquid Glass on
+/// iOS 26, tinted part of the way toward the theme's surface so it reads as a
+/// calm dark (or light) panel while what scrolls under it still bends through,
+/// with a thin rim that catches light along the top and a soft shadow under it.
+/// Before iOS 26: a blurred material with the same tint, rim and shadow.
+/// Used by the tab bar, the composer and the menus that open from it.
+struct DuetGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var fill: Color = Theme.raised
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        let dark = Theme.isDark
+        let rim = LinearGradient(colors: dark
+                                 ? [.white.opacity(0.17), .white.opacity(0.04)]
+                                 : [.white.opacity(0.95), .black.opacity(0.07)],
+                                 startPoint: .top, endPoint: .bottom)
+        if #available(iOS 26.0, *) {
+            let glass = Glass.regular.tint(fill.opacity(dark ? 0.62 : 0.58))
+            content
+                .glassEffect(interactive ? glass.interactive() : glass, in: shape)
+                .overlay { shape.strokeBorder(rim, lineWidth: 0.75).allowsHitTesting(false) }
+                .shadow(color: .black.opacity(dark ? 0.32 : 0.08), radius: 18, y: 8)
+        } else {
+            content
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        shape.fill(fill.opacity(dark ? 0.74 : 0.66))
+                    }
+                    .shadow(color: .black.opacity(dark ? 0.3 : 0.08), radius: 18, y: 8)
+                }
+                .overlay { shape.strokeBorder(rim, lineWidth: 0.75).allowsHitTesting(false) }
+        }
+    }
+}
+
+/// The composer's and menus' glass: now the same Claude Duet-style glass as
+/// the tab bar (the name is kept so call sites don't change).
 struct QuietGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     var fill: Color = Theme.raised
     var interactive = false
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            let glass = Glass.regular.tint(fill.opacity(Theme.isDark ? 0.78 : 0.7))
-            content.glassEffect(interactive ? glass.interactive() : glass, in: shape)
-        } else {
-            content
-                .background {
-                    shape.fill(fill)
-                        .shadow(color: .black.opacity(Theme.isDark ? 0.25 : 0.07), radius: 16, y: 6)
-                }
-                .overlay { shape.strokeBorder(Theme.edge, lineWidth: 1) }
-        }
+        content.modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
     }
 }
 
@@ -165,6 +191,10 @@ extension View {
 
     func quietGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
         modifier(QuietGlass(shape: shape, fill: fill, interactive: interactive))
+    }
+
+    func duetGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
+        modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
     }
 
     /// A round, outlined icon button like the composer's +.

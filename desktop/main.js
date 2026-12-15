@@ -20,6 +20,7 @@ const computer = require("./lib/computer");
 const oauth = require("./lib/oauth");
 const remote = require("./lib/remote");
 const updatesLib = require("./lib/updates");
+const errors = require("./lib/errors");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -53,6 +54,7 @@ async function handle(req) {
         body: hasBody ? Buffer.from(await req.arrayBuffer()) : undefined
       });
     } catch (e) {
+      errors.report({ kind: "BackendUnreachable", message: "Could not reach Lumina: " + e.message, place: "api " + u.pathname });
       return new Response(JSON.stringify({ error: { message: "Could not reach Lumina: " + e.message } }), {
         status: 502, headers: { "Content-Type": "application/json" }
       });
@@ -452,6 +454,9 @@ on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));
   return shell.openPath(full);
 });
+
+/* error tracking: main-process exceptions and crashed processes (lib/errors.js) */
+errors.install(app);
 
 /* one instance: a second launch focuses the open window */
 if (!app.requestSingleInstanceLock()) {

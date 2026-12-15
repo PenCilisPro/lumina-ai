@@ -38,6 +38,14 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifi
   --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 
+# The home screen in light and dark, so both app icons can be checked
+# next to Apple's own.
+for look in light dark; do
+  xcrun simctl ui "$UDID" appearance "$look" || true
+  sleep 4
+  xcrun simctl io "$UDID" screenshot --type=png "$OUT/home-screen-$look.png" && echo "captured home-screen-$look"
+done
+
 shot() { # theme screen [extra launch arguments]
   local theme="$1" screen="$2"
   shift 2

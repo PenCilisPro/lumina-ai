@@ -235,6 +235,34 @@ test("after a 503, the next request skips the overloaded model for a while", asy
   assert.equal(last().model, kimi, "back to Kimi once the memory clears");
 });
 
+test("when the backup is busy after Kimi was skipped, Kimi gets one more try", async function (t) {
+  const req = await serve(t, chat);
+  const kimi = shared.MODELS["lumina-code"].id;
+  const glm = shared.MODELS["lumina-code"].fallbackId;
+  let kimiBusy = true;
+  mock.nvidia = function (payload, i) {
+    if (payload.model === kimi && kimiBusy) return json(503, { error: "overloaded" });
+    if (payload.model === glm && !kimiBusy) return json(503, { error: "overloaded" });
+    return DEFAULT_NVIDIA(payload, i);
+  };
+  await send(req, { model: "lumina-code", messages: MSG });   /* Kimi 503 -> remembered */
+  kimiBusy = false;                                            /* Kimi recovers, GLM gets busy */
+  const before = mock.nvidiaCalls.length;
+  const r = await send(req, { model: "lumina-code", messages: MSG });
+  assert.equal(r.status, 200);
+  assert.deepEqual(mock.nvidiaCalls.slice(before).map(function (c) { return c.model; }), [glm, kimi]);
+});
+
+test("when every model is busy, the 503 reaches the person (and isn't retried forever)", async function (t) {
+  const req = await serve(t, chat);
+  mock.nvidia = function () { return json(503, { error: "overloaded" }); };
+  await send(req, { model: "lumina-code", messages: MSG });
+  const before = mock.nvidiaCalls.length;
+  const r = await send(req, { model: "lumina-code", messages: MSG });
+  assert.equal(r.status, 503);
+  assert.equal(mock.nvidiaCalls.length - before, 2, "backup, then Kimi once");
+});
+
 test("a model that is merely retired (410) is not remembered as overloaded", async function (t) {
   const req = await serve(t, chat);
   const id = shared.MODELS["lumina-eclipse"].id;

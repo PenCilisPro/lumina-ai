@@ -148,6 +148,17 @@ test("js/agent.js uses the VM with only the VM's tools", function () {
   assert.strictEqual(a.policyFor("exec"), "ask");
 });
 
+test("js/agent.js in the desktop app works on this computer, not the VM", function () {
+  /* the desktop bridge carries a remote: {...} object for background mode */
+  const desktop = { info: async function () { return { cwd: "C:/proj" }; }, remote: { status: function () {} } };
+  const ctx = browser({ runnerUrl: "https://vm.example" }, "t", desktop);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "js/agent.js"), "utf8"), ctx);
+  const a = ctx.LM.agent;
+  assert.strictEqual(a.available(), true);
+  assert.strictEqual(a.remote, false);
+  assert.ok(a.TOOLS.length > 9, "desktop gets its full tool set");
+});
+
 let hasEsbuild = true;
 try { require.resolve("esbuild", { paths: [ROOT] }); } catch (e) { hasEsbuild = false; }
 

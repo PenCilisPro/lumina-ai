@@ -289,6 +289,29 @@
 
 .key-hint { margin: 2px 0 0; font-size: 12.3px; color: var(--text-muted); line-height: 1.5; }
 
+/* ---------------- memory (js/memory-settings.js) ---------------- */
+
+.mem-box { margin-top: 14px; padding: 16px 18px; }
+.mem-head h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 600; }
+.mem-count { color: var(--text-muted); font-weight: 500; }
+.mem-add { display: flex; gap: 8px; margin-bottom: 6px; }
+.mem-add .btn { flex-shrink: 0; }
+.mem-list { list-style: none; margin: 0; padding: 0; }
+.mem-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mem-item:last-child { border-bottom: none; }
+.mem-text { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.mem-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.mem-actions .btn { padding: 5px 10px; font-size: 12.5px; }
+.mem-item.editing { flex-wrap: wrap; }
+.mem-item.editing .mem-edit { flex: 1 1 240px; }
+.mem-empty { margin: 10px 0 2px; font-size: 12.8px; color: var(--text-muted); }
+
 /* ---------------- danger zone / about ---------------- */
 
 .danger-zone {
@@ -581,3 +604,20 @@
 .upd-actions .btn { white-space: nowrap; }
 .upd-note { margin: 10px 2px 0; font-size: 13px; color: var(--text-secondary); }
 .upd-link { border: 0; padding: 0; background: none; font: inherit; color: color-mix(in srgb, var(--accent-primary) 72%, var(--text-primary)); text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+
+/* ---------------- Data controls → Shared links (js/share.js) ---------------- */
+.share-section { margin-top: 6px; }
+.share-section h3 { margin: 0 0 4px; font-size: 14px; }
+.share-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.share-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.share-row:first-child { border-top: 0; }
+.share-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.share-info b { font-weight: 550; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-info small { color: var(--text-muted); font-size: 12.5px; }
+.share-acts { display: flex; gap: 4px; flex: none; }
+.share-acts .btn-sm { height: 32px; padding: 0 10px; font-size: 13px; text-decoration: none; }
+.share-acts .share-del:hover { color: var(--danger); }
+@media (max-width: 560px) {
+  .share-row { flex-wrap: wrap; }
+  .share-acts { width: 100%; justify-content: flex-end; }
+}
