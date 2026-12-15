@@ -1,0 +1,80 @@
+{
+  "checks": [
+    {
+      "name": "turn 1: heard text was sent as a chat message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: system prompt asks for short spoken replies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: reply read out sentence by sentence",
+      "ok": true,
+      "detail": [
+        "Bangkok is the capital of Thailand.",
+        "It's also the biggest city in the country, with about eleven million people.",
+        "Want some places to visit?"
+      ]
+    },
+    {
+      "name": "turn 1: best-sounding English voice picked",
+      "ok": true,
+      "detail": "Microsoft Aria Online (Natural) - English (United States)"
+    },
+    {
+      "name": "back to listening after the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 2: code block not read, a note said instead",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "I've put the code in the chat."
+      ]
+    },
+    {
+      "name": "Space interrupts: listening again, nothing more read",
+      "ok": true,
+      "detail": {
+        "phase": "listening",
+        "before": 6,
+        "after": 6
+      }
+    },
+    {
+      "name": "both turns are in the chat after the call",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "call screen closed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "desktop app: uses on-device speech model, not the browser's",
+      "ok": true,
+      "detail": {
+        "status": "Thinking…",
+        "browserRecognizerStarts": 0
+      }
+    },
+    {
+      "name": "desktop app: Whisper turned the microphone audio into a message",
+      "ok": true,
+      "detail": "{\"role\":\"user\",\"content\":\"and so am I.\"}"
+    }
+  ],
+  "whisperTranscript": "{\"role\":\"user\",\"content\":\"and so am I.\"}"
+}
