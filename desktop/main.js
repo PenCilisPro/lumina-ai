@@ -19,6 +19,7 @@ const cursor = require("./lib/cursor");
 const computer = require("./lib/computer");
 const oauth = require("./lib/oauth");
 const remote = require("./lib/remote");
+const updatesLib = require("./lib/updates");
 const errors = require("./lib/errors");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
@@ -79,39 +80,53 @@ let quitting = false;
 /* launched at sign-in (Settings → Start at login): no window until asked */
 const BACKGROUND_LAUNCH = process.argv.indexOf("--background") >= 0;
 
-/* ---------------- automatic updates ----------------
-   The installed app checks GitHub Releases (package.json build.publish)
-   at launch and every 5 minutes, downloads a newer version in the
-   background, and restarts into it as soon as no command is running.
-   There is no prompt. Development runs (npm start), macOS (needs a
-   signed app) and the .zip build skip this.                         */
-const UPDATE_CHECK_MS = 5 * 60 * 1000;
+/* ---------------- updates ----------------
+   lib/updates.js: checks GitHub Releases at launch and every 5 minutes and
+   downloads a newer version in the background. With the window open it
+   waits for "Restart to update" (Settings → About, the sidebar banner or
+   the tray menu); with only the tray it restarts into the update once
+   nothing is running. The .zip build, macOS and non-AppImage Linux get a
+   "Download" button instead. LUMINA_NO_UPDATES turns it all off.      */
+let updates = null;
 
 function setupUpdates() {
-  if (!app.isPackaged || process.platform === "darwin" || process.env.LUMINA_NO_UPDATES) return;
-  let autoUpdater;
-  try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) { return; }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  let installing = false;
-  autoUpdater.on("update-downloaded", function () {
-    if (installing) return;
-    installing = true;
-    /* never cut off work: wait until no command is running and no reply is streaming
-       (chat, bot and code all mark their composer with a .generating class) */
-    (async function tryInstall() {
-      let replying = false;
-      try { replying = !!(win && await win.webContents.executeJavaScript("!!document.querySelector('.generating')")); } catch (e) { /* page not ready: treat as idle */ }
-      if (tools.busy() || replying || (service && service.busy())) return setTimeout(tryInstall, 5000);
-      tools.cancelAll();
-      cursor.hide();
-      autoUpdater.quitAndInstall(true, true);
-    })();
+  if (process.env.LUMINA_NO_UPDATES) return;
+  const kind = updatesLib.installKind({
+    isPackaged: app.isPackaged,
+    platform: process.platform,
+    /* the NSIS installer leaves "Uninstall Lumina.exe" beside Lumina.exe; the .zip doesn't */
+    hasUninstaller: fs.existsSync(path.join(path.dirname(process.execPath), "Uninstall " + app.getName() + ".exe")),
+    appImage: !!process.env.APPIMAGE
   });
-  autoUpdater.on("error", function (e) { console.warn("[lumina] update check failed: " + (e && e.message || e)); });
-  function check() { autoUpdater.checkForUpdates().catch(function () { /* offline: try later */ }); }
-  setTimeout(check, 3000);
-  setInterval(check, UPDATE_CHECK_MS);
+  let autoUpdater = null;
+  if (kind === "auto") {
+    try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) { return; }
+  }
+  updates = updatesLib.createUpdates({
+    version: app.getVersion(),
+    kind: autoUpdater || kind !== "auto" ? kind : "manual",
+    autoUpdater: autoUpdater,
+    fetchText: async function (url) {
+      const r = await net.fetch(url, { headers: { "User-Agent": "LuminaDesktop/" + app.getVersion() } });
+      if (!r.ok) throw new Error("GitHub answered " + r.status + ".");
+      return r.text();
+    },
+    openUrl: function (url) { shell.openExternal(url); },
+    /* never cut off work: a command running, a phone task, or a reply
+       streaming (chat, bot and code mark their composer with .generating) */
+    isBusy: async function () {
+      if (tools.busy() || (service && service.busy())) return true;
+      try { return !!(win && !win.isDestroyed() && await win.webContents.executeJavaScript("!!document.querySelector('.generating')")); }
+      catch (e) { return false; }                     /* page not ready: idle */
+    },
+    isWindowOpen: function () { return !!(win && !win.isDestroyed() && win.isVisible()); },
+    beforeInstall: function () { quitting = true; tools.cancelAll(); cursor.hide(); },
+    onChange: function (st) {
+      if (win && !win.isDestroyed()) win.webContents.send("update:status", st);
+      updateTray();
+    }
+  });
+  updates.start();
 }
 
 function createWindow(hidden) {
@@ -160,6 +175,7 @@ function createWindow(hidden) {
     e.preventDefault();
     win.hide();
     if (process.platform === "darwin" && app.dock) app.dock.hide();
+    if (updates) updates.windowHidden();      /* an update waiting: install once idle */
   });
   win.on("closed", function () { win = null; cursor.hide(); });
 }
@@ -244,8 +260,21 @@ function updateTray(st) {
       click: function (item) { service.setEnabled(item.checked).then(updateTray); } },
     { label: "Background & remote settings…", click: function () { showWindow(); win.webContents.send("remote:openSettings"); } },
     { type: "separator" },
+    updateTrayItem(),
+    { type: "separator" },
     { label: "Quit Lumina", click: function () { quitting = true; app.quit(); } }
   ]));
+}
+
+/* tray: "Restart to update to 3.6.150" when one is ready, otherwise a check */
+function updateTrayItem() {
+  const u = updates && updates.status();
+  if (!u) return { label: "Lumina " + app.getVersion(), enabled: false };
+  if (u.state === "ready") return { label: "Restart to update to " + u.latest, click: function () { updates.install({ force: false }).then(function (r) { if (r.reason === "busy") { showWindow(); win.webContents.send("update:openSettings"); } }); } };
+  if (u.state === "downloading") return { label: "Downloading Lumina " + u.latest + "… " + u.percent + "%", enabled: false };
+  if (u.state === "available") return { label: "Download Lumina " + u.latest + "…", click: updates.openDownload };
+  if (u.state === "checking") return { label: "Checking for updates…", enabled: false };
+  return { label: "Check for updates", click: function () { updates.check(); } };
 }
 
 function createTray() {
@@ -413,6 +442,13 @@ on("remote:setLoginStart", function (e, onOff) {
   if (!ok) throw new Error("Start at login isn't available on this system.");
   return saveAppSettings({ loginStart: !!onOff });
 });
+
+/* Settings → About → Updates, and the sidebar banner (js/updates.js) */
+const NO_UPDATES = { version: app.getVersion(), kind: "off", state: "idle", latest: "", percent: 0, checkedAt: 0, error: "", downloadUrl: updatesLib.RELEASES_PAGE };
+on("update:status", function () { return updates ? updates.status() : NO_UPDATES; });
+on("update:check", function () { return updates ? updates.check() : NO_UPDATES; });
+on("update:install", function (e, opts) { return updates ? updates.install({ force: !!(opts && opts.force) }) : { ok: false, reason: "not-ready" }; });
+on("update:download", function () { if (updates) return updates.openDownload(); shell.openExternal(updatesLib.RELEASES_PAGE); return true; });
 
 on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));

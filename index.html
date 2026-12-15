@@ -102,6 +102,16 @@
 
       <nav id="conversation-list" class="conversation-list" aria-label="Conversation history"></nav>
 
+      <!-- desktop app: an update is ready (js/updates.js) -->
+      <div id="upd-banner" class="upd-banner" role="status" hidden>
+        <svg class="icon upd-banner-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span id="upd-banner-text" class="upd-banner-text"></span>
+        <button type="button" id="upd-banner-close" class="icon-btn upd-banner-close" aria-label="Hide until next time" title="Hide until next time">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <button type="button" id="upd-banner-btn" class="btn btn-primary upd-banner-btn">Restart to update</button>
+      </div>
+
       <div class="sidebar-footer">
         <div id="acct-menu" class="acct-menu" role="menu" aria-label="Account" hidden></div>
         <button type="button" id="acct-btn" class="acct-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu">
@@ -485,6 +495,7 @@
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>
   <script src="js/sidepane.js"></script>
+  <script src="js/updates.js"></script>
   <script src="js/app.js"></script>
   <script>
     (function () {

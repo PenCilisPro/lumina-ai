@@ -27,6 +27,15 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   authGoogle: call("desktop:authGoogle"),
   authCancel: call("desktop:authCancel"),
   openPath: call("desktop:openPath"),
+  /* updates: Settings → About and the sidebar banner (js/updates.js) */
+  updates: {
+    status: call("update:status"),
+    check: call("update:check"),
+    install: call("update:install"),
+    download: call("update:download"),
+    onStatus: function (cb) { ipcRenderer.on("update:status", function (e, st) { cb(st); }); },
+    onOpenSettings: function (cb) { ipcRenderer.on("update:openSettings", function () { cb(); }); }
+  },
   /* background mode: work sent from the phone or the web */
   remote: {
     status: call("remote:status"),
