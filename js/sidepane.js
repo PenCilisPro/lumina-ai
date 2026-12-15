@@ -1,6 +1,7 @@
 /* Lumina AI — side pane (right of Lumina and Lumina Code).
    Shows what the next request would send, split by kind, the way a
-   terminal agent's /context does, and which connectors are on.
+   terminal agent's /context does, which connectors are on, and the side
+   panels of plugins that are on (desktop app, js/plugins.js).
    Desktop widths only; toggled from the top bar and remembered in
    localStorage "lumina.sidepane.v1". Numbers come from LM.context and
    are estimates, so they are shown with "≈".                          */
@@ -85,6 +86,9 @@
     if (!visible) return;
     el.querySelector("[data-sp-ctx]").innerHTML = contextHtml(estimate());
     el.querySelector("[data-sp-conn]").innerHTML = connectorsHtml();
+    /* plugin panels (desktop app): sealed iframes, kept between renders */
+    const pl = el.querySelector("[data-sp-plugins]");
+    if (pl && LM.plugins) LM.plugins.renderPanels(pl);
   }
 
   /* streaming changes the DOM many times a second: settle first */
@@ -111,6 +115,7 @@
       /* back from Settings → Connectors in another tab */
       document.addEventListener("visibilitychange", function () { if (!document.hidden) LM.connectors.refresh(); });
     }
+    if (LM.plugins) LM.plugins.onChange(render);
     render();
   }
 

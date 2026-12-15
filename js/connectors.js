@@ -508,6 +508,13 @@
   LM.connectors = {
     init: init,
     initBrowse: initBrowse,
+    /* Marketplace → Plugins: show one service (a plugin suggested it) */
+    focus: function (text) { query = String(text || ""); filter = "all"; render(); },
+    /* is a catalog id ("linear") or a server URL connected? */
+    isConnected: function (idOrUrl) {
+      const it = directory().find(function (x) { return x.key === idOrUrl || x.url === idOrUrl; });
+      return !!(it && it.connected);
+    },
     /* side pane (index.html) */
     refresh: fetchList,
     list: function () { return state.connectors.slice(); },
