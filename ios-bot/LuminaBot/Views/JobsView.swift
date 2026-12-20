@@ -598,6 +598,8 @@ struct SheetGrid: View {
             .padding(compact ? 0 : 12)
             .textSelection(.enabled)
         }
+        // A table smaller than the screen sits at the top left, not the middle.
+        .defaultScrollAnchor(.topLeading)
     }
 
     /// RFC 4180 enough for what a model writes: quotes, doubled quotes, commas
