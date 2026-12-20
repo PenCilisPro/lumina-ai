@@ -12,6 +12,7 @@ import Foundation
 ///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
 ///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
 ///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
+///   [[job: compare three CRMs for a small agency and make a table]]   (a background job on the server)
 /// and now and then reacts to your message:
 ///   [[react: 😂]]
 /// The app hides them and shows what changed, or what's proposed, under the message.
@@ -27,7 +28,7 @@ enum ActionParser {
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|job)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -52,6 +53,11 @@ enum ActionParser {
                 let task = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard RunnerClient.isConfigured, !task.isEmpty, task.count <= 500 else { continue }
                 actions.append(.propose(DeviceProposal(kind: .screen, title: task)))
+            case "job":
+                // The whole body is the goal, in words; pipes are part of it.
+                let goal = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !goal.isEmpty, goal.count <= 4000 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .job, title: goal)))
             case "shortcut":
                 guard first.count <= 120 else { continue }
                 let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)

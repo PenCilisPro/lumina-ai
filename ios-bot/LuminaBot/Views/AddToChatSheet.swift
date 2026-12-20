@@ -333,6 +333,26 @@ struct ConnectorsView: View {
             Section("Add a connector") {
                 ForEach(store.available) { info in item(info, row: nil) }
             }
+
+            Section {
+                NavigationLink {
+                    RegistryView(store: store)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Find more").foregroundStyle(Theme.text)
+                            Text("Search the MCP Registry, or add a server by its address")
+                                .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                        }
+                    } icon: {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Theme.accent)
+                    }
+                }
+                .disabled(!allowed || !store.serverReady)
+                .listRowBackground(Theme.surface)
+            } footer: {
+                Text("The registry lists thousands of servers. Only ones that run online and sign in with their own page show here; many others only run on a computer.")
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)

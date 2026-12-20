@@ -11,6 +11,15 @@
 	<!-- The launch screen: Lumi's moon with the face left off (Assets
 	     LaunchLumi, 180 pt), centred on black. Views/LaunchSplash.swift
 	     draws the face, so Lumi opens its eyes as the app starts. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>luminabot.jobs.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -97,6 +97,7 @@ struct SettingsView: View {
                     if settings.eveningOn {
                         DatePicker("Time", selection: timeBinding(\.eveningMinutes), displayedComponents: .hourAndMinute)
                     }
+                    Toggle(isOn: $settings.nudgesOn) { Label("Heads-up before events", systemImage: "calendar.badge.clock") }
                 } header: {
                     Text("Check-ins")
                 } footer: {
@@ -110,6 +111,12 @@ struct SettingsView: View {
                 .onChange(of: settings.eveningOn) { _, _ in reschedule() }
                 .onChange(of: settings.morningMinutes) { _, _ in reschedule() }
                 .onChange(of: settings.eveningMinutes) { _, _ in reschedule() }
+                .onChange(of: settings.nudgesOn) { _, on in
+                    Task {
+                        if on { _ = await Notifier.requestPermission() }
+                        Notifier.scheduleEventNudges(device.events, on: on, companion: companions.active)
+                    }
+                }
 
                 Section {
                     accessRow("Calendar", icon: "calendar", access: device.calendar) { await device.askCalendar() }

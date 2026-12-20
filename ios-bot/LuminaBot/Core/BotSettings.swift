@@ -37,6 +37,8 @@ final class BotSettings {
     var replySound: Bool { didSet { save("replySound", replySound) } }
     /// Taps you feel: holding a message, swiping to reply, your turn on a call.
     var haptics: Bool { didSet { save("haptics", haptics) } }
+    /// A heads-up ten minutes before timed calendar events.
+    var nudgesOn: Bool { didSet { save("nudgesOn", nudgesOn) } }
 
     static let callLanguages: [(id: String, name: String)] = [
         ("auto", "Automatic"), ("en-US", "English"), ("th-TH", "ไทย (Thai)")
@@ -79,6 +81,7 @@ final class BotSettings {
         ringtone = d.string(forKey: "set.ringtone") ?? Ringtone.all[0].id
         replySound = d.object(forKey: "set.replySound") as? Bool ?? false
         haptics = d.object(forKey: "set.haptics") as? Bool ?? true
+        nudgesOn = d.object(forKey: "set.nudgesOn") as? Bool ?? true
         callLanguage = DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" ? "th-TH"
             : (d.string(forKey: "set.callLanguage") ?? "auto")
         Theme.apply(theme: theme, accent: accent)

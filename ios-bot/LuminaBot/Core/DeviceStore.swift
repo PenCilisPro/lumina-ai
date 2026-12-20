@@ -12,7 +12,7 @@ import AlarmKit
 /// run a command on your Lumina VM. Nothing happens until you tap Add (or
 /// Run) under the message; Not now drops it.
 struct DeviceProposal: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut, screen }
+    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut, screen, job }
     enum Status: String, Codable { case pending, working, added, declined, failed }
 
     var id: String = newID()
@@ -36,10 +36,22 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
 
     /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
     /// something to the phone.
-    var isRun: Bool { kind == .vm || kind == .shortcut || kind == .screen }
+    var isRun: Bool { kind == .vm || kind == .shortcut || kind == .screen || kind == .job }
+
+    /// A background job on the server (the title is its goal). Set once it starts.
+    var jobID: String? = nil
 
     /// How a VM command or shortcut went, in the history the companion reads.
     var historyNote: String {
+        if kind == .job {
+            switch status {
+            case .pending: return "[The background job (\(title)) is waiting for them to tap Start.]"
+            case .working: return "[The background job is starting.]"
+            case .added: return "[They started the background job (\(title)). It works on Lumina's server and the result comes in the Jobs tab.]"
+            case .declined: return "[They chose not to start the background job.]"
+            case .failed: return "[The background job didn't start: \(detail ?? "unknown error").]"
+            }
+        }
         let what = kind == .vm ? "VM command `\(title)`" : kind == .screen ? "task on the VM's screen (\(title))" : "shortcut \"\(title)\""
         let out = output.map { $0.isEmpty ? "" : " Output:\n" + $0 } ?? ""
         switch status {
@@ -60,6 +72,7 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .vm: "terminal"
         case .shortcut: "square.stack.3d.up"
         case .screen: "display"
+        case .job: "briefcase"
         }
     }
 
@@ -72,6 +85,7 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .vm: String(localized: "Run on your VM")
         case .shortcut: String(localized: "Run a shortcut")
         case .screen: String(localized: "Use your VM's screen")
+        case .job: String(localized: "Start a background job")
         }
     }
 
@@ -79,6 +93,7 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
     var when: String {
         if kind == .vm { return String(localized: "In your VM's sandbox") }
         if kind == .screen { return String(localized: "In your VM's browser · you can watch or take over") }
+        if kind == .job { return String(localized: "Keeps going after you close the app · in Jobs") }
         if kind == .shortcut {
             guard let input, !input.isEmpty else { return String(localized: "No input") }
             return String(localized: "Input: ") + input
@@ -310,7 +325,7 @@ final class DeviceStore {
             case .event: try await addEvent(p)
             case .reminder: try await addReminder(p)
             case .alarm, .timer: try await addAlarm(p)
-            case .vm, .shortcut, .screen:
+            case .vm, .shortcut, .screen, .job:
                 // ChatStore runs these; they never reach the phone's stores.
                 throw DeviceError(message: String(localized: "That isn't something to add to your iPhone."))
             }

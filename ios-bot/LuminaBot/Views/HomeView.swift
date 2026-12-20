@@ -946,7 +946,7 @@ struct ProposalCard: View {
             switch proposal.status {
             case .pending:
                 HStack(spacing: 8) {
-                    Button(proposal.kind == .screen ? String(localized: "Start")
+                    Button(proposal.kind == .screen || proposal.kind == .job ? String(localized: "Start")
                            : proposal.isRun ? String(localized: "Run") : String(localized: "Add")) { onAnswer(true) }
                         .buttonStyle(PrimaryButtonStyle())
                     Button(String(localized: "Not now")) { onAnswer(false) }
@@ -1020,6 +1020,7 @@ struct ProposalCard: View {
         case .vm: proposal.detail.map { String(localized: "Ran on your VM · ") + $0 } ?? String(localized: "Ran on your VM")
         case .shortcut: String(localized: "Shortcut finished")
         case .screen: String(localized: "Done on your VM's screen")
+        case .job: String(localized: "Started · it's in Jobs")
         }
     }
 }

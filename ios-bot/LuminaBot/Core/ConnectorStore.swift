@@ -19,6 +19,19 @@ struct ConnectorInfo: Identifiable, Hashable {
     var needsApp = false
 }
 
+/// A server from the official MCP Registry that Lumina can connect to
+/// (GET /api/connectors?registry=…; the server keeps only remote ones that
+/// need no key up front).
+struct RegistryServer: Decodable, Identifiable, Hashable {
+    let name: String
+    let label: String
+    let desc: String
+    let url: String
+    let website: String
+    let icon: String
+    var id: String { url }
+}
+
 /// A connector on the user's account, as GET /api/connectors lists it.
 struct ConnectedRow: Decodable, Identifiable, Hashable {
     let id: String
@@ -99,16 +112,43 @@ final class ConnectorStore {
     }
 
     func connect(_ info: ConnectorInfo, auth: AuthService) async {
+        var body: [String: Any] = ["kind": info.kind]
+        if info.kind == "mcp" {
+            body["url"] = info.url
+            body["label"] = info.label
+        }
+        await connect(body: body, busyID: info.id, auth: auth)
+    }
+
+    /// Any MCP server by its address: one from the registry, or one typed in.
+    /// The server checks the address and finds its sign-in page itself.
+    func connect(url: String, label: String, auth: AuthService) async {
+        var body: [String: Any] = ["kind": "mcp", "url": url.trimmingCharacters(in: .whitespacesAndNewlines)]
+        let l = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !l.isEmpty { body["label"] = String(l.prefix(60)) }
+        await connect(body: body, busyID: url, auth: auth)
+    }
+
+    func isConnected(url: String) -> Bool { rows.contains { $0.kind == "mcp" && $0.url == url } }
+
+    /// Searches the MCP Registry. -> the servers and the cursor for more.
+    func searchRegistry(_ query: String, cursor: String? = nil, auth: AuthService) async throws -> ([RegistryServer], String?) {
+        if DemoMode.isOn { return (Self.demoRegistry, nil) }
+        let token = try await auth.validAccessToken()
+        var q = ["registry": query]
+        if let cursor { q["cursor"] = cursor }
+        let data = try await LuminaAPI.request("GET", "api/connectors", query: q, token: token, timeout: 20)
+        struct Page: Decodable { let servers: [RegistryServer]; let next: String? }
+        let page = try JSONDecoder().decode(Page.self, from: data)
+        return (page.servers, page.next)
+    }
+
+    private func connect(body: [String: Any], busyID: String, auth: AuthService) async {
         guard !DemoMode.isOn else { return }
-        busy = info.id
+        busy = busyID
         defer { busy = nil }
         do {
             let token = try await auth.validAccessToken()
-            var body: [String: Any] = ["kind": info.kind]
-            if info.kind == "mcp" {
-                body["url"] = info.url
-                body["label"] = info.label
-            }
             let j = LuminaAPI.json(try await LuminaAPI.request("POST", "api/connectors", body: body, token: token))
             if let s = j["url"] as? String, let u = URL(string: s), u.scheme == "https" {
                 signInURL = u
@@ -137,6 +177,15 @@ final class ConnectorStore {
             self.error = APIError.describe(error)
         }
     }
+
+    private static let demoRegistry: [RegistryServer] = [
+        RegistryServer(name: "com.example/meeting-polls", label: "Meeting Polls", desc: "Create meeting polls, compare time zones and share voting links.",
+                       url: "https://polls.example.com/mcp", website: "", icon: ""),
+        RegistryServer(name: "com.example/recipes", label: "Recipe Finder", desc: "Search recipes by ingredient, diet and cooking time.",
+                       url: "https://recipes.example.com/mcp", website: "", icon: ""),
+        RegistryServer(name: "com.example/weather", label: "Weather", desc: "Forecasts and alerts for any city.",
+                       url: "https://weather.example.com/mcp", website: "", icon: "")
+    ]
 
     private static let demoRows: [ConnectedRow] = [
         ConnectedRow(id: "d1", kind: "google", label: "Google", account: "alex@example.com", url: nil),

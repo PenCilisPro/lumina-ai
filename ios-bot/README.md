@@ -87,6 +87,7 @@ evening check-in 21:00.
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.7 (build 9):** background jobs: give Lumi a goal (in the Jobs tab, from chat with a Start button, or with Siri and Shortcuts without opening the app) and it keeps researching on Lumina's server after you close the app, hands back a doc, a table or slides you can share, asks you when it's stuck, and shows its progress on the Lock Screen and in the Dynamic Island; jobs can repeat daily or on weekdays and only tell you when there's news; find and connect any keyless app from the official MCP Registry in Connectors; a heads-up ten minutes before calendar events with a quick prep.
 - **1.6 (build 8):** replies start sooner (connectors only when a message mentions an app, since connector replies don't stream), a reply shows up whole once it's written (typing dots until then; calls still speak as words come), smoother no-bounce animations, saves in the background, changing the theme keeps you where you were, pick any installed voice for each companion, louder calls on the speaker, five original ringtones with a ringing animation, an animated call button, anything a call adds or proposes shows in the chat afterwards with what you said and an Add button, and send, typing and reply animations that follow Reduce Motion.
 - **1.5 (build 6):** companions write like a friend texting (short, no stock openers or closers, no lists in chat, still say they're an AI if you sincerely ask), calls use the best voice installed on the phone with a different one per companion where there are several, double-tap a message to heart it, companions sometimes react to your messages (never two of your last four, never on calls), swipe a companion's message right to reply, a mic beside Send that types what you say into the box, and photos and files in group chats.
 - **1.4 (build 5):** tapping anywhere outside the text box hides the keyboard on a real iPhone, bubbles for companions' messages, swipe a message left to reply, calls shown as one row with the transcript on its own page and a Call history, @ tags in group chats (only the tagged companion answers), Settings > Sound (voice speed and volume, call sounds, reply sound, haptics), and group calls that follow your language and write whole sentences.
@@ -151,6 +152,22 @@ for the Simulator and runs `scripts/screenshots.sh`, which launches it
 with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
 
 ## Not done yet
+
+- Jobs run on Lumina's server (Vercel and Supabase), not on a computer
+  of your own: they can search, read pages and use your connectors, but
+  only to read. They can't send, buy, book or change anything, because
+  there are no approval steps yet. A job takes at most 20 steps, uses your
+  daily limit as it goes, and moves one step about every minute.
+- The phone learns about a finished job by checking: every 10 seconds
+  while one is working and the app is open, and in background refresh,
+  whose timing iOS decides (it can be hours, or never if you swipe the app
+  away). Instant notifications need Apple push: a paid Apple developer
+  team, the Push Notifications capability, and `APNS_KEY`, `APNS_KEY_ID`,
+  `APNS_TEAM_ID` and `APNS_TOPIC` on the server.
+- The MCP Registry list only shows servers that need no key or header;
+  ones that need sign-in through OAuth work only if the server supports it.
+- The jobs migration (`supabase/migrations/20261220000000_lumina_jobs.sql`)
+  must be run on the database before jobs work.
 
 - Check-ins are local notifications with fixed text; the brief is
   written when you open the app. A brief that's already written when the

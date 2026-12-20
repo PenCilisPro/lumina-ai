@@ -89,6 +89,12 @@ shot midnight group-attach
 for screen in settings-voices settings-look call-ringing call-added call-actions; do
   shot midnight "$screen"
 done
+
+# 1.7: background jobs (list, new, one job, a finished table).
+for screen in jobs job-new job-detail artifact; do
+  shot midnight "$screen"
+done
+shot light jobs
 shot light call-actions
 
 # 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
