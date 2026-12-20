@@ -577,29 +577,38 @@ struct SheetGrid: View {
     var compact = false
 
     var body: some View {
+        if compact {
+            ScrollView(.horizontal) { grid.textSelection(.enabled) }
+        } else {
+            // A two-way scroll view centres content smaller than itself, so
+            // the table gets a frame the size of the screen, from the top left.
+            GeometryReader { geo in
+                ScrollView([.horizontal, .vertical]) {
+                    grid.padding(12).textSelection(.enabled)
+                        .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .topLeading)
+                }
+            }
+        }
+    }
+
+    private var grid: some View {
         let rows = Self.parse(csv)
         let width = rows.map(\.count).max() ?? 0
-        ScrollView(compact ? [.horizontal] : [.horizontal, .vertical]) {
-            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                    GridRow {
-                        ForEach(0..<width, id: \.self) { c in
-                            Text(verbatim: c < row.count ? row[c] : "")
-                                .font(.system(size: 14, weight: i == 0 ? .semibold : .regular))
-                                .foregroundStyle(Theme.text)
-                                .frame(minWidth: 90, maxWidth: 260, alignment: .leading)
-                                .padding(.horizontal, 10).padding(.vertical, 8)
-                                .background(i == 0 ? Theme.accent.opacity(0.12) : (i % 2 == 0 ? Theme.elevated : Color.clear))
-                                .overlay(Rectangle().stroke(Theme.edge, lineWidth: 0.5))
-                        }
+        return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                GridRow {
+                    ForEach(0..<width, id: \.self) { c in
+                        Text(verbatim: c < row.count ? row[c] : "")
+                            .font(.system(size: 14, weight: i == 0 ? .semibold : .regular))
+                            .foregroundStyle(Theme.text)
+                            .frame(minWidth: 90, maxWidth: 260, alignment: .leading)
+                            .padding(.horizontal, 10).padding(.vertical, 8)
+                            .background(i == 0 ? Theme.accent.opacity(0.12) : (i % 2 == 0 ? Theme.elevated : Color.clear))
+                            .overlay(Rectangle().stroke(Theme.edge, lineWidth: 0.5))
                     }
                 }
             }
-            .padding(compact ? 0 : 12)
-            .textSelection(.enabled)
         }
-        // A table smaller than the screen sits at the top left, not the middle.
-        .defaultScrollAnchor(.topLeading)
     }
 
     /// RFC 4180 enough for what a model writes: quotes, doubled quotes, commas
