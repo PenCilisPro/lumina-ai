@@ -156,7 +156,11 @@ with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
 - Jobs run on Lumina's server (Vercel and Supabase), not on a computer
   of your own: they can search, read pages and use your connectors, but
   only to read. They can't send, buy, book or change anything, because
-  there are no approval steps yet. A job takes at most 20 steps, uses your
+  there are no approval steps yet. A job only opens web pages from its
+  own search results or the goal, so text in an email can't make it load
+  an address that carries your data away. Two limits on that: a
+  connector's tools count as read-only when its server marks them so
+  (Lumina trusts that mark), and search queries go to the search provider. A job takes at most 20 steps, uses your
   daily limit as it goes, and moves one step about every minute.
 - The phone learns about a finished job by checking: every 10 seconds
   while one is working and the app is open, and in background refresh,
