@@ -11,6 +11,10 @@
      POST   /api/connectors  {kind:"mcp", url, label?, token?}
                              -> { url } sign-in, or { connector } if the
                                 server needs none (or a token was given)
+     GET    /api/connectors?registry=<search>[&cursor=]  search the official
+                             MCP Registry for servers Lumina can connect
+                             to (remote, Streamable HTTP, no keys needed
+                             up front); connect one with kind "mcp"
      PATCH  /api/connectors?id=<id>  {allow_actions}
      DELETE /api/connectors?id=<id>
      GET    /api/connectors/callback        every sign-in comes back here
@@ -52,6 +56,7 @@ const MAX_ROUNDS = 6;
 const RESULT_CHARS = 12000;
 const LOOP_BUDGET_MS = 42000;   /* Vercel stops the function at 60 s */
 const MCP_PROTOCOL = "2025-06-18";
+const REGISTRY = "https://registry.modelcontextprotocol.io/v0/servers";
 
 /* Services with their own remote MCP server. Every URL here was checked to
    answer as an MCP server. cat: the group it is listed under in Settings.
@@ -318,6 +323,65 @@ async function checkPublicUrl(raw) {
   catch (e) { return "Lumina couldn't find that server (" + host + ")."; }
   if (!addrs.length || addrs.some(function (a) { return privateIp(a.address); })) return "Lumina can only reach public servers.";
   return null;
+}
+
+/* ---------------- the MCP Registry ---------------- */
+
+/* The official registry lists thousands of servers; many only run on your
+   own machine (npm, Docker). Lumina can only use the ones with a remote
+   Streamable HTTP address that needs no header up front (OAuth sign-in is
+   fine: connect() discovers it). Templated URLs ({tenant}) are skipped. */
+function registryEntries(list) {
+  const seen = {};
+  const out = [];
+  (list || []).forEach(function (e) {
+    const s = e && e.server;
+    const meta = e && e._meta && e._meta["io.modelcontextprotocol.registry/official"];
+    if (!s || (meta && (meta.isLatest === false || (meta.status && meta.status !== "active")))) return;
+    const remote = (s.remotes || []).find(function (r) {
+      return r && r.type === "streamable-http" && typeof r.url === "string" && /^https:\/\//.test(r.url) &&
+        r.url.indexOf("{") < 0 && !(r.headers || []).some(function (h) { return h && h.isRequired; });
+    });
+    if (!remote || seen[remote.url]) return;
+    seen[remote.url] = true;
+    const icon = (s.icons || []).find(function (i) { return i && /^https:\/\//.test(i.src || "") && /png|jpe?g|webp/.test(i.mimeType || ""); });
+    out.push({
+      name: String(s.name || "").slice(0, 120),
+      label: String(s.title || hostLabel(remote.url) || s.name || "MCP server").slice(0, 60),
+      desc: String(s.description || "").slice(0, 200),
+      url: remote.url.slice(0, 500),
+      website: /^https:\/\//.test(s.websiteUrl || "") ? String(s.websiteUrl).slice(0, 300) : "",
+      icon: icon ? String(icon.src).slice(0, 500) : ""
+    });
+  });
+  return out;
+}
+
+const registryCache = new Map(); /* "search|cursor" -> { exp, body } */
+async function registrySearch(search, cursor) {
+  const q = String(search || "").trim().slice(0, 80);
+  const c = String(cursor || "").slice(0, 200);
+  const key = q.toLowerCase() + "|" + c;
+  const hit = registryCache.get(key);
+  if (hit && hit.exp > Date.now()) return hit.body;
+  const url = REGISTRY + "?limit=60" + (q ? "&search=" + encodeURIComponent(q) : "") + (c ? "&cursor=" + encodeURIComponent(c) : "");
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, 10000);
+  let data;
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+    if (!r.ok) throw new Error("the registry answered " + r.status);
+    data = await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+  const body = {
+    servers: registryEntries(data && data.servers),
+    next: data && data.metadata && data.metadata.nextCursor ? String(data.metadata.nextCursor) : null
+  };
+  if (registryCache.size > 200) registryCache.clear();
+  registryCache.set(key, { exp: Date.now() + 10 * 60000, body: body });
+  return body;
 }
 
 /* ---------------- a minimal MCP client (Streamable HTTP) ---------------- */
@@ -648,6 +712,10 @@ async function api(method, query, body, authHeader, headers) {
   const account = w.account;
   const redirectUri = callbackUrl(headers);
   try {
+    if (method === "GET" && query.get("registry") !== null) {
+      try { return { status: 200, body: await registrySearch(query.get("registry"), query.get("cursor")) }; }
+      catch (e) { return fail(502, "Couldn't reach the MCP Registry. Try again in a moment."); }
+    }
     if (method === "GET") {
       const rows = await listRows(account.id);
       return { status: 200, body: {
@@ -850,8 +918,13 @@ async function callback(query, headers) {
 
 function safeName(s) { return String(s).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64); }
 
-/* -> { count, tools: [openai tool], run(name, args) -> string, labels, failed } */
-async function loadTools(account) {
+/* -> { count, tools: [openai tool], run(name, args) -> string, labels, failed }
+   opts.readOnly: only tools that can't change anything, whatever the user
+   allowed in chat. Background jobs (server/jobs.js) run with nobody there
+   to confirm an action, and they read emails and pages that could carry
+   instructions, so they never get a tool that writes. */
+async function loadTools(account, opts) {
+  const readOnlyOnly = !!(opts && opts.readOnly);
   const rows = await listRows(account.id).catch(function () { return []; });
   const perRow = rows.map(function () { return []; });
   const runners = {};
@@ -873,7 +946,7 @@ async function loadTools(account) {
       const session = await mcpSession(mcpTarget(row, token));
       let list = await session.listTools();
       /* custom servers: read-only tools unless the user allowed actions */
-      if (row.kind === "mcp" && !row.allow_actions) list = list.filter(readOnly);
+      if (row.kind === "mcp" && (readOnlyOnly || !row.allow_actions)) list = list.filter(readOnly);
       list.forEach(function (t) {
         const name = safeName(prefix + "__" + t.name);
         perRow[i].push({ type: "function", function: {
@@ -1007,7 +1080,8 @@ async function chatWithTools(o) {
 }
 
 module.exports = {
-  api: api, callback: callback, chatWithTools: chatWithTools, enabled: enabled, CATALOG: CATALOG,
+  api: api, callback: callback, chatWithTools: chatWithTools, loadTools: loadTools, enabled: enabled, CATALOG: CATALOG,
+  checkPublicUrl: checkPublicUrl, _registryEntries: registryEntries,
   _seal: seal, _open: open, _sealState: sealState, _openState: openState, _checkPublicUrl: checkPublicUrl,
   _getJSON: getJSON, _discoverOAuth: discoverOAuth, _clientMetadata: clientMetadata
 };

@@ -17,6 +17,11 @@
      GET    /api/push                 { publicKey } for PushManager.subscribe
      POST   /api/push                 save a push subscription
      DELETE /api/push                 forget one       body: { endpoint }
+     POST   /api/push                 { apns: "<hex token>", sandbox } an iPhone (Lumina Bot)
+     DELETE /api/push                 { apns: "<hex token>" }
+   Background jobs live under /api/tasks?jobs=1 / ?job=<id> (server/jobs.js).
+   A task with mode "job" starts a background job each time it runs; with
+   quiet on, it only notifies when the job finds something worth telling.
    pg_cron only:
      POST   /api/tasks/tick           header X-Lumina-Tick: <secret in lumina_settings>
 
@@ -26,6 +31,8 @@
 
 const crypto = require("crypto");
 const shared = require("./shared");
+const jobs = require("./jobs");
+const apns = require("./apns");
 
 const SUPA = shared.SUPA;
 const PLANS = shared.PLANS;
@@ -36,6 +43,7 @@ const SCHEDULES = ["once", "hourly", "daily", "weekdays", "weekly"];
 const PER_TICK = 6;          /* tasks run in parallel per tick; the rest wait a minute */
 const RUN_TIMEOUT_MS = 48000; /* Vercel stops the tick at 60 s */
 const MAX_OUTPUT_TOKENS = 2048;
+const JOB_BUDGET_MS = 50000;  /* jobs stop starting steps this long into a tick */
 
 /* ---------------- database (PostgREST with the service key) ---------------- */
 
@@ -159,6 +167,11 @@ function cleanTask(input, plan, partial) {
     row.tz = b.tz;
   }
   if (has("enabled")) row.enabled = !!b.enabled;
+  if (has("mode")) {
+    if (["answer", "job"].indexOf(b.mode) < 0) return bad("Unknown task mode.");
+    row.mode = b.mode;
+  }
+  if (has("quiet")) row.quiet = !!b.quiet;
   if (!partial) {
     if (row.schedule === "once" && !row.run_at) return bad("Pick when the task should run.");
     if (row.schedule === "weekly" && row.weekday === undefined) return bad("Pick a day of the week.");
@@ -205,6 +218,9 @@ async function tasksApi(method, query, body, authHeader) {
   const mine = "id=eq." + enc(id || "") + "&user_id=eq." + uid;
 
   try {
+    if (query.get("jobs") || query.get("job") || query.get("artifact")) {
+      return await jobs.api(method, query, body, me);
+    }
     if (method === "GET" && query.get("run")) {
       const rows = await db("lumina_task_runs?id=eq." + enc(query.get("run")) + "&user_id=eq." + uid + "&select=*");
       if (!rows.length) return fail(404, "That result no longer exists.");
@@ -293,6 +309,21 @@ async function pushApi(method, body, authHeader) {
       return { status: 200, body: { publicKey: keys.publicKey } };
     }
     const b = body || {};
+    if (b.apns !== undefined) {
+      const token = String(b.apns || "").toLowerCase();
+      if (!/^[0-9a-f]{32,200}$/.test(token)) return fail(400, "Invalid device token.");
+      if (method === "POST") {
+        await db("lumina_apns_tokens?on_conflict=token", {
+          method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+          body: { token: token, user_id: me.id, sandbox: !!b.sandbox }
+        });
+        return { status: 200, body: { ok: true, apns: apns.enabled() } };
+      }
+      if (method === "DELETE") {
+        await db("lumina_apns_tokens?token=eq." + enc(token) + "&user_id=eq." + enc(me.id), { method: "DELETE", prefer: "return=minimal" });
+        return { status: 200, body: { ok: true } };
+      }
+    }
     const endpoint = String(b.endpoint || "");
     if (!/^https:\/\/[^\s]{8,}$/.test(endpoint) || endpoint.length > 1000) return fail(400, "Invalid push subscription.");
     if (method === "POST") {
@@ -417,7 +448,25 @@ function snippet(s, n) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
+/* Web Push to the user's browsers, and APNs to their iPhones once it's
+   set up (server/apns.js). message: { title, body, url, tag, data? } */
 async function notify(userId, message, subject) {
+  await Promise.all([webNotify(userId, message, subject), iosNotify(userId, message)]);
+}
+
+async function iosNotify(userId, message) {
+  if (!apns.enabled()) return;
+  let tokens;
+  try { tokens = await db("lumina_apns_tokens?user_id=eq." + enc(userId) + "&select=token,sandbox"); }
+  catch (e) { return; }
+  if (!tokens || !tokens.length) return;
+  const results = await apns.sendAll(tokens, message).catch(function () { return []; });
+  await Promise.all(results.filter(apns.gone).map(function (r) {
+    return db("lumina_apns_tokens?token=eq." + enc(r.token), { method: "DELETE", prefer: "return=minimal" }).catch(function () {});
+  }));
+}
+
+async function webNotify(userId, message, subject) {
   let subs;
   try { subs = await db("lumina_push_subs?user_id=eq." + enc(userId) + "&select=endpoint,p256dh,auth"); }
   catch (e) { return; }
@@ -450,6 +499,7 @@ async function runTask(task, siteUrl) {
   let output = null;
   let error = null;
   let pause = false;
+  let started = false;
   try {
     const plan = await userPlan(task.user_id);
     if (!plan) throw new Error("Couldn't look up your account.");
@@ -461,13 +511,20 @@ async function runTask(task, siteUrl) {
     if (!PLANS.canUseModel(plan, task.model)) {
       throw new Error(shared.MODELS[task.model].label + " isn't included with your " + PLANS.PLANS[plan].label + " plan. Edit the task to pick another model.");
     }
-    const cost = PLANS.costOf(task.model);
-    const used = await db("rpc/lumina_usage_hit_for", { method: "POST", body: { uid: task.user_id, cost: cost } });
-    const limit = PLANS.PLANS[plan].daily;
-    if (typeof used === "number" && used - cost >= limit) {
-      throw new Error("You'd used today's limit on your " + PLANS.PLANS[plan].label + " plan, so this run was skipped. Your limit resets at 00:00 UTC.");
+    if (task.mode === "job") {
+      /* the job spends usage step by step and notifies when it has news */
+      const jobId = await jobs.startFromTask(task);
+      output = jobId ? "Started a background job (" + jobId + ")." : "The job from the last run is still going, so no new one was started.";
+      started = true;
+    } else {
+      const cost = PLANS.costOf(task.model);
+      const used = await db("rpc/lumina_usage_hit_for", { method: "POST", body: { uid: task.user_id, cost: cost } });
+      const limit = PLANS.PLANS[plan].daily;
+      if (typeof used === "number" && used - cost >= limit) {
+        throw new Error("You'd used today's limit on your " + PLANS.PLANS[plan].label + " plan, so this run was skipped. Your limit resets at 00:00 UTC.");
+      }
+      output = (await complete(task)).output;
     }
-    output = (await complete(task)).output;
   } catch (err) {
     error = String(err && err.message || err).slice(0, 500);
     /* plan and limit messages are expected; anything else is a failure */
@@ -482,7 +539,8 @@ async function runTask(task, siteUrl) {
   if (pause) {
     await db("lumina_tasks?id=eq." + enc(task.id), { method: "PATCH", body: { enabled: false }, prefer: "return=minimal" }).catch(function () {});
   }
-  await notify(task.user_id, {
+  /* a started job sends its own notification when it finishes */
+  if (!started || error) await notify(task.user_id, {
     title: error ? task.title + " didn't run" : task.title,
     body: error ? snippet(error, 140) : snippet(output, 160),
     url: "/index.html#task-run=" + run.id,
@@ -499,6 +557,7 @@ function safeEqual(a, b) {
 
 /* POST /api/tasks/tick (pg_cron, every minute) */
 async function tick(headers) {
+  const started = Date.now();
   if (!shared.GATED || !shared.serviceKey()) return fail(503, "Scheduled tasks aren't configured.");
   let secret;
   try { secret = await setting("tick_secret"); } catch (e) { return friendlyDbError(e); }
@@ -518,6 +577,12 @@ async function tick(headers) {
       method: "DELETE", prefer: "return=minimal"
     });
     const due = await db("rpc/lumina_tasks_claim", { method: "POST", body: { lim: PER_TICK } });
+    /* background jobs move forward in the same tick, alongside the tasks */
+    const jobRun = jobs.advanceDue(started + JOB_BUDGET_MS).catch(async function (err) {
+      console.error("[lumina] jobs tick failed: " + (err && err.message || err));
+      await shared.settle(shared.reportError(err, "jobs:tick"));
+      return [];
+    });
     const results = await Promise.all((due || []).map(function (t) {
       return runTask(t, siteUrl).catch(async function (err) {
         console.error("[lumina] task " + t.id + " failed: " + (err && err.message || err));
@@ -525,7 +590,8 @@ async function tick(headers) {
         return { id: null, ok: false };
       });
     }));
-    return { status: 200, body: { ran: results.length, ok: results.filter(function (r) { return r.ok; }).length } };
+    const moved = await jobRun;
+    return { status: 200, body: { ran: results.length, ok: results.filter(function (r) { return r.ok; }).length, jobs: moved.length } };
   } catch (err) {
     return friendlyDbError(err);
   }
@@ -535,6 +601,7 @@ module.exports = {
   tasksApi: tasksApi,
   pushApi: pushApi,
   tick: tick,
+  notify: notify,
   /* exported for tests */
   _cleanTask: cleanTask,
   _complete: complete,
