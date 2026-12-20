@@ -215,6 +215,7 @@ test("a quiet watch with nothing new finishes without a notification", async fun
   await s.jobs.advance(Object.assign({}, s.fake.tables.lumina_jobs[0]), Date.now() + 50000, noTools);
   assert.strictEqual(s.fake.tables.lumina_jobs[0].status, "done");
   assert.ok(!s.fake.calls.some(function (c) { return c.name === "lumina_push_subs"; }), "no push for a quiet watch");
+  assert.deepStrictEqual(s.fake.tables.lumina_job_events.map(function (e) { return e.kind; }), ["note"], "logged as a note, not news");
   assert.match(s.seen[0].messages[0].content, /watch that runs on a schedule/);
 });
 

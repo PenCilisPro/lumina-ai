@@ -530,8 +530,10 @@ async function finishJob(job, status, messages, error, summary, tell) {
   if (summary) patch.summary = String(summary).slice(0, 4000);
   await save(job, patch);
   if (status === "done") {
-    await event(job, "done", summary || "Done.");
-    if (!job.quiet || tell) await notify(job, job.title, summary || "Done.");
+    /* a watch with nothing new is logged as a note, so no device announces it */
+    const quietNews = job.quiet && !tell;
+    await event(job, quietNews ? "note" : "done", summary || "Done.");
+    if (!quietNews) await notify(job, job.title, summary || "Done.");
   } else {
     await event(job, "error", error || "The job failed.");
     await notify(job, job.title + " stopped", error || "The job failed.");
