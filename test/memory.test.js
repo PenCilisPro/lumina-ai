@@ -111,6 +111,20 @@ test("a personal message is saved, and the stream says memory_updated", async fu
   assert.deepEqual(db.rows.filter(function (x) { return x.owner === tok; }).map(function (x) { return x.content; }), ["Name is Ana", "Studies in Bangkok"]);
 });
 
+test('memory: "read" uses saved facts but saves nothing (iPhone calls and check-ins)', async function (t) {
+  const req = await serve(t, chat);
+  const tok = token();
+  db.rows.push({ id: "a", owner: tok, content: "Name is PenCil" });
+  decision = { add: ["Lives in Bangkok"], remove: [] };
+  const r = await send(req, tok, "I live in Bangkok, remember that", { memory: "read" });
+  assert.equal(r.status, 200);
+  const sys = chatCalls()[0].messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n");
+  assert.match(sys, /Name is PenCil/);
+  assert.equal(memCalls().length, 0, "no save is attempted");
+  assert.deepEqual(db.rows.filter(function (x) { return x.owner === tok; }).map(function (x) { return x.content; }), ["Name is PenCil"]);
+  assert.doesNotMatch(r.text, /memory_updated/);
+});
+
 test("Thai messages count as personal", function () {
   assert.ok(memory.looksPersonal("ผมชื่อเพนซิล เรียนอยู่ ม.5"));
   assert.ok(memory.looksPersonal("remember that I like dark mode"));
@@ -160,7 +174,7 @@ test("no memory table yet: chat works as before and stops asking", async functio
   assert.equal(memCalls().length, 0);
 });
 
-test("requests without memory: true (agent, iPhone, scheduled tasks) are untouched", async function (t) {
+test("requests without memory (agent, scheduled tasks) are untouched", async function (t) {
   const req = await serve(t, chat);
   const tok = token();
   db.rows.push({ id: "a", owner: tok, content: "Name is PenCil" });

@@ -1001,6 +1001,26 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่ม"
+          }
+        }
+      }
+    },
+    "Add a memory": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มความจำ"
+          }
+        }
+      }
+    },
     "Add photo": {
       "localizations": {
         "bn": {
@@ -1197,6 +1217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加照片和文件"
+          }
+        }
+      }
+    },
+    "Add something for Lumina to remember": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เพิ่มสิ่งที่อยากให้ Lumina จำ"
+          }
+        }
+      }
+    },
+    "Added by you": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณเพิ่มเอง"
           }
         }
       }
@@ -4101,6 +4141,16 @@
         }
       }
     },
+    "Clear the text to delete it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบข้อความออกให้หมดเพื่อลบความจำนี้"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "bn": {
@@ -4901,6 +4951,16 @@
         }
       }
     },
+    "Couldn't change the memory setting.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปลี่ยนการตั้งค่าความจำไม่ได้"
+          }
+        }
+      }
+    },
     "Couldn't reach Lumina. Please try again.": {
       "localizations": {
         "bn": {
@@ -4997,6 +5057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法连接到 Lumina，请重试。"
+          }
+        }
+      }
+    },
+    "Couldn't save that memory.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "บันทึกความจำนี้ไม่ได้"
           }
         }
       }
@@ -6401,6 +6471,16 @@
         }
       }
     },
+    "Delete all": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบทั้งหมด"
+          }
+        }
+      }
+    },
     "Delete all chats": {
       "localizations": {
         "bn": {
@@ -6797,6 +6877,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "要删除所有对话吗？"
+          }
+        }
+      }
+    },
+    "Delete all memories": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบความจำทั้งหมด"
+          }
+        }
+      }
+    },
+    "Delete all memories?": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ลบความจำทั้งหมดไหม"
           }
         }
       }
@@ -7397,6 +7497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑"
+          }
+        }
+      }
+    },
+    "Edit memory": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แก้ไขความจำ"
           }
         }
       }
@@ -9497,6 +9607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "法语"
+          }
+        }
+      }
+    },
+    "From a chat": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จากแชต"
           }
         }
       }
@@ -12201,6 +12321,16 @@
         }
       }
     },
+    "Lumina remembers short facts you share, like your name or how you like replies, and uses them in new chats. It never keeps passwords, codes or card numbers.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina จะจำเรื่องสั้นๆ ที่คุณเล่า เช่น ชื่อ หรือแบบคำตอบที่ชอบ แล้วนำไปใช้ในแชตใหม่ โดยไม่เก็บรหัสผ่าน รหัสยืนยัน หรือเลขบัตร"
+          }
+        }
+      }
+    },
     "Lumina took too long to respond. Please try again.": {
       "localizations": {
         "bn": {
@@ -12297,6 +12427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lumina 响应时间过长，请重试。"
+          }
+        }
+      }
+    },
+    "Lumina will forget everything it saved about you, on every device. Your chats stay. This can't be undone.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina จะลืมทุกอย่างที่บันทึกเกี่ยวกับคุณในทุกอุปกรณ์ แชตยังอยู่เหมือนเดิม และย้อนกลับไม่ได้"
           }
         }
       }
@@ -12797,6 +12937,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "中"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ความจำ"
+          }
+        }
+      }
+    },
+    "Memory is full. Delete some memories first.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ความจำเต็มแล้ว ลบบางรายการก่อนนะ"
+          }
+        }
+      }
+    },
+    "Memory is off. Lumina won't use or save memories. What's saved below stays until you delete it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดความจำอยู่ Lumina จะไม่ใช้หรือบันทึกความจำ ส่วนที่บันทึกไว้ด้านล่างจะยังอยู่จนกว่าคุณจะลบ"
+          }
+        }
+      }
+    },
+    "Memory updated": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัปเดตความจำแล้ว"
           }
         }
       }
@@ -14097,6 +14277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用中暂不可用，请在 Lumina 网站上打开。"
+          }
+        }
+      }
+    },
+    "Nothing saved yet. Tell Lumina about yourself in a chat, or add something above.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่มีความจำ เล่าเรื่องของคุณให้ Lumina ฟังในแชต หรือเพิ่มเองด้านบนได้เลย"
           }
         }
       }
@@ -17601,6 +17791,26 @@
         }
       }
     },
+    "Saved": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่บันทึกไว้"
+          }
+        }
+      }
+    },
+    "Saved · %lld": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ที่บันทึกไว้ · %lld"
+          }
+        }
+      }
+    },
     "Schedule": {
       "localizations": {
         "bn": {
@@ -19397,6 +19607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示密码"
+          }
+        }
+      }
+    },
+    "Shows what Lumina remembers": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดูสิ่งที่ Lumina จำไว้"
           }
         }
       }
@@ -21297,6 +21517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "就像给朋友发消息一样跟我聊吧——随意、简短，你想让我做什么，我直接就做。"
+          }
+        }
+      }
+    },
+    "Tap a memory to edit it, or swipe to delete it. Memories are kept in your account, so the website and the desktop app see the same list.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะเพื่อแก้ไข หรือปัดเพื่อลบ ความจำเก็บไว้ในบัญชีของคุณ เว็บไซต์และแอปเดสก์ท็อปจึงเห็นรายการเดียวกัน"
           }
         }
       }

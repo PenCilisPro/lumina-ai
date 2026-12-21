@@ -7,7 +7,7 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings, settings-bottom, settings-device, device, message-actions, reply,
+/// settings, settings-bottom, settings-device, settings-memory, chat-memory, device, message-actions, reply,
 /// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
@@ -67,6 +67,19 @@ enum DemoMode {
     static func messages() -> [BotMessage] {
         let now = Date()
         func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        // chat-memory: something you said was saved to memory.
+        if screen == "chat-memory" {
+            return [
+                BotMessage(role: .user, text: "Morning check-in", raw: "", createdAt: ago(42), checkIn: "morning"),
+                BotMessage(role: .assistant,
+                           text: "Morning Alex. Light one today, just the dentist call at 6. Fit in your 10 minutes of Japanese before lunch?",
+                           raw: "", createdAt: ago(41)),
+                BotMessage(role: .user, text: "yes! btw my N4 exam got moved to the 5th of July", raw: "", createdAt: ago(3)),
+                BotMessage(role: .assistant,
+                           text: "A bit earlier then, noted. That's about 28 weeks, plenty if the 10 minutes stay daily.",
+                           raw: "", createdAt: ago(2), notes: [ChatStore.memoryNote])
+            ]
+        }
         return [
             BotMessage(role: .user, text: "Morning check-in", raw: "", createdAt: ago(42), checkIn: "morning"),
             BotMessage(role: .assistant,
