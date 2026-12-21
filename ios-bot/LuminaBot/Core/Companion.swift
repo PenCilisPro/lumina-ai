@@ -43,9 +43,9 @@ struct Companion: Codable, Identifiable, Equatable {
     var colorB: Color { Color(hex: Self.colors[abs(color) % Self.colors.count].b) }
 
     static let presets: [Companion] = [
-        Companion(id: "lumi", name: "Lumi",
-                  vibe: "Bright, upbeat and quick. Cheers you on, keeps you on track, and never lets a small win go unnoticed.",
-                  color: 0, builtIn: true),
+        // Lumi is the app's own character: see LumiCharacter.
+        Companion(id: LumiCharacter.id, name: "Lumi", vibe: LumiCharacter.vibe,
+                  color: 0, builtIn: true, face: FaceStyle.moonIndex),
         Companion(id: "nova", name: "Nova",
                   vibe: "Witty and a bit sarcastic, with a dry sense of humor. Teases you when you put things off, but always gets the job done.",
                   color: 2, builtIn: true),

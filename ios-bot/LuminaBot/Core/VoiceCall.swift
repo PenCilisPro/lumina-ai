@@ -368,6 +368,7 @@ final class VoiceCall: NSObject {
             case "nova": return (base * 1.0, 1.08)
             case "sage": return (base * 0.94, 0.93)
             case "volt": return (base * 1.04, 1.03)
+            case "lumi": return (base * 0.95, 1.04)
             default: return (base * 0.98, 1.0)
             }
         }
@@ -375,6 +376,8 @@ final class VoiceCall: NSObject {
         case "nova": return (base * 1.0, 1.03)
         case "sage": return (base * 0.95, 0.97)
         case "volt": return (base * 1.04, 1.0)
+        // Lumi: soft and a touch slower, a little brighter than the rest.
+        case "lumi": return (base * 0.94, 1.05)
         default: return (base * 0.98, 1.0)
         }
     }

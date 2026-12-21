@@ -49,6 +49,11 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
+# Lumi, the app's character: the one-time hello, and Lumi on home.
+for theme in midnight light; do
+  shot "$theme" meet-lumi
+done
+
 for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-look settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done

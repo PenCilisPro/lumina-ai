@@ -174,7 +174,7 @@ struct LumiLockScreenView: View {
 
 extension LumiCallAttributes {
     /// Sample call for the app's preview screen and screenshots.
-    static let sample = LumiCallAttributes(name: "Lumi", colorA: 0x3b82f6, colorB: 0x8b5cf6, face: 0)
+    static let sample = LumiCallAttributes(name: "Lumi", colorA: 0x3b82f6, colorB: 0x8b5cf6, face: FaceStyle.moonIndex)
 }
 
 extension LumiCallAttributes.ContentState {
