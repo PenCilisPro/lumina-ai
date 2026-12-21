@@ -26,6 +26,25 @@ struct LumiShortcuts: AppShortcutsProvider {
             shortTitle: "Ask Lumi",
             systemImageName: "bubble.left.and.text.bubble.right.fill"
         )
+        AppShortcut(
+            intent: StartJobIntent(),
+            phrases: [
+                "Give Lumi a job in \(.applicationName)",
+                "Start a job in \(.applicationName)",
+                "Have Lumi work on something in \(.applicationName)"
+            ],
+            shortTitle: "Give Lumi a Job",
+            systemImageName: "briefcase.fill"
+        )
+        AppShortcut(
+            intent: JobStatusIntent(),
+            phrases: [
+                "What's Lumi working on in \(.applicationName)",
+                "Check my jobs in \(.applicationName)"
+            ],
+            shortTitle: "Check Jobs",
+            systemImageName: "list.bullet.clipboard"
+        )
     }
 
     static let shortcutTileColor: ShortcutTileColor = .purple

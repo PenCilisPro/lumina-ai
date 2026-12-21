@@ -68,4 +68,35 @@ enum Notifier {
                 body: String(localized: "How did today go? Let's close it out."))
         }
     }
+
+    /// A heads-up ten minutes before each timed event in the next day. The
+    /// phone sends these itself, so they work offline; tapping one opens a
+    /// "prep" check-in for that event. Rescheduled whenever events are read.
+    @MainActor
+    static func scheduleEventNudges(_ events: [DeviceStore.Event], on: Bool, companion: Companion, now: Date = Date()) {
+        guard !DemoMode.isOn else { return }
+        let c = UNUserNotificationCenter.current()
+        c.getPendingNotificationRequests { pending in
+            let old = pending.map(\.identifier).filter { $0.hasPrefix("nudge.") }
+            c.removePendingNotificationRequests(withIdentifiers: old)
+            guard on else { return }
+            let soon = events
+                .filter { !$0.allDay && $0.start.addingTimeInterval(-600) > now && $0.start < now.addingTimeInterval(86400) }
+                .sorted { $0.start < $1.start }
+                .prefix(8)
+            for e in soon {
+                let content = UNMutableNotificationContent()
+                content.title = companion.name
+                let title = e.title.isEmpty ? String(localized: "Your event") : e.title
+                let time = e.start.formatted(date: .omitted, time: .shortened)
+                content.body = String(localized: "Coming up: \(title) at \(time). Want a quick prep?")
+                content.sound = .default
+                content.userInfo = [checkInKey: "prep|" + String(title.prefix(120)) + " at " + time]
+                let at = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: e.start.addingTimeInterval(-600))
+                let id = "nudge." + String(Int(e.start.timeIntervalSince1970)) + "." + String(title.hashValue)
+                c.add(UNNotificationRequest(identifier: id, content: content,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: at, repeats: false)))
+            }
+        }
+    }
 }

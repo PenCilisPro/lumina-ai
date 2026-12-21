@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum BotTab: Hashable { case bot, tasks, you }
+enum BotTab: Hashable { case bot, tasks, jobs, you }
 
 /// Where you are in the app. It lives above the screen that rebuilds when
 /// the theme changes (theme colours are static), so a new theme or accent
@@ -11,6 +11,7 @@ final class NavState {
     var tab: BotTab = {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
+        case "jobs", "job-new", "job-detail", "artifact": return .jobs
         case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
              "settings-look", "theme-demo": return .you
         default: return .bot
@@ -20,7 +21,7 @@ final class NavState {
     var settingsAnchor: String? = nil
 }
 
-/// Three tabs: your companion, your list, and you (settings).
+/// Four tabs: your companion, your list, background jobs, and you (settings).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -29,6 +30,7 @@ struct RootView: View {
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
     @Environment(DeviceStore.self) private var device
+    @Environment(JobStore.self) private var jobs
     @Environment(\.scenePhase) private var scenePhase
 
     /// Kept above the theme rebuild, so changing the theme leaves you where you were.
@@ -44,6 +46,10 @@ struct RootView: View {
                 .tabItem { Label("Tasks", systemImage: "checklist") }
                 .badge(todos.dueNow)
                 .tag(BotTab.tasks)
+            JobsView()
+                .tabItem { Label("Jobs", systemImage: "briefcase") }
+                .badge(jobs.waiting.count)
+                .tag(BotTab.jobs)
             SettingsView()
                 .tabItem { Label("You", systemImage: "person.crop.circle") }
                 .tag(BotTab.you)
@@ -53,28 +59,43 @@ struct RootView: View {
         .dismissesKeyboardOnTap()
         .task {
             chat.device = device
+            chat.jobs = jobs
+            AppDelegate.auth = auth
             guard !DemoMode.isOn else { return }
             await device.refresh()
             await account.refresh(auth: auth)
-            if settings.morningOn || settings.eveningOn {
+            if settings.morningOn || settings.eveningOn || settings.nudgesOn {
                 if await Notifier.requestPermission() {
                     Notifier.scheduleCheckIns(settings: settings, companion: companions.active)
                 }
             }
+            Notifier.scheduleEventNudges(device.events, on: settings.nudgesOn, companion: companions.active)
+            // Without the Push Notifications capability this fails quietly
+            // (AppDelegate), and the phone checks on jobs itself.
+            UIApplication.shared.registerForRemoteNotifications()
+            jobs.startPolling(auth: auth)
             if let kind = AppDelegate.pendingCheckIn { runCheckIn(kind) }
             askLumiIfPending()
         }
         // Usage is counted on the server per account, so the main Lumina app
         // spends the same daily limit. Read it again whenever we come back.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { chat.flush() }
+            if phase == .background {
+                chat.flush()
+                jobs.stopPolling()
+            }
             // Voices downloaded in iPhone Settings show up on return.
             if phase == .active { VoiceCatalog.refresh() }
             guard phase == .active, !DemoMode.isOn else { return }
             Task {
                 await device.refresh()
                 await account.refresh(auth: auth)
+                Notifier.scheduleEventNudges(device.events, on: settings.nudgesOn, companion: companions.active)
             }
+            jobs.startPolling(auth: auth)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openJob)) { _ in
+            nav.tab = .jobs
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openCheckIn)) { note in
             if let kind = note.object as? String { runCheckIn(kind) }
