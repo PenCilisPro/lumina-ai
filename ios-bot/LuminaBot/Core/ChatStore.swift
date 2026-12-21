@@ -123,7 +123,8 @@ final class ChatStore {
             threads["lumi"] = DemoMode.screen == "home" ? [] :
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
                     (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
-                        : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages() : DemoMode.messages())))
+                        : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
+                            : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages()))))
             threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
@@ -292,6 +293,23 @@ final class ChatStore {
             // failed reply, or the main app may have spent some): read it back.
             await account.refresh(auth: auth)
         }
+    }
+
+    /// The daily check-in (Core/DailyCheckIn.swift): the companion's own
+    /// message, written ahead of time, so the chat shows it texting first.
+    func postCheckIn(_ text: String, companionID cid: String, at: Date) {
+        var list = threads[cid] ?? []
+        guard !list.contains(where: { $0.role == .assistant && $0.raw == text && abs($0.createdAt.timeIntervalSince(at)) < 60 }) else { return }
+        list.append(BotMessage(role: .assistant, text: text, raw: text, createdAt: at))
+        list.sort { $0.createdAt < $1.createdAt }
+        if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[cid] = list
+        persist()
+    }
+
+    /// When you last wrote to this companion (check-in requests aside).
+    func lastUserMessage(_ cid: String) -> Date? {
+        threads[cid]?.last(where: { $0.role == .user && $0.checkIn == nil })?.createdAt
     }
 
     /// Resend the last request after an error.

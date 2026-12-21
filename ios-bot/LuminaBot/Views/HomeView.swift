@@ -673,11 +673,11 @@ private struct TodayCard: View {
                 Text("Today").font(.system(size: 15, weight: .semibold))
                 Spacer()
                 if let next = settings.nextCheckIn() {
-                    Label(next.date.formatted(date: .omitted, time: .shortened),
-                          systemImage: next.kind == "morning" ? "sun.max" : "moon.stars")
+                    Label(next.formatted(date: .omitted, time: .shortened),
+                          systemImage: "bubble.left")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
-                        .accessibilityLabel(Text("Next check-in at \(next.date.formatted(date: .omitted, time: .shortened))"))
+                        .accessibilityLabel(Text("Next check-in at \(next.formatted(date: .omitted, time: .shortened))"))
                 }
             }
             let items = Array((todos.overdue + todos.today).prefix(3))

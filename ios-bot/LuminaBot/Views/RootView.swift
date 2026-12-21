@@ -12,7 +12,7 @@ final class NavState {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
         case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
-             "settings-look", "theme-demo": return .you
+             "settings-look", "theme-demo", "settings-checkin": return .you
         default: return .bot
         }
     }()
@@ -56,12 +56,10 @@ struct RootView: View {
             guard !DemoMode.isOn else { return }
             await device.refresh()
             await account.refresh(auth: auth)
-            if settings.morningOn || settings.eveningOn {
-                if await Notifier.requestPermission() {
-                    Notifier.scheduleCheckIns(settings: settings, companion: companions.active)
-                }
-            }
+            if settings.checkInOn { _ = await Notifier.requestPermission() }
             if let kind = AppDelegate.pendingCheckIn { runCheckIn(kind) }
+            await DailyCheckIn.appOpened(settings: settings, companions: companions, todos: todos,
+                                         chat: chat, device: device, auth: auth)
             askLumiIfPending()
         }
         // Usage is counted on the server per account, so the main Lumina app
@@ -74,6 +72,8 @@ struct RootView: View {
             Task {
                 await device.refresh()
                 await account.refresh(auth: auth)
+                await DailyCheckIn.appOpened(settings: settings, companions: companions, todos: todos,
+                                             chat: chat, device: device, auth: auth)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openCheckIn)) { note in
@@ -89,6 +89,7 @@ struct RootView: View {
             askLumiIfPending()
         }
         .onChange(of: chat.generating) { _, busy in
+            if busy { DailyCheckIn.userChatted() }
             if !busy { askLumiIfPending() }
         }
     }
@@ -106,6 +107,13 @@ struct RootView: View {
     private func runCheckIn(_ kind: String) {
         AppDelegate.pendingCheckIn = nil
         nav.tab = .bot
+        // The daily check-in is already written: put it in the chat.
+        if kind == DailyCheckIn.kind {
+            let n = AppDelegate.pendingCheckInInfo
+            AppDelegate.pendingCheckInInfo = nil
+            DailyCheckIn.tapped(text: n?.text, slot: n?.slot, companionID: n?.companion, chat: chat)
+            return
+        }
         chat.checkIn(kind, companion: companions.active, settings: settings, todos: todos, auth: auth, account: account)
     }
 }

@@ -58,18 +58,21 @@ struct LuminaBotApp: App {
     }
 }
 
-/// Shows notifications while the app is open, and routes a tap: a
-/// check-in opens the chat and asks for the brief, a reminder opens Tasks.
+/// Shows notifications while the app is open, and routes a tap: the daily
+/// check-in opens the chat with the companion's message, a reminder opens Tasks.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let openCheckIn = Notification.Name("luminabot.openCheckIn")
     static let openTasks = Notification.Name("luminabot.openTasks")
     /// A tap that arrived before the screen was listening (cold start).
     @MainActor static var pendingCheckIn: String? = nil
+    /// The daily check-in's words, from its notification.
+    @MainActor static var pendingCheckInInfo: (text: String, slot: Date, companion: String)? = nil
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         ErrorReporter.start()
+        DailyCheckIn.registerBackgroundTask()
         return true
     }
 
@@ -83,8 +86,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let info = response.notification.request.content.userInfo
         let kind = info[Notifier.checkInKey] as? String
         let isTodo = info[Notifier.todoKey] != nil
+        let text = info["text"] as? String
+        let slot = (info["slot"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        let companion = info["companion"] as? String
         DispatchQueue.main.async {
             if let kind {
+                if let text, let slot, let companion {
+                    AppDelegate.pendingCheckInInfo = (text, slot, companion)
+                }
                 AppDelegate.pendingCheckIn = kind
                 NotificationCenter.default.post(name: AppDelegate.openCheckIn, object: kind)
             } else if isTodo {

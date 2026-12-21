@@ -4,7 +4,7 @@ import Observation
 /// Lumina Bot's settings, saved in UserDefaults.
 /// Defaults: Midnight (pure black) with Lumina's blue-to-violet accent,
 /// Lumina Flash (fast, and the free plan's one model), low thinking effort so the
-/// companion answers like a text, morning brief 08:00, evening check-in 21:00.
+/// companion answers like a text, a daily check-in at 09:00.
 @MainActor
 @Observable
 final class BotSettings {
@@ -16,11 +16,10 @@ final class BotSettings {
     var skill: String { didSet { save("skill", skill) } }
     /// Send `connectors: true`, so the server can use the user's connectors.
     var useConnectors: Bool { didSet { save("useConnectors", useConnectors) } }
-    var morningOn: Bool { didSet { save("morningOn", morningOn) } }
+    /// The daily check-in (Core/DailyCheckIn.swift): your companion texts you first, once a day.
+    var checkInOn: Bool { didSet { save("checkInOn", checkInOn) } }
     /// Minutes after midnight.
-    var morningMinutes: Int { didSet { save("morningMinutes", morningMinutes) } }
-    var eveningOn: Bool { didSet { save("eveningOn", eveningOn) } }
-    var eveningMinutes: Int { didSet { save("eveningMinutes", eveningMinutes) } }
+    var checkInMinutes: Int { didSet { save("checkInMinutes", checkInMinutes) } }
     /// What you speak on calls: "auto" (the phone's languages), "en-US" or "th-TH".
     var callLanguage: String { didSet { save("callLanguage", callLanguage) } }
 
@@ -69,10 +68,16 @@ final class BotSettings {
         model = d.string(forKey: "set.model") ?? "lumina-flash"
         skill = DemoMode.isOn ? "study" : (d.string(forKey: "set.skill") ?? "")
         useConnectors = DemoMode.isOn ? true : (d.object(forKey: "set.useConnectors") as? Bool ?? false)
-        morningOn = d.object(forKey: "set.morningOn") as? Bool ?? true
-        morningMinutes = d.object(forKey: "set.morningMinutes") as? Int ?? 8 * 60
-        eveningOn = d.object(forKey: "set.eveningOn") as? Bool ?? true
-        eveningMinutes = d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60
+        // Before the daily check-in there were two fixed nudges, a morning brief and an
+        // evening check-in. The daily check-in replaces both: it's on if
+        // either was, at the morning time if that was on.
+        let oldMorning = d.object(forKey: "set.morningOn") as? Bool
+        let oldEvening = d.object(forKey: "set.eveningOn") as? Bool
+        checkInOn = d.object(forKey: "set.checkInOn") as? Bool
+            ?? ((oldMorning ?? true) || (oldEvening ?? true))
+        checkInMinutes = d.object(forKey: "set.checkInMinutes") as? Int
+            ?? ((oldMorning ?? true) ? (d.object(forKey: "set.morningMinutes") as? Int ?? 9 * 60)
+                : (oldEvening == true ? (d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60) : 9 * 60))
         voiceSpeed = d.object(forKey: "set.voiceSpeed") as? Double ?? 1.0
         voiceVolume = d.object(forKey: "set.voiceVolume") as? Double ?? 1.0
         callSounds = d.object(forKey: "set.callSounds") as? Bool ?? true
@@ -100,17 +105,9 @@ final class BotSettings {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// When the next check-in fires, for the Home card. nil when both are off.
-    func nextCheckIn(after now: Date = Date()) -> (kind: String, date: Date)? {
-        let cal = Calendar.current
-        var best: (String, Date)? = nil
-        for (kind, on, minutes) in [("morning", morningOn, morningMinutes), ("evening", eveningOn, eveningMinutes)] where on {
-            var parts = DateComponents()
-            parts.hour = minutes / 60
-            parts.minute = minutes % 60
-            guard let next = cal.nextDate(after: now, matching: parts, matchingPolicy: .nextTime) else { continue }
-            if best == nil || next < best!.1 { best = (kind, next) }
-        }
-        return best.map { (kind: $0.0, date: $0.1) }
+    /// When the next check-in comes, for the Home card. nil when it's off.
+    func nextCheckIn(after now: Date = Date()) -> Date? {
+        guard checkInOn else { return nil }
+        return DailyCheckIn.nextSlot(minutes: checkInMinutes, after: now)
     }
 }
