@@ -5,8 +5,9 @@ import UIKit
 
 enum AddRoute: Hashable { case connectors, skills, models }
 
-/// The + sheet: recent photos along the top, Camera and Add files, then
-/// Connectors, Skills and the model. Picking Camera, Photos or Add files
+/// The + sheet, in Claude Duet's style: Camera, Photos and Files as three
+/// big tiles, your recent photos under them, then Connectors, Skills and
+/// the model. Picking Camera, Photos or Add files
 /// closes the sheet and hands the choice back through `onPick`, because
 /// iOS only opens a picker once the sheet has gone.
 struct AddToChatSheet: View {
@@ -58,18 +59,12 @@ struct AddToChatSheet: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 14) {
-                    photoStrip
-                    card {
-                        Button { onPick(.camera) } label: { row("Camera", icon: "camera") }
-                            .buttonStyle(.plain)
-                            .disabled(roomForImages == 0 || !hasCamera)
-                            .opacity(roomForImages == 0 || !hasCamera ? 0.4 : 1)
-                        divider
-                        Button { onPick(.files) } label: { row("Add files", icon: "paperclip") }
-                            .buttonStyle(.plain)
-                            .disabled(filesFull)
-                            .opacity(filesFull ? 0.4 : 1)
+                    HStack(spacing: 10) {
+                        tile("Camera", icon: "camera", off: roomForImages == 0 || !hasCamera) { onPick(.camera) }
+                        tile("Photos", icon: "photo.on.rectangle", off: roomForImages == 0) { onPick(.photos) }
+                        tile("Files", icon: "paperclip", off: filesFull) { onPick(.files) }
                     }
+                    photoStrip
                     card {
                         if !inGroup {
                             NavigationLink(value: AddRoute.connectors) { connectorsRow }
@@ -105,15 +100,13 @@ struct AddToChatSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold))
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
                     }
                     .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    if picked.isEmpty {
-                        Button("Photos") { onPick(.photos) }
-                            .disabled(roomForImages == 0)
-                    } else {
+                    // Photos is a tile now: this only shows once recent photos are picked.
+                    if !picked.isEmpty {
                         Button { addPicked() } label: {
                             if adding { ProgressView() } else { Text("Add \(picked.count)").fontWeight(.semibold) }
                         }
@@ -156,7 +149,7 @@ struct AddToChatSheet: View {
         case .needsAccess:
             Button { Task { await recent.requestAccess() } } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "photo.stack").font(.system(size: 20)).foregroundStyle(Theme.accent)
+                    Image(systemName: "photo.stack").font(.system(size: 20)).foregroundStyle(Theme.text)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show your recent photos").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
                         Text("Pick one with a tap instead of opening Photos.").font(.system(size: 13)).foregroundStyle(Theme.muted)
@@ -235,7 +228,7 @@ struct AddToChatSheet: View {
 
     private var connectorsRow: some View {
         HStack(spacing: 12) {
-            Image(systemName: "square.grid.2x2").font(.system(size: 17)).foregroundStyle(Theme.textSecondary).frame(width: 24)
+            Image(systemName: "square.grid.2x2").font(.system(size: 18)).foregroundStyle(Theme.text).frame(width: 24)
             Text("Connectors").font(.system(size: 16)).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             let on = connectors.connected
@@ -261,7 +254,7 @@ struct AddToChatSheet: View {
 
     private func row(_ title: LocalizedStringKey, icon: String, detail: String? = nil, chevron: Bool = false) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(Theme.textSecondary).frame(width: 24)
+            Image(systemName: icon).font(.system(size: 18)).foregroundStyle(Theme.text).frame(width: 24)
             Text(title).font(.system(size: 16)).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             if let detail {
@@ -276,6 +269,26 @@ struct AddToChatSheet: View {
         .contentShape(Rectangle())
     }
 
+    /// One of the three big tiles: the icon over its name, in the text color.
+    private func tile(_ title: LocalizedStringKey, icon: String, off: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 22, weight: .regular))
+                    .frame(height: 26)
+                Text(title).font(.system(size: 15, weight: .medium))
+            }
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: 92)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(TilePressStyle())
+        .disabled(off)
+        .opacity(off ? 0.4 : 1)
+    }
+
     private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         VStack(spacing: 0) { content() }
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -283,6 +296,16 @@ struct AddToChatSheet: View {
 
     private var divider: some View {
         Rectangle().fill(Theme.muted.opacity(0.22)).frame(height: 0.5).padding(.leading, 50)
+    }
+}
+
+/// A tile dims and shrinks a touch while pressed.
+private struct TilePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

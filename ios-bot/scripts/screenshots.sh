@@ -49,6 +49,17 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
+# Claude Duet-style You (Settings) with its pages, the + sheet, and the
+# icon-only tab bar (on home and tasks), in every theme. First, so they're
+# captured even if a later step runs long.
+mkdir -p "$OUT/duet"
+for theme in midnight lumina-dark light; do
+  for screen in settings attach home tasks settings-look settings-sound settings-model settings-bottom; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
+  done
+done
+
 # Lumi, the app's character: the one-time hello, and Lumi on home.
 for theme in midnight light; do
   shot "$theme" meet-lumi

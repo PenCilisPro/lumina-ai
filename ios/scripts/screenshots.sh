@@ -58,6 +58,15 @@ shot() { # theme screen [extra launch arguments]
   echo "captured ${screen}-${theme}"
 }
 
+# Claude Duet-style Settings (Dec 21), in every theme. First, so they're
+# captured even if a later step runs long.
+mkdir -p "$OUT/duet"
+for theme in lumina-dark midnight light; do
+  for screen in settings settings-appearance; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
+  done
+done
 for screen in welcome chat attach models drawer settings; do
   shot lumina-dark "$screen"
 done
