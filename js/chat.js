@@ -553,6 +553,10 @@
       els.input.value = text;
       closeSlash();
       if (!text && !chat.tray.count()) { autoGrow(); refreshSendButton(); return; }
+    } else if (cmd && LM.plugins) {
+      /* "/plugin:command args": a plugin's saved prompt, sent as you see it */
+      const exp = LM.plugins.expand(text);
+      if (exp) { text = exp.trim(); closeSlash(); }
     }
     if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
     if (!text && !chat.tray.count()) return;
@@ -832,15 +836,28 @@
     if (!m || chat.generating || chat.editingMessageId) { closeSlash(); return; }
     const q = m[1].toLowerCase();
     const all = LM.skills.list();
-    slash.items = all.filter(function (s) {
+    const skillItems = all.filter(function (s) {
       return !q || s.id.indexOf(q) === 0 || s.name.toLowerCase().indexOf(q) >= 0;
     });
+    /* plugin commands (desktop app) come first: "/plugin:command" */
+    const cmdItems = LM.plugins ? LM.plugins.commands().filter(function (c) {
+      return !q || c.cmd.slice(1).indexOf(q) === 0 || c.name.indexOf(q) === 0;
+    }).map(function (c) { return { cmd: c.cmd, description: c.description, argumentHint: c.argumentHint }; }) : [];
+    slash.items = cmdItems.concat(skillItems);
     slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
     const esc = ui.escapeHtml;
-    let html = '<p class="slash-head">Skills</p>';
-    if (slash.items.length) {
-      html += slash.items.map(function (s, i) {
+    let html = "";
+    if (cmdItems.length) {
+      html += '<p class="slash-head">Plugin commands</p>' + cmdItems.map(function (c, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + i + '">' +
+          '<span class="slash-name" data-no-i18n>' + esc(c.cmd) + (c.argumentHint ? " <i>" + esc(c.argumentHint) + "</i>" : "") + "</span>" +
+          '<span class="slash-desc">' + esc(c.description) + "</span></button>";
+      }).join("");
+    }
+    html += '<p class="slash-head">Skills</p>';
+    if (skillItems.length) {
+      html += skillItems.map(function (s, i) {
+        return '<button type="button" class="slash-item" role="option" data-i="' + (i + cmdItems.length) + '">' +
           '<span class="slash-name">/' + esc(s.id) + "</span>" +
           '<span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
       }).join("");
@@ -856,6 +873,15 @@
   function pickSlash(i) {
     const s = slash.items[i];
     if (!s) return;
+    if (s.cmd) {
+      /* a plugin command: leave it in the box for its arguments */
+      els.input.value = s.cmd + " ";
+      autoGrow();
+      refreshSendButton();
+      closeSlash();
+      els.input.focus();
+      return;
+    }
     setSkill(s.id);
     els.input.value = "";
     autoGrow();

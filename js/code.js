@@ -715,6 +715,9 @@
       }
     } else if (DESKTOP && desktopCommand(cmd, arg, parts)) {
       /* handled */
+    } else if (LM.plugins && LM.plugins.expand(text)) {
+      /* "/plugin:command args": send the plugin's prompt */
+      send(LM.plugins.expand(text), null, true);
     } else if (LM.skills && LM.skills.get(cmd.slice(1))) {
       /* "/skill-name [message]": turn the skill on, then send the rest */
       const sk = LM.skills.get(cmd.slice(1));
@@ -1204,10 +1207,10 @@
     return msgs;
   }
 
-  async function send(text, carry) {
+  async function send(text, carry, raw) {
     if (code.generating) return;
 
-    if (!carry && text.charAt(0) === "/") { handleCommand(text); return; }
+    if (!carry && !raw && text.charAt(0) === "/") { handleCommand(text); return; }
     if (code.tray.busy()) { sysLine("Still reading your files — one moment."); return; }
 
     /* an edited earlier prompt replaces it and everything after it */
@@ -1474,7 +1477,14 @@
     const v = els.input.value;
     const m = /^\/(\S*)$/.exec(v);
     cmdMatches = m ? COMMANDS.filter(function (c) { return c.cmd.indexOf("/" + m[1].toLowerCase()) === 0; }) : [];
-    /* skills follow the commands; a command wins a name clash */
+    /* plugin commands (desktop app), then skills; a built-in command wins a name clash */
+    if (m && LM.plugins) {
+      const pq = m[1].toLowerCase();
+      LM.plugins.commands().forEach(function (c) {
+        if (c.cmd.slice(1).indexOf(pq) !== 0 && c.name.indexOf(pq) !== 0) return;
+        cmdMatches.push({ cmd: c.cmd, args: c.argumentHint, desc: "Plugin · " + c.description, run: false });
+      });
+    }
     if (m && LM.skills) {
       const q = m[1].toLowerCase();
       LM.skills.list().forEach(function (s) {

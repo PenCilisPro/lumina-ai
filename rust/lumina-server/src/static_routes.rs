@@ -26,6 +26,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("/js/memory-settings.js", "js/memory-settings.js"),
     ("/js/skills-ui.js", "js/skills-ui.js"),
     ("/js/skills.js", "js/skills.js"),
+    ("/js/plugins.js", "js/plugins.js"),
     ("/README.md", "README.md"),
     ("/package.json", "package.json"),
     ("/assets/lumina-logo.svg", "assets/lumina-logo.svg"),

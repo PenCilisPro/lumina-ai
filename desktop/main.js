@@ -162,6 +162,15 @@ function createWindow(hidden) {
       if (/^https?:/i.test(url)) shell.openExternal(url);
     }
   });
+  /* plugin side panels (js/plugins.js) are sealed srcdoc iframes: no frame
+     inside the app may load anything else, so a panel can't send what it
+     sees to a website by navigating itself there */
+  win.webContents.on("will-frame-navigate", function (e) {
+    if (e.isMainFrame) return;
+    const url = String(e.url || "");
+    if (url === "about:srcdoc" || url === "about:blank" || url.startsWith(ORIGIN + "/")) return;
+    e.preventDefault();
+  });
   win.webContents.session.setPermissionRequestHandler(function (wc, perm, cb) {
     cb(["clipboard-sanitized-write", "clipboard-read", "notifications", "media"].indexOf(perm) >= 0);
   });
