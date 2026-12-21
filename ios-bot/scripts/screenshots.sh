@@ -99,6 +99,14 @@ for screen in settings-voices settings-look call-ringing call-added call-actions
 done
 shot light call-actions
 
+
+# 1.7: the daily check-in. Lumi texting first in the chat, and its
+# Settings section with the next message written and waiting.
+for screen in checkin settings-checkin; do
+  shot midnight "$screen"
+  shot light "$screen"
+done
+
 # 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
 # call button opening a ringing call, and a theme change that stays put.
 record() { # theme screen seconds

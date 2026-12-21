@@ -11,6 +11,17 @@
 	<!-- The launch screen: Lumi's moon with the face left off (Assets
 	     LaunchLumi, 180 pt), centred on black. Views/LaunchSplash.swift
 	     draws the face, so Lumi opens its eyes as the app starts. -->
+	<!-- The daily check-in (LuminaBot/Core/DailyCheckIn.swift) is written
+	     ahead of time; iOS may wake the app shortly before it to write it
+	     with fresh context. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>luminabot.checkin.refresh</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
