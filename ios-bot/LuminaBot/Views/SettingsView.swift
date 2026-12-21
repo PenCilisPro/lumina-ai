@@ -38,6 +38,14 @@ struct SettingsView: View {
         return "\(v.name) · \(quality)"
     }
 
+    /// The check-in written for the next time, when it's for this companion.
+    private var checkInDraft: String? {
+        let s = DailyCheckIn.state
+        guard s.companionID == companions.active.id,
+              s.slot == DailyCheckIn.nextSlot(minutes: settings.checkInMinutes) else { return nil }
+        return s.text
+    }
+
     /// "1.2 (build 3)", so two builds of the same version can be told apart.
     private var appVersion: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -98,27 +106,28 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(isOn: $settings.morningOn) { Label("Morning brief", systemImage: "sun.max") }
-                    if settings.morningOn {
-                        DatePicker("Time", selection: timeBinding(\.morningMinutes), displayedComponents: .hourAndMinute)
+                    Toggle(isOn: $settings.checkInOn) {
+                        Label("Daily check-in", systemImage: "bubble.left.and.text.bubble.right")
                     }
-                    Toggle(isOn: $settings.eveningOn) { Label("Evening check-in", systemImage: "moon.stars") }
-                    if settings.eveningOn {
-                        DatePicker("Time", selection: timeBinding(\.eveningMinutes), displayedComponents: .hourAndMinute)
+                    if settings.checkInOn {
+                        DatePicker("Time", selection: timeBinding(\.checkInMinutes), displayedComponents: .hourAndMinute)
+                        CheckInPreview(companion: companions.active,
+                                       text: checkInDraft,
+                                       time: BotSettings.timeText(settings.checkInMinutes),
+                                       status: DailyCheckIn.statusLine(settings: settings, companion: companions.active))
                     }
                 } header: {
-                    Text("Check-ins")
+                    Text("Check-in")
                 } footer: {
                     if notificationsOff {
                         Text("Notifications are off for Lumina Bot. Turn them on in the iPhone's Settings app to get check-ins.")
                     } else {
-                        Text("Your phone sends the nudge, so it arrives even offline. Tap it and \(companions.active.name) writes the brief from your list.")
+                        Text("Once a day at most, \(companions.active.name) texts you first, using what Lumina remembers about you, your list and your calendar. If there's nothing worth saying, it skips the day. It also skips a day you've just talked, and stops after three you didn't open.")
                     }
                 }
-                .onChange(of: settings.morningOn) { _, _ in reschedule() }
-                .onChange(of: settings.eveningOn) { _, _ in reschedule() }
-                .onChange(of: settings.morningMinutes) { _, _ in reschedule() }
-                .onChange(of: settings.eveningMinutes) { _, _ in reschedule() }
+                .id("checkin")
+                .onChange(of: settings.checkInOn) { _, _ in reschedule() }
+                .onChange(of: settings.checkInMinutes) { _, _ in reschedule() }
 
                 Section {
                     accessRow("Calendar", icon: "calendar", access: device.calendar) { await device.askCalendar() }
@@ -334,6 +343,9 @@ struct SettingsView: View {
                 case "settings-siri":
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("siri", anchor: .top)
+                case "settings-checkin":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("checkin", anchor: .center)
                 default: break
                 }
             }
@@ -418,8 +430,46 @@ struct SettingsView: View {
 
     private func reschedule() {
         Task {
-            if settings.morningOn || settings.eveningOn { _ = await Notifier.requestPermission() }
-            Notifier.scheduleCheckIns(settings: settings, companion: companions.active)
+            if settings.checkInOn { _ = await Notifier.requestPermission() }
+            Notifier.scheduleCheckIns(settings: settings, companion: companions.active, auth: auth)
         }
+    }
+}
+
+/// What the next check-in will look like on the lock screen, or why
+/// there won't be one.
+private struct CheckInPreview: View {
+    let companion: Companion
+    let text: String?
+    let time: String
+    let status: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let text {
+                HStack(alignment: .top, spacing: 10) {
+                    AvatarView(companion: companion, mood: .happy, size: 34, animate: false)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(verbatim: companion.name).font(.system(size: 14, weight: .semibold))
+                            Spacer()
+                            Text(verbatim: time).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        }
+                        Text(verbatim: text)
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12)
+                .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            Text(verbatim: status)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }

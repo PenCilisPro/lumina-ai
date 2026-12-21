@@ -3,7 +3,7 @@
 A separate iPhone app (iOS 17+) built around one idea: a companion you
 talk to that also keeps your day on track. It has an animated character
 with moods, a to-do list it can add to and tick off from the chat,
-reminders, and a morning brief and evening check-in.
+reminders, and a daily check-in where the companion texts you first.
 
 It uses the same backend and accounts as Lumina: `/api/chat` and
 `/api/usage` on https://lumina-ai-sooty-nine.vercel.app, and the same
@@ -79,8 +79,7 @@ happy (after a reply), sleepy (late at night). All drawn in code, in
 `Views/AvatarView.swift`.
 
 Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
-(fast, works on the free plan), low thinking effort, morning brief 08:00,
-evening check-in 21:00.
+(fast, works on the free plan), low thinking effort, daily check-in 09:00.
 
 ## Versions
 
@@ -150,11 +149,34 @@ Screenshots: `.github/workflows/ios-bot-screenshots.yml` builds the app
 for the Simulator and runs `scripts/screenshots.sh`, which launches it
 with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
 
+## Daily check-in
+
+Once a day, at the time set in You > Check-in, the companion texts you
+first (`LuminaBot/Core/DailyCheckIn.swift`). It replaced the fixed
+morning brief and evening check-in notifications; "Plan my day" and
+"How was today?" on Home still ask for a brief any time.
+
+- Written by Lumina Flash through `/api/chat` with `memory: "read"`, so
+  the server adds what Lumina remembers about you (none if you turned
+  memory off on the website or desktop). It also sees your list, your
+  calendar and the last few messages, in the companion's own voice.
+- The companion answers SKIP when it has nothing specific to say, and
+  that day sends nothing. It also skips a day you chatted in the three
+  hours before, and stops after three check-ins in a row that you
+  didn't open the app for, until you open it again.
+- The notification carries the real message. When its time passes, the
+  same words go into the chat as the companion's message.
+- Each written check-in is one Flash message on your daily limit (at
+  most two a day, when the first one gets old before it's sent).
+
 ## Not done yet
 
-- Check-ins are local notifications with fixed text; the brief is
-  written when you open the app. A brief that's already written when the
-  notification arrives needs Apple push (APNs) and a server job.
+- The daily check-in is written on the phone ahead of time (when you
+  open the app in the 12 hours before it, or when iOS wakes the app in
+  the background shortly before), then sent as a local notification. If
+  iOS never wakes the app and you don't open it, there's nothing written
+  and nothing is sent that day. A check-in written on time every day
+  needs Apple push (APNs) and a server job.
 - Chats, companions and the to-do list stay on the phone. They don't
   sync with the website or the main app, and they're lost if the app is
   deleted. Syncing needs a Supabase table and a migration.

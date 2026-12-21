@@ -1,9 +1,9 @@
 import Foundation
 import UserNotifications
 
-/// Local notifications: to-do reminders and the two daily check-ins.
-/// They come from the phone itself, so they arrive with no server and
-/// no connection. The companion writes the actual brief when you open one.
+/// Local notifications: to-do reminders and the daily check-in
+/// (Core/DailyCheckIn.swift). They come from the phone itself, so they
+/// arrive with no server and no connection.
 enum Notifier {
     static let checkInKey = "checkin"
     static let todoKey = "todo"
@@ -41,31 +41,17 @@ enum Notifier {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["todo." + id])
     }
 
-    /// Morning brief and evening check-in, every day, in the companion's name.
+    /// Plan the daily check-in again (a new time, companion or switch).
+    /// It replaced the fixed morning and evening nudges.
     @MainActor
-    static func scheduleCheckIns(settings: BotSettings, companion: Companion) {
+    static func scheduleCheckIns(settings: BotSettings, companion: Companion, auth: AuthService? = nil) {
         guard !DemoMode.isOn else { return }
-        let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: ["checkin.morning", "checkin.evening"])
-        func add(_ kind: String, minutes: Int, body: String) {
-            let content = UNMutableNotificationContent()
-            content.title = companion.name
-            content.body = body
-            content.sound = .default
-            content.userInfo = [checkInKey: kind]
-            var parts = DateComponents()
-            parts.hour = minutes / 60
-            parts.minute = minutes % 60
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
-            c.add(UNNotificationRequest(identifier: "checkin." + kind, content: content, trigger: trigger))
-        }
-        if settings.morningOn {
-            add("morning", minutes: settings.morningMinutes,
-                body: String(localized: "Morning! Tap and I'll line up your day."))
-        }
-        if settings.eveningOn {
-            add("evening", minutes: settings.eveningMinutes,
-                body: String(localized: "How did today go? Let's close it out."))
+        DailyCheckIn.reset()
+        let live = DailyCheckIn.live
+        guard let auth = auth ?? live.auth, let todos = live.todos else { return }
+        Task {
+            await DailyCheckIn.refresh(settings: settings, companion: companion, todos: todos, chat: live.chat,
+                                       device: live.device, auth: auth)
         }
     }
 }

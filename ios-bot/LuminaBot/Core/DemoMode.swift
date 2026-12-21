@@ -14,7 +14,7 @@ import Foundation
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
 /// launch screen, ios/scripts/launch.sh; that splash is off on every other
-/// screen), meet-lumi (the one-time hello from Lumi) or signin. `-set.theme light` picks the theme.
+/// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -62,6 +62,29 @@ enum DemoMode {
         var a = Attachment(id: "demo-lease", kind: .pdf, name: "Lease renewal.pdf", thumb: "")
         a.pages = 3
         return [a]
+    }
+
+    /// The daily check-in the companion wrote, in screenshot mode.
+    static let checkInText = "Did the football script get done? You wanted it out before Friday. Mai's invoice is still open from yesterday too."
+
+    /// Yesterday's chat, then Lumi texting first this morning.
+    static func checkInMessages(now: Date = Date()) -> [BotMessage] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        func at(_ day: Int, _ h: Int, _ m: Int) -> Date {
+            cal.date(bySettingHour: h, minute: m, second: 0, of: cal.date(byAdding: .day, value: day, to: today) ?? today) ?? today
+        }
+        let nine = at(0, 9, 0) < now ? at(0, 9, 0) : now.addingTimeInterval(-120)
+        return [
+            BotMessage(role: .user, text: "need to finish the football script before friday, it's about the 2005 Istanbul final",
+                       raw: "", createdAt: at(-1, 21, 12)),
+            BotMessage(role: .assistant, text: "Good pick, that comeback still sounds made up. Want me to hold you to it?",
+                       raw: "", createdAt: at(-1, 21, 13)),
+            BotMessage(role: .user, text: "yes pls", raw: "", createdAt: at(-1, 21, 14)),
+            BotMessage(role: .assistant, text: "Deal. Sleep on the hook and we'll sort it tomorrow.",
+                       raw: "", createdAt: at(-1, 21, 14)),
+            BotMessage(role: .assistant, text: checkInText, raw: checkInText, createdAt: nine)
+        ]
     }
 
     static func messages() -> [BotMessage] {
