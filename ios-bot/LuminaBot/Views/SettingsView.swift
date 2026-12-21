@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(ChatStore.self) private var chat
     @Environment(DeviceStore.self) private var device
     @Environment(NavState.self) private var nav
+    @Environment(MemoryStore.self) private var memory
 
     @State private var showCompanions = false
     @State private var confirmDelete = false
@@ -21,6 +22,8 @@ struct SettingsView: View {
     @State private var voiceRefresh = 0
     /// Screenshot mode: open the voice picker.
     @State private var demoVoices = DemoMode.screen == "settings-voices"
+    /// Screenshot mode: open You › Memory.
+    @State private var demoMemory = DemoMode.screen == "settings-memory"
 
     /// "Ava · Premium": the voice your companion speaks with on calls.
     private var voiceText: String {
@@ -41,6 +44,12 @@ struct SettingsView: View {
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
         return "\(version) (build \(build))"
+    }
+
+    /// "On · 6 saved", "Off"
+    private var memorySummary: String {
+        guard memory.isOn else { return String(localized: "Off") }
+        return memory.items.isEmpty ? String(localized: "On") : String(localized: "On · \(memory.items.count) saved")
     }
 
     /// "1.00×", "0.85×"
@@ -247,6 +256,24 @@ struct SettingsView: View {
                 }
                 .id("look")
 
+                // Hidden until the account's memory table answers.
+                if memory.isAvailable {
+                    Section {
+                        NavigationLink { MemorySettings() } label: {
+                            HStack {
+                                Label("Memory", systemImage: "lightbulb")
+                                Spacer()
+                                Text(verbatim: memorySummary).foregroundStyle(Theme.muted)
+                            }
+                        }
+                    } header: {
+                        Text("What they know about you")
+                    } footer: {
+                        Text("Facts you share in chats, kept in your Lumina account and shared by all your companions and the main Lumina app.")
+                    }
+                    .id("memory")
+                }
+
                 Section("Account") {
                     LabeledContent("Signed in as", value: auth.email)
                     LabeledContent("Plan", value: account.planInfo.label + (account.usedPercent.map { " · \($0)% " + String(localized: "used today") } ?? ""))
@@ -268,7 +295,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: appVersion)
                         .id("version")
                 } footer: {
-                    Text("Your companions are AI, and they can be wrong. Chats, companions and your list stay on this phone; messages go to Lumina's server to get a reply.")
+                    Text("Your companions are AI, and they can be wrong. Chats, companions and your list stay on this phone; messages go to Lumina's server to get a reply. Memory is kept in your Lumina account.")
                 }
             }
             .scrollContentBackground(.hidden)
@@ -313,6 +340,7 @@ struct SettingsView: View {
             }
             .background(AmbientBackground())
             .navigationTitle("You")
+            .navigationDestination(isPresented: $demoMemory) { MemorySettings() }
             .navigationDestination(isPresented: $demoVoices) {
                 VoicePickerView(companion: companions.active, language: String(settings.resolvedCallLanguage.prefix(2)))
             }
@@ -332,6 +360,7 @@ struct SettingsView: View {
             } message: {
                 Text("This deletes your Lumina account everywhere, including the website and the main Lumina app. It can't be undone.")
             }
+            .task { await memory.refresh(auth: auth) }
             .task {
                 guard !DemoMode.isOn else { return }
                 let s = await UNUserNotificationCenter.current().notificationSettings()
