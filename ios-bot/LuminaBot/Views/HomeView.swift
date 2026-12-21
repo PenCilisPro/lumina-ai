@@ -33,6 +33,8 @@ struct HomeView: View {
     @State private var replying: BotMessage.Quote? = nil
     @State private var reporting: BotMessage? = nil
     /// A call's transcript, opened from its row in the chat.
+    /// The one-time "Meet Lumi" hello.
+    @State private var meetLumi = false
     @State private var openCall: CallRef? = DemoMode.screen == "call-transcript-sheet" ? CallRef(id: "demo-call") : nil
     @State private var showHistory = ["group-history", "group-transcript"].contains(DemoMode.screen)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -255,6 +257,13 @@ struct HomeView: View {
         }
         .task { demoSetup() }
         .task {
+            // Say hello once, when Lumi is the one you're talking to.
+            if LumiCharacter.shouldIntroduce && group == nil && companion.id == LumiCharacter.id {
+                try? await Task.sleep(for: .milliseconds(DemoMode.isOn ? 300 : 900))
+                meetLumi = true
+            }
+        }
+        .task {
             // "Hey Siri, talk to Lumi" that opened the app from cold.
             if LumiCallBridge.pendingStart { startLumiCall() }
         }
@@ -266,6 +275,11 @@ struct HomeView: View {
                 .environment(account)
                 .environment(todos)
                 .environment(chat)
+        }
+        .sheet(isPresented: $meetLumi, onDismiss: LumiCharacter.markMet) {
+            MeetLumiView(lumi: Companion.presets[0]) { meetLumi = false }
+                .presentationDetents([.large])
+                .sheetBackground()
         }
         .sheet(isPresented: $showCompanions) {
             CompanionsView()
@@ -375,7 +389,7 @@ struct HomeView: View {
             } else {
                 AvatarView(companion: companion, mood: mood, size: size)
             }
-            Text(mood.caption)
+            Text(group == nil && companion.id == LumiCharacter.id ? LumiCharacter.caption(mood) : mood.caption)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.muted)
                 .contentTransition(.opacity)
@@ -402,6 +416,7 @@ struct HomeView: View {
         if let group { return String(localized: "\(group.name) is here. Say hi to everyone.") }
         let hour = Calendar.current.component(.hour, from: Date())
         let name = auth.displayName
+        if companion.id == LumiCharacter.id { return LumiCharacter.greeting(name: name) }
         switch hour {
         case 5..<12: return String(localized: "Morning, \(name). What's first?")
         case 12..<18: return String(localized: "Hey \(name), how's the day going?")

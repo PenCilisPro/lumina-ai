@@ -752,7 +752,7 @@ final class ChatStore {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE d MMMM yyyy, HH:mm"
         let system = """
-        You are \(c.name), an AI companion in the Lumina Bot app. Your personality: \(c.vibe)
+        You are \(c.name), an AI companion in the Lumina Bot app. Your personality: \(c.personaPrompt)
         You're in a group chat called "\(group.name)" with \(you) and the other companions \(ListFormatter.localizedString(byJoining: others)). Each message from someone else starts with their name in brackets, like [\(others.first ?? "Nova")].
         Reply only as \(c.name), in your own voice: usually one or two short sentences, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
         Use the language \(you) is using in their latest message. If \(you) asks for a language, everyone switches to it completely, even if the others used another one before; never mix two languages in one reply.
@@ -896,7 +896,7 @@ final class ChatStore {
         let doneToday = todos.finished.filter { $0.doneAt.map { Calendar.current.isDateInToday($0) } ?? false }.map(\.title)
         let doneLine = doneToday.isEmpty ? "" : "\nFinished today: " + doneToday.joined(separator: "; ")
         return """
-        You are \(c.name), the user's personal companion in the Lumina Bot app. Who you are: \(c.vibe)
+        You are \(c.name), the user's personal companion in the Lumina Bot app. Who you are: \(c.personaPrompt)
 
         You are an AI companion. Stay in character and have your own personality, opinions and humor, but never claim to be human. If the user sincerely asks whether you're an AI, say so, warmly, and carry on.
 

@@ -65,6 +65,10 @@ struct AvatarPainter {
         let center = CGPoint(x: sz.width / 2, y: sz.height / 2 + bob)
         let rect = CGRect(x: center.x - bodySide / 2, y: center.y - bodySide / 2, width: bodySide, height: bodySide)
         let wobble: Double = mood == .talking ? 1.6 : (mood == .thinking ? 1.2 : 1.0)
+        if face.moon {
+            drawMoon(&ctx, rect: rect, center: center, side: side, bodySide: bodySide)
+            return
+        }
         let blob = MorphBlob(phase: animate ? t : 0, wobble: wobble).path(in: rect)
 
         // Glow behind the body.
@@ -102,6 +106,80 @@ struct AvatarPainter {
         }
 
         drawFace(&ctx, center: center, s: bodySide)
+    }
+
+    /// Lumi's body, as in the app icon: a glossy crescent in the companion's
+    /// colours, opening to the upper right, with the face in its hollow.
+    /// The rest of the disc is the moon's dark side, so the white face reads
+    /// on light and dark themes alike. It sways a little, and two small
+    /// stars twinkle off its tips.
+    private func drawMoon(_ ctx: inout GraphicsContext, rect: CGRect, center: CGPoint, side: CGFloat, bodySide: CGFloat) {
+        let r: CGFloat = bodySide / 2
+        let sway: Double = animate ? sin(t * 0.8) * 0.05 : 0
+        let turn = CGAffineTransform(translationX: -center.x, y: -center.y)
+            .concatenating(CGAffineTransform(rotationAngle: CGFloat(sway)))
+            .concatenating(CGAffineTransform(translationX: center.x, y: center.y))
+        let disc = Path(ellipseIn: rect)
+        let moon = MoonShape.path(in: rect, center: center, r: r).applying(turn)
+        let start = CGPoint(x: rect.minX, y: rect.minY)
+        let end = CGPoint(x: rect.maxX, y: rect.maxY)
+
+        // Glow in the companion's colours.
+        let glowOpacity: Double = mood == .thinking ? 0.65 + 0.2 * sin(t * 4) : 0.55
+        ctx.drawLayer { layer in
+            layer.addFilter(.blur(radius: side * 0.08))
+            layer.opacity = glowOpacity
+            layer.fill(moon, with: .linearGradient(Gradient(colors: [a, b]), startPoint: start, endPoint: end))
+        }
+        // The dark side, behind the face.
+        // Near black, so on a dark screen it melts away as in the icon.
+        ctx.fill(disc, with: .linearGradient(Gradient(colors: [Color(hex: 0x0f0d26), Color(hex: 0x050410)]),
+                                             startPoint: start, endPoint: end))
+        // The lit crescent: gradient, a soft inner light and a glossy streak.
+        ctx.fill(moon, with: .linearGradient(Gradient(colors: [a, b]), startPoint: start, endPoint: end))
+        ctx.drawLayer { layer in
+            layer.clip(to: moon)
+            layer.opacity = 0.35
+            layer.fill(moon, with: .radialGradient(Gradient(colors: [.white, .white.opacity(0)]),
+                                                   center: CGPoint(x: rect.minX + bodySide * 0.25, y: rect.minY + bodySide * 0.3),
+                                                   startRadius: 0, endRadius: bodySide * 0.7))
+        }
+        ctx.drawLayer { layer in
+            layer.clip(to: moon)
+            layer.addFilter(.blur(radius: side * 0.012))
+            var streak = Path()
+            streak.addArc(center: center, radius: r * 0.8, startAngle: .degrees(200), endAngle: .degrees(250), clockwise: false)
+            layer.stroke(streak.applying(turn), with: .color(.white.opacity(0.55)),
+                         style: StrokeStyle(lineWidth: r * 0.09, lineCap: .round))
+        }
+
+        if mood == .thinking {
+            let ringRect = rect.insetBy(dx: -side * 0.05, dy: -side * 0.05)
+            let shading = GraphicsContext.Shading.conicGradient(
+                Gradient(colors: [a.opacity(0), b, a, a.opacity(0)]),
+                center: center, angle: .radians(t * 2.4))
+            ctx.stroke(Path(ellipseIn: ringRect), with: shading, style: StrokeStyle(lineWidth: side * 0.018, lineCap: .round))
+        }
+
+        // Two small stars off the crescent's tips.
+        let stars: [(CGFloat, CGFloat, CGFloat, Double)] = [(0.5, -0.42, 0.05, 0.0), (0.62, -0.2, 0.035, 1.9)]
+        for (dx, dy, k, phase) in stars {
+            let tw: Double = animate ? 0.55 + 0.45 * sin(t * 2.2 + phase) : 0.9
+            let c = CGPoint(x: center.x + dx * bodySide, y: center.y + dy * bodySide)
+            let sr: CGFloat = bodySide * k * CGFloat(0.8 + 0.2 * tw)
+            let q: CGFloat = sr * 0.28
+            var p = Path()
+            p.move(to: CGPoint(x: c.x, y: c.y - sr))
+            p.addQuadCurve(to: CGPoint(x: c.x + sr, y: c.y), control: CGPoint(x: c.x + q, y: c.y - q))
+            p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + sr), control: CGPoint(x: c.x + q, y: c.y + q))
+            p.addQuadCurve(to: CGPoint(x: c.x - sr, y: c.y), control: CGPoint(x: c.x - q, y: c.y + q))
+            p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - sr), control: CGPoint(x: c.x - q, y: c.y - q))
+            ctx.fill(p, with: .color(.white.opacity(0.85 * tw)))
+        }
+
+        // The face sits in the hollow, where the icon has it.
+        let faceCenter = CGPoint(x: center.x + r * 0.24, y: center.y + r * 0.08).applying(turn)
+        drawFace(&ctx, center: faceCenter, s: bodySide * 0.8)
     }
 
     private func drawFace(_ ctx: inout GraphicsContext, center: CGPoint, s: CGFloat) {
@@ -378,6 +456,8 @@ struct FaceStyle {
     var blush = false
     var freckles = false
     var brows = false
+    /// Lumi's crescent moon from the app icon in place of the blob.
+    var moon = false
 
     /// Order is saved by index: add new faces at the end.
     static let all: [FaceStyle] = [
@@ -400,8 +480,13 @@ struct FaceStyle {
         FaceStyle(name: "Freckles", eyes: .dot, mouth: .smile, freckles: true),
         FaceStyle(name: "Serious", eyes: .pill, mouth: .flat, brows: true),
         FaceStyle(name: "Shades", eyes: .shades, mouth: .grin),
-        FaceStyle(name: "Shy", eyes: .tiny, mouth: .small, blush: true)
+        FaceStyle(name: "Shy", eyes: .tiny, mouth: .small, blush: true),
+        // 20: Lumi's own look (from the app icon). Others can pick it too.
+        FaceStyle(name: "Moon", eyes: .pill, mouth: .smile, moon: true)
     ]
+
+    /// Lumi's face, by index.
+    static let moonIndex = 20
 
     static func at(_ i: Int?) -> FaceStyle { all[abs(i ?? 0) % all.count] }
 }
@@ -433,5 +518,17 @@ struct MorphBlob: Shape {
         }
         path.closeSubpath()
         return path
+    }
+}
+
+/// The icon's crescent: a circle with a smaller circle taken out of its
+/// upper right. The face goes in the hollow.
+enum MoonShape {
+    static func path(in rect: CGRect, center: CGPoint, r: CGFloat) -> Path {
+        let outer = Path(ellipseIn: rect)
+        let cr: CGFloat = r * 0.7
+        let cc = CGPoint(x: center.x + r * 0.33, y: center.y - r * 0.14)
+        let cut = Path(ellipseIn: CGRect(x: cc.x - cr, y: cc.y - cr, width: cr * 2, height: cr * 2))
+        return outer.subtracting(cut)
     }
 }

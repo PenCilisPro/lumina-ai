@@ -14,7 +14,7 @@ import Foundation
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
 /// launch screen, ios/scripts/launch.sh; that splash is off on every other
-/// screen) or signin. `-set.theme light` picks the theme.
+/// screen), meet-lumi (the one-time hello from Lumi) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
