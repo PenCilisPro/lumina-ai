@@ -247,11 +247,11 @@ struct BotTabBar: View {
     @ViewBuilder private var glass: some View {
         if #available(iOS 26.0, *) {
             Color.clear
-                .glassEffect(.regular.tint(Theme.raised.opacity(Theme.isDark ? 0.6 : 0.55)), in: Capsule(style: .continuous))
+                .glassEffect(.regular.tint(Theme.raised.opacity(Theme.isDark ? 0.86 : 0.72)), in: Capsule(style: .continuous))
         } else {
             ZStack {
                 Capsule(style: .continuous).fill(.ultraThinMaterial)
-                Capsule(style: .continuous).fill(Theme.raised.opacity(Theme.isDark ? 0.74 : 0.66))
+                Capsule(style: .continuous).fill(Theme.raised.opacity(Theme.isDark ? 0.9 : 0.8))
             }
         }
     }

@@ -25,20 +25,6 @@ enum SettingsPage: String, Hashable {
     }
 }
 
-/// A Label whose icon is in the text color (white in dark themes,
-/// near-black in Light) rather than the accent, like Claude Duet's lists.
-struct MonoIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 16) {
-            configuration.icon
-                .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(Theme.text)
-                .frame(width: 26)
-            configuration.title
-        }
-    }
-}
-
 /// You: a profile card, then grouped rows like Claude Duet's Settings, each
 /// opening a page: account, companion, model, memory, check-in, look,
 /// voice and sound, iPhone access, Siri, about.
@@ -256,6 +242,15 @@ struct SettingsView: View {
             .accessibilityHidden(true)
     }
 
+    /// A setting's name with its outline icon in the text color, for toggles,
+    /// pickers and buttons (their own labels would take the accent).
+    private func mono(_ title: LocalizedStringKey, _ icon: String) -> some View {
+        HStack(spacing: 16) {
+            rowIcon(icon)
+            Text(title).foregroundStyle(Theme.text)
+        }
+    }
+
     private var chevron: some View {
         Image(systemName: "chevron.right")
             .font(.system(size: 13, weight: .semibold))
@@ -322,7 +317,7 @@ struct SettingsView: View {
         return page("Daily check-in") {
             Section {
                 Toggle(isOn: $settings.checkInOn) {
-                    Label("Daily check-in", systemImage: "bubble.left.and.text.bubble.right")
+                    mono("Daily check-in", "bubble.left.and.text.bubble.right")
                 }
                 if settings.checkInOn {
                     DatePicker("Time", selection: timeBinding(\.checkInMinutes), displayedComponents: .hourAndMinute)
@@ -341,7 +336,6 @@ struct SettingsView: View {
             .onChange(of: settings.checkInOn) { _, _ in reschedule() }
             .onChange(of: settings.checkInMinutes) { _, _ in reschedule() }
         }
-        .labelStyle(MonoIconLabelStyle())
     }
 
     private var lookPage: some View {
@@ -392,7 +386,7 @@ struct SettingsView: View {
                 Picker(selection: $settings.callLanguage) {
                     ForEach(BotSettings.callLanguages, id: \.id) { l in Text(verbatim: l.name).tag(l.id) }
                 } label: {
-                    Label("Call language", systemImage: "waveform")
+                    mono("Call language", "waveform")
                 }
             } header: {
                 Text("Calls")
@@ -403,7 +397,7 @@ struct SettingsView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label("Voice speed", systemImage: "hare")
+                        mono("Voice speed", "hare")
                         Spacer()
                         Text(verbatim: speedText).foregroundStyle(Theme.muted).monospacedDigit()
                     }
@@ -411,7 +405,7 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label("Voice volume", systemImage: "speaker.wave.2")
+                        mono("Voice volume", "speaker.wave.2")
                         Spacer()
                         Text(verbatim: "\(Int((settings.voiceVolume * 100).rounded()))%").foregroundStyle(Theme.muted).monospacedDigit()
                     }
@@ -419,7 +413,7 @@ struct SettingsView: View {
                 }
                 NavigationLink(value: SettingsPage.voices) {
                     HStack {
-                        Label("Voice", systemImage: "waveform")
+                        mono("Voice", "waveform")
                         Spacer()
                         Text(verbatim: voiceText).foregroundStyle(Theme.muted)
                             .id(voiceRefresh)
@@ -429,9 +423,9 @@ struct SettingsView: View {
                     sampler.play(companions.active, thai: settings.isThaiCall,
                                  speed: settings.voiceSpeed, volume: settings.voiceVolume)
                 } label: {
-                    Label("Play a sample", systemImage: "play.circle")
+                    mono("Play a sample", "play.circle")
                 }
-                Toggle(isOn: $settings.callSounds) { Label("Call sounds", systemImage: "phone.arrow.up.right") }
+                Toggle(isOn: $settings.callSounds) { mono("Call sounds", "phone.arrow.up.right") }
                 if settings.callSounds {
                     Picker(selection: Binding(get: { settings.ringtone }, set: { id in
                         settings.ringtone = id
@@ -439,19 +433,17 @@ struct SettingsView: View {
                     })) {
                         ForEach(Ringtone.all) { t in Text(verbatim: t.name).tag(t.id) }
                     } label: {
-                        Label("Ringtone", systemImage: "bell.and.waves.left.and.right")
+                        mono("Ringtone", "bell.and.waves.left.and.right")
                     }
                 }
-                Toggle(isOn: $settings.replySound) { Label("Sound when a reply arrives", systemImage: "bell") }
-                Toggle(isOn: $settings.haptics) { Label("Haptics", systemImage: "hand.tap") }
+                Toggle(isOn: $settings.replySound) { mono("Sound when a reply arrives", "bell") }
+                Toggle(isOn: $settings.haptics) { mono("Haptics", "hand.tap") }
             } header: {
                 Text("Sound")
             } footer: {
                 Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds ring while a call connects, then play a tone when it picks up and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nFor a more natural voice, download an Enhanced or Premium voice in iPhone Settings > Accessibility > Spoken Content > Voices. Lumina Bot uses the best one you have, or pick one under Voice.")
             }
         }
-        // Labels' icons follow the text color here too, like the list.
-        .labelStyle(MonoIconLabelStyle())
     }
 
     private var devicePage: some View {
@@ -477,7 +469,6 @@ struct SettingsView: View {
                 Text(deviceFooter)
             }
         }
-        .labelStyle(MonoIconLabelStyle())
     }
 
     private var siriPage: some View {
@@ -512,7 +503,7 @@ struct SettingsView: View {
     private func accessRow(_ title: LocalizedStringKey, icon: String, access: DeviceStore.Access,
                            ask: @escaping () async -> Void) -> some View {
         HStack {
-            Label(title, systemImage: icon)
+            mono(title, icon)
             Spacer()
             switch access {
             case .allowed:
