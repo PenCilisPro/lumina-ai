@@ -61,6 +61,14 @@ shot() { # theme screen [extra launch arguments]
 for screen in welcome chat attach models drawer settings; do
   shot lumina-dark "$screen"
 done
+# Memory (Dec 21): Settings › Memory and a reply with "Memory updated".
+mkdir -p "$OUT/memory"
+for theme in lumina-dark midnight light; do
+  for screen in settings-memory chat-memory; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
+  done
+done
 for screen in welcome chat attach; do
   shot light "$screen"
 done

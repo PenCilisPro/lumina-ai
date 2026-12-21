@@ -171,6 +171,9 @@ final class ChatStore {
 
     func stop() { task?.cancel() }
 
+    /// Under a reply after which the server saved something to memory.
+    nonisolated static var memoryNote: String { String(localized: "Saved to memory") }
+
     /// A check-in: the app asks the companion for a brief, and the chat
     /// shows "Morning check-in" instead of the request.
     func checkIn(_ kind: String, companion: Companion, settings: BotSettings, todos: TodoStore,
@@ -235,10 +238,13 @@ final class ChatStore {
         // and never on a call or a check-in.
         let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
             && !voice && checkIn == nil && Self.needsConnectors(trimmed)
+        // Memory (MemoryStore): what you've told any companion. A chat can
+        // save new facts from your message; a call or a check-in only reads.
+        let memoryUse: ChatMemory = (voice || checkIn != nil) ? .read : .use
         task = Task { [weak self] in
             guard let self else { return }
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
-                                          connectors: useConnectors, auth: auth,
+                                          connectors: useConnectors, memory: memoryUse, auth: auth,
                                           onProgress: { p in
                                               // In the chat the reply shows up whole once it's
                                               // written, with the typing dots until then. Only a
@@ -270,6 +276,7 @@ final class ChatStore {
                 m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
                 m.text = voice ? Self.joinLines(shown) : shown
                 if !fromCall, !notes.isEmpty { m.notes = notes }
+                if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
                 if !fromCall, !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
                     if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
@@ -643,7 +650,7 @@ final class ChatStore {
         persist()
         task = Task { [weak self] in
             guard let self else { return }
-            for c in queue {
+            for (turn, c) in queue.enumerated() {
                 let reply = BotMessage(role: .assistant, text: "", raw: "", speaker: c.id, call: callID)
                 var now = self.threads[gid] ?? []
                 now.append(reply)
@@ -654,7 +661,10 @@ final class ChatStore {
                                                 voice: voice, language: language,
                                                 tagged: tagged.contains { $0.id == c.id },
                                                 canReact: !voice && Self.canReact(in: now.dropLast()))
-                let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth,
+                // Only the first answer may save to memory: the rest would read
+                // the same message again and save it twice.
+                let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
+                                              memory: (voice || turn > 0) ? .read : .use, auth: auth,
                                               onProgress: { p in
                                                   // Whole replies in the chat; words as they come on a call.
                                                   guard voice else { return }
@@ -674,6 +684,7 @@ final class ChatStore {
                 self.edit(reply.id, in: gid) { m in
                     m.raw = shown
                     m.text = shown
+                    if r.memoryUpdated, !voice { m.notes = [Self.memoryNote] }
                     if r.cancelled {
                         stop = true
                         if shown.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(c.name) mid-reply.")) }

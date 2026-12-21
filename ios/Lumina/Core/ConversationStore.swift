@@ -192,7 +192,8 @@ final class ConversationStore {
             guard let self else { return }
             let r = await ReplyRunner.run(
                 messages: payload, model: modelID, effort: options.effort,
-                webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors, auth: auth,
+                webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
+                memory: .use, auth: auth,
                 onStatus: { s in
                     switch s {
                     case "searching_web": self.statusText = String(localized: "Searching the web…")
@@ -211,6 +212,7 @@ final class ConversationStore {
                 m.content = r.text
                 m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
                 m.thinkMs = r.thinkMs
+                if r.memoryUpdated { m.memoryUpdated = true }
                 if r.cancelled {
                     m.stopped = true
                     if r.text.isEmpty {

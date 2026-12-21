@@ -58,6 +58,14 @@ done
 for screen in chat; do
   shot lumina-dark "$screen"
 done
+# Memory (Dec 21): You › Memory, the row on You, and "Saved to memory" in a chat.
+mkdir -p "$OUT/memory"
+for theme in midnight light; do
+  for screen in settings-memory chat-memory; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
+  done
+done
 # Lumi working on the VM's screen, and the live screen sheet.
 for screen in screen-task vm-screen; do
   shot midnight "$screen"

@@ -10,8 +10,8 @@ import UserNotifications
 /// words. It's written when you open the app (up to 12 hours before the
 /// check-in) and again in the background shortly before it, when iOS lets
 /// the app refresh. The companion writes it from what Lumina remembers
-/// about you (the server adds your saved memories when `memory` is on and
-/// you haven't turned memory off), your list, your calendar and the recent
+/// about you (the server adds your saved memories, read only, unless you
+/// turned memory off in Settings > Memory), your list, your calendar and the recent
 /// chat. When the time comes it also appears in the chat as the
 /// companion's own message, so it reads as them texting you first.
 ///
@@ -337,8 +337,6 @@ enum DailyCheckIn {
         for m in recent {
             messages.append(["role": m.role == .user ? "user" : "assistant", "content": m.forModel])
         }
-        // A plain trigger line: no "I", "my" or "remember", so the server
-        // doesn't try to save it as a memory.
         messages.append(["role": "user", "content": "[daily check-in]"])
 
         let body: [String: Any] = [
@@ -348,7 +346,9 @@ enum DailyCheckIn {
             "temperature": 0.7,
             "max_tokens": 300,
             "reasoning_effort": "low",
-            "memory": true
+            // What Lumina remembers (MemoryStore): read only, so nothing
+            // from this request is saved. Off when the account turned memory off.
+            "memory": ChatMemory.read.bodyValue ?? false
         ]
         do {
             let token = try await auth.validAccessToken()

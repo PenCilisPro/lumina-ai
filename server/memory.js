@@ -234,7 +234,8 @@ async function apply(supa, token, change) {
   return changed;
 }
 
-/* opts: { supa, account, messages, key, nvidiaBase, model, fallbackModel }
+/* opts: { supa, account, messages, key, nvidiaBase, model, fallbackModel, readOnly }
+   readOnly: use the saved facts, save nothing from this message
    -> null (no memory for this message) or
       { block, settle(): Promise<boolean changed> }                    */
 async function prepare(opts) {
@@ -246,7 +247,7 @@ async function prepare(opts) {
   const message = lastUserText(opts.messages);
 
   let job = Promise.resolve(false);
-  if (looksPersonal(message)) {
+  if (!opts.readOnly && looksPersonal(message)) {
     job = askModel(opts, existing, message).then(function (d) {
       const change = cleanDecision(d, existing);
       if (!change.add.length && !change.remove.length) return false;

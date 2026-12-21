@@ -15,6 +15,7 @@ struct LuminaApp: App {
     @State private var tasks = TasksService()
     @State private var images = ImagesStore()
     @State private var sync = SyncService()
+    @State private var memory = MemoryStore()
     @State private var skills = SkillStore()
     @State private var connectors = ConnectorStore()
     /// The branded splash after the launch screen, once per cold start.
@@ -37,6 +38,7 @@ struct LuminaApp: App {
             .environment(tasks)
             .environment(images)
             .environment(sync)
+            .environment(memory)
             .environment(skills)
             .environment(connectors)
             .environment(language)

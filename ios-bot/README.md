@@ -156,7 +156,7 @@ first (`LuminaBot/Core/DailyCheckIn.swift`). It replaced the fixed
 morning brief and evening check-in notifications; "Plan my day" and
 "How was today?" on Home still ask for a brief any time.
 
-- Written by Lumina Flash through `/api/chat` with `memory: true`, so
+- Written by Lumina Flash through `/api/chat` with `memory: "read"`, so
   the server adds what Lumina remembers about you (none if you turned
   memory off on the website or desktop). It also sees your list, your
   calendar and the last few messages, in the companion's own voice.
