@@ -85,7 +85,7 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "attach", "models": chatID = DemoMode.chatID
+        case "chat", "chat-memory", "attach", "models": chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case let s where s.hasPrefix("settings"): sheet = .settings
         case let s where s.hasPrefix("tasks"): tab = .tasks
@@ -116,6 +116,7 @@ struct RootView: View {
     @Environment(TasksService.self) private var tasks
     @Environment(ImagesStore.self) private var images
     @Environment(SyncService.self) private var sync
+    @Environment(MemoryStore.self) private var memory
     @Environment(SkillStore.self) private var skills
     @Environment(ConnectorStore.self) private var connectors
     @Environment(\.scenePhase) private var scenePhase
@@ -162,6 +163,7 @@ struct RootView: View {
                 .environment(tasks)
                 .environment(images)
                 .environment(sync)
+                .environment(memory)
                 .environment(router)
                 .themedSheet()
         }

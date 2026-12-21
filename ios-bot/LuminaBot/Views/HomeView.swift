@@ -850,7 +850,8 @@ struct MessageRow: View {
                         }
                     }
                     ForEach(message.notes ?? [], id: \.self) { note in
-                        Label(note, systemImage: note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
+                        Label(note, systemImage: note == ChatStore.memoryNote ? "lightbulb.fill"
+                              : note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.accent)
                             .padding(.horizontal, 10)

@@ -12,7 +12,7 @@ final class NavState {
         switch DemoMode.screen {
         case "tasks", "todo-edit": return .tasks
         case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
-             "settings-look", "theme-demo": return .you
+             "settings-look", "theme-demo", "settings-memory": return .you
         default: return .bot
         }
     }()

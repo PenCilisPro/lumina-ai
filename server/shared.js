@@ -954,10 +954,13 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
      short system note, and a save that runs while the reply streams. Only
      ordinary chats ask for it; Lumina Code's agent and other callers don't. */
   let mem = null;
-  if (parsed.memory === true && !parsed.agent) {
+  /* memory: "read" (the iPhone apps' calls, check-ins and group chats)
+     adds the saved facts but never saves new ones from the message. */
+  if ((parsed.memory === true || parsed.memory === "read") && !parsed.agent) {
     try {
       mem = await require("./memory").prepare({
         supa: SUPA, account: account, messages: rawMessages, key: key, nvidiaBase: NVIDIA_BASE,
+        readOnly: parsed.memory === "read",
         model: process.env.LUMINA_MEMORY_MODEL || MODELS["lumina-flash"].fallbackId,
         fallbackModel: MODELS["lumina-flash"].id
       });

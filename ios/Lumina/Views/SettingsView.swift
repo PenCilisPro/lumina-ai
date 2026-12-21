@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(AccountState.self) private var account
     @Environment(SyncService.self) private var sync
     @Environment(AppLanguage.self) private var language
+    @Environment(MemoryStore.self) private var memory
     @Environment(\.dismiss) private var dismiss
 
     /// Screenshot mode opens a page of Settings (settings-appearance …).
@@ -49,6 +50,12 @@ struct SettingsView: View {
                     NavigationLink { AISettings() } label: {
                         row("AI", icon: "sparkles", value: settings.defaultModel)
                     }
+                    // Hidden until the account's memory table answers (js/memory-settings.js).
+                    if memory.isAvailable {
+                        NavigationLink { MemorySettings() } label: {
+                            row("Memory", icon: "lightbulb", value: memory.isOn ? String(localized: "On") : String(localized: "Off"))
+                        }
+                    }
                 }
                 .themedRows()
                 Section {
@@ -68,6 +75,7 @@ struct SettingsView: View {
                 case "appearance": AppearanceSettings()
                 case "chat": ChatSettings()
                 case "ai": AISettings()
+                case "memory": MemorySettings()
                 case "data": DataSettings()
                 case "account": AccountSettings()
                 default: AboutView()
@@ -84,6 +92,7 @@ struct SettingsView: View {
         }
         .tint(Theme.accent)
         .task { await playThemeSwitchDemo() }
+        .task { await memory.refresh(auth: auth) }
     }
 
     /// Screenshot mode: change the theme while Appearance is open, to show

@@ -51,6 +51,7 @@ enum LuminaAPI {
     /// POST /api/chat, streamed. `messages` already holds the system prompt.
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
                            webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                           memory: ChatMemory = .off,
                            tools: [[String: Any]]? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
@@ -74,6 +75,9 @@ enum LuminaAPI {
                     if webSearch { body["web_search"] = true }
                     if deepThink { body["deep_think"] = true }
                     if connectors { body["connectors"] = true }
+                    // Memory across chats (MemoryStore): the server adds the
+                    // saved facts unless the account turned memory off.
+                    if tools == nil, let m = memory.bodyValue { body["memory"] = m }
                     // Lumina Code on your VM (RunnerClient): the tools go to the
                     // model as function calling, like the desktop agent.
                     if let tools, !tools.isEmpty { body["agent"] = true; body["tools"] = tools }
@@ -150,6 +154,8 @@ struct ReplyResult {
     var reasoning = ""
     var thinkMs: Int? = nil
     var upstreamError = false
+    /// The server saved something new to memory from this message.
+    var memoryUpdated = false
     var error: Error? = nil
     var cancelled = false
 }
@@ -157,7 +163,8 @@ struct ReplyResult {
 enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
-                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, auth: AuthService,
+                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                    memory: ChatMemory = .off, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var r = ReplyResult()
@@ -166,7 +173,8 @@ enum ReplyRunner {
         do {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
-                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors, token: token)
+                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors,
+                                              memory: memory, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
@@ -177,6 +185,7 @@ enum ReplyRunner {
                     r.reasoning += t
                 case .status(let s):
                     if s == "upstream_error" { r.upstreamError = true }
+                    if s == "memory_updated" { r.memoryUpdated = true }
                     onStatus(s)
                 case .toolCall:
                     break   // only sent with tools; RunnerAgent handles those

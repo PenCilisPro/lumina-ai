@@ -16,6 +16,9 @@ struct MessageView: View {
     var onUpgrade: (() -> Void)? = nil
 
     @State private var copied = 0
+    @State private var showMemory = false
+    @Environment(AuthService.self) private var auth
+    @Environment(MemoryStore.self) private var memory
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
@@ -101,9 +104,35 @@ struct MessageView: View {
                 ErrorCard(error: error, onUpgrade: onUpgrade, onRetry: onRegenerate)
             }
 
+            if message.memoryUpdated == true && !isStreaming { memoryNote }
+
             if !isStreaming && !message.content.isEmpty { actions }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $showMemory) {
+            NavigationStack { MemorySettings(showsClose: true) }
+                .environment(auth)
+                .environment(memory)
+                .themedSheet()
+        }
+    }
+
+    /// "Memory updated" (js/chat.js .msg-memory): Lumina saved something
+    /// from the message before this reply. Opens Settings › Memory.
+    private var memoryNote: some View {
+        Button { showMemory = true } label: {
+            HStack(spacing: 6) {
+                Icon("lightbulb", size: 14)
+                Text("Memory updated")
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Theme.surface))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows what Lumina remembers")
     }
 
     /// Screen recordings (ios/scripts/animations.sh): copy twice, letting

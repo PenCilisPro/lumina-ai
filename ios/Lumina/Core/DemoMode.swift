@@ -6,7 +6,8 @@ import Foundation
 /// Launched with `-LuminaDemo YES`, the app skips sign-in with a stand-in
 /// session, shows sample chats held in memory (nothing is written to disk
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
-/// welcome, chat, drawer, settings, attach or models, or in Lumina Code:
+/// welcome, chat, chat-memory (a reply with "Memory updated" under it),
+/// drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
@@ -71,11 +72,28 @@ enum DemoMode {
         """)
         answer.reasoning = "The user wants a debounced search box in plain JavaScript."
         answer.thinkMs = 3000
-        return [
-            conv(chatID, "Debounce a search input", ago: hour / 6, [
+        // chat-memory: a reply after which Lumina saved something to memory.
+        var remembered = ChatMessage(role: .assistant, content: """
+        Ten minutes a day is plenty if it's the same ten every day:
+
+        1. **3 min:** review yesterday's flashcards.
+        2. **4 min:** five new N4 words, said out loud.
+        3. **3 min:** read one short graded story.
+
+        July is about 28 weeks away, so that's roughly 700 new words by the exam.
+        """)
+        remembered.memoryUpdated = true
+        let first = screen == "chat-memory"
+            ? conv(chatID, "Daily Japanese routine", ago: hour / 6, [
+                ChatMessage(role: .user, content: "I'm learning Japanese and I take the JLPT N4 in July. Give me a 10-minute daily routine."),
+                remembered
+            ])
+            : conv(chatID, "Debounce a search input", ago: hour / 6, [
                 ChatMessage(role: .user, content: "How do I debounce a search box in vanilla JS?"),
                 answer
-            ]),
+            ])
+        return [
+            first,
             conv("demo-trip", "Plan a 3-day trip to Chiang Mai", ago: 2 * hour),
             conv("demo-page", "Landing page for a coffee shop", ago: 5 * hour, [
                 ChatMessage(role: .user, content: "Make a simple landing page for my coffee shop, Slow Pour."),
