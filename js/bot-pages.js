@@ -209,7 +209,7 @@
           range("voiceSpeed", "Speaking speed", 0.7, 1.3, p.voiceSpeed) + range("voiceVolume", "Voice volume", 0.2, 1, p.voiceVolume) + "</div>" +
         '<p class="bp-note">' + te("Automatic listens for Thai and English and answers in the one you just spoke.") + "</p>" +
         "<h3>" + te("Voices") + "</h3>" + '<div class="bp-group">' + voices + "</div>" +
-        '<p class="bp-note">' + te("These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
+        '<p class="bp-note">' + te(LM.tts.own ? "The ones marked Natural are Lumina's own and run on this computer. The first call in a language downloads them once. The others come with Windows." : "These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
         "<h3>" + te("Sound") + "</h3>" + '<div class="bp-group">' + sw("callSounds", "Call sounds", p.callSounds) + sw("replySound", "Sound when a reply arrives", p.replySound) + "</div>" +
         "<h3>" + te("Ringtone") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
           return '<button type="button" class="bp-row" data-tone="' + t.id + '" aria-pressed="' + (t.id === p.ringtone) + '"><span class="bp-label">' + te(t.name) + "</span>" + (t.id === p.ringtone ? icon("check", "bp-on") : "") + "</button>";
@@ -236,15 +236,14 @@
     A.paint(el);
   }
 
+  let sampling = null;
   function sample(id) {
     const b = S.companion(id), lang = S.prefs().callLanguage === "th-TH" || (S.prefs().callLanguage === "auto" && /^th/.test(navigator.language || "")) ? "th-TH" : "en-US";
-    const u = new SpeechSynthesisUtterance(lang === "th-TH" ? "สวัสดี เราชื่อ" + b.name + " วันนี้เป็นไงบ้าง" : "Hey, it's " + b.name + ". How's your day going?");
-    const how = LM.bot.voiceOf(id, lang);
-    u.lang = lang;
-    if (how.voice) u.voice = how.voice;
-    u.rate = how.rate; u.pitch = how.pitch; u.volume = how.volume;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    const text = lang === "th-TH" ? "สวัสดี เราชื่อ" + b.name + " วันนี้เป็นไงบ้าง" : "Hey, it's " + b.name + ". How's your day going?";
+    if (sampling) sampling.cancel();
+    LM.tts.warm([lang]);
+    sampling = LM.tts.line(text, Object.assign({ lang: lang }, LM.bot.voiceOf(id, lang)));
+    sampling.play(function () { /* started */ }, function () { sampling = null; });
   }
 
   /* one set of listeners for both pages; go(page) moves inside You */

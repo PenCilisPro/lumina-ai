@@ -70,7 +70,9 @@ jobs:
           done
           bad=0
           for p in "${pids[@]}"; do wait $p || bad=1; done
-          for s in clean old mic crash quit; do echo "== $s"; grep -vE '^ +\{"s"' health-$s.log; done
+          # alone, because it is timed; Whisper then has to understand what was said
+          HEAR_BACK=1 node tools/desktop-health.js desktop/out/win-unpacked/Lumina.exe voice health > health-voice.log 2>&1 || bad=1
+          for s in clean old mic crash quit voice; do echo "== $s"; grep -vE '^ +\{"s"' health-$s.log; done
           exit $bad
       - uses: actions/upload-artifact@v4
         if: always()

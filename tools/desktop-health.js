@@ -16,6 +16,9 @@
      quit    the page hangs and Lumina is quit: it must really end, because
              a waiting update installs then
      speed   seconds per spoken turn (needs speech.wav, and thai.wav after it)
+     voice   Lumina's own voice: really downloaded, timed in English and Thai,
+             used in a call, and gone from memory afterwards. The sound is
+             kept as .wav files. HEAR_BACK=1: Whisper must understand it
 
    A pretend server answers everything: nobody signs in to anything real and
    no model is called. Only the on-device speech model is really downloaded.
@@ -147,8 +150,8 @@ async function main() {
   args.push("--use-file-for-fake-audio-capture=" + (WAV ? path.resolve(WAV) : speechLikeWav(path.join(profile, "talk.wav"))));
   const isDir = fs.statSync(APP).isDirectory();
   const el = await _electron.launch({
-    executablePath: isDir ? undefined : path.resolve(APP), args: (isDir ? [path.resolve(APP)] : []).concat(args),
-    env: Object.assign({}, process.env, { LUMINA_BACKEND: "http://127.0.0.1:" + server.address().port, LUMINA_NO_UPDATES: "1" })
+    executablePath: isDir ? require(path.resolve(APP, "node_modules/electron")) : path.resolve(APP), args: (isDir ? [path.resolve(APP)] : []).concat(args),
+    env: Object.assign({}, process.env, { LUMINA_BACKEND: "http://127.0.0.1:" + server.address().port, LUMINA_NO_UPDATES: "1" }, SCENARIO === "voice" ? { LUMINA_VOICE_REST_MS: "15000" } : {})
   });
   let sampling = true;
   const proc = el.process();
@@ -234,6 +237,82 @@ async function main() {
       if (th) check("Thai is heard as Thai", out.speed.thai.every((x) => x.lang === "th-TH" && /[\u0E00-\u0E7F]{4}/.test(x.text)));
       const g = await within(page.evaluate(() => Math.round(window.__gap)), 90000);
       check("the window keeps answering", typeof g === "number" && g < 1500, { longestPauseMs: g });
+    }
+
+    if (SCENARIO === "voice") {
+      const total = () => (out.samples.slice(-1)[0] || {}).total;
+      const st = await within(page.evaluate(() => LM.tts.own), 5000);
+      check("this computer can have Lumina's own voice", st && st.supported, st);
+      note("downloading both voices");
+      const d0 = Date.now();
+      await page.evaluate(() => { LM.tts.warm(["en-US", "th-TH"]); });
+      const got = await within(page.waitForFunction(() => LM.tts.ready("en") && LM.tts.ready("th"), null, { timeout: 240000, polling: 250 }), 241000);
+      check("both voices arrive", got && !got.late && !got.failed, { ms: Date.now() - d0, status: await page.evaluate(() => LM.tts.own) });
+      const before = total();
+      const lines = [
+        ["en-cold", "en-US", "Hi, I'm Lumi. How's your day going?"],
+        ["en", "en-US", "You have a meeting at 9:30 tomorrow, so remember to send the file on Discord."],
+        ["th-cold", "th-TH", "สวัสดี เราชื่อลูมิ วันนี้เป็นไงบ้าง"],
+        ["th", "th-TH", "พรุ่งนี้มีประชุมตอน 9:30 น. อย่าลืมส่งไฟล์ให้ครูก่อนหกโมงเย็นนะ"]
+      ];
+      out.voice = {};
+      for (const [name, lang, text] of lines) {
+        const r = await within(page.evaluate(async (x) => {
+          const parts = [];
+          if (!window.__parts) luminaDesktop.voice.onAudio((m) => { if (m.pcm) window.__parts.push([Array.from(m.pcm), m.pause]); });
+          window.__parts = parts;
+          const s = performance.now(), v = LM.tts.best(x.lang);
+          let first = 0;
+          await new Promise((yes) => LM.tts.line(x.text, { lang: x.lang, voice: v, rate: 1 }).play(() => { first = performance.now() - s; }, yes));
+          return { voice: v.name, firstSoundMs: Math.round(first), endedMs: Math.round(performance.now() - s), parts };
+        }, { lang, text }), 90000);
+        if (!r || !r.parts) { check(name + ": the line is read", false, r); continue; }
+        const pcm = [].concat(...r.parts.map((p) => p[0].concat(new Array(Math.round(p[1] * 24000)).fill(0))));
+        const b = Buffer.alloc(44 + pcm.length * 2);
+        b.write("RIFF", 0); b.writeUInt32LE(36 + pcm.length * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+        b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(pcm.length * 2, 40);
+        pcm.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
+        fs.writeFileSync(path.join(OUTDIR, "voice-" + name + ".wav"), b);
+        out.voice[name] = { voice: r.voice, firstSoundMs: r.firstSoundMs, endedMs: r.endedMs, seconds: Math.round(pcm.length / 240) / 100 };
+        check(name + ": read by Lumina's own voice", r.parts.length && /Lumina/.test(r.voice) && r.firstSoundMs < (/cold/.test(name) ? 15000 : 8000), out.voice[name]);
+        if (process.env.HEAR_BACK === "1") {
+          const heard = await within(page.evaluate(async (x) => {
+            const n = Math.floor(x.pcm.length * 2 / 3), p = new Float32Array(n);
+            for (let i = 0; i < n; i++) { const k = i * 1.5, a = Math.floor(k); p[i] = x.pcm[a] + ((x.pcm[a + 1] || 0) - x.pcm[a]) * (k - a); }
+            return (await LM.whisper.hear("voice", p, { lang: x.lang, auto: false })).text;
+          }, { pcm, lang }), 180000);
+          out.voice[name].heardBack = heard;
+          const key = { "en-cold": /lum+[iyea]*.*day going/i, en: /meeting.*(9|nine).*discord/i, "th-cold": /สวัสดี|วันนี้/, th: /ประชุม|พรุ่งนี้|ไฟล์|ครู/ }[name];
+          check(name + ": Whisper understands it", key.test(String(heard)), heard);
+        }
+      }
+      if (process.env.HEAR_BACK === "1") await page.evaluate(() => LM.whisper.end("voice"));
+
+      note("a call: something is heard, a reply is written word by word");
+      const turn = await within(page.evaluate(async () => {
+        const real = LM.whisper, log = { phases: [] };
+        LM.whisper = { ready: () => true, use: () => Promise.resolve(), rest() { /* nothing to end */ }, hear: async () => (log.heard ? { text: "", lang: "en-US", ms: 100 } : { text: "what should I do today", lang: "en-US", ms: 100 }) };
+        const words = "Start with the chemistry sheet, because it's due first. Then take a break and go outside for a while. After that, finish the video.".split(/(?<= )/);
+        const host = {
+          bot: true, title: "Lumi", who: "lumi", members: [], lang: "en-US", auto: false, setLang() { /* fixed */ }, mount() { /* no face */ }, busy: () => false, stop() { /* done */ },
+          onPhase: (p) => log.phases.push([p, Math.round(performance.now())]),
+          send: async (text, o) => { log.heard = log.heard || performance.now(); for (const w of words) { await new Promise((r) => setTimeout(r, 60)); log.firstWord = log.firstWord || performance.now(); o.delta(w); } return {}; }
+        };
+        LM.voice.start(host);
+        await new Promise((r) => { const i = setInterval(() => { const p = log.phases.map((x) => x[0]), s = p.lastIndexOf("speaking"); if (s > 0 && p.indexOf("listening", s) > 0) { clearInterval(i); r(); } }, 50); setTimeout(r, 50000); });
+        LM.voice.stop();
+        LM.whisper = real;
+        const speaking = log.phases.filter((p) => p[0] === "speaking").map((p) => p[1]);
+        return { firstWordToVoiceMs: Math.round(speaking[0] - log.firstWord), sentences: speaking.length, tookMs: Math.round(speaking[speaking.length - 1] - speaking[0]), phases: log.phases.map((p) => p[0]).join(" ") };
+      }), 70000);
+      out.voice.call = turn;
+      check("in a call the voice starts while the reply is still being written", turn && turn.sentences >= 3 && turn.firstWordToVoiceMs < 6000, turn);
+      const g = await within(page.evaluate(() => Math.round(window.__gap)), 5000);
+      check("the window keeps answering", typeof g === "number" && g < 1500, { longestPauseMs: g });
+      const top = Math.max(...out.samples.map((x) => x.total));
+      await sleep(22000);
+      check("the voice's memory comes back", total() < before + 120, { before, highest: top, after: total() });
+      check("no page errors", !out.errors.length, out.errors.slice(0, 5));
     }
 
     if (SCENARIO === "clean" || SCENARIO === "old") {

@@ -25,6 +25,9 @@
       "output": "out",
       "buildResources": "build"
     },
+    "asarUnpack": [
+      "**/onnxruntime-node/**"
+    ],
     "files": [
       "main.js",
       "preload.js",
@@ -65,6 +68,11 @@
           "from": "build/node",
           "to": "node"
         }
+      ],
+      "files": [
+        "!**/onnxruntime-node/bin/*/{darwin,linux}/**",
+        "!**/onnxruntime-node/bin/*/*/arm64/**",
+        "!**/onnxruntime-node/bin/**/*{cuda,tensorrt}*"
       ]
     },
     "nsis": {
@@ -77,14 +85,24 @@
         "dmg"
       ],
       "category": "public.app-category.developer-tools",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "files": [
+        "!**/onnxruntime-node/bin/*/{win32,linux}/**",
+        "!**/onnxruntime-node/bin/*/*/x64/**",
+        "!**/onnxruntime-node/bin/**/*{cuda,tensorrt}*"
+      ]
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Development",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "files": [
+        "!**/onnxruntime-node/bin/*/{win32,darwin}/**",
+        "!**/onnxruntime-node/bin/*/*/arm64/**",
+        "!**/onnxruntime-node/bin/**/*{cuda,tensorrt}*"
+      ]
     },
     "publish": [
       {
@@ -94,6 +112,7 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "onnxruntime-node": "1.31.1"
   }
 }

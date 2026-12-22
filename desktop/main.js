@@ -8,7 +8,7 @@
      folders listed in Settings → Background & remote.                  */
 "use strict";
 
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, Tray, nativeImage, nativeTheme, globalShortcut, Notification } = require("electron");
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, Menu, Tray, nativeImage, nativeTheme, globalShortcut, Notification, utilityProcess } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -21,6 +21,7 @@ const oauth = require("./lib/oauth");
 const remote = require("./lib/remote");
 const updatesLib = require("./lib/updates");
 const errors = require("./lib/errors");
+const { createVoice } = require("./lib/voice");
 
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
@@ -553,6 +554,25 @@ on("desktop:openEvent", async function (e, text) {
 /* a click on one of the bot's notifications brings the window back from the tray */
 on("desktop:show", function () { showWindow(); return true; });
 
+/* Lumina's own voice (lib/voice): made in a process of its own, played by the page */
+let voice = null;
+function ownVoice() {
+  if (!voice) voice = createVoice({
+    dir: path.join(app.getPath("userData"), "voices"),
+    restMs: +process.env.LUMINA_VOICE_REST_MS || 0,
+    fork: function () { return utilityProcess.fork(path.join(__dirname, "lib", "voice", "host.js"), [], { serviceName: "Lumina voice" }); },
+    fetch: function (url) { return net.fetch(url); },
+    send: function (channel, value) { if (win && !win.isDestroyed()) win.webContents.send(channel, value); },
+    log: function (e, place) { errors.report({ kind: "Voice", message: e.message, place: place }); }
+  });
+  return voice;
+}
+on("voice:status", function () { return ownVoice().status(); });
+on("voice:prepare", function (e, lang) { return ownVoice().prepare(lang === "th" ? "th" : "en"); });
+on("voice:warm", function (e, lang) { return ownVoice().warm(lang === "th" ? "th" : "en"); });
+on("voice:say", function (e, line) { return ownVoice().say(line || {}); });
+on("voice:skip", function (e, id) { ownVoice().skip(id); return true; });
+
 /* error tracking: main-process exceptions and crashed processes (lib/errors.js) */
 errors.install(app);
 
@@ -582,7 +602,7 @@ if (!app.requestSingleInstanceLock()) {
     setupUpdates();
     app.on("activate", showWindow);
   });
-  app.on("before-quit", function () { quitting = true; dropStuckPage(); if (service) service.stop(); });
+  app.on("before-quit", function () { quitting = true; dropStuckPage(); if (voice) voice.stop(); if (service) service.stop(); });
   app.on("before-quit-for-update", function () { quitting = true; });   /* electron-updater */
   app.on("will-quit", function () { try { globalShortcut.unregisterAll(); } catch (e) { /* ignore */ } });
   app.on("window-all-closed", function () { oauth.cancel(); tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
