@@ -110,6 +110,48 @@ test("other servers still use dynamic registration", async function (t) {
   assert.deepEqual(JSON.parse(reg.body).redirect_uris, [CALLBACK]);
 });
 
+/* Clerk lets anyone connect and list the tools, then refuses every one of
+   them. Lumina used to save that as "connected". */
+test("a service that lets anyone look first still gets its sign-in; an open one connects straight away", async function (t) {
+  const shared = require("../server/shared");
+  const env = { LUMINA_CONNECTOR_KEY: process.env.LUMINA_CONNECTOR_KEY, SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY };
+  process.env.LUMINA_CONNECTOR_KEY = "11".repeat(32);
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test";
+  t.after(function () { Object.keys(env).forEach(function (k) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }); });
+  fakeDns(t);
+  t.mock.method(shared, "identify", async function () { return { ok: true, account: { id: "u1", plan: "pro" } }; });
+  const clerk = connectors.CATALOG.find(function (c) { return c.id === "clerk"; }).url;
+  const astro = connectors.CATALOG.find(function (c) { return c.id === "astro"; }).url;
+  const saved = [];
+  t.mock.method(globalThis, "fetch", async function (url, init) {
+    url = String(url);
+    const body = init && init.body ? String(init.body) : "";
+    if (url === clerk || url === astro) {
+      const m = JSON.parse(body);
+      return json({ jsonrpc: "2.0", id: m.id || 0, result: m.method === "tools/list" ? { tools: [{ name: "list" }] } : { protocolVersion: "2025-06-18" } })();
+    }
+    if (url === new URL(clerk).origin + "/.well-known/oauth-protected-resource/mcp") return json({ resource: clerk, authorization_servers: ["https://auth.clerk.test"] })();
+    if (url === "https://auth.clerk.test/.well-known/oauth-authorization-server") return json({ authorization_endpoint: "https://auth.clerk.test/authorize", token_endpoint: "https://auth.clerk.test/token", registration_endpoint: "https://auth.clerk.test/register" })();
+    if (url === "https://auth.clerk.test/register") return json({ client_id: "lumina-1" }, 201)();
+    if (/lumina_connectors/.test(url)) {
+      if (init && init.method === "POST") { const row = Object.assign({ id: "r1" }, JSON.parse(body)); saved.push(row); return json([row], 201)(); }
+      return json([])();
+    }
+    return new Response("not found", { status: 404 });
+  });
+  const connect = function (url) { return connectors.api("POST", new URLSearchParams(), { kind: "mcp", url: url }, "Bearer x", { host: "lumina.example" }); };
+
+  const a = await connect(clerk);
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.match(a.body.url || "", /^https:\/\/auth\.clerk\.test\/authorize\?/, "Clerk's sign-in page opens");
+  assert.equal(saved.length, 0, "nothing is saved before the sign-in");
+
+  const b = await connect(astro);
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.equal(b.body.connector && b.body.connector.url, astro);
+  assert.equal(saved.length, 1);
+});
+
 test("the user's own app wins over a client ID document", async function (t) {
   fakeDns(t);
   fakeFetch(t, authServer({ client_id_metadata_document_supported: true }));

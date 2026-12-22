@@ -5,7 +5,8 @@
      node tools/check-connectors.js            all of them
      node tools/check-connectors.js linear     only these ids
 
-   For each one: does it speak MCP without a sign-in, or ask for one, and
+   For each one: does it speak MCP without a sign-in (then our list must say
+   open: true, or it must publish a sign-in we can ask for), or ask for one, and
    if it asks, does it publish a sign-in Lumina can use? Nothing is signed
    in to, and no app is registered with anyone. Exits 1 if something in
    the list can't be used. Needs open network access.                    */
