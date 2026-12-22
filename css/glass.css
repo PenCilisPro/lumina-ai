@@ -114,7 +114,7 @@
 /* welcome chips: glass tint and rim without backdrop-filter, which would
    lift them into their own stacking layer above the model picker      */
 :root[data-ui="glass"] .suggestion,
-:root[data-ui="glass"] .bot-suggestion {
+:root[data-ui="glass"] .bot-chip {
   background-color: color-mix(in srgb, var(--bg-primary) 40%, transparent);
   background-image: var(--glass-shine);
   border: 1px solid var(--glass-edge);

@@ -1449,11 +1449,6 @@ body[data-view="bot"] .topbar-model { display: none; }
 .attach-menu-note { margin: 4px 10px 6px; font-size: 12px; color: var(--text-muted); }
 .attach-menu-wrap.open .attach-btn { background: var(--bg-hover); }
 
-/* bot composer: + on the left of the hint */
-#bot-composer-area .composer-bottom { justify-content: flex-start; }
-#bot-composer-area .bot-hint { flex: 1; min-width: 0; }
-@media (max-width: 560px) { #bot-composer-area .bot-hint { display: none; } #bot-send { margin-left: auto; } }
-
 /* ================= Lumina Code: tray + button in the terminal ================= */
 
 .term-attach { align-self: center; }
