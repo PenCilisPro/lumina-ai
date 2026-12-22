@@ -126,6 +126,7 @@ extension ChatStore {
         l.todos.loadIfLocked()
         l.companions.loadIfLocked()
         guard !locked else { return }
+        BackgroundReplies.shared.handedOver = false
         BackgroundReplies.shared.cancelAll()       // from here on the app does it itself
         ServerReplies.flushStops(auth: l.auth)
         retries = 0
@@ -174,15 +175,18 @@ extension ChatStore {
     }
 
     /// The app leaves the screen: iOS gives it a few seconds to finish, and
-    /// keeps the rest of the waiting and sending for later.
+    /// keeps the rest of the waiting and sending for later. Called while the
+    /// app is only inactive: what's started once it's in the background, iOS
+    /// puts off for as long as it likes.
     func leave() {
         flush()
-        guard !demo, !locked, let l = live else { return }
+        guard !demo, !locked, !BackgroundReplies.shared.handedOver, let l = live else { return }
         let current = ticket
         let held = threads.keys.compactMap { cid -> Companion? in
             heldMessage(cid) == nil ? nil : l.companions.all.first { $0.id == cid }
         }
         guard current != nil || !held.isEmpty else { return }
+        BackgroundReplies.shared.handedOver = true
 
         let extra = ExtraTime()
         Task {
@@ -198,7 +202,7 @@ extension ChatStore {
                     }
                 }
             }
-            while ticket != nil, extra.isOn { try? await Task.sleep(for: .seconds(0.5)) }
+            while ticket != nil, extra.isOn, BackgroundReplies.shared.handedOver { try? await Task.sleep(for: .seconds(0.5)) }
             extra.end()
         }
     }

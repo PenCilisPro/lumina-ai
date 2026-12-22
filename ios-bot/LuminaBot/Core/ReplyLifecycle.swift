@@ -29,7 +29,7 @@ struct ReplyLifecycle: ViewModifier {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { resume() }
-                if phase == .background { chat.leave() }
+                if phase != .active { chat.leave() }
             }
             .onReceive(NotificationCenter.default.publisher(for: ReplyNotes.open)) { note in
                 if let id = note.object as? String { open(id) }
