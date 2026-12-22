@@ -249,14 +249,8 @@ struct HomeView: View {
                                           selected = nil
                                           reporting = m
                                       },
-                                      onEdit: chat.canEdit(m.id, in: threadID) ? {
-                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
-                                          startEdit(m)
-                                      } : nil,
-                                      onRedo: chat.canRedo(m.id, in: threadID) ? {
-                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
-                                          redo(m)
-                                      } : nil,
+                                      onEdit: editAction(m),
+                                      onRedo: redoAction(m),
                                       onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
                     .transition(.opacity)
                     .zIndex(2)
@@ -279,14 +273,6 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .sheetBackground()
         }
-        .sheet(isPresented: $searching) {
-            ChatSearchView { hit in open(hit) }
-                .environment(chat)
-                .environment(companions)
-                .presentationDetents([.large])
-                .sheetBackground()
-        }
-        .onChange(of: threadID) { _, _ in if editing != nil { cancelEdit() } }
         .sheet(isPresented: $showHistory) {
             CallHistoryView(thread: threadID, companion: companion, members: members)
                 .environment(chat)
@@ -313,9 +299,6 @@ struct HomeView: View {
             if LumiCallBridge.pendingStart { startLumiCall() }
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
-        .onChange(of: AppLock.shared.locked) { _, locked in
-            if !locked && LumiCallBridge.pendingStart { startLumiCall() }
-        }
         .fullScreenCover(isPresented: $calling) {
             CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage,
                      autoLanguage: settings.callLanguage == "auto", autoLanguages: settings.autoLanguages)
@@ -437,6 +420,17 @@ struct HomeView: View {
         .padding(.top, 6)
         .padding(.bottom, 4)
         .animation(reduceMotion ? nil : Motion.settle, value: messages.isEmpty)
+        .sheet(isPresented: $searching) {
+            ChatSearchView { hit in open(hit) }
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .onChange(of: threadID) { _, _ in if editing != nil { cancelEdit() } }
+        .onChange(of: AppLock.shared.locked) { _, locked in
+            if !locked && LumiCallBridge.pendingStart { startLumiCall() }
+        }
     }
 
     /// An empty chat: the companion (or the group's faces) and one line.
@@ -836,6 +830,23 @@ struct HomeView: View {
             chat.redoGroup(m.id, group: group, members: members, settings: settings, todos: todos, auth: auth, account: account)
         } else {
             chat.redo(m.id, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        }
+    }
+
+    /// Edit and Try again in the hold menu, where they apply.
+    private func editAction(_ m: BotMessage) -> (() -> Void)? {
+        guard chat.canEdit(m.id, in: threadID) else { return nil }
+        return {
+            withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+            startEdit(m)
+        }
+    }
+
+    private func redoAction(_ m: BotMessage) -> (() -> Void)? {
+        guard chat.canRedo(m.id, in: threadID) else { return nil }
+        return {
+            withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+            redo(m)
         }
     }
 

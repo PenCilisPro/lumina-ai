@@ -170,7 +170,7 @@ struct SettingsView: View {
                                         language: String(settings.resolvedCallLanguage.prefix(2)),
                                         onChange: { voiceRefresh += 1 })
                     case .device: devicePage
-                    case .lock: LockSettings(onChange: { DailyCheckIn.lockChanged(companion: companions.active) })
+                    case .lock: LockSettings(changed: { DailyCheckIn.lockChanged(companion: companions.active) })
                     case .siri: siriPage
                     case .about: aboutPage
                     }
