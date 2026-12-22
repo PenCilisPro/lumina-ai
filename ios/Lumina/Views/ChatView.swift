@@ -64,7 +64,11 @@ struct ChatView: View {
         }
         // iOS stops the microphone in the background, so the call ends there.
         .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
-        .onAppear { if DemoMode.screen.hasPrefix("call") { startCall() } }
+        .onAppear {
+            // So the first call or mic tap doesn't wait for the voice list.
+            VoiceCatalog.warm()
+            if DemoMode.screen.hasPrefix("call") { startCall() }
+        }
         .haptic(.impact(weight: .light), trigger: sendCount)
         // Which connectors the account has, so replies can use them.
         .task { if !connectors.loaded && account.canUse(space: "connectors") { await connectors.load(auth: auth) } }

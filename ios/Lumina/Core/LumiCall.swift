@@ -2,7 +2,7 @@ import AVFoundation
 import Observation
 
 /// A voice call with Lumi inside the chat, all on the phone (a slimmer
-/// version of ios-bot/LuminaBot/Core/VoiceCall.swift): SpeechEars turns what
+/// version of ios-bot/LuminaBot/Core/VoiceCall.swift): Listener turns what
 /// you say into text, it goes into the chat like any message, and the phone
 /// reads the reply, each stretch in a voice for its own language. A pause of about a second ends your
 /// turn; tapping Lumi while it talks cuts it off.
@@ -38,7 +38,7 @@ final class LumiCall: NSObject {
     /// Sends what you said; set by the chat.
     @ObservationIgnored var onUtterance: (String) -> Void = { _ in }
 
-    @ObservationIgnored private var ears: SpeechEars?
+    @ObservationIgnored private var mic: Listener?
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
     @ObservationIgnored private var silence: Task<Void, Never>?
     /// Parts of the reply still to be read (Thai and English are read as
@@ -70,13 +70,13 @@ final class LumiCall: NSObject {
 
     func start() async {
         if DemoMode.isOn { await playDemo(); return }
-        let allowed = await SpeechEars.allowed()
+        let allowed = await Listener.allowed()
         guard phase == .starting else { return }
         guard allowed else {
             phase = .failed(String(localized: "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings."))
             return
         }
-        let e = SpeechEars(language: language, auto: auto)
+        let e = Listener(language: language)
         guard e.available else {
             phase = .failed(String(localized: "Speech recognition isn't available right now."))
             return
@@ -90,7 +90,7 @@ final class LumiCall: NSObject {
             guard let self, self.phase == .listening else { return }
             if self.heard.isEmpty { self.listenSoon() } else { self.finishTurn() }
         }
-        ears = e
+        mic = e
         do {
             // Not .voiceChat: it turns the phone's own playback way down. The
             // call takes turns, so it doesn't need echo cancelling.
@@ -116,26 +116,27 @@ final class LumiCall: NSObject {
         }
     }
 
-    /// Automatic, or one language only, from your next sentence on. Kept
-    /// for the mic and the next call too.
-    func listen(in choice: String) {
+    /// Automatic (and which languages it listens for), or one language only,
+    /// from your next sentence on. Kept for the mic and the next call too.
+    func listen(in choice: String, languages: [String]? = nil) {
         VoiceLanguage.choice = choice
+        if let languages { VoiceLanguage.picked = languages }
         auto = choice == VoiceLanguage.auto
         if !auto { language = choice }
         guard !DemoMode.isOn else { return }
-        ears?.use(language: language, auto: auto)
+        mic?.use(language)
         if phase == .listening { listen() }
     }
 
     // MARK: - Listening
 
     private func listen() {
-        guard phase != .ended, !DemoMode.isOn, let ears else { return }
+        guard phase != .ended, !DemoMode.isOn, let mic else { return }
         stopListening()
         heard = ""
         phase = .listening
         guard !muted else { return }
-        do { try ears.start() } catch {
+        do { try mic.start() } catch {
             phase = .failed(String(localized: "Couldn't use the microphone."))
         }
     }
@@ -160,15 +161,15 @@ final class LumiCall: NSObject {
     }
 
     private func finishTurn() {
-        guard phase == .listening, let ears else { return }
+        guard phase == .listening, let mic else { return }
         silence?.cancel()
         silence = nil
         phase = .thinking
         saying = ""
         Task {
-            let text = await ears.finish()
+            let text = await mic.finish()
             guard phase == .thinking else { return }
-            language = ears.language
+            language = mic.language
             guard !text.isEmpty else { listen(); return }
             heard = text
             onUtterance(text)
@@ -178,7 +179,7 @@ final class LumiCall: NSObject {
     private func stopListening() {
         silence?.cancel()
         silence = nil
-        ears?.stop()
+        mic?.stop()
     }
 
     // MARK: - Speaking
@@ -194,7 +195,7 @@ final class LumiCall: NSObject {
         let outs = s.currentRoute.outputs.map(\.portType)
         // The loudspeaker, unless headphones or a car are connected.
         if outs.isEmpty || outs.contains(.builtInReceiver) { try? s.overrideOutputAudioPort(.speaker) }
-        let parts = SpeechEars.segments(spoken, fallback: String(language.prefix(2)))
+        let parts = SpeechLanguages.segments(spoken, languages: VoiceLanguage.listening(preferred: language))
         unread = parts.count
         for (i, part) in parts.enumerated() {
             let u = Self.utterance(part.text, lang: part.lang)
@@ -227,7 +228,7 @@ final class LumiCall: NSObject {
     /// The best real voice on the phone for a language. The old Mac voices
     /// (Fred, Albert...) and novelty voices sound robotic, so they go last.
     private static func voice(for lang: String) -> AVSpeechSynthesisVoice? {
-        let all = AVSpeechSynthesisVoice.speechVoices().filter {
+        let all = VoiceCatalog.all().filter {
             $0.language.hasPrefix(lang) && !$0.voiceTraits.contains(.isNoveltyVoice)
                 && !$0.voiceTraits.contains(.isPersonalVoice) && !$0.identifier.contains("speech.synthesis")
         }

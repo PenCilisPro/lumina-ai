@@ -3,7 +3,7 @@ import Observation
 
 /// The mic in the composer: you talk, the words appear in the text box, and
 /// you send them like anything you typed. Nothing is sent by itself. It
-/// listens in the same languages as calls (SpeechEars).
+/// listens in the same languages as calls (Listener).
 @MainActor
 @Observable
 final class Dictation {
@@ -13,18 +13,18 @@ final class Dictation {
     /// Why the mic couldn't start, shown under the composer.
     var problem: String?
 
-    @ObservationIgnored private var ears: SpeechEars?
+    @ObservationIgnored private var mic: Listener?
 
     /// `recent` is the last thing you wrote, to guess the language from.
     func start(recent: String?) async {
         guard !listening else { return }
         problem = nil
         text = ""
-        guard await SpeechEars.allowed() else {
+        guard await Listener.allowed() else {
             problem = String(localized: "The mic needs microphone and speech recognition access. You can turn them on for Lumina in Settings.")
             return
         }
-        let e = SpeechEars(language: VoiceLanguage.preferred(recent: recent), auto: VoiceLanguage.choice == VoiceLanguage.auto)
+        let e = Listener(language: VoiceLanguage.preferred(recent: recent))
         guard e.available else {
             problem = String(localized: "Speech recognition isn't available right now.")
             return
@@ -40,7 +40,7 @@ final class Dictation {
             problem = String(localized: "Couldn't use the microphone.")
             return
         }
-        ears = e
+        mic = e
         listening = true
     }
 
@@ -49,8 +49,8 @@ final class Dictation {
 
     /// Stop listening; `text` ends up as the best of what was heard.
     func stop() async {
-        guard let e = ears else { listening = false; return }
-        ears = nil
+        guard let e = mic else { listening = false; return }
+        mic = nil
         listening = false
         let said = await e.finish()
         if !said.isEmpty { text = said }
@@ -60,8 +60,8 @@ final class Dictation {
     /// Sent, or left the screen: stop now and keep the words as they are.
     func cancel() {
         listening = false
-        guard let e = ears else { return }
-        ears = nil
+        guard let e = mic else { return }
+        mic = nil
         e.stop()
         Self.release()
     }

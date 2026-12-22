@@ -1241,6 +1241,16 @@
         }
       }
     },
+    "All languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกภาษา"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "th": {
@@ -2171,12 +2181,12 @@
         }
       }
     },
-    "Automatic": {
+    "Automatic: ": {
       "localizations": {
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "อัตโนมัติ"
+            "value": "อัตโนมัติ: "
           }
         }
       }
@@ -3421,6 +3431,16 @@
         }
       }
     },
+    "Calls and the mic listen for up to %lld languages at once and follow whichever you speak, even mixed with English words. Two is the most accurate.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การโทรและไมค์ฟังได้พร้อมกันสูงสุด %lld ภาษา แล้วตามภาษาที่คุณพูด แม้จะปนคำภาษาอังกฤษ เลือกสองภาษาจะแม่นที่สุด"
+          }
+        }
+      }
+    },
     "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings.": {
       "localizations": {
         "th": {
@@ -4227,6 +4247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "即将开放付款"
+          }
+        }
+      }
+    },
+    "Choose languages…": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกภาษา…"
           }
         }
       }
@@ -11631,6 +11661,16 @@
         }
       }
     },
+    "Languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษา"
+          }
+        }
+      }
+    },
     "Legacy · the original Aurora": {
       "localizations": {
         "bn": {
@@ -12037,6 +12077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "กำลังฟัง"
+          }
+        }
+      }
+    },
+    "Listening for": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังฟังภาษา"
           }
         }
       }
@@ -13571,16 +13621,6 @@
         }
       }
     },
-    "More languages": {
-      "localizations": {
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ภาษาอื่น"
-          }
-        }
-      }
-    },
     "More models": {
       "localizations": {
         "bn": {
@@ -15037,6 +15077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "开"
+          }
+        }
+      }
+    },
+    "Only %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ เท่านั้น"
           }
         }
       }
@@ -18807,6 +18857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索对话..."
+          }
+        }
+      }
+    },
+    "Search languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาภาษา"
           }
         }
       }
