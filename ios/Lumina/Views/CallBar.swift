@@ -110,17 +110,16 @@ struct CallBar: View {
         }
     }
 
-    /// Which language Lumi listens in. Apple's speech recognition follows
-    /// one at a time.
+    /// Automatic follows what you speak; or pick one of the languages iPhone
+    /// can listen in.
     private var languageMenu: some View {
         Menu {
-            ForEach(choices, id: \.self) { id in
-                Button {
-                    call.switchLanguage(to: id)
-                } label: {
-                    if call.language.prefix(2) == id.prefix(2) { Label(VoiceLanguage.name(id), systemImage: "checkmark") }
-                    else { Text(verbatim: VoiceLanguage.name(id)) }
-                }
+            Button { call.listen(in: VoiceLanguage.auto) } label: {
+                if call.auto { Label("Automatic", systemImage: "checkmark") } else { Text("Automatic") }
+            }
+            ForEach(near, id: \.self) { languageButton($0) }
+            Menu("More languages") {
+                ForEach(VoiceLanguage.all, id: \.self) { languageButton($0) }
             }
         } label: {
             HStack(spacing: 6) {
@@ -136,12 +135,18 @@ struct CallBar: View {
         .accessibilityLabel(Text("Call language"))
     }
 
-    /// Thai, English and the iPhone's own languages.
-    private var choices: [String] {
-        var out = ["th-TH", "en-US"]
-        for l in Locale.preferredLanguages.prefix(4) + [call.language] where !out.contains(where: { $0.prefix(2) == l.prefix(2) }) {
-            out.append(l)
+    private func languageButton(_ id: String) -> some View {
+        Button { call.listen(in: id) } label: {
+            if !call.auto && call.language == id { Label(VoiceLanguage.name(id), systemImage: "checkmark") }
+            else { Text(verbatim: VoiceLanguage.name(id)) }
         }
+    }
+
+    /// Thai, English and the iPhone's own languages first.
+    private var near: [String] {
+        var out = ["th-TH", "en-US"]
+        for l in Locale.preferredLanguages.prefix(4) where VoiceLanguage.all.contains(l)
+            && !out.contains(where: { $0.prefix(2) == l.prefix(2) }) { out.append(l) }
         return out
     }
 

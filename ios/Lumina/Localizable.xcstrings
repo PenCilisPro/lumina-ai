@@ -2171,6 +2171,16 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตโนมัติ"
+          }
+        }
+      }
+    },
     "Avatar": {
       "localizations": {
         "bn": {
@@ -13557,6 +13567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型"
+          }
+        }
+      }
+    },
+    "More languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาอื่น"
           }
         }
       }
