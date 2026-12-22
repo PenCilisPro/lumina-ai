@@ -133,130 +133,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackground()
-            VStack(spacing: 0) {
-                header
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        // Lazy: only the rows on screen are built, so a long chat
-                        // stays quick, and a streaming reply redraws one row.
-                        LazyVStack(spacing: 14) {
-                            if messages.isEmpty {
-                                hello
-                                if group == nil {
-                                    TodayCard { nav.tab = .tasks }
-                                        .padding(.horizontal, 16)
-                                        .padding(.top, 10)
-                                }
-                            } else {
-                                ForEach(items) { item in
-                                  switch item {
-                                  case .call(let id, let lines):
-                                    CallRow(record: CallLog.shared.record(id), lines: lines) {
-                                        focused = false
-                                        openCall = CallRef(id: id)
-                                    }
-                                    .id(item.id)
-                                    .background { foundMark(item.id) }
-                                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                                  case .message(let m):
-                                    MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
-                                               quoteName: m.replyTo.map(name(for:)),
-                                               lookingUp: chat.lookingUp && m.id == messages.last?.id,
-                                               onRetry: retry,
-                                               onProposal: { pid, accept in
-                                                   chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
-                                                                model: settings.model)
-                                               },
-                                               onWatch: { chat.showScreen = true },
-                                               demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
-                                               onSwipeReply: { startReply(to: m) },
-                                               onLongPress: {
-                                                   focused = false
-                                                   Feedback.tap(.medium)
-                                                   withAnimation(.spring(duration: 0.3)) { selected = m }
-                                               },
-                                               onDoubleTap: {
-                                                   Feedback.tap(.medium)
-                                                   withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                                       chat.react("❤️", message: m.id, in: threadID)
-                                                   }
-                                               },
-                                               reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
-                                        .equatable()
-                                        .id(m.id)
-                                        .background { foundMark(m.id) }
-                                        .opacity(fades(m) ? 0.45 : 1)
-                                        .transition(rowTransition(m))
-                                  }
-                                }
-                            }
-                            Color.clear.frame(height: 4).id("bottom")
-                        }
-                        .padding(.bottom, 8)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                        // Tap anywhere that isn't a button or a message to put the keyboard away.
-                        .onTapGesture { focused = false }
-                        .animation(Motion.settle, value: messages.isEmpty)
-                        // A new bubble rises in and settles, on the same curve as the scroll.
-                        .animation(reduceMotion ? nil : Motion.settle, value: messages.count)
-                    }
-                    .scrollDismissesKeyboard(.immediately)
-                    // A reply lands whole, so scroll once, on the same curve as
-                    // the bubble growing, rather than chasing every word.
-                    .onChange(of: messages.last?.text.isEmpty) { _, _ in
-                        toBottom(proxy, Motion.reveal)
-                    }
-                    .onChange(of: messages.count) { _, _ in
-                        toBottom(proxy, Motion.settle)
-                    }
-                    .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
-                    .task(id: jump) { await show(jump, proxy) }
-                }
-                if messages.isEmpty && !focused && group == nil { chips }
-                VStack(spacing: 0) {
-                    if !mentionMatches.isEmpty { mentionBar }
-                    if editing != nil {
-                        EditBar { cancelEdit() }
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                    if let q = replying {
-                        ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                    composer
-                }
-                // Taps here keep the keyboard up; anywhere else puts it away.
-                .keepsKeyboard("composer")
-            }
-            if let m = selected {
-                MessageActionsOverlay(message: m, speaker: m.role == .assistant ? speaker(of: m) : nil,
-                                      onReact: { e in
-                                          chat.react(e, message: m.id, in: threadID)
-                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
-                                      },
-                                      onReply: {
-                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
-                                          startReply(to: m)
-                                      },
-                                      onReport: {
-                                          selected = nil
-                                          reporting = m
-                                      },
-                                      onEdit: editAction(m),
-                                      onRedo: redoAction(m),
-                                      onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
-                    .transition(.opacity)
-                    .zIndex(2)
-            }
-        }
-        .foregroundStyle(Theme.text)
+        screen
         .sheet(item: $reporting) { m in
             let who = speaker(of: m)
             ReportSheet(message: m, companionName: who.name) { reason, note in
@@ -326,6 +203,138 @@ struct HomeView: View {
                 cheer = false
             }
         }
+    }
+
+    /// The chat itself. Apart from `body` and its sheets, so the compiler
+    /// gets two shorter expressions instead of one it gives up on.
+    private var screen: some View {
+        ZStack {
+            AmbientBackground()
+            VStack(spacing: 0) {
+                header
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        // Lazy: only the rows on screen are built, so a long chat
+                        // stays quick, and a streaming reply redraws one row.
+                        LazyVStack(spacing: 14) {
+                            if messages.isEmpty {
+                                hello
+                                if group == nil {
+                                    TodayCard { nav.tab = .tasks }
+                                        .padding(.horizontal, 16)
+                                        .padding(.top, 10)
+                                }
+                            } else {
+                                ForEach(items) { item in
+                                  switch item {
+                                  case .call(let id, let lines):
+                                    CallRow(record: CallLog.shared.record(id), lines: lines) {
+                                        focused = false
+                                        openCall = CallRef(id: id)
+                                    }
+                                    .id(item.id)
+                                    .background { foundMark(item.id) }
+                                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                                  case .message(let m): messageRow(m)
+                                  }
+                                }
+                            }
+                            Color.clear.frame(height: 4).id("bottom")
+                        }
+                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        // Tap anywhere that isn't a button or a message to put the keyboard away.
+                        .onTapGesture { focused = false }
+                        .animation(Motion.settle, value: messages.isEmpty)
+                        // A new bubble rises in and settles, on the same curve as the scroll.
+                        .animation(reduceMotion ? nil : Motion.settle, value: messages.count)
+                    }
+                    .scrollDismissesKeyboard(.immediately)
+                    // A reply lands whole, so scroll once, on the same curve as
+                    // the bubble growing, rather than chasing every word.
+                    .onChange(of: messages.last?.text.isEmpty) { _, _ in
+                        toBottom(proxy, Motion.reveal)
+                    }
+                    .onChange(of: messages.count) { _, _ in
+                        toBottom(proxy, Motion.settle)
+                    }
+                    .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+                    .task(id: jump) { await show(jump, proxy) }
+                }
+                if messages.isEmpty && !focused && group == nil { chips }
+                VStack(spacing: 0) {
+                    if !mentionMatches.isEmpty { mentionBar }
+                    if editing != nil {
+                        EditBar { cancelEdit() }
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    if let q = replying {
+                        ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    composer
+                }
+                // Taps here keep the keyboard up; anywhere else puts it away.
+                .keepsKeyboard("composer")
+            }
+            if let m = selected {
+                MessageActionsOverlay(message: m, speaker: m.role == .assistant ? speaker(of: m) : nil,
+                                      onReact: { e in
+                                          chat.react(e, message: m.id, in: threadID)
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                      },
+                                      onReply: {
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                          startReply(to: m)
+                                      },
+                                      onReport: {
+                                          selected = nil
+                                          reporting = m
+                                      },
+                                      onEdit: editAction(m),
+                                      onRedo: redoAction(m),
+                                      onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+        }
+        .foregroundStyle(Theme.text)
+    }
+
+    private func messageRow(_ m: BotMessage) -> some View {
+        MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
+                   quoteName: m.replyTo.map(name(for:)),
+                   lookingUp: chat.lookingUp && m.id == messages.last?.id,
+                   onRetry: retry,
+                   onProposal: { pid, accept in
+                       chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
+                                    model: settings.model)
+                   },
+                   onWatch: { chat.showScreen = true },
+                   demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                   onSwipeReply: { startReply(to: m) },
+                   onLongPress: {
+                       focused = false
+                       Feedback.tap(.medium)
+                       withAnimation(.spring(duration: 0.3)) { selected = m }
+                   },
+                   onDoubleTap: {
+                       Feedback.tap(.medium)
+                       withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                           chat.react("❤️", message: m.id, in: threadID)
+                       }
+                   },
+                   reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
+            .equatable()
+            .id(m.id)
+            .background { foundMark(m.id) }
+            .opacity(fades(m) ? 0.45 : 1)
+            .transition(rowTransition(m))
     }
 
     // MARK: - Parts
