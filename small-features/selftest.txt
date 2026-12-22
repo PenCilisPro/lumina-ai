@@ -1,0 +1,24 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    newest message can be edited
+ok    newest reply can be redone
+ok    older ones can't
+ok    a reply isn't editable, your message isn't redoable
+ok    both messages of a pair can be edited
+ok    a later check-in is kept
+ok    calls are left alone
+ok    not while a command runs
+ok    the to-do it added is gone
+ok    the to-do it ticked is open again
+ok    its reaction is gone
+ok    your message stays
+ok    a to-do you finished stays
+ok    any reply of the round
+ok    the one before it stays
+ok    search looks in every chat
+ok    search needs every word
+ok    search in Thai
+ok    search ignores accents
+ok    blank finds nothing
+ok    excerpt shows the match
+SELFTEST PASS
+com.example.luminabot: 4511
