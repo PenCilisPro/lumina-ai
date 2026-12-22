@@ -1,0 +1,71 @@
+[
+  {
+    "name": "desktop: closing the window keeps Lumina in the tray",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, window closed: the reply finishes and a notification says so",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "name": "desktop: no second notification from the server",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=b2f9bfabcfb3a03e",
+        "tag": "reply-f9608aed-e499-41b7-b997-f30e09c24187",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "f9608aed-e499-41b7-b997-f30e09c24187",
+          "conversation": "b2f9bfabcfb3a03e"
+        }
+      }
+    ]
+  },
+  {
+    "name": "desktop: a click on it opens the chat",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, app killed mid-reply: the whole reply is there on the next start",
+    "ok": true,
+    "detail": {
+      "meta": {
+        "source": "desktop"
+      },
+      "asked": [
+        [
+          "count for me"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "desktop, Lumina unreachable: the message goes out by itself later, once",
+    "ok": true,
+    "detail": [
+      [
+        "count for me"
+      ],
+      [
+        "are you there"
+      ]
+    ]
+  },
+  {
+    "name": "desktop: no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
