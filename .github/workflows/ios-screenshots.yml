@@ -73,6 +73,8 @@ jobs:
         run: |
           cd shots
           git init -q -b shots
+          # pictures only: no Vercel deployment for this branch
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Keep these picture pushes from using up Vercel's daily deployments.
