@@ -59,7 +59,7 @@ enum DemoMode {
                 return t
             }()
         ]
-        return list + taskTodos(at(9, 0))
+        return list + taskTodos(at(1, 0))
     }
 
     /// A file waiting in the tray on the attach screen.
