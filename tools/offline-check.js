@@ -61,7 +61,7 @@ async function backend() {
     ["20261201000000_lumina_usage.sql", "20261202010000_lumina_conversations.sql", "20261222000000_lumina_replies.sql"], [UID]);
   const env = load({ SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test" });
   const base = globalThis.fetch;
-  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0 };
+  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0, hits: 0 };
 
   env.mock.nvidia = function (payload) {
     state.calls.push(payload);
@@ -129,6 +129,7 @@ async function backend() {
   const sockets = new Set();
   const server = http.createServer(async function (req, res) {
     const url = new URL(req.url, "http://x");
+    state.hits++;
     try {
       if (url.pathname.startsWith("/supa/")) return await supabase(req, res, url);
       if (url.pathname === "/api/chat") { if (url.searchParams.get("wait")) state.waits++; return chat(req, res); }
@@ -178,6 +179,53 @@ const FULL_RE = new RegExp(FULL.replace(".", "\\."));
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + ".png") }).catch(() => {});
 const chats = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("lumina.conversations.v1") || "[]"));
 
+/* Left open with a full account and every kind of unfinished reply: does the
+   offline code loop, pile up memory or keep the page busy? */
+function seedLeftOpen() {
+  if (localStorage.getItem("seeded")) return;
+  const now = Date.now(), chats = [], box = {};
+  const words = "Some longer text with **bold** and a list. ".repeat(50);
+  const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+  for (let i = 0; i < 40; i++) {
+    const messages = [];
+    for (let j = 0; j < 60; j++) messages.push({ id: "m" + i + "-" + j, role: j % 2 ? "assistant" : "user", content: words, createdAt: now - 1e7 });
+    chats.push({ id: "c" + i, title: "Chat " + i, model: "Lumina Flash 1.5", messages: messages, createdAt: now - 1e7, updatedAt: now - 1e6 - i });
+  }
+  const left = (c, n, pending, age) => chats[c].messages.push({ id: "p" + n, role: "assistant", content: "", createdAt: now - age, replyId: id(n), pending: pending });
+  const entry = (c, n, sent) => { box[id(n)] = { id: id(n), conv: c, msg: "p" + n, at: now, sent: sent, tried: sent, opts: { model: "lumina-flash" } }; };
+  left(0, 1, "sent", 1000);                          /* another device's, and the server has no such reply */
+  left(1, 2, "sent", 36e5);                          /* the same, an hour old */
+  left(2, 3, "queued", 1000);                        /* waiting on another device */
+  left(3, 4, "sent", 1000); entry("c3", 4, true);    /* ours, never arrived */
+  left(4, 5, "queued", 1000); entry("c4", 5, false); /* ours, still to send */
+  entry("gone", 6, true);                            /* its chat was deleted */
+  localStorage.setItem("lumina.conversations.v1", JSON.stringify(chats));
+  localStorage.setItem("lumina.outbox.v1", JSON.stringify(box));
+  localStorage.setItem("lumina.replies.stops.v1", JSON.stringify({ [id(7)]: now }));
+  localStorage.setItem("lumina.replies.on.v1", "1");
+  localStorage.setItem("lumina_bot_met_lumi", "1");
+  localStorage.setItem("seeded", "1");
+}
+async function leftOpen(b, page, name, secs) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const read = async () => {
+    await cdp.send("HeapProfiler.collectGarbage");
+    const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
+    return { mb: Math.round(m.JSHeapUsedSize / 1e5) / 10, nodes: m.Nodes, listeners: m.JSEventListeners, busy: m.TaskDuration, at: m.Timestamp, hits: b.hits };
+  };
+  await wait(15000);
+  const a = await read();
+  for (let i = 0; i < 6; i++) {
+    b.cut(true); await page.evaluate(() => window.dispatchEvent(new Event("offline"))); await wait(secs * 40);
+    await b.back(); await page.evaluate(() => window.dispatchEvent(new Event("online"))); await wait(secs * 960 / 6);
+  }
+  const z = await read();
+  const r = { start: a.mb + " MB", end: z.mb + " MB", nodes: [a.nodes, z.nodes], listeners: [a.listeners, z.listeners], busyPercent: Math.round(1000 * (z.busy - a.busy) / (z.at - a.at)) / 10, requestsPerMinute: Math.round(60 * (z.hits - a.hits) / (z.at - a.at)), modelCalls: b.calls.length };
+  console.log(name + " " + JSON.stringify(r));
+  check(name + ": memory, work and requests stay flat", z.mb - a.mb < 15 && r.busyPercent < 25 && r.requestsPerMinute < 120 && b.calls.length === 2, r);
+}
+
 async function scenario(name, fn) {
   if (process.env.ONLY && process.env.ONLY !== name) return;   /* ONLY="Lumina Bot": just that one */
   await wait(1500);   /* a closed page saves its chats on the way out: that has to land before the next one starts clean */
@@ -202,6 +250,15 @@ async function web(b) {
     };
     return ctx;
   };
+
+  for (const at of ["/index.html", "/index.html?view=bot"]) await scenario("left open", async function () {
+    b.reset(); b.wordMs = 40;
+    const ctx = await device();
+    await ctx.addInitScript(seedLeftOpen);
+    const page = await ctx.open(at, at.includes("bot") ? "#bot-input" : undefined);
+    await leftOpen(b, page, "left open, " + at, 150);
+    await ctx.close();
+  });
 
   await scenario("a normal reply", async function () {
     b.reset(); b.wordMs = 40;
@@ -473,6 +530,20 @@ async function desktop(b) {
     });
     return { app: app, page: page };
   }
+
+  await scenario("left open", async function () {
+    b.reset(); b.wordMs = 40;
+    const { app, page } = await launch();
+    await page.evaluate(() => { LM.storage.onChange = null; });
+    await page.evaluate(seedLeftOpen);
+    await page.reload(); await page.waitForSelector("#composer-input");
+    const mem = () => app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => m.type + " " + Math.round(m.memory.workingSetSize / 1024) + " MB, " + Math.round(m.cpu.percentCPUUsage) + "% CPU"));
+    await wait(10000); await mem();
+    console.log("desktop, at the start: " + (await mem()).join("; "));
+    await leftOpen(b, page, "desktop left open", 150);
+    console.log("desktop, at the end: " + (await mem()).join("; "));
+  });
+  if (process.env.ONLY === "left open") { await quit(); return; }
 
   await scenario("desktop: window closed", async function () {
     b.reset();
