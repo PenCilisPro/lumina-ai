@@ -25,21 +25,25 @@ struct CallLanguagesView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    ForEach(picked, id: \.self) { id in
-                        row(id: id, name: SpeechLanguages.name(id), on: true)
+                Group {
+                    Section {
+                        ForEach(picked, id: \.self) { id in
+                            row(id: id, name: SpeechLanguages.name(id), on: true)
+                        }
+                    } header: {
+                        Text("Listening for")
+                    } footer: {
+                        Text("Calls and the mic listen for up to \(SpeechLanguages.maxAtOnce) languages at once and follow whichever you speak, even mixed with English words. Two is the most accurate.")
                     }
-                } header: {
-                    Text("Listening for")
-                } footer: {
-                    Text("Calls and the mic listen for up to \(SpeechLanguages.maxAtOnce) languages at once and follow whichever you speak, even mixed with English words. Two is the most accurate.")
-                }
-                Section("All languages") {
-                    ForEach(all.filter { !picked.contains($0.id) }) { l in
-                        row(id: l.id, name: l.name, on: false)
+                    Section("All languages") {
+                        ForEach(all.filter { !picked.contains($0.id) }) { l in
+                            row(id: l.id, name: l.name, on: false)
+                        }
                     }
                 }
+                .themedRows()
             }
+            .themedList()
             .searchable(text: $query, prompt: Text("Search languages"))
             .navigationTitle(Text("Languages"))
             .navigationBarTitleDisplayMode(.inline)
