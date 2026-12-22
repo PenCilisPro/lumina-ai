@@ -68,7 +68,7 @@ jobs:
           name: ios-offline-check-${{ matrix.app }}
           path: shots
           if-no-files-found: warn
-      - name: Keep the shots on screenshots/offline-iphone
+      - name: Keep the shots on screenshots/offline-${{ matrix.app }}
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           cd shots
@@ -78,4 +78,4 @@ jobs:
           git add -A
           git commit -qm "Offline check for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
-            "shots:refs/heads/screenshots/offline-iphone"
+            "shots:refs/heads/screenshots/offline-${{ matrix.app }}"
