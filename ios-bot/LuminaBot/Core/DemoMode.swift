@@ -15,6 +15,8 @@ import Foundation
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
 /// launch screen, ios/scripts/launch.sh; that splash is off on every other
 /// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi), search and search-jump (a result opened in its chat),
+/// task-list, task-edit, task-shared, task-new, task-pack and task-trip (two to-dos whose chats told and asked each
+/// other), task-demo (the same happening live, with made-up replies), task-selftest (Core/TaskTalkTest.swift, prints and quits),
 /// message-actions-mine, edit-message, edit-demo, lock (the Face ID lock's cover), lock-live (the same with iOS's real
 /// prompt), settings-lock, icon-live (changes the app icon for real), selftest (Core/SelfTest.swift, prints and quits) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
@@ -43,7 +45,7 @@ enum DemoMode {
             let d = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
             return cal.date(bySettingHour: hour, minute: minute, second: 0, of: d) ?? d
         }
-        return [
+        let list: [TodoItem] = [
             TodoItem(title: "Send the invoice to Mai", due: at(-1, 17), allDay: false, remind: true, byCompanion: false),
             TodoItem(title: "Call the dentist", due: at(0, 18), allDay: false, remind: true, byCompanion: true),
             TodoItem(title: "Gym, leg day", due: at(0, 0), allDay: true, remind: false, byCompanion: false),
@@ -57,6 +59,7 @@ enum DemoMode {
                 return t
             }()
         ]
+        return list + taskTodos(at(1, 0))
     }
 
     /// A file waiting in the tray on the attach screen.

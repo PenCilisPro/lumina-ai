@@ -72,6 +72,26 @@ asleep, the daily check-in's notification doesn't say what it says, a
 call's captions stay off the Lock Screen, a call that's running goes quiet
 until you unlock, and "talk to Lumi" from Siri waits for it.
 
+Tasks that talk to each other (`Core/TaskTalk.swift`, `Views/TaskChatView.swift`):
+a to-do can have its own chat (swipe it right > Talk, or open it > Talk to
+Lumi about this). Plain to-dos stay plain. In a task's chat the companion
+sees the titles of your other open tasks and can end a reply with
+`[[tell: #2 | The trip is 14 to 18 January]]` or
+`[[ask: #2 | Which dates are we going?]]`. A tell puts a note in the other
+task's chat and costs nothing. An ask is answered from the other task's chat
+by one more model call, and a second one writes the reply that uses it, so a
+message that asks uses three of the daily limit instead of one. Neither the
+answer nor that last reply can ask again, so tasks can't loop. Both chats show
+every note as a row; Tasks > ⇄ lists them all and has the off switch, and
+"Keep private" leaves one task out. What another task says is information:
+proposals still wait for your tap, and a reply set off by an answer can't tick
+to-dos off, use connected apps or save to memory. Everything is on the phone:
+the chat is `ChatStore.threads["task:<to-do id>"]`, and a note is a
+`BotMessage` with `between` (kind, from, to, text, answer, state), the same id
+in both chats. For the desktop and web bot, to-dos need stable ids and
+messages the same `between` field; sharing tasks across devices would also
+need to-dos and task chats synced, which they aren't today.
+
 Group chats (`ChatStore.sendGroup`): each message you send gets one
 reply from every companion in the group, one after another, each in its
 own personality and able to react to what the others just said. Then
