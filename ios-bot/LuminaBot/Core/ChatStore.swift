@@ -36,6 +36,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var reported: Bool? = nil
     /// In a group chat: the companion who wrote this reply.
     var speaker: String? = nil
+    /// Not something either of you said: a note between two tasks (TaskTalk),
+    /// shown as a row in the chats of both.
+    var between: TaskNote? = nil
     /// Said on a call (the call's id in CallLog). The chat shows these as one
     /// "Call" row that opens the transcript.
     var call: String? = nil
@@ -46,9 +49,6 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// a new version can take them back instead of adding them twice.
     var todosAdded: [String]? = nil
     var todosDone: [String]? = nil
-    /// Not something either of you said: a note between two tasks (TaskTalk),
-    /// shown as a row in the chats of both.
-    var between: TaskNote? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -149,6 +149,15 @@ final class ChatStore {
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
+            // The app closed while another task was being asked.
+            for (cid, list) in saved where list.contains(where: { $0.between?.state == .waiting }) {
+                threads[cid] = list.map { m in
+                    guard m.between?.state == .waiting else { return m }
+                    var m = m
+                    m.between?.state = .failed
+                    return m
+                }
+            }
         }
     }
 
@@ -411,7 +420,9 @@ final class ChatStore {
             }
             var passed: [TaskNote] = []
             if let about, r.error == nil, !r.cancelled {
-                passed = self.betweenTasks(parsed.actions, from: about, others: others, mayAsk: asked == nil)
+                // One deleted while this was written can't be reached any more.
+                let here = others.filter { o in todos.items.contains { $0.id == o.id } }
+                passed = self.betweenTasks(parsed.actions, from: about, others: here, mayAsk: asked == nil)
             }
             var shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
             // Only markers, no words: say what happened.
