@@ -389,5 +389,14 @@ LM.i18n.register("it", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "Per riceverle su iPhone, aggiungi Lumina alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Le notifiche sono bloccate per Lumina. Consentile prima nelle impostazioni del browser o del sistema.",
  "Lumina is replying": "Lumina sta rispondendo",
- "New reply": "Nuova risposta"
+ "New reply": "Nuova risposta",
+ "Update": "Aggiorna",
+ "Download": "Scarica",
+ "Restart Lumina to update to {version}": "Riavvia Lumina per aggiornare alla {version}",
+ "Download Lumina {version}": "Scarica Lumina {version}",
+ "Updating…": "Aggiornamento…",
+ "Restart now?": "Riavviare ora?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina sta ancora lavorando: un comando è in esecuzione o sta arrivando una risposta. Il riavvio li interrompe.",
+ "Restart anyway": "Riavvia comunque",
+ "The update isn't ready yet.": "L'aggiornamento non è ancora pronto."
 });

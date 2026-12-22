@@ -877,10 +877,10 @@ Sign-in apps, users and domains
 Organizations, users and single sign-on
 Open pages, take screenshots and make PDFs
 Search clusters and collections
-Search OpenAI's developer docs
+Search OpenAI's developer docs. No sign-in
 Nuxt docs, modules and guides. No sign-in
-Search the Astro docs
-Svelte docs and code checks
+Search the Astro docs. No sign-in
+Svelte docs and code checks. No sign-in
 Search the Langfuse docs. No sign-in
 Pages, databases and notes
 Bases, tables and records
@@ -940,7 +940,7 @@ Web search and page reading
 Collect data from websites
 Fetch pages and pull out their data
 Translate and rephrase text
-Maths, science and curated facts
+Maths, science and curated facts. No sign-in
 Research papers, citations and authors
 What research papers say about a claim
 Compare hotels and prices. No sign-in
@@ -1104,3 +1104,10 @@ actions allowed
 actions off
 Ultra-compressed replies: fewer tokens, same technical accuracy
 Design, critique, audit and polish frontends with a design director's craft
+Restart Lumina to update to {version}
+Download Lumina {version}
+Updating…
+Restart now?
+Lumina is still working: a command is running or a reply is coming in. Restarting stops it.
+Restart anyway
+The update isn't ready yet.

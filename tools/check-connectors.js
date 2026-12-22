@@ -5,7 +5,8 @@
      node tools/check-connectors.js            all of them
      node tools/check-connectors.js linear     only these ids
 
-   For each one: does it speak MCP without a sign-in, or ask for one, and
+   For each one: does it speak MCP without a sign-in (then our list must say
+   open: true, or it must publish a sign-in we can ask for), or ask for one, and
    if it asks, does it publish a sign-in Lumina can use? Nothing is signed
    in to, and no app is registered with anyone. Exits 1 if something in
    the list can't be used. Needs open network access.                    */
@@ -35,11 +36,21 @@ async function check(c) {
   catch (e) { return { ok: false, how: "no answer (" + ((e.cause && e.cause.code) || e.name) + ")" }; }
   if (r.ok) {
     const t = await r.text();
-    return /"protocolVersion"/.test(t) ? { ok: true, how: "open" } : { ok: false, how: "answers, but not as an MCP server" };
+    if (!/"protocolVersion"/.test(t)) return { ok: false, how: "answers, but not as an MCP server" };
+    if (c.open) return { ok: true, how: "open" };
+    /* it let us in, though our list says you sign in: is there a sign-in? */
+    const p = await first(wellKnown(c.url, "oauth-protected-resource"));
+    if (!p || !p.authorization_servers || !p.authorization_servers.length) return { ok: false, how: "open, with no sign-in: mark it open: true" };
+    const s = await signIn(c, p);
+    return { ok: s.ok, how: "open until you use a tool, then " + s.how };
   }
   if (r.status !== 401) return { ok: false, how: "answered " + r.status };
   const hint = /resource_metadata="([^"]+)"/i.exec(r.headers.get("www-authenticate") || "");
   const prm = await first((hint ? [hint[1]] : []).concat(wellKnown(c.url, "oauth-protected-resource")));
+  return signIn(c, prm);
+}
+
+async function signIn(c, prm) {
   const issuer = (prm && prm.authorization_servers && prm.authorization_servers[0]) || new URL(c.url).origin;
   const as = await first(wellKnown(issuer, "oauth-authorization-server").concat(wellKnown(issuer, "openid-configuration")));
   if (!as) return { ok: !!c.app, how: "asks for a sign-in, but doesn't say where" };

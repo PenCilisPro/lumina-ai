@@ -794,7 +794,7 @@
 794|This plugin will:
 795|Plugins work in the Lumina desktop app.
 796|Get the desktop app
-797|Update
+797|Обновить
 798|{name} added. Type /{cmd}: to use its commands.
 799|{name} added. Its panel is beside your chat.
 800|{name} added.
@@ -877,10 +877,10 @@
 877|Organizations, users and single sign-on
 878|Open pages, take screenshots and make PDFs
 879|Search clusters and collections
-880|Search OpenAI's developer docs
+880|Search OpenAI's developer docs. No sign-in
 881|Nuxt docs, modules and guides. No sign-in
-882|Search the Astro docs
-883|Svelte docs and code checks
+882|Search the Astro docs. No sign-in
+883|Svelte docs and code checks. No sign-in
 884|Search the Langfuse docs. No sign-in
 885|Pages, databases and notes
 886|Bases, tables and records
@@ -940,7 +940,7 @@
 940|Collect data from websites
 941|Fetch pages and pull out their data
 942|Translate and rephrase text
-943|Maths, science and curated facts
+943|Maths, science and curated facts. No sign-in
 944|Research papers, citations and authors
 945|What research papers say about a claim
 946|Compare hotels and prices. No sign-in
@@ -1066,7 +1066,7 @@
 1066|Allow actions
 1067|Disconnect
 1068|Custom connector
-1069|Download
+1069|Скачать
 1070|Restart to update
 1071|Reopen
 1072|Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.
@@ -1104,3 +1104,10 @@
 1104|actions off
 1105|Ultra-compressed replies: fewer tokens, same technical accuracy
 1106|Design, critique, audit and polish frontends with a design director's craft
+1107|Перезапустить Lumina, чтобы обновить до {version}
+1108|Скачать Lumina {version}
+1109|Обновление…
+1110|Перезапустить сейчас?
+1111|Lumina ещё работает: выполняется команда или приходит ответ. Перезапуск это прервёт.
+1112|Всё равно перезапустить
+1113|Обновление ещё не готово.

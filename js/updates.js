@@ -4,16 +4,22 @@
    Settings → About → Updates: this version, "Check for updates", the
    download's progress and "Restart to update" once it's ready. The .zip
    build, macOS and plain Linux get "Download" (the releases page).
-   Main window: a small banner at the bottom of the sidebar when an
-   update is ready (or, for the .zip, out), with the same button.      */
+   Every page: a small "Update" button in the top right corner while an
+   update is ready (or, for the .zip, "Download" while one is out). One
+   press updates. It sits in the page's own top bar, so it never covers
+   anything; pages without one get it fixed in the corner.             */
 (function () {
   "use strict";
   window.LM = window.LM || {};
 
   const U = window.luminaDesktop && window.luminaDesktop.updates;
-  const HIDE_KEY = "lumina.update.hidden.v1";   /* the banner version you closed */
+  const TYPED_KEY = "lumina.typed.v1";          /* unsent text, kept over the restart */
+  const BOXES = ["composer-input", "code-input", "bot-input"];
   function $(id) { return document.getElementById(id); }
-  function t(s) { return LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s; }
+  function t(s, vars) {
+    if (LM.i18n && LM.i18n.t) return LM.i18n.t(s, vars);
+    return s.replace(/\{(\w+)\}/g, function (all, k) { return vars && k in vars ? vars[k] : all; });
+  }
   function toast(s, kind) { if (LM.ui && LM.ui.toast) LM.ui.toast(s, kind); }
   function errText(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""); }
 
@@ -45,25 +51,33 @@
   const LABEL = { check: "Check for updates", install: "Restart to update", download: "Download" };
 
   async function act(kind, btn) {
+    let leaving = false;                           /* Lumina is about to close */
     if (btn) btn.disabled = true;
+    if (kind === "install") { keepTyped(); paint(last); }
     try {
       if (kind === "check") paint(await U.check());
       else if (kind === "download") await U.download();
       else if (kind === "install") {
         let r = await U.install({ force: false });
         if (!r.ok && r.reason === "busy") {
-          const ok = await LM.ui.modal.confirm({
-            title: t("Restart now?"),
-            body: t("Lumina is still working: a command is running or a reply is coming in. Restarting stops it."),
-            confirmLabel: t("Restart anyway"), danger: true
-          });
+          const why = t("Lumina is still working: a command is running or a reply is coming in. Restarting stops it.");
+          /* the sign-in and plain text pages don't load Lumina's own dialog */
+          const ok = LM.ui && LM.ui.modal ? await LM.ui.modal.confirm({
+            title: t("Restart now?"), body: why, confirmLabel: t("Restart anyway"), danger: true
+          }) : window.confirm(t("Restart now?") + "\n\n" + why);
           if (!ok) return;
           r = await U.install({ force: true });
         }
+        leaving = r.ok;
         if (!r.ok && r.reason === "not-ready") toast(t("The update isn't ready yet."), "warn");
       }
     } catch (e) { toast(errText(e), "error"); }
-    finally { if (btn) btn.disabled = false; }
+    finally {
+      if (!leaving) {
+        if (kind === "install") forgetTyped();
+        if (btn) { btn.disabled = false; paint(last); }
+      }
+    }
   }
 
   /* ---------------- Settings → About → Updates ---------------- */
@@ -101,30 +115,91 @@
     }
   }
 
-  /* ---------------- the sidebar banner ---------------- */
+  /* ---------------- the corner button ---------------- */
 
-  function paintBanner(st) {
-    const el = $("upd-banner");
-    if (!el) return;
-    const show = (st.state === "ready" || st.state === "available") && sessionStorage.getItem(HIDE_KEY) !== st.latest;
-    el.hidden = !show;
-    if (!show) return;
-    $("upd-banner-text").textContent = st.state === "ready"
-      ? t("Lumina") + " " + st.latest + " " + t("is ready")
-      : t("Lumina") + " " + st.latest + " " + t("is out");
-    const b = $("upd-banner-btn");
-    b.dataset.act = st.state === "ready" ? "install" : "download";
-    b.textContent = t(st.state === "ready" ? "Restart to update" : "Download");
+  /* where the button goes, and what it goes before: the first of these that
+     is showing. The side pane, when open, is what reaches the corner. */
+  const BARS = [
+    ["#side-pane", null],
+    [".topbar-right", null],                       /* index.html: Lumina, Lumina Code, Lumina Bot */
+    [".set-bar", ".set-bar-x"],
+    [".set-top", "#set-right"],
+    [".mk-head-end", ".mk-close"],
+    [".landing-nav-actions", null]
+  ];
+  let corner = null;
+
+  function place() {
+    if (!corner) return;
+    const found = BARS.map(function (b) { return [document.querySelector(b[0]), b[1]]; }).filter(function (b) { return b[0]; });
+    const at = found.find(function (b) { return getComputedStyle(b[0]).display !== "none"; }) || found[0];
+    const bar = at ? at[0] : document.body;
+    const before = at && at[1] ? bar.querySelector(at[1]) : bar.firstElementChild;
+    if (corner.parentNode === bar && (before === corner || corner.nextElementSibling === before)) return;
+    corner.classList.toggle("is-fixed", !at);
+    bar.insertBefore(corner, before);
+  }
+
+  function paintCorner(st) {
+    /* the .zip looks again every few minutes: that mustn't blink the button away */
+    const known = st.kind === "manual" && st.latest && (st.state === "checking" || st.state === "error");
+    const show = st.state === "ready" || st.state === "available" || known;
+    if (!corner) {
+      if (!show) return;
+      /* the box says it to screen readers when the button appears */
+      corner = document.createElement("span");
+      corner.className = "upd-corner";
+      corner.setAttribute("role", "status");
+      place();
+      window.addEventListener("resize", place);
+      const pane = $("side-pane");                 /* opened or closed */
+      if (pane) new MutationObserver(place).observe(pane, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    corner.hidden = !show;
+    if (!show) { corner.textContent = ""; return; }
+    let b = corner.firstElementChild;
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button";
+      b.id = "upd-corner-btn";
+      b.className = "upd-corner-btn";
+      b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20h14"/></svg><span></span>';
+      b.addEventListener("click", function () { act(b.dataset.act, b); });
+      corner.appendChild(b);
+    }
+    const ready = st.state === "ready";
+    b.dataset.act = ready ? "install" : "download";
+    b.lastElementChild.textContent = t(b.disabled && ready ? "Updating…" : ready ? "Update" : "Download");
+    b.title = t(ready ? "Restart Lumina to update to {version}" : "Download Lumina {version}", { version: st.latest });
+  }
+
+  /* Updating restarts Lumina, which would lose a message you haven't sent. */
+  function keepTyped() {
+    const kept = {};
+    BOXES.forEach(function (id) { const el = $(id); if (el && el.value.trim()) kept[id] = el.value; });
+    try {
+      if (Object.keys(kept).length) localStorage.setItem(TYPED_KEY, JSON.stringify(kept));
+    } catch (e) { /* storage full or blocked */ }
+  }
+  function forgetTyped() { try { localStorage.removeItem(TYPED_KEY); } catch (e) { /* blocked */ } }
+  function giveBackTyped() {
+    if (!$(BOXES[0])) return;                      /* only the main window has the boxes */
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(TYPED_KEY)); } catch (e) { /* nothing kept */ }
+    forgetTyped();
+    if (kept) BOXES.forEach(function (id) {
+      const el = $(id);
+      if (!el || !kept[id] || el.value) return;
+      el.value = kept[id];
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
   }
 
   function paint(st) {
     if (!st) return;
-    const was = last;
     last = st;
     paintSettings(st, describe(st));
-    paintBanner(st);
-    /* say it once when a download finishes while you're in the app */
-    if (st.state === "ready" && was && was.state !== "ready" && !$("upd-banner")) toast(t("Lumina") + " " + st.latest + " " + t("is ready. Restart to update."), "ok");
+    paintCorner(st);
   }
 
   function init() {
@@ -134,13 +209,8 @@
     if (btn) btn.addEventListener("click", function () { act(btn.dataset.act, btn); });
     const page = $("btn-upd-page");
     if (page) page.addEventListener("click", function () { act("download", page); });
-    const bb = $("upd-banner-btn");
-    if (bb) bb.addEventListener("click", function () { act(bb.dataset.act, bb); });
-    const close = $("upd-banner-close");
-    if (close) close.addEventListener("click", function () {
-      if (last) sessionStorage.setItem(HIDE_KEY, last.latest || "");
-      $("upd-banner").hidden = true;
-    });
+    giveBackTyped();
+    document.addEventListener("lumina:i18n", function () { paint(last); });
     U.onStatus(paint);
     if (U.onOpenSettings) U.onOpenSettings(function () {
       if (/settings\.html$/.test(location.pathname)) location.hash = "#sec-about";

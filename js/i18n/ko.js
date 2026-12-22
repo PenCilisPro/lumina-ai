@@ -397,5 +397,14 @@ LM.i18n.register("ko", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "iPhone에서 받으려면 Lumina를 홈 화면에 추가하고(공유 → 홈 화면에 추가) 거기에서 여세요.",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina 알림이 차단되어 있습니다. 먼저 브라우저나 시스템 설정에서 허용하세요.",
  "Lumina is replying": "Lumina가 답변 중",
- "New reply": "새 답변"
+ "New reply": "새 답변",
+ "Update": "업데이트",
+ "Download": "다운로드",
+ "Restart Lumina to update to {version}": "Lumina를 다시 시작해 {version}(으)로 업데이트",
+ "Download Lumina {version}": "Lumina {version} 다운로드",
+ "Updating…": "업데이트 중…",
+ "Restart now?": "지금 다시 시작할까요?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina가 아직 작업 중입니다. 명령이 실행 중이거나 답변이 오고 있어요. 다시 시작하면 중단됩니다.",
+ "Restart anyway": "그래도 다시 시작",
+ "The update isn't ready yet.": "업데이트가 아직 준비되지 않았습니다."
 });

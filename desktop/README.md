@@ -37,8 +37,8 @@ version in the background (`lib/updates.js`).
 
 - **Settings → About → Updates** shows your version, a *Check for updates*
   button, the download's progress and *Restart to update* once it's ready.
-  The same button appears as a banner at the bottom of the sidebar, and in
-  the tray menu.
+  *Update* also appears in the top right corner of every page, and in the
+  tray menu.
 - While the window is open, Lumina waits for that button (quitting also
   installs it). While it's only in the tray, it restarts into the update by
   itself once no command, reply or phone task is running.

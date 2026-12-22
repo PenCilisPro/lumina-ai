@@ -174,3 +174,37 @@ test("development run: no checks scheduled, check explains", async function () {
   assert.equal(st.state, "error");
   assert.match(st.error, /installed app/);
 });
+
+/* ---------------- the button in the top right corner (js/updates.js) ---------------- */
+
+const fs = require("node:fs");
+const vm = require("node:vm");
+const ROOT = path.join(__dirname, "..");
+const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+
+test("every page the desktop app opens can show the update button", function () {
+  ["index", "settings", "marketplace", "login", "landing", "changelog", "privacy", "terms"].forEach(function (p) {
+    assert.match(read(p + ".html"), /<script src="js\/updates\.js"><\/script>/, p);
+  });
+});
+
+test("the button's words are in every language", function () {
+  const words = ["Update", "Download", "Updating…", "Restart Lumina to update to {version}", "Download Lumina {version}", "Restart now?", "Restart anyway",
+    "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.", "The update isn't ready yet."];
+  const js = read("js/updates.js"), packs = fs.readdirSync(path.join(ROOT, "js/i18n"));
+  assert.equal(packs.length, 16);
+  words.forEach(function (w) { assert.ok(js.includes('"' + w + '"'), "not used any more: " + w); });
+  packs.forEach(function (f) {
+    vm.runInNewContext(read("js/i18n/" + f), { LM: { i18n: { register: function (lang, dict) {
+      words.forEach(function (w) { assert.ok(dict[w], lang + ": " + w); });
+    } } } });
+  });
+});
+
+test("the website shows none of it: without the desktop app the page isn't touched", function () {
+  const document = new Proxy({ readyState: "complete" }, { get: function (o, k) { if (k in o) return o[k]; throw new Error("touched document." + String(k)); } });
+  const later = [];
+  vm.runInNewContext(read("js/updates.js"), { window: { LM: {} }, LM: {}, document: document, setTimeout: function (fn) { later.push(fn); } });
+  assert.equal(later.length, 1);
+  later[0]();
+});

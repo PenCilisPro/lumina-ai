@@ -397,5 +397,14 @@ LM.i18n.register("bn", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "iPhone-এ পেতে, Lumina-কে হোম স্ক্রিনে যোগ করুন (শেয়ার, তারপর হোম স্ক্রিনে যোগ করুন) এবং সেখান থেকে খুলুন।",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina-র বিজ্ঞপ্তি ব্লক করা আছে। আগে ব্রাউজার বা সিস্টেম সেটিংসে অনুমতি দিন।",
  "Lumina is replying": "Lumina উত্তর দিচ্ছে",
- "New reply": "নতুন উত্তর"
+ "New reply": "নতুন উত্তর",
+ "Update": "আপডেট",
+ "Download": "ডাউনলোড",
+ "Restart Lumina to update to {version}": "{version}-এ আপডেট করতে Lumina রিস্টার্ট করুন",
+ "Download Lumina {version}": "Lumina {version} ডাউনলোড করুন",
+ "Updating…": "আপডেট হচ্ছে…",
+ "Restart now?": "এখন রিস্টার্ট করবেন?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina এখনও কাজ করছে: একটি কমান্ড চলছে বা একটি উত্তর আসছে। রিস্টার্ট করলে তা থেমে যাবে।",
+ "Restart anyway": "তবুও রিস্টার্ট করুন",
+ "The update isn't ready yet.": "আপডেট এখনও প্রস্তুত নয়।"
 });
