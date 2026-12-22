@@ -7,7 +7,7 @@ enum AddRoute: Hashable { case connectors, skills, models }
 extension AddRoute: Identifiable { var id: Self { self } }
 
 /// The + menu, like the main Lumina app's: a card that rises from the +
-/// above the message box. The model on top, Camera, Photos and Files, then
+/// above the message box. The model and the thinking slider on top, Camera, Photos and Files, then
 /// Skills, Connectors and the VM's screen behind "Show more". Model and
 /// Skills open their list inside the same card, with ‹ to come back;
 /// Connectors opens its page in a sheet.
@@ -71,6 +71,8 @@ struct AddMenu: View {
 
     @ViewBuilder private var mainPage: some View {
         AddMenuRow(title: "Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true) { page = .model }
+        AddMenuRowLine()
+        ThinkingRow()
         AddMenuSectionLine()
         if hasCamera {
             AddMenuRow(title: "Camera", icon: "camera", off: imagesFull) { onPick(.camera) }

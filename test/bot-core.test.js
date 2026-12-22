@@ -246,3 +246,13 @@ test("every new bot file is served by both servers and kept offline", function (
     if (f !== "js/bot-emoji.js") assert.ok(page.indexOf('"' + f + '"') >= 0, f + " missing in index.html"); /* emoji load on demand */
   });
 });
+
+/* ---------- the thinking slider ---------- */
+
+test("the thinking slider sets typed chats; calls and the check-in stay quick", function () {
+  ["light", "medium", "high", "xhigh"].forEach(function (k) {
+    assert.strictEqual(C.effortFor(k, {}), k);
+    assert.strictEqual(C.effortFor(k, { voice: true }), "light");
+    assert.strictEqual(C.effortFor(k, { daily: true }), "light");
+  });
+});

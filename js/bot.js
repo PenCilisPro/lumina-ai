@@ -51,7 +51,7 @@
     return P.canModel(m) ? m : FLASH;
   }
 
-  /* o: { system, turns, search, connectors, memory, voice, signal, reply, onOwned, onStatus, onText }
+  /* o: { system, turns, search, connectors, memory, voice, daily, signal, reply, onOwned, onStatus, onText }
      -> { text, memorySaved, cut: the server goes on writing it without us } */
   async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
@@ -59,7 +59,7 @@
     messages.unshift({ role: "system", content: o.system });
     const out = { text: "", memorySaved: false, cut: false };
     const got = await LM.ai.stream({
-      messages: messages, model: model, thinking: "light", temperature: LM.storage.getSettings().ai.temperature,
+      messages: messages, model: model, thinking: C.effortFor(S.prefs().thinking, o), temperature: LM.storage.getSettings().ai.temperature,
       maxTokens: LM.config.maxTokens, stream: true, signal: o.signal,
       web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
       connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
@@ -886,6 +886,22 @@
     autoGrow();
   }
 
+  /* the model and the thinking slider beside Send, like in the chat (js/picker.js) */
+  function effortPicker(mount) {
+    const models = LM.config.models, d = LM.config.modelDescriptions || {};
+    return LM.ui.modelPicker(mount, {
+      className: "mp-composer", direction: "up", defaultEffort: "light", short: P.shortModel,
+      models: function () {
+        return P.models().map(function (n) {
+          const locked = !P.canModel(n);
+          return { value: n, label: n, desc: d[n] || "", locked: locked, cost: LM.plans.costOf(models[n]), badge: locked ? LM.plans.PLANS[LM.plans.cheapestFor("model", models[n])].label : "" };
+        });
+      },
+      getModel: modelName, onModel: P.setModel, onLocked: P.setModel,
+      getEffort: function () { return S.prefs().thinking; }, onEffort: function (k) { S.setPref({ thinking: k }); }
+    });
+  }
+
   function modelMenu() {
     const d = LM.config.modelDescriptions || {}, cur = modelName();
     U.menu(document.querySelector("#bot-attach .attach-btn"), P.models().map(function (n) {
@@ -996,7 +1012,7 @@
     const turns = c.messages.filter(C.usable).slice(-C.HISTORY_CAP).map(function (x) { return { role: x.role, content: C.forModel(x), attachments: [] }; });
     turns.push({ role: "user", content: "(Daily check-in)" });
     try {
-      const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read" });
+      const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read", daily: true });
       const text = C.cleanCheckIn(r.text);
       if (!text) return "skipped";
       const m = { id: C.uid(), role: "assistant", content: text, raw: text, createdAt: Date.now(), daily: true };
@@ -1036,6 +1052,8 @@
       { id: "connectors", label: tr("Connectors"), desc: function () { return S.prefs().useConnectors ? tr("Used when you ask about your apps") : tr("Off"); }, icon: icon("plug"),
         active: function () { return S.prefs().useConnectors; }, toggle: function () { S.setPref({ useConnectors: !S.prefs().useConnectors }); if (LM.connectors) LM.connectors.refresh(); } }
     ] });
+
+    ui.effort = effortPicker(id("bot-effort"));
 
     els.chips.addEventListener("click", function (e) {
       const b = e.target.closest("[data-chip]");
@@ -1112,13 +1130,14 @@
       if (what === "todos") P.syncTodo();
       if (what === "todos") { if (ui.page === "tasks") P.tasks(els.pane); else if (ui.page === "chat" && !thread().messages.length) render(); }
       if (what === "alarms" && ui.page === "you" && ui.sub === "alarms") P.you(els.pane, "alarms");
+      if (what === "prefs") ui.effort.refresh();
       if (what === "bots") { ui.shownFor = null; if (ui.page === "chat") render(); }
       refresh();
     });
     S.follow(function () { return !!run || !!callHost; });
     labels();
     document.addEventListener("lumina:i18n", function () { labels(); render(); });
-    document.addEventListener("lumina:plan", refresh);
+    document.addEventListener("lumina:plan", function () { ui.effort.refresh(); refresh(); });
     document.addEventListener("lumina:usage", refresh);
     render();
     showPage("chat");

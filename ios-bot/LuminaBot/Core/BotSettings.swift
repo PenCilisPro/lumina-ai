@@ -3,8 +3,8 @@ import Observation
 
 /// Lumina Bot's settings, saved in UserDefaults.
 /// Defaults: Midnight (pure black) with Lumina's blue-to-violet accent,
-/// Lumina Flash (fast, and the free plan's one model), low thinking effort so the
-/// companion answers like a text, a daily check-in at 09:00.
+/// Lumina Flash (fast, and the free plan's one model), low thinking effort (until
+/// you move the slider) so the companion answers like a text, a daily check-in at 09:00.
 @MainActor
 @Observable
 final class BotSettings {
@@ -12,6 +12,8 @@ final class BotSettings {
     var accent: String { didSet { save("accent", accent); Theme.apply(theme: theme, accent: accent) } }
     /// A model id from LuminaModel.all.
     var model: String { didSet { save("model", model) } }
+    /// The thinking slider in the + menu.
+    var effort: Effort { didSet { save("effort", effort.rawValue) } }
     /// A BotSkill key from the + sheet, or "" for none.
     var skill: String { didSet { save("skill", skill) } }
     /// Send `connectors: true`, so the server can use the user's connectors.
@@ -80,6 +82,8 @@ final class BotSettings {
         theme = d.string(forKey: "set.theme") ?? "midnight"
         accent = d.string(forKey: "set.accent") ?? "blue"
         model = d.string(forKey: "set.model") ?? "lumina-flash"
+        effort = DemoMode.screen == "attach-thinking" ? .high : DemoMode.screen == "attach-thinking-max" ? .xhigh
+            : (d.string(forKey: "set.effort").flatMap(Effort.init) ?? .low)
         skill = DemoMode.isOn ? "study" : (d.string(forKey: "set.skill") ?? "")
         useConnectors = DemoMode.isOn ? true : (d.object(forKey: "set.useConnectors") as? Bool ?? false)
         // Before the daily check-in there were two fixed nudges, a morning brief and an
@@ -106,6 +110,10 @@ final class BotSettings {
     }
 
     var modelInfo: LuminaModel { LuminaModel.all.first { $0.id == model } ?? LuminaModel.named("Lumina Comet 1.0") }
+
+    /// How hard to think about a reply: the slider's level in chats. On a call
+    /// always low, because you're waiting to hear the answer.
+    func effort(onCall: Bool) -> Effort { onCall ? .low : effort }
 
     private func save(_ key: String, _ value: Any) {
         guard !DemoMode.isOn else { return }

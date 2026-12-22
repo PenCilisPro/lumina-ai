@@ -288,6 +288,41 @@ async function run(el) {
   check("A failure offers Try again", await p.$("[data-retry]"));
   await p.fill("#bot-input", "");
 
+  /* ---- the thinking slider ---- */
+  const level = function () { return p.textContent("#bot-effort .mp-effort"); };
+  const asked = async function (text) { await say(text); await idle(); return last().reasoning_effort; };
+  check("The slider starts at Low", (await level()) === "Low");
+  await p.focus("#bot-effort .mp-btn");
+  await p.keyboard.press("Enter");
+  await sleep(350);
+  check("Opening it puts the keyboard on the slider", await p.evaluate(function () { const a = document.activeElement; return a.getAttribute("role") === "slider" && a.getAttribute("aria-label") === "Effort" && a.getAttribute("aria-valuetext") === "Low"; }));
+  await shot("thinking-low");
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("ArrowRight");
+  check("The arrow keys move it", (await level()) === "High" && await p.$eval("#bot-effort .mp-slider", function (x) { return x.getAttribute("aria-valuetext") === "High"; }));
+  await sleep(350);
+  await shot("thinking-high");
+  await p.keyboard.press("Escape");
+  check("Escape closes it", await p.$eval("#bot-effort .mp-panel", function (x) { return x.hidden; }));
+  check("High is sent", (await asked("so what first?")) === "high", last().reasoning_effort);
+  await p.click("#bot-effort .mp-btn");
+  await sleep(350);
+  const bar = await p.$eval("#bot-effort .mp-track", function (x) { const r = x.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+  const onScreen = await p.$eval("#bot-effort .mp-panel", function (x) { const r = x.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+  check("Its panel fits in the window", onScreen);
+  await p.mouse.move(bar.x + 20, bar.y);
+  await p.mouse.down();
+  await p.mouse.move(bar.x + bar.w * 0.36, bar.y, { steps: 5 });
+  const mid = await level();
+  await p.mouse.move(bar.x + bar.w - 10, bar.y, { steps: 5 });
+  await p.mouse.up();
+  check("Dragging moves it", mid === "Medium" && (await level()) === "Extra High", [mid, await level()]);
+  await sleep(1200);
+  await shot("thinking-extra-high");
+  await p.keyboard.press("Escape");
+  check("Extra High is sent", (await asked("and then?")) === "xhigh", last().reasoning_effort);
+  check("The chat's own slider didn't move", await p.evaluate(function () { return LM.storage.getSettings().ai.thinking === "medium" && LM.storage.getSettings().bot.thinking === "xhigh"; }));
+
   /* ---- the + menu and skills ---- */
   await p.click("#bot-attach .attach-btn");
   await sleep(200);
@@ -339,6 +374,7 @@ async function run(el) {
   await say("pizza or ramen tonight?");
   await idle();
   t = await texts();
+  check("A group follows the slider too", seen.slice(-3).every(function (x) { return x.reasoning_effort === "xhigh"; }), seen.slice(-3).map(function (x) { return x.reasoning_effort; }));
   check("Everyone answers once, without their own name in front", t.length === 4 && /^PIZZA/.test(t[3]), t);
   await p.fill("#bot-input", "@s");
   check("@ offers names", /@Sage/.test(await p.textContent("#bot-mentions")));
@@ -364,6 +400,7 @@ async function run(el) {
   check("Then Thai, with no switch pressed", true);
   check("The to-do marker isn't read aloud", !(await p.evaluate(function () { return window.__spoken.some(function (s) { return /todo|\[\[/.test(s.text); }); })));
   check("Calls only read memory", last().memory === "read");
+  check("Calls stay at Low, whatever the slider says", last().reasoning_effort === "low", last().reasoning_effort);
   await sleep(500);
   await p.click(".vc-end");
   await idle();
@@ -447,6 +484,7 @@ async function run(el) {
   await p.click(".ba-sheet .bot-primary");
   await p.waitForFunction(function () { return window.__notes.some(function (n) { return n.title === "Lumi"; }); }, null, { timeout: 15000 });
   const notes = await p.evaluate(function () { return window.__notes; });
+  check("The check-in stays at Low", seen.some(function (x) { return x.messages && /daily check-in: one message/.test(x.messages[0].content) && x.reasoning_effort === "low"; }));
   check("Reminder, timer and check-in all notify", ["Stretch", "Tea", "Lumi"].every(function (n) { return notes.some(function (x) { return x.title === n; }); }), notes);
   await p.click('.bot-item:has-text("Lumi")');
   check("The check-in is in the chat, as Lumi texting first", /did the invoice to Mai/.test((await texts()).pop()));
@@ -459,6 +497,12 @@ async function run(el) {
   await sleep(500);
   const after = await store("lumina_bots_v1");
   check("Nothing is lost on a restart", before.bots.length === after.bots.length && before.bots.every(function (b, i) { return b.messages.length === after.bots[i].messages.length; }) && after.groups.length === 1);
+  check("The slider stays where you left it", (await level()) === "Extra High");
+  await p.click("#bot-effort .mp-btn");
+  await p.click("#bot-effort .mp-reset");
+  check("Reset goes back to Low", (await level()) === "Low");
+  await p.keyboard.press("Escape");
+  check("Low is sent again", (await asked("ok")) === "low", last().reasoning_effort);
   check("Meet Lumi doesn't come back", !(await p.$(".bm-sheet")));
 
   /* ---- in Thai ---- */
@@ -468,6 +512,14 @@ async function run(el) {
   await p.evaluate(function () { LM.account.state.name = "Alex"; LM.app.switchView("bot"); document.querySelector('.bot-item[data-id="nova"]').click(); });
   await sleep(500);
   await shot("home-thai");
+  await p.click("#bot-effort .mp-btn");
+  await sleep(350);
+  await shot("thinking-thai");
+  await p.click("#bot-effort .mp-model-link");
+  await sleep(350);
+  await shot("thinking-models-thai");
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
   const english = await p.evaluate(function () {
     const own = /^(Lumi|Nova|Sage|Volt|Mochi|Coach Sam|The crew|Alex|Lumina.*|Flash 1\.5|Pro|Send the invoice to Mai|Call the dentist|Water the plants|Stretch|[\d:]+ ?[AP]M|\d+%?)$/;
     const out = [];
@@ -508,6 +560,24 @@ async function run(el) {
   await p.click('.bot-item[data-id="lumi"]');
   await sleep(200);
   await shot("narrow");
+  await p.click("#bot-effort .mp-btn");
+  await sleep(350);
+  const above = function () {
+    return p.evaluate(function () {
+      const r = document.querySelector("#bot-effort .mp-panel").getBoundingClientRect(), c = document.querySelector("#bot-composer-area .composer").getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, box: c.top, ok: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= c.top && r.bottom > c.top - 20 };
+    });
+  };
+  let place = await above();
+  check("Narrow: the slider's panel sits above the box", place.ok, place);
+  await shot("narrow-thinking");
+  await p.evaluate(function () { document.documentElement.setAttribute("data-ui", "phone"); });
+  await sleep(300);
+  place = await above();
+  check("On a phone's website too", place.ok, place);
+  await shot("phone-thinking");
+  await p.evaluate(function () { document.documentElement.removeAttribute("data-ui"); });
+  await p.keyboard.press("Escape");
   check("No errors in the page", !errors.length, errors);
 }
 

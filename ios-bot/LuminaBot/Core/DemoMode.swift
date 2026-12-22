@@ -8,7 +8,7 @@ import Foundation
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
 /// settings, settings-bottom, settings-device, settings-memory, chat-memory, chat-waiting, device, message-actions, reply,
-/// report, group, group-edit, attach, connectors,
+/// report, group, group-edit, attach, attach-thinking and attach-thinking-max (the slider at High and Extra High), group-thinking, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
