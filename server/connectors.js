@@ -513,6 +513,20 @@ function wellKnown(base, name) {
   return out;
 }
 
+/* Some services (Clerk, Firestore) let anyone connect and see the list of
+   tools, and only ask for a sign-in when a tool is used. Saved like that, a
+   connection looks fine and then fails every time. So for a service in our
+   own list that isn't marked open, see whether it has a sign-in to offer. */
+async function offersSignIn(mcpUrl) {
+  const entry = CATALOG.find(function (c) { return c.url === mcpUrl; });
+  if (!entry || entry.open) return false;
+  for (const url of wellKnown(mcpUrl, "oauth-protected-resource")) {
+    const prm = await getJSON(url);
+    if (prm && Array.isArray(prm.authorization_servers) && prm.authorization_servers.length) return true;
+  }
+  return false;
+}
+
 /* -> { authorize, token, client_id, client_secret, scope, resource } */
 async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app, cimdUrl) {
   const resource = (function () { const u = new URL(mcpUrl); u.hash = ""; return u.toString(); })();
@@ -793,6 +807,7 @@ async function api(method, query, body, authHeader, headers) {
       try {
         const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
         const tools = await s.listTools();
+        if (!token && await offersSignIn(url)) throw Object.assign(new Error("It needs a sign-in."), { status: 401, wwwAuth: "" });
         const row = await insertRow({ user_id: account.id, kind: "mcp", label: label, url: url, account: toolSummary(tools), secret: seal(token) }, replaceFor("mcp", url));
         return { status: 200, body: { connector: publicView(row) } };
       } catch (e) {
