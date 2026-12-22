@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Screenshots of the desktop app's update button (js/updates.js), for
-   review: Settings → About → Updates in each state, and the sidebar
-   banner. Run by .github/workflows/update-screenshots.yml with the
+   review: Settings → About → Updates in each state, and the button in
+   the top right corner of each page. Run by .github/workflows/update-screenshots.yml with the
    runner's Chrome:
 
      node tools/update-shots.js <out-dir>
@@ -77,13 +77,24 @@ const SETTINGS = [
       await p.screenshot({ path: path.join(OUT, s.name + ".png") });
       await ctx.close();
     }
-    for (const s of [{ name: "5-sidebar-banner-ready", st: { state: "ready", latest: "3.6.150" } }, { name: "6-sidebar-banner-zip", st: { kind: "manual", state: "available", latest: "3.6.150" } }]) {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark" });
+    const ready = { state: "ready", latest: "3.6.150" }, zip = { kind: "manual", state: "available", latest: "3.6.150" };
+    const light = { "lumina.settings.v1": JSON.stringify({ appearance: { theme: "light" } }) };
+    for (const s of [
+      { name: "5-corner-chat", page: "index.html", st: ready },
+      { name: "6-corner-chat-zip", page: "index.html", st: zip },
+      { name: "7-corner-chat-light", page: "index.html", st: ready, keep: light },
+      { name: "8-corner-chat-narrow", page: "index.html", st: ready, w: 760, h: 520 },
+      { name: "9-corner-marketplace", page: "marketplace.html", st: ready },
+      { name: "10-corner-settings-narrow", page: "settings.html#sec-appearance", st: ready, w: 760, h: 520 },
+      { name: "11-corner-changelog", page: "changelog.html", st: ready }
+    ]) {
+      const ctx = await browser.newContext({ viewport: { width: s.w || 1280, height: s.h || 800 }, deviceScaleFactor: 2, colorScheme: "dark" });
       await ctx.addInitScript(fakeDesktop, s.st);
+      await ctx.addInitScript(function (k) { Object.keys(k).forEach(function (x) { localStorage.setItem(x, k[x]); }); }, s.keep || {});
       const p = await ctx.newPage();
       p.on("pageerror", function (e) { console.error("[page] " + e.message); });
-      await p.goto(base + "/index.html");
-      await p.waitForSelector("#upd-banner:not([hidden])");
+      await p.goto(base + "/" + s.page);
+      await p.waitForSelector("#upd-corner-btn");
       await p.waitForTimeout(800);
       await p.screenshot({ path: path.join(OUT, s.name + ".png") });
       await ctx.close();

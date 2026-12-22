@@ -396,5 +396,14 @@ LM.i18n.register("tr", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "iPhone'da almak için Lumina'yı Ana Ekran'a ekle (Paylaş, ardından Ana Ekrana Ekle) ve oradan aç.",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina için bildirimler engellenmiş. Önce tarayıcı veya sistem ayarlarından izin ver.",
  "Lumina is replying": "Lumina yanıtlıyor",
- "New reply": "Yeni yanıt"
+ "New reply": "Yeni yanıt",
+ "Update": "Güncelle",
+ "Download": "İndir",
+ "Restart Lumina to update to {version}": "{version} sürümüne güncellemek için Lumina'yı yeniden başlat",
+ "Download Lumina {version}": "Lumina {version} indir",
+ "Updating…": "Güncelleniyor…",
+ "Restart now?": "Şimdi yeniden başlatılsın mı?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina hâlâ çalışıyor: bir komut yürütülüyor veya bir yanıt geliyor. Yeniden başlatmak bunu durdurur.",
+ "Restart anyway": "Yine de yeniden başlat",
+ "The update isn't ready yet.": "Güncelleme henüz hazır değil."
 });

@@ -1104,3 +1104,10 @@ actions allowed
 actions off
 Ultra-compressed replies: fewer tokens, same technical accuracy
 Design, critique, audit and polish frontends with a design director's craft
+Restart Lumina to update to {version}
+Download Lumina {version}
+Updating…
+Restart now?
+Lumina is still working: a command is running or a reply is coming in. Restarting stops it.
+Restart anyway
+The update isn't ready yet.
