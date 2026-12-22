@@ -36,7 +36,7 @@
 
 .btn, .side-item, .conv-item, .pill-toggle, .dd-btn, .pop-btn, .suggestion,
 .icon-btn, .msg-action, .tool-opt, .dd-opt, .att-remove, .option-btn,
-.bot-new-btn, .bot-suggestion, .term-model-pill, .auth-tab, .code-copy {
+.term-model-pill, .auth-tab, .code-copy {
   transition:
     background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
@@ -48,7 +48,7 @@
 .btn:active:not(:disabled), .side-item:active, .conv-item:active,
 .pill-toggle:active:not(:disabled), .dd-btn:active, .pop-btn:active,
 .suggestion:active, .icon-btn:active, .msg-action:active, .tool-opt:active:not(:disabled),
-.option-btn:active, .bot-new-btn:active, .bot-suggestion:active,
+.option-btn:active, 
 .term-model-pill:active:not(:disabled), .auth-tab:active, .code-copy:active {
   transform: scale(0.96);
   transition-duration: 60ms;
