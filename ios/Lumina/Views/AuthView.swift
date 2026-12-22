@@ -230,11 +230,11 @@ struct AuthView: View {
         HStack {
             Group {
                 if showPassword {
-                    TextField(placeholder, text: text, prompt: .hint(verbatim: placeholder))
+                    TextField(placeholder, text: text, prompt: .hint(placeholder))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } else {
-                    SecureField(placeholder, text: text, prompt: .hint(verbatim: placeholder))
+                    SecureField(placeholder, text: text, prompt: .hint(placeholder))
                 }
             }
             .textContentType(content)
