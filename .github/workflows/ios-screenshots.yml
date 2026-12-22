@@ -11,6 +11,11 @@ on:
       only:
         description: "Only these screens, separated by spaces (empty: all)"
         default: ""
+      machine:
+        description: "The Mac to use. Intel ones are often free when the others have a long queue"
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
   push:
     branches: [ios-quiet-standard, ios-before-shots, ios-theme-everywhere]
     paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
@@ -26,7 +31,7 @@ concurrency:
 
 jobs:
   screenshots:
-    runs-on: macos-15
+    runs-on: ${{ inputs.machine || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +47,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
-            -sdk iphonesimulator -arch arm64 \
+            -sdk iphonesimulator -arch "$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" build > build.log 2>&1 || {
               grep -E "error:|warning: .*deprecated" build.log | sort -u | head -n 80
