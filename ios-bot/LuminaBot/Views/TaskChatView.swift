@@ -215,7 +215,7 @@ struct TaskChatView: View {
 
     private func composer(_ item: TodoItem) -> some View {
         HStack(alignment: .bottom, spacing: 4) {
-            TextField("Message \(companion.name)", text: $draft, axis: .vertical)
+            TextField("Message \(companion.name)", text: $draft, prompt: .hint("Message \(companion.name)"), axis: .vertical)
                 .lineLimit(1...6)
                 .focused($focused)
                 .font(.system(size: 16))
