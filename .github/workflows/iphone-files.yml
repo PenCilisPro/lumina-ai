@@ -22,8 +22,9 @@ concurrency:
 
 jobs:
   build:
-    # One Mac builds both: free Macs are scarce, and a second job often never got one.
-    runs-on: macos-26
+    # One Mac builds both, and an Intel one: GitHub's Apple silicon Macs can be
+    # booked out for hours. The apps come out the same, for iPhones only.
+    runs-on: macos-26-intel
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
