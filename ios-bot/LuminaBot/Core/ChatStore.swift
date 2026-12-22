@@ -149,6 +149,15 @@ final class ChatStore {
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
+            // The app closed while another task was being asked.
+            for (cid, list) in saved where list.contains(where: { $0.between?.state == .waiting }) {
+                threads[cid] = list.map { m in
+                    guard m.between?.state == .waiting else { return m }
+                    var m = m
+                    m.between?.state = .failed
+                    return m
+                }
+            }
         }
     }
 
@@ -411,7 +420,9 @@ final class ChatStore {
             }
             var passed: [TaskNote] = []
             if let about, r.error == nil, !r.cancelled {
-                passed = self.betweenTasks(parsed.actions, from: about, others: others, mayAsk: asked == nil)
+                // One deleted while this was written can't be reached any more.
+                let here = others.filter { o in todos.items.contains { $0.id == o.id } }
+                passed = self.betweenTasks(parsed.actions, from: about, others: here, mayAsk: asked == nil)
             }
             var shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
             // Only markers, no words: say what happened.
