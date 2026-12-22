@@ -416,8 +416,11 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
   .bot-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 6px 12px 4px; scrollbar-width: none; }
   .bot-page { padding-top: 44px; }
 }
-/* a phone: only the level, so the box keeps room to type */
+/* a phone: only the level, so the box keeps room to type; the panel is as wide as the box */
 @media (max-width: 560px) {
+  #bot-composer-area .composer { position: relative; }
+  #bot-effort { position: static; }
+  #bot-effort .mp-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); width: auto; max-width: none; }
   .bot-effort .mp-btn .mp-name { display: none; }
   .bot-effort .mp-btn .mp-effort { display: inline; }
 }

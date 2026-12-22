@@ -557,8 +557,21 @@ async function run(el) {
   await shot("narrow");
   await p.click("#bot-effort .mp-btn");
   await sleep(350);
-  check("Narrow: the slider's panel fits", await p.$eval("#bot-effort .mp-panel", function (x) { const r = x.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  const above = function () {
+    return p.evaluate(function () {
+      const r = document.querySelector("#bot-effort .mp-panel").getBoundingClientRect(), c = document.querySelector("#bot-composer-area .composer").getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, box: c.top, ok: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= c.top && r.bottom > c.top - 20 };
+    });
+  };
+  let place = await above();
+  check("Narrow: the slider's panel sits above the box", place.ok, place);
   await shot("narrow-thinking");
+  await p.evaluate(function () { document.documentElement.setAttribute("data-ui", "phone"); });
+  await sleep(300);
+  place = await above();
+  check("On a phone's website too", place.ok, place);
+  await shot("phone-thinking");
+  await p.evaluate(function () { document.documentElement.removeAttribute("data-ui"); });
   await p.keyboard.press("Escape");
   check("No errors in the page", !errors.length, errors);
 }
