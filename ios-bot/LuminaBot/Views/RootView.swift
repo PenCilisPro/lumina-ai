@@ -15,11 +15,14 @@ final class NavState {
         case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
              "settings-look", "theme-demo", "settings-checkin", "settings-memory",
              "settings-model", "settings-about", "settings-lock": return .you
+        case let s where s.hasPrefix("task-"): return .tasks
         default: return .bot
         }
     }()
     /// The open pages of You (Settings), so a theme change keeps you on Appearance.
     var settingsPath: [SettingsPage] = SettingsPage.demoPath
+    /// The to-do whose chat is open on Tasks.
+    var taskPath: [String] = DemoMode.taskPath
 }
 
 /// Three tabs: your companion, your list, and you (settings).
@@ -76,10 +79,22 @@ struct RootView: View {
             keyboardUp = false
         }
         .tint(Theme.accent)
+        // A deleted to-do takes its chat with it, however it was deleted.
+        .onChange(of: todos.items.map(\.id)) { old, new in
+            let gone = Set(old).subtracting(new)
+            if !gone.isEmpty { chat.forgetTasks(gone) }
+        }
         // A tap anywhere outside a text box hides the keyboard, on every tab and sheet.
         .dismissesKeyboardOnTap()
         .task {
             chat.device = device
+            #if DEBUG
+            if ["task-demo", "task-selftest"].contains(DemoMode.screen) {
+                let stores = TaskTalkTest.Stores(chat: chat, todos: todos, companions: companions,
+                                                 settings: settings, auth: auth, account: account)
+                if DemoMode.screen == "task-demo" { await TaskTalkTest.demo(stores) } else { await TaskTalkTest.run(stores) }
+            }
+            #endif
             guard !DemoMode.isOn else { return }
             await device.refresh()
             await account.refresh(auth: auth)
@@ -108,6 +123,7 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openTasks)) { _ in
             nav.tab = .tasks
+            nav.taskPath = []
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in
             nav.tab = .bot
