@@ -10,7 +10,7 @@ import Foundation
 /// chat-activity (searches and commands under way), chat-activity-open (the
 /// rows opened), chat-command (a command waiting for Allow), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
-/// call-listening or call-demo (a call with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
+/// call-listening, call-languages or call-demo (a call with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,

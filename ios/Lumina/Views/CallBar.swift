@@ -9,6 +9,7 @@ struct CallBar: View {
     let onEnd: () -> Void
 
     @State private var up = false
+    @State private var choosingLanguages = DemoMode.screen == "call-languages"
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
@@ -110,21 +111,27 @@ struct CallBar: View {
         }
     }
 
-    /// Automatic follows what you speak; or pick one of the languages iPhone
-    /// can listen in.
+    /// Automatic follows whichever of its languages you speak; or listen for
+    /// one only, or change which ones Automatic listens for.
     private var languageMenu: some View {
-        Menu {
+        let set = SpeechLanguages.listening(saved: VoiceLanguage.picked, preferred: call.language, auto: true)
+        return Menu {
             Button { call.listen(in: VoiceLanguage.auto) } label: {
-                if call.auto { Label("Automatic", systemImage: "checkmark") } else { Text("Automatic") }
+                Label(String(localized: "Automatic: ") + set.map(Self.short).joined(separator: ", "),
+                      systemImage: call.auto ? "checkmark" : "waveform")
             }
-            ForEach(near, id: \.self) { languageButton($0) }
-            Menu("More languages") {
-                ForEach(VoiceLanguage.all, id: \.self) { languageButton($0) }
+            ForEach(set, id: \.self) { id in
+                Button { call.listen(in: id) } label: {
+                    Label(String(localized: "Only \(SpeechLanguages.name(id))"),
+                          systemImage: !call.auto && call.language.prefix(2) == id.prefix(2) ? "checkmark" : "character")
+                }
             }
+            Divider()
+            Button { choosingLanguages = true } label: { Label("Choose languages…", systemImage: "globe") }
         } label: {
             HStack(spacing: 6) {
                 Icon("globe", size: 16)
-                Text(verbatim: VoiceLanguage.name(call.language)).lineLimit(1)
+                Text(verbatim: Self.short(call.language)).lineLimit(1)
             }
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
@@ -133,21 +140,16 @@ struct CallBar: View {
             .background(Capsule().fill(Theme.surface))
         }
         .accessibilityLabel(Text("Call language"))
-    }
-
-    private func languageButton(_ id: String) -> some View {
-        Button { call.listen(in: id) } label: {
-            if !call.auto && call.language == id { Label(VoiceLanguage.name(id), systemImage: "checkmark") }
-            else { Text(verbatim: VoiceLanguage.name(id)) }
+        .accessibilityValue(Text(verbatim: Self.short(call.language)))
+        .sheet(isPresented: $choosingLanguages) {
+            CallLanguagesView(selected: set) { call.listen(in: VoiceLanguage.auto, languages: $0) }
+                .presentationDetents([.medium, .large])
         }
     }
 
-    /// Thai, English and the iPhone's own languages first.
-    private var near: [String] {
-        var out = ["th-TH", "en-US"]
-        for l in Locale.preferredLanguages.prefix(4) where VoiceLanguage.all.contains(l)
-            && !out.contains(where: { $0.prefix(2) == l.prefix(2) }) { out.append(l) }
-        return out
+    /// A language by its own name: "ไทย", "日本語".
+    private static func short(_ id: String) -> String {
+        Locale(identifier: id).localizedString(forLanguageCode: String(id.prefix(2)))?.localizedCapitalized ?? id
     }
 
     private func round(_ icon: String, label: LocalizedStringKey, fill: Color, tint: Color, action: @escaping () -> Void) -> some View {
