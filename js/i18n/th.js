@@ -1103,5 +1103,12 @@ LM.i18n.register("th", {
  "actions allowed": "ทำรายการได้",
  "actions off": "ปิดการทำรายการ",
  "Ultra-compressed replies: fewer tokens, same technical accuracy": "ตอบสั้นมาก ใช้โทเค็นน้อยลง แต่ถูกต้องเท่าเดิม",
- "Design, critique, audit and polish frontends with a design director's craft": "ออกแบบ วิจารณ์ ตรวจ และเก็บงานหน้าเว็บอย่างผู้กำกับงานออกแบบ"
+ "Design, critique, audit and polish frontends with a design director's craft": "ออกแบบ วิจารณ์ ตรวจ และเก็บงานหน้าเว็บอย่างผู้กำกับงานออกแบบ",
+ "Restart Lumina to update to {version}": "รีสตาร์ท Lumina เพื่ออัปเดตเป็น {version}",
+ "Download Lumina {version}": "ดาวน์โหลด Lumina {version}",
+ "Updating…": "กำลังอัปเดต…",
+ "Restart now?": "รีสตาร์ทตอนนี้เลยไหม?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina ยังทำงานอยู่: มีคำสั่งกำลังรันหรือคำตอบกำลังเข้ามา ถ้ารีสตาร์ทจะหยุดทันที",
+ "Restart anyway": "รีสตาร์ทเลย",
+ "The update isn't ready yet.": "อัปเดตยังไม่พร้อม"
 });

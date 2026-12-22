@@ -396,5 +396,14 @@ LM.i18n.register("vi", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "Để nhận trên iPhone, hãy thêm Lumina vào Màn hình chính (Chia sẻ, rồi Thêm vào MH chính) và mở từ đó.",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Thông báo của Lumina đang bị chặn. Hãy cho phép trong cài đặt trình duyệt hoặc hệ thống trước.",
  "Lumina is replying": "Lumina đang trả lời",
- "New reply": "Câu trả lời mới"
+ "New reply": "Câu trả lời mới",
+ "Update": "Cập nhật",
+ "Download": "Tải xuống",
+ "Restart Lumina to update to {version}": "Khởi động lại Lumina để cập nhật lên {version}",
+ "Download Lumina {version}": "Tải xuống Lumina {version}",
+ "Updating…": "Đang cập nhật…",
+ "Restart now?": "Khởi động lại bây giờ?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina vẫn đang làm việc: một lệnh đang chạy hoặc câu trả lời đang đến. Khởi động lại sẽ dừng việc đó.",
+ "Restart anyway": "Vẫn khởi động lại",
+ "The update isn't ready yet.": "Bản cập nhật chưa sẵn sàng."
 });

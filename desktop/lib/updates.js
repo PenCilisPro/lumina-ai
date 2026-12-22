@@ -5,8 +5,8 @@
    launch and every 5 minutes and downloads a newer version in the
    background. Then:
      - while the window is open, it waits for you to press
-       "Restart to update" (Settings → About, or the banner in the
-       sidebar), and installs on its own the next time you quit;
+       "Restart to update" (Settings → About, or the button in the
+       top right corner), and installs on its own the next time you quit;
      - while Lumina is only in the tray (window closed, background mode),
        it restarts into the new version as soon as nothing is running,
        so a computer that takes work from your phone keeps up to date.

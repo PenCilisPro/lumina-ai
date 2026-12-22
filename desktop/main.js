@@ -100,7 +100,7 @@ const BACKGROUND_LAUNCH = process.argv.indexOf("--background") >= 0;
 /* ---------------- updates ----------------
    lib/updates.js: checks GitHub Releases at launch and every 5 minutes and
    downloads a newer version in the background. With the window open it
-   waits for "Restart to update" (Settings → About, the sidebar banner or
+   waits for "Restart to update" (Settings → About, the corner button or
    the tray menu); with only the tray it restarts into the update once
    nothing is running. The .zip build, macOS and non-AppImage Linux get a
    "Download" button instead. LUMINA_NO_UPDATES turns it all off.      */
@@ -508,7 +508,7 @@ on("remote:setLoginStart", function (e, onOff) {
   return saveAppSettings({ loginStart: !!onOff });
 });
 
-/* Settings → About → Updates, and the sidebar banner (js/updates.js) */
+/* Settings → About → Updates, and the corner button (js/updates.js) */
 const NO_UPDATES = { version: app.getVersion(), kind: "off", state: "idle", latest: "", percent: 0, checkedAt: 0, error: "", downloadUrl: updatesLib.RELEASES_PAGE };
 on("update:status", function () { return updates ? updates.status() : NO_UPDATES; });
 on("update:check", function () { return updates ? updates.check() : NO_UPDATES; });

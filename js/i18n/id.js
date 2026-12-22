@@ -389,5 +389,14 @@ LM.i18n.register("id", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "Untuk mendapatkannya di iPhone, tambahkan Lumina ke Layar Utama (Bagikan, lalu Tambahkan ke Layar Utama) dan buka dari sana.",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Notifikasi untuk Lumina diblokir. Izinkan dulu di pengaturan browser atau sistem.",
  "Lumina is replying": "Lumina sedang membalas",
- "New reply": "Balasan baru"
+ "New reply": "Balasan baru",
+ "Update": "Perbarui",
+ "Download": "Unduh",
+ "Restart Lumina to update to {version}": "Mulai ulang Lumina untuk memperbarui ke {version}",
+ "Download Lumina {version}": "Unduh Lumina {version}",
+ "Updating…": "Memperbarui…",
+ "Restart now?": "Mulai ulang sekarang?",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina masih bekerja: ada perintah yang berjalan atau balasan yang sedang masuk. Memulai ulang akan menghentikannya.",
+ "Restart anyway": "Tetap mulai ulang",
+ "The update isn't ready yet.": "Pembaruan belum siap."
 });

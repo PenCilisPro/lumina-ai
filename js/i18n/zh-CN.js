@@ -398,5 +398,14 @@ LM.i18n.register("zh-CN", {
  "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.": "要在 iPhone 上接收，请将 Lumina 添加到主屏幕（共享，然后选择“添加到主屏幕”），并从那里打开。",
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina 的通知已被阻止。请先在浏览器或系统设置中允许。",
  "Lumina is replying": "Lumina 正在回复",
- "New reply": "新回复"
+ "New reply": "新回复",
+ "Update": "更新",
+ "Download": "下载",
+ "Restart Lumina to update to {version}": "重启 Lumina 以更新到 {version}",
+ "Download Lumina {version}": "下载 Lumina {version}",
+ "Updating…": "正在更新…",
+ "Restart now?": "现在重启？",
+ "Lumina is still working: a command is running or a reply is coming in. Restarting stops it.": "Lumina 仍在工作：有命令正在运行或回复正在生成。重启会中断它。",
+ "Restart anyway": "仍然重启",
+ "The update isn't ready yet.": "更新尚未准备好。"
 });

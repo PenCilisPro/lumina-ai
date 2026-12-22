@@ -794,7 +794,7 @@
 794|This plugin will:
 795|Plugins work in the Lumina desktop app.
 796|Get the desktop app
-797|Update
+797|Cập nhật
 798|{name} added. Type /{cmd}: to use its commands.
 799|{name} added. Its panel is beside your chat.
 800|{name} added.
@@ -1066,7 +1066,7 @@
 1066|Allow actions
 1067|Disconnect
 1068|Custom connector
-1069|Download
+1069|Tải xuống
 1070|Restart to update
 1071|Reopen
 1072|Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.
@@ -1104,3 +1104,10 @@
 1104|actions off
 1105|Ultra-compressed replies: fewer tokens, same technical accuracy
 1106|Design, critique, audit and polish frontends with a design director's craft
+1107|Khởi động lại Lumina để cập nhật lên {version}
+1108|Tải xuống Lumina {version}
+1109|Đang cập nhật…
+1110|Khởi động lại bây giờ?
+1111|Lumina vẫn đang làm việc: một lệnh đang chạy hoặc câu trả lời đang đến. Khởi động lại sẽ dừng việc đó.
+1112|Vẫn khởi động lại
+1113|Bản cập nhật chưa sẵn sàng.
