@@ -8,6 +8,9 @@ enum StreamEvent {
     case reasoning(String)
     /// Server progress, e.g. "searching_web", "search_done", "upstream_error".
     case status(String)
+    /// The same server progress with everything it said, for the activity
+    /// rows (what was searched and found, which connector was used).
+    case activity(String, [String: Any])
     /// A piece of a function call (only when `tools` were sent): the first
     /// piece for an index has its id and name, the rest add to `arguments`.
     case toolCall(index: Int, id: String?, name: String?, arguments: String)
@@ -55,7 +58,9 @@ enum LuminaAPI {
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
                            webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
                            memory: ChatMemory = .off,
-                           tools: [[String: Any]]? = nil,
+                           search: WebSearchOptions? = nil,
+                           tools: [[String: Any]]? = nil, chatTools: Bool = false,
+                           maxTokens: Int = LuminaConfig.maxTokens,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -72,18 +77,26 @@ enum LuminaAPI {
                         "messages": messages,
                         "stream": true,
                         "temperature": 0.7,
-                        "max_tokens": LuminaConfig.maxTokens,
+                        "max_tokens": maxTokens,
                         "reasoning_effort": effort.rawValue
                     ]
                     if webSearch { body["web_search"] = true }
+                    // Lumina Bot only: what to search for, and short answers
+                    // ("chat") or spoken ones with no links ("voice").
+                    if webSearch, let search {
+                        if let q = search.query, !q.isEmpty { body["search_query"] = String(q.prefix(300)) }
+                        body["search_style"] = search.style
+                    }
                     if deepThink { body["deep_think"] = true }
                     if connectors { body["connectors"] = true }
                     // Memory across chats (MemoryStore): the server adds the
                     // saved facts unless the account turned memory off.
-                    if tools == nil, let m = memory.bodyValue { body["memory"] = m }
+                    if tools == nil || chatTools, let m = memory.bodyValue { body["memory"] = m }
                     // Lumina Code on your VM (RunnerClient): the tools go to the
                     // model as function calling, like the desktop agent.
-                    if let tools, !tools.isEmpty { body["agent"] = true; body["tools"] = tools }
+                    // `chatTools`: an ordinary chat that also has tools this app
+                    // runs itself (ChatAgent), so persona and memory stay on.
+                    if let tools, !tools.isEmpty { body[chatTools ? "chat_tools" : "agent"] = true; body["tools"] = tools }
                     req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
@@ -108,6 +121,7 @@ enum LuminaAPI {
                         if let s = json["lumina_status"] as? String {
                             if s == "upstream_error" { ErrorReporter.upstreamError(model: model) }
                             continuation.yield(.status(s))
+                            continuation.yield(.activity(s, json))
                         }
                         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String, !gotText {
                             throw APIError(status: 0, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
@@ -149,6 +163,14 @@ enum LuminaAPI {
     }
 }
 
+/// How Lumina Bot wants a web search run (the server's search_query and
+/// search_style). The main app doesn't send these.
+struct WebSearchOptions {
+    var query: String? = nil
+    /// "chat" or "voice".
+    var style: String = "chat"
+}
+
 /// One streamed reply, shared by Chat, Lumina Code and Lumina Bot:
 /// collects text and reasoning, times the thinking, and reports
 /// progress at most ~20 times a second.
@@ -164,12 +186,22 @@ struct ReplyResult {
 }
 
 enum ReplyRunner {
+    #if DEBUG
+    @MainActor static var scripted: (([[String: Any]], _ connectors: Bool, _ search: Bool, _ memory: ChatMemory) async -> ReplyResult)? = nil
+    #endif
+
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
-                    memory: ChatMemory = .off, auth: AuthService,
+                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
+                    onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
+        #if DEBUG
+        // Screenshot mode: made-up replies for the between-tasks checks, so the
+        // app's own code runs without the network.
+        if let scripted { return await scripted(messages, connectors, webSearch, memory) }
+        #endif
         var r = ReplyResult()
         var thinkStart: Date? = nil
         var lastFlush = Date.distantPast
@@ -177,7 +209,7 @@ enum ReplyRunner {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
                                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                                              memory: memory, token: token)
+                                              memory: memory, search: search, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
@@ -190,6 +222,8 @@ enum ReplyRunner {
                     if s == "upstream_error" { r.upstreamError = true }
                     if s == "memory_updated" { r.memoryUpdated = true }
                     onStatus(s)
+                case .activity(let s, let info):
+                    onActivity(s, info)
                 case .toolCall:
                     break   // only sent with tools; RunnerAgent handles those
                 }

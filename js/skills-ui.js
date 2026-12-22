@@ -15,8 +15,21 @@
     const s = LM.storage.getSettings()[section];
     return (s && s.skill) || "";
   }
+  /* skills a space offers on top of the installed ones: Lumina Bot has the
+     iPhone app's seven, taken from the marketplace (js/market.js) */
+  const EXTRA = { bot: ["writing", "study", "research", "brainstorm", "math", "code-review", "grok"] };
+  function extras(section) {
+    return (EXTRA[section] || []).map(function (id) { return LM.market && LM.market.SKILLS.find(function (s) { return s.id === id; }); })
+      .filter(function (s) { return s && s.prompt; })
+      .map(function (s) { return { id: s.id, name: s.label, description: s.desc, prompt: s.prompt, builtin: true }; });
+  }
+  function find(section, id) { return (LM.skills && LM.skills.get(id)) || extras(section).find(function (s) { return s.id === id; }) || null; }
+  function all(section) {
+    const mine = LM.skills ? LM.skills.list() : [];
+    return extras(section).filter(function (s) { return !mine.some(function (m) { return m.id === s.id; }); }).concat(mine);
+  }
   /* the skill that is on in a space, or null (a removed skill counts as none) */
-  function activeOf(section) { return LM.skills ? LM.skills.get(keyOf(section)) : null; }
+  function activeOf(section) { return find(section, keyOf(section)); }
   function promptFor(section) {
     const s = activeOf(section);
     return s ? LM.skills.promptFor(s) : "";
@@ -57,8 +70,7 @@
 
     function paintPop() {
       const cur = keyOf(o.section);
-      const all = LM.skills ? LM.skills.list() : [];
-      const opts = [{ id: "", name: "No skill", description: "Use none" }].concat(all);
+      const opts = [{ id: "", name: "No skill", description: "Use none" }].concat(all(o.section));
       pop.innerHTML = '<p class="skill-pop-head">Skills</p>' + opts.map(function (s) {
         const on = s.id === cur || (!s.id && !cur);
         return '<button type="button" role="menuitemradio" class="skill-opt' + (on ? " on" : "") + '" aria-checked="' + on + '" data-skill="' + esc(s.id) + '">' +
@@ -120,7 +132,7 @@
       const m = /^\/([^\s/]*)$/.exec(o.input.value);
       if (!m || (o.busy && o.busy())) { closeSlash(); return; }
       const q = m[1].toLowerCase();
-      slash.items = (LM.skills ? LM.skills.list() : []).filter(function (s) {
+      slash.items = all(o.section).filter(function (s) {
         return !q || s.id.indexOf(q) === 0 || s.name.toLowerCase().indexOf(q) >= 0;
       });
       slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
@@ -171,7 +183,7 @@
     /* "/name your message" typed whole: turn the skill on and return the rest (null = not a skill) */
     ui.consume = function (text) {
       const m = /^\/([a-z0-9:-]+)(?:\s+([\s\S]*))?$/i.exec(text);
-      const s = m && LM.skills ? LM.skills.get(m[1].toLowerCase()) : null;
+      const s = m ? find(o.section, m[1].toLowerCase()) : null;
       if (!s) return null;
       set(s.id);
       closeSlash();

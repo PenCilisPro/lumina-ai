@@ -9,7 +9,12 @@
    - Square images: FLUX.2 [klein] 4B, Black Forest Labs' fastest model.
      NVIDIA's hosted klein only takes 1024x1024, no seed, cfg_scale >= 1.
    - Other shapes, and squares when klein fails: FLUX.1 [schnell].
-   Override with LUMINA_IMAGE_MODEL_FAST / LUMINA_IMAGE_MODEL.
+   - When FLUX is gone (NVIDIA took both hosted models down on 2026-12-06):
+     Cosmos 3 Nano, the only image model NVIDIA still lists with a hosted
+     endpoint. NVIDIA has to switch that endpoint on per account, so it can
+     answer 404 too; then the caller is told images are off, not "try again".
+   Override with LUMINA_IMAGE_MODEL_FAST / LUMINA_IMAGE_MODEL /
+   LUMINA_IMAGE_MODEL_BACKUP.
    ========================================================================== */
 "use strict";
 
@@ -19,6 +24,7 @@ const PLANS = shared.PLANS;
 const GENAI_BASE = "https://ai.api.nvidia.com/v1/genai/";
 const FAST_MODEL = process.env.LUMINA_IMAGE_MODEL_FAST || "black-forest-labs/flux.2-klein-4b";
 const IMAGE_MODEL = process.env.LUMINA_IMAGE_MODEL || "black-forest-labs/flux.1-schnell";
+const COSMOS_URL = "https://ai.api.nvidia.com/v1/cosmos/" + (process.env.LUMINA_IMAGE_MODEL_BACKUP || "nvidia/cosmos3-nano");
 const COST_KEY = "lumina-image";
 const MAX_PROMPT = 1000;
 
@@ -59,11 +65,23 @@ function pickImage(data) {
   if (data && typeof data.image === "string") {
     return { b64: data.image, finish: data.finish_reason || "", seed: data.seed };
   }
+  /* { b64_image, seed } (Cosmos 3) */
+  if (data && typeof data.b64_image === "string") {
+    return { b64: data.b64_image, finish: "", seed: data.seed };
+  }
   return { b64: "", finish: "", seed: null };
 }
 
-/* -> { status, body } */
+/* -> { status, body }. A picture that wasn't made isn't counted: its units
+   go back, as with a chat reply that failed. */
 async function generate(body, authHeader) {
+  const spent = {};
+  const out = await make(body, authHeader, spent);
+  if (out.status !== 200 && spent.bill) await spent.bill.refund();
+  return out;
+}
+
+async function make(body, authHeader, spent) {
   const key = shared.getApiKey();
   if (!key) {
     return { status: 500, body: { error: { message: "NVIDIA_API_KEY is not configured on the server." } } };
@@ -89,7 +107,8 @@ async function generate(body, authHeader) {
 
   if (!account.local) {
     const cost = PLANS.costOf(COST_KEY);
-    const used = await shared.usageHit(account.token, cost);
+    spent.bill = shared.makeBill(account);
+    const used = await spent.bill.charge(cost);
     const limit = PLANS.PLANS[account.plan].daily;
     if (used !== null && used - cost >= limit) {
       return { status: 429, body: { error: {
@@ -109,7 +128,7 @@ async function generate(body, authHeader) {
   const BUDGET_MS = 52000;
   const call = function (model, body, capMs) {
     const left = Math.max(1000, Math.min(capMs || BUDGET_MS, BUDGET_MS - (Date.now() - started)));
-    return fetch(GENAI_BASE + model, {
+    return fetch(/^https:/.test(model) ? model : GENAI_BASE + model, {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(body),
@@ -140,6 +159,16 @@ async function generate(body, authHeader) {
     try {
       r = await call(IMAGE_MODEL, { prompt: fullPrompt, width: size[0], height: size[1], seed: seed, steps: 4 });
       text = await r.text();
+      /* shut down, not busy: the backup model */
+      if (r.status === 404 || r.status === 410) {
+        console.warn("[lumina] " + IMAGE_MODEL + " returned " + r.status + "; trying Cosmos");
+        r = await call(COSMOS_URL, {
+          model_mode: "text2image", prompt: fullPrompt, negative_prompt: "",
+          resolution: "720_" + aspect.replace(":", "_"), num_frames: 1, fps: 24,
+          num_inference_steps: 35, guidance_scale: 4, flow_shift: 3, seed: seed
+        });
+        text = await r.text();
+      }
     } catch (e) {
       const slow = e && (e.name === "TimeoutError" || e.name === "AbortError");
       console.warn("[lumina] image model " + (slow ? "timed out" : "unreachable: " + (e && e.message)));
@@ -155,6 +184,12 @@ async function generate(body, authHeader) {
   if (!r.ok) {
     console.warn("[lumina] image upstream " + r.status + ": " + text.slice(0, 300));
     await shared.settle(shared.reportError({ name: "UpstreamError", message: "image model returned " + r.status }, "images:upstream"));
+    if (r.status === 404 || r.status === 410) {
+      return { status: 503, body: { error: {
+        message: "Images are off for now: NVIDIA shut down the image model Lumina uses, and there's no replacement yet.",
+        code: "image_model_gone"
+      } } };
+    }
     const busy = r.status === 429 || r.status === 503;
     return { status: 502, body: { error: {
       message: busy ? "The image service is busy. Try again in a moment." : "Image generation failed (" + r.status + "). Try again.",

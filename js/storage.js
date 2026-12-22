@@ -48,7 +48,18 @@
       autoCompact: false       // desktop: /autocompact — compact a session near the context limit
     },
     bot: {
-      skill: ""                // skill that is on in Lumina Bot ("" = none)
+      skill: "",               // skill that is on in Lumina Bot ("" = none)
+      model: "Lumina Flash 1.5", // like the iPhone app: quick, and on every plan
+      useConnectors: false,
+      checkIn: "",             // daily check-in: "on" | "off" ("" = on in the desktop app only)
+      checkInMinutes: 540,     // after midnight; 540 = 9:00
+      callLanguage: "auto",    // auto|en-US|th-TH
+      voiceSpeed: 1,
+      voiceVolume: 1,
+      voices: {},              // companion id -> { en: voiceURI, th: voiceURI }
+      callSounds: true,
+      replySound: false,
+      ringtone: "moonbeam"     // js/bot-sound.js
     }
   };
 

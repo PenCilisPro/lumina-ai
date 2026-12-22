@@ -631,7 +631,7 @@ struct InstallSkillSheet: View {
                 switch mode {
                 case .link:
                     Section {
-                        TextField("https://github.com/…/SKILL.md", text: $link, axis: .vertical)
+                        TextField("https://github.com/…/SKILL.md", text: $link, prompt: .hint("https://github.com/…/SKILL.md"), axis: .vertical)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -641,7 +641,7 @@ struct InstallSkillSheet: View {
                     .themedRows()
                 case .paste:
                     Section {
-                        TextField("Name", text: $name)
+                        TextField("Name", text: $name, prompt: .hint("Name"))
                     } footer: {
                         Text("Leave it empty to use the name in the SKILL.md.")
                     }

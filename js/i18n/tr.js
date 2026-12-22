@@ -389,7 +389,6 @@ LM.i18n.register("tr", {
  "Lumina couldn't finish this reply": "Lumina bu yanıtı tamamlayamadı",
  "You're offline. You can read your chats, and messages send when you're back.": "Çevrimdışısın. Sohbetlerini okuyabilirsin, mesajlar döndüğünde gönderilir.",
  "Get a notification when a reply is ready, even with Lumina closed?": "Lumina kapalıyken bile bir yanıt hazır olduğunda bildirim almak ister misin?",
- "Not now": "Şimdi değil",
  "Turn on": "Aç",
  "Notifications are on.": "Bildirimler açık.",
  "Tell me when a reply is ready": "Yanıt hazır olduğunda bana haber ver",

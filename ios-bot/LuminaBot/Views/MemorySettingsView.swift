@@ -23,6 +23,7 @@ struct MemorySettings: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 Toggle(isOn: Binding(get: { memory.isOn }, set: { on in run { try await memory.setOn(on, auth: auth) } })) {
                     Label("Memory", systemImage: "lightbulb")
@@ -37,7 +38,7 @@ struct MemorySettings: View {
 
             Section {
                 HStack(spacing: 10) {
-                    TextField("Add something for your companions to remember", text: $newText, axis: .vertical)
+                    TextField("Add something for your companions to remember", text: $newText, prompt: .hint("Add something for your companions to remember"), axis: .vertical)
                         .lineLimit(1...4)
                         .focused($addFocused)
                         .submitLabel(.done)
@@ -101,6 +102,8 @@ struct MemorySettings: View {
                     Text(verbatim: error).font(.system(size: 13)).foregroundStyle(Theme.danger)
                 }
                 }
+            }
+            .themedRows()
         }
         .scrollContentBackground(.hidden)
         .background(AmbientBackground())
@@ -116,7 +119,7 @@ struct MemorySettings: View {
         .refreshable { await memory.refresh(auth: auth) }
         .task { await memory.refresh(auth: auth) }
         .alert("Edit memory", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-            TextField("Memory", text: $editText)
+            TextField("Memory", text: $editText, prompt: .hint("Memory"))
             Button("Save") {
                 guard let item = editing else { return }
                 let text = editText

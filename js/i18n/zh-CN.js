@@ -391,7 +391,6 @@ LM.i18n.register("zh-CN", {
  "Lumina couldn't finish this reply": "Lumina 无法完成这条回复",
  "You're offline. You can read your chats, and messages send when you're back.": "你已离线。你仍可阅读聊天，消息会在恢复联网后发送。",
  "Get a notification when a reply is ready, even with Lumina closed?": "即使关闭 Lumina，也在回复准备好时收到通知？",
- "Not now": "暂时不要",
  "Turn on": "开启",
  "Notifications are on.": "通知已开启。",
  "Tell me when a reply is ready": "回复准备好时通知我",

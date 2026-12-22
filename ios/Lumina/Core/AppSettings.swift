@@ -97,7 +97,7 @@ final class AppSettings {
 
     func reset() {
         for key in ["theme", "accent", "defaultModel", "effort", "skill", "showLegacyModels", "systemPrompt", "responseLength", "codeModel", "codeSkill", "codeConnectors",
-                    "textSize", "haptics", "sendOnReturn", "reduceMotion", "keepAwake"] {
+                    "textSize", "readSpeed", "haptics", "sendOnReturn", "reduceMotion", "keepAwake"] {
             d.removeObject(forKey: "set." + key)
         }
     }

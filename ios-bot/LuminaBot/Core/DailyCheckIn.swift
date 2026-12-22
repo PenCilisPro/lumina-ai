@@ -284,13 +284,19 @@ enum DailyCheckIn {
         schedule(s, companion: companion)
     }
 
+    /// The Face ID lock went on or off: word the waiting notification to match.
+    static func lockChanged(companion: Companion) {
+        guard !DemoMode.isOn, state.companionID == companion.id else { return }
+        schedule(state, companion: companion)
+    }
+
     private static func schedule(_ s: State, companion: Companion) {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [notificationID])
         guard let slot = s.slot, let text = s.text, slot > Date() else { return }
         let content = UNMutableNotificationContent()
         content.title = companion.name
-        content.body = text
+        content.body = AppLock.shared.isOn ? String(localized: "Sent you a message") : text
         content.sound = .default
         content.threadIdentifier = "checkin"
         content.userInfo = [Notifier.checkInKey: kind, "text": text,

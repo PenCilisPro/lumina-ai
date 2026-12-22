@@ -390,7 +390,6 @@ LM.i18n.register("ja", {
  "Lumina couldn't finish this reply": "Lumina はこの返信を完了できませんでした",
  "You're offline. You can read your chats, and messages send when you're back.": "オフラインです。チャットは読めます。メッセージは接続が戻ると送信されます。",
  "Get a notification when a reply is ready, even with Lumina closed?": "Lumina を閉じていても、返信ができたら通知を受け取りますか？",
- "Not now": "今はしない",
  "Turn on": "オンにする",
  "Notifications are on.": "通知がオンになりました。",
  "Tell me when a reply is ready": "返信ができたら知らせる",

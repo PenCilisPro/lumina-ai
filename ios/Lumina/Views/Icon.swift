@@ -50,6 +50,12 @@ enum Icons {
         "macwindow": "app-window",
         "chevron.left.forwardslash.chevron.right": "code-xml",
         "arrow.up.right.square": "external-link",
+        "speaker.wave.2": "volume-2",
+        "stop.circle": "circle-stop",
+        "mic": "mic",
+        "mic.slash": "mic-off",
+        "phone": "phone",
+        "phone.down": "phone-off",
     ]
 
     /// A plain `Image` for places that only take one (tab items, labels).

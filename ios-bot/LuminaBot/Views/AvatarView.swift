@@ -32,8 +32,10 @@ struct AvatarView: View {
         let mood = self.mood
         let animate = self.animate
         let face = FaceStyle.at(companion.face)
+        // Lumi's moon has no backdrop: its face is black on Light, white on dark themes.
+        let onLight = !Theme.isDark
         return Canvas { ctx, sz in
-            AvatarPainter(t: t, mood: mood, a: a, b: b, animate: animate, face: face).draw(&ctx, sz)
+            AvatarPainter(t: t, mood: mood, a: a, b: b, animate: animate, face: face, onLight: onLight).draw(&ctx, sz)
         }
     }
 }
