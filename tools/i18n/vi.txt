@@ -376,3 +376,25 @@
 376|Chưa có phiên Lumina Code nào.
 377|Phiên mới (/clear)
 378|Bắt đầu phiên mới
+379|Không có kết nối. Tin nhắn sẽ tự gửi khi bạn có mạng trở lại.
+380|Đang chờ gửi. Lumina sẽ tự thử lại.
+381|Đang chờ gửi từ thiết bị khác của bạn.
+382|Không gửi
+383|Đang lấy câu trả lời này…
+384|Không có kết nối. Lumina vẫn đang viết và câu trả lời sẽ có ở đây khi bạn quay lại.
+385|Lumina vẫn đang viết. Bạn có thể đóng ứng dụng.
+386|Câu trả lời này bị cắt ngắn.
+387|Câu trả lời này bị gián đoạn
+388|Lumina đã bị đóng trước khi viết xong. Hãy thử lại.
+389|Lumina không thể hoàn thành câu trả lời này
+390|Bạn đang ngoại tuyến. Bạn vẫn đọc được các cuộc trò chuyện, và tin nhắn sẽ gửi khi có mạng.
+391|Nhận thông báo khi có câu trả lời, kể cả khi Lumina đã đóng?
+392|Để sau
+393|Bật
+394|Thông báo đang bật.
+395|Báo cho tôi khi có câu trả lời
+396|Câu trả lời vẫn được viết xong khi Lumina đã đóng. Nhận thông báo khi có câu trả lời.
+397|Để nhận trên iPhone, hãy thêm Lumina vào Màn hình chính (Chia sẻ, rồi Thêm vào MH chính) và mở từ đó.
+398|Thông báo của Lumina đang bị chặn. Hãy cho phép trong cài đặt trình duyệt hoặc hệ thống trước.
+399|Lumina đang trả lời
+400|Câu trả lời mới

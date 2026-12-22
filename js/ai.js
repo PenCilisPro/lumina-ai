@@ -109,6 +109,13 @@
         tech: "HTTP " + status + " — " + lumina.code
       };
     }
+    /* the server's own words: too many replies at once, or busy (server/replies.js) */
+    if (lumina && /^(too_many_replies|try_again)$/.test(lumina.code)) {
+      return {
+        friendly: { title: lumina.code === "try_again" ? "Lumina is busy" : "Too many replies at once", detail: lumina.message },
+        tech: "HTTP " + status + " — " + lumina.code
+      };
+    }
     const snippet = body.replace(/\s+/g, " ").slice(0, 300);
     let detail = "";
 
@@ -146,7 +153,7 @@
   /* Wrap LM.api.streamChat, enriching errors with friendly descriptions. */
   async function stream(request) {
     try {
-      await LM.api.streamChat(request);
+      return await LM.api.streamChat(request);
     } catch (err) {
       err.luminaDescribe = describeError(err);
       throw err;

@@ -82,6 +82,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("/js/code.js", "js/code.js"),
     ("/js/bot.js", "js/bot.js"),
     ("/js/sync.js", "js/sync.js"),
+    ("/js/replies.js", "js/replies.js"),
     ("/js/remote.js", "js/remote.js"),
     ("/js/computer-settings.js", "js/computer-settings.js"),
     ("/js/tasks.js", "js/tasks.js"),

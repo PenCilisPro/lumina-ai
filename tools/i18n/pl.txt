@@ -376,3 +376,25 @@
 376|Nie ma jeszcze sesji Lumina Code.
 377|Nowa sesja (/clear)
 378|Rozpocznij nową sesję
+379|Brak połączenia. Wyśle się samo, gdy wrócisz do sieci.
+380|Czeka na wysłanie. Lumina sama ponawia próby.
+381|Czeka na wysłanie z Twojego drugiego urządzenia.
+382|Nie wysyłaj
+383|Pobieranie tej odpowiedzi…
+384|Brak połączenia. Lumina nadal pisze, a odpowiedź będzie tu, gdy wrócisz.
+385|Lumina nadal pisze. Możesz zamknąć aplikację.
+386|Ta odpowiedź została ucięta.
+387|Ta odpowiedź została przerwana
+388|Lumina została zamknięta przed ukończeniem. Spróbuj ponownie.
+389|Lumina nie mogła dokończyć tej odpowiedzi
+390|Jesteś offline. Możesz czytać czaty, a wiadomości wyślą się, gdy wrócisz.
+391|Otrzymać powiadomienie, gdy odpowiedź będzie gotowa, nawet przy zamkniętej Luminie?
+392|Nie teraz
+393|Włącz
+394|Powiadomienia są włączone.
+395|Powiadom mnie, gdy odpowiedź będzie gotowa
+396|Odpowiedzi kończą się nawet wtedy, gdy Lumina jest zamknięta. Otrzymaj powiadomienie, gdy któraś będzie gotowa.
+397|Aby otrzymywać je na iPhonie, dodaj Luminę do ekranu początkowego (Udostępnij, potem Do ekranu początkowego) i otwieraj ją stamtąd.
+398|Powiadomienia dla Luminy są zablokowane. Najpierw zezwól na nie w ustawieniach przeglądarki lub systemu.
+399|Lumina odpowiada
+400|Nowa odpowiedź

@@ -376,3 +376,25 @@
 376|Aucune session Lumina Code pour l’instant.
 377|Nouvelle session (/clear)
 378|Démarrer une nouvelle session
+379|Pas de connexion. L'envoi se fera tout seul dès que vous serez de nouveau en ligne.
+380|En attente d'envoi. Lumina réessaie tout seul.
+381|En attente d'envoi depuis votre autre appareil.
+382|Ne pas envoyer
+383|Récupération de cette réponse…
+384|Pas de connexion. Lumina continue d'écrire et la réponse sera ici à votre retour.
+385|Lumina écrit encore. Vous pouvez fermer l'application.
+386|Cette réponse a été écourtée.
+387|Cette réponse a été interrompue
+388|Lumina a été fermé avant la fin. Réessayez.
+389|Lumina n'a pas pu terminer cette réponse
+390|Vous êtes hors ligne. Vous pouvez lire vos discussions, et les messages partiront à votre retour.
+391|Recevoir une notification quand une réponse est prête, même si Lumina est fermé ?
+392|Pas maintenant
+393|Activer
+394|Les notifications sont activées.
+395|Me prévenir quand une réponse est prête
+396|Les réponses se terminent même quand Lumina est fermé. Recevez une notification quand l'une d'elles est prête.
+397|Pour les recevoir sur iPhone, ajoutez Lumina à l'écran d'accueil (Partager, puis Sur l'écran d'accueil) et ouvrez-le depuis là.
+398|Les notifications sont bloquées pour Lumina. Autorisez-les d'abord dans les réglages du navigateur ou du système.
+399|Lumina répond
+400|Nouvelle réponse

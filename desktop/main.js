@@ -54,8 +54,9 @@ async function handle(req) {
         body: hasBody ? Buffer.from(await req.arrayBuffer()) : undefined
       });
     } catch (e) {
-      errors.report({ kind: "BackendUnreachable", message: "Could not reach Lumina: " + e.message, place: "api " + u.pathname });
-      return new Response(JSON.stringify({ error: { message: "Could not reach Lumina: " + e.message } }), {
+      /* being offline isn't a fault: the page keeps the message and sends it later */
+      if (net.isOnline()) errors.report({ kind: "BackendUnreachable", message: "Could not reach Lumina: " + e.message, place: "api " + u.pathname });
+      return new Response(JSON.stringify({ error: { message: "Could not reach Lumina: " + e.message, code: "unreachable" } }), {
         status: 502, headers: { "Content-Type": "application/json" }
       });
     }
@@ -458,6 +459,24 @@ on("update:status", function () { return updates ? updates.status() : NO_UPDATES
 on("update:check", function () { return updates ? updates.check() : NO_UPDATES; });
 on("update:install", function (e, opts) { return updates ? updates.install({ force: !!(opts && opts.force) }) : { ok: false, reason: "not-ready" }; });
 on("update:download", function () { if (updates) return updates.openDownload(); shell.openExternal(updatesLib.RELEASES_PAGE); return true; });
+
+/* a chat reply finished while the window was in the tray or minimized */
+const notes = new Set();                                /* kept, or the click is lost to garbage collection */
+on("desktop:replyDone", function (e, o) {
+  if (!o || !Notification.isSupported() || (win && win.isFocused())) return false;
+  const body = o.ok === false ? "Lumina couldn't finish this reply. Open the chat to try again."
+    : String(o.body || "").replace(/```[\s\S]*?(```|$)/g, " [code] ").replace(/[#*_`>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 180) || "Your reply is ready.";
+  const n = new Notification({ title: String(o.title || "Lumina").slice(0, 80), body: body });
+  notes.add(n);
+  n.on("close", function () { notes.delete(n); });
+  n.on("click", function () {
+    notes.delete(n);
+    showWindow();
+    win.webContents.send("desktop:openChat", String(o.conversation || ""));
+  });
+  n.show();
+  return true;
+});
 
 on("desktop:openPath", function (e, p) {
   const full = path.resolve(cwd || app.getPath("home"), String(p || "."));
