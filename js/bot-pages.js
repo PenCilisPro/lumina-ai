@@ -33,6 +33,7 @@
         ? part("Overdue", b.overdue) + part("Today", b.today) + part("Upcoming", b.upcoming) + part("Anytime", b.anytime) + part("Done", b.done.slice(0, 50))
         : '<div class="bp-empty">' + icon("list") + "<h3>" + te("Your list is empty") + "</h3><p>" + te("Add something here, or tell your companion \"remind me to…\" and it lands here.") +
           '</p><button type="button" class="bot-primary" data-act="new">' + te("Add a to-do") + "</button></div>") + "</div>";
+    mark();
   }
   function tasksClick(e) {
     const b = e.target.closest("[data-act]");
@@ -46,21 +47,42 @@
     else editTodo(S.data.todos.find(function (x) { return x.id === id; }));
   }
 
+  /* the open to-do stands out in the list */
+  function mark() {
+    document.querySelectorAll("#bot-page .td-row").forEach(function (r) { r.classList.toggle("on", !!todoOpen && r.dataset.todo === todoOpen.id); });
+  }
+
   const sw = function (name, label, on, note) {
     return '<label class="bp-row bp-switch"><span class="bp-label"><span>' + te(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + '</span><input type="checkbox" class="bsw" name="' + name + '"' + (on ? " checked" : "") + "></label>";
   };
 
+  let todoOpen = null; /* the to-do beside the chat: { id, close } */
+  /* the list changed: close a to-do that is gone, keep its Done button right */
+  function syncTodo() {
+    if (!todoOpen) return;
+    const x = S.data.todos.find(function (y) { return y.id === todoOpen.id; });
+    if (!x) { todoOpen.close(); return; }
+    todoOpen.done(x.done);
+  }
+
   function editTodo(x) {
     const at = x && x.due ? x.due : Date.now() + 3600000;
-    const s = U.sheet({ title: tr(x ? "Edit to-do" : "New to-do"), cls: "narrow", html:
-      '<form><textarea name="title" class="bf" rows="2" maxlength="140" placeholder="' + te("What needs doing?") + '" aria-label="' + te("What needs doing?") + '">' + esc(x ? x.title : "") + "</textarea>" +
+    const s = U.panel({ title: tr(x ? "Edit to-do" : "New to-do"), cls: "narrow", onClose: function () { todoOpen = null; mark(); }, html:
+      '<form class="td-form"><textarea name="title" class="bf" rows="2" maxlength="140" placeholder="' + te("What needs doing?") + '" aria-label="' + te("What needs doing?") + '">' + esc(x ? x.title : "") + "</textarea>" +
       '<div class="bp-group">' + sw("hasDue", "Due", !!(x && x.due)) +
         '<div class="td-when">' + sw("allDay", "All day", !!(x && x.allDay)) +
         '<label class="bp-row"><span class="bp-label">' + te("When") + '</span><span class="td-times"><input class="bf" type="date" name="day" value="' + C.ymd(at) + '"><input class="bf" type="time" name="time" value="' + C.hm(at) + '"></span></label>' +
         sw("remind", "Remind me", x ? !!x.remind : true) + "</div></div>" +
       '<p class="bp-note"></p>' +
-      '<div class="bsheet-foot">' + (x ? '<button type="button" class="bot-plain danger" data-del>' + te("Delete") + "</button>" : "") + '<span class="grow"></span><button type="submit" class="bot-primary">' + te("Save") + "</button></div></form>" });
-    const f = s.body.querySelector("form");
+      (x && x.byCompanion ? '<p class="td-from">' + icon("sparkle") + te("Added by your companion") + "</p>" : "") +
+      '<div class="bsheet-foot">' + (x ? '<button type="button" class="bot-plain danger" data-del>' + te("Delete") + "</button>" : "") + '<span class="grow"></span>' + (x ? '<button type="button" class="bot-ghost" data-done></button>' : "") + '<button type="submit" class="bot-primary">' + te("Save") + "</button></div></form>" });
+    const f = s.body.querySelector("form"), doneBtn = f.querySelector("[data-done]");
+    if (x) {
+      todoOpen = { id: x.id, close: s.close, done: function (on) { doneBtn.textContent = tr(on ? "Mark not done" : "Mark done"); } };
+      todoOpen.done(x.done);
+      doneBtn.addEventListener("click", function () { S.todos.toggle(x.id); });
+    }
+    mark();
     function sync() {
       f.querySelector(".td-when").hidden = !f.hasDue.checked;
       f.time.hidden = f.allDay.checked;
@@ -385,7 +407,7 @@
 
   function transcript(t, id) {
     const r = S.calls.get(id), lines = callLines(t, id);
-    const s = U.sheet({ title: r ? r.title : t.name, cls: "bc-sheet", html: '<div class="bc-top"><span class="bc-ic">' + icon("phone") + "</span><strong>" + esc(when(r ? r.startedAt : (lines[0] || {}).createdAt || Date.now())) +
+    const s = U.panel({ title: r ? r.title : t.name, cls: "bc-sheet", html: '<div class="bc-top"><span class="bc-ic">' + icon("phone") + "</span><strong>" + esc(when(r ? r.startedAt : (lines[0] || {}).createdAt || Date.now())) +
       "</strong><small>" + esc(callLength(t, id)) + " · " + te("{n} lines", { n: lines.length }) + '</small></div><div class="bot-thread"></div>' });
     const box = s.body.querySelector(".bot-thread");
     if (!lines.length) box.innerHTML = '<p class="bot-none">' + te("Nothing was said on this call.") + "</p>";
@@ -395,7 +417,7 @@
 
   function history(t) {
     const l = S.calls.of(t.id);
-    const s = U.sheet({ title: tr("Call history"), cls: "narrow", html: l.length ? '<div class="bp-group">' + l.map(function (r) {
+    const s = U.panel({ title: tr("Call history"), cls: "narrow", html: l.length ? '<div class="bp-group">' + l.map(function (r) {
       const said = callLines(t, r.id).find(function (m) { return m.role === "user"; });
       return '<button type="button" class="bp-row" data-call="' + r.id + '"><span class="bp-ic bc-ic">' + icon("phone") + '</span><span class="bp-label"><span>' + esc(when(r.startedAt)) + "</span><small>" + (said ? esc(said.content) : te("Nothing was said")) + '</small></span><span class="bp-val">' + esc(callLength(t, r.id)) + "</span></button>";
     }).join("") + "</div>" : '<p class="bot-none">' + te("No calls yet. Click the phone button at the top of the chat to start one.") + "</p>" });
@@ -466,7 +488,7 @@
     setTimeout(function () { A.mood(face, "happy"); setTimeout(function () { A.mood(face, "idle"); }, 1600); }, 700);
   }
 
-  LM.botPages = { tasks: tasks, you: you, bind: bind, editTodo: editTodo, editCompanion: editCompanion, editGroup: editGroup,
+  LM.botPages = { tasks: tasks, you: you, bind: bind, editTodo: editTodo, syncTodo: syncTodo, editCompanion: editCompanion, editGroup: editGroup,
     transcript: transcript, history: history, callLength: callLength, callLines: callLines, report: report, meetLumi: meetLumi,
     models: models, canModel: canModel, shortModel: shortModel, setModel: setModel };
 })();

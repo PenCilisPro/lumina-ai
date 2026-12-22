@@ -103,6 +103,9 @@
 
       <nav id="conversation-list" class="conversation-list" aria-label="Conversation history"></nav>
 
+      <!-- wide windows: Lumina Bot's own list goes here, so there is one sidebar (js/bot.js) -->
+      <div id="side-bot" class="side-bot"></div>
+
       <!-- desktop app: an update is ready (js/updates.js) -->
       <div id="upd-banner" class="upd-banner" role="status" hidden>
         <svg class="icon upd-banner-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -318,7 +321,7 @@
 
       <!-- ============ lumina bot view (js/bot.js; the same bot as the iPhone app) ============ -->
       <div id="view-bot" class="view-bot" hidden>
-        <aside class="bot-list-pane" aria-label="Companions">
+        <div id="bot-list-pane" class="bot-list-pane" role="region" aria-label="Companions">
           <div class="bot-list-head">
             <span class="bot-list-title">Companions</span>
             <button id="bot-new" class="bot-round" type="button" title="New" aria-label="New companion or group chat" aria-haspopup="menu">
@@ -331,7 +334,7 @@
           </div>
           <div id="bot-list" class="bot-list" role="list" data-no-i18n></div>
           <nav id="bot-tabs" class="bot-tabs" aria-label="Lumina Bot" data-no-i18n></nav>
-        </aside>
+        </div>
 
         <button id="bot-back" class="bot-back" type="button" aria-label="Back to companions">
           <svg class="icon"><use href="#i-chevron-left"/></svg>
@@ -383,6 +386,9 @@
         </section>
 
         <section id="bot-page" class="bot-page" data-no-i18n hidden></section>
+
+        <!-- wide windows: a to-do, a transcript or the call history, beside the chat -->
+        <aside id="bot-side" class="bot-side" data-no-i18n hidden></aside>
       </div>
 
       <!-- ============ bottom tab bar (phones) ============ -->

@@ -19,7 +19,7 @@
   const te = function (s, v) { return esc(tr(s, v)); };
   const FLASH = "Lumina Flash 1.5";
   const isDesktop = S.isDesktop;
-  const wide = window.matchMedia("(min-width: 769px)");
+  const wide = window.matchMedia("(min-width: 861px)");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let els = {};
@@ -98,10 +98,10 @@
     actions.slice(0, 8).forEach(function (a) {
       if (a.kind === "todo") {
         const x = S.todos.add(a.title, a.due, a.allDay, !!a.due, true), due = C.todo.dueText(x);
-        notes.push({ kind: "added", text: tr("Added: {title}", { title: x.title }) + (due ? " · " + due : "") });
+        notes.push({ kind: "added", todo: x.id, text: tr("Added: {title}", { title: x.title }) + (due ? " · " + due : "") });
       } else if (a.kind === "done") {
         const x = S.todos.complete(a.title);
-        if (x) notes.push({ kind: "done", text: tr("Done: {title}", { title: x.title }) });
+        if (x) notes.push({ kind: "done", todo: x.id, text: tr("Done: {title}", { title: x.title }) });
       } else if (a.kind === "react") {
         const m = lastAsk(t);
         if (m && !m.checkIn && !m.call && !m.botReaction && C.canReact(t.messages)) { m.botReaction = a.emoji; m.botReactor = c.id; updateRow(t, m); }
@@ -324,7 +324,7 @@
   function moods() {
     const t = thread();
     if (!t || !els.thread) return;
-    els.thread.querySelectorAll(".bot-stage [data-who]").forEach(function (x) { A.mood(x.firstElementChild, mood(S.companion(x.dataset.who))); });
+    [els.thread.querySelectorAll(".bot-stage [data-who]"), els.headFace.querySelectorAll("[data-who]")].forEach(function (l) { l.forEach(function (x) { A.mood(x.firstElementChild, mood(S.companion(x.dataset.who))); }); });
     const cap = els.thread.querySelector(".bot-caption");
     if (cap) {
       const lead = run && run.thread === t ? S.companion(run.who) : S.isGroup(t) ? S.members(t)[0] : t;
@@ -339,13 +339,14 @@
     return S.isGroup(t) ? S.members(t).map(function (m) { return m.name; }).join(", ") : t.id === "lumi" ? tr("a little moon") : tr("always up for a chat");
   }
 
-  function stageHtml(t, empty) {
-    const group = S.isGroup(t), size = empty ? 190 : 104;
+  /* only before the first message; after that the companion lives in the header */
+  function stageHtml(t) {
+    const group = S.isGroup(t), size = 132;
     const faces = (group ? S.members(t) : [t]).map(function (c) {
       return '<span class="bot-face" data-who="' + c.id + '">' + A.html(c, group ? Math.round(size * 0.62) : size, { live: true, mood: mood(c) }) + "</span>";
     }).join("");
-    return '<div class="bot-stage' + (empty ? " big" : "") + (group ? " group" : "") + '"><div class="bot-faces">' + faces + '</div><p class="bot-caption"></p>' +
-      (empty ? "<h2>" + esc(group ? tr("{name} is here. Say hi to everyone.", { name: t.name }) : C.greeting(t.id, userName())) + "</h2>" + (group ? "" : todayCard()) : "") + "</div>";
+    return '<div class="bot-stage' + (group ? " group" : "") + '"><div class="bot-faces">' + faces + '</div><p class="bot-caption"></p>' +
+      "<h2>" + esc(group ? tr("{name} is here. Say hi to everyone.", { name: t.name }) : C.greeting(t.id, userName())) + "</h2>" + (group ? "" : todayCard()) + "</div>";
   }
 
   function todayCard() {
@@ -353,25 +354,31 @@
     return '<section class="bot-today" aria-label="' + te("Today") + '"><header><strong>' + te("Today") + "</strong>" +
       (S.checkInOn() ? '<button type="button" class="bot-next" data-do="checkin" title="' + te("Daily check-in") + '">' + icon("chat") + esc(C.clock(C.nextSlot(S.prefs().checkInMinutes))) + "</button>" : "") + "</header>" +
       (items.length ? "<ul>" + items.map(function (x) {
-        return '<li class="' + (C.todo.overdue(x) ? "late" : "") + '"><button type="button" class="td-check" data-tick="' + x.id + '" aria-label="' + te("Mark done") + '"></button><span>' + esc(x.title) + "</span><time>" + esc(C.todo.dueText(x)) + "</time></li>";
-      }).join("") + "</ul>" : "<p>" + te("Nothing due today. Tell me what's on your mind and I'll keep track of it.") + "</p>") +
-      '<button type="button" class="bot-primary" data-do="morning">' + icon("sparkle") + te("Plan my day") + "</button></section>";
+        return '<li class="' + (C.todo.overdue(x) ? "late" : "") + '"><button type="button" class="td-check" data-tick="' + x.id + '" aria-label="' + te("Mark done") + '"></button><button type="button" class="bot-today-item" data-todo="' + x.id + '">' + esc(x.title) + "</button><time>" + esc(C.todo.dueText(x)) + "</time></li>";
+      }).join("") + "</ul>" : "<p>" + te("Nothing due today. Tell me what's on your mind and I'll keep track of it.") + "</p>") + "</section>";
   }
 
-  const CHIPS = [["list", "What's on my list?", "list"], ["bell", "Remind me to…", "remind"], ["moon", "How was today?", "evening"]];
+  /* two that fit the time of day; the rest is in the ⋯ menu */
+  const CHIPS = function () {
+    return [new Date().getHours() < 15 ? ["sun", "Plan my day", "morning"] : ["moon", "How was today?", "evening"], ["bell", "Remind me to…", "remind"]];
+  };
+  function drawChips() {
+    els.chips.innerHTML = CHIPS().map(function (c) { return '<button type="button" class="bot-chip" data-chip="' + c[2] + '">' + icon(c[0]) + te(c[1]) + "</button>"; }).join("");
+  }
 
   function render() {
     const t = thread();
     if (!t || !els.view) return;
     const group = S.isGroup(t), empty = !t.messages.length;
-    els.headFace.innerHTML = (group ? S.members(t) : [t]).map(function (c) { return A.html(c, group ? 26 : 34); }).join("");
+    els.headFace.innerHTML = (group ? S.members(t) : [t]).map(function (c) { return '<span data-who="' + c.id + '">' + A.html(c, group ? 26 : 34, { live: true, mood: mood(c) }) + "</span>"; }).join("");
     els.headFace.classList.toggle("group", group);
     els.name.textContent = t.name;
     els.input.placeholder = tr("Message {name}", { name: t.name });
     ui.shownFor = t.id;
     els.thread.innerHTML = "";
     els.thread.classList.toggle("is-empty", empty);
-    els.thread.insertAdjacentHTML("beforeend", stageHtml(t, empty));
+    els.thread.classList.toggle("group", group);
+    if (empty) { els.thread.insertAdjacentHTML("beforeend", stageHtml(t)); drawChips(); }
     const done = {};
     t.messages.forEach(function (m) {
       if (m.call) {
@@ -400,7 +407,7 @@
     els.send.title = tr(stops ? "Stop" : run ? "Send (answered next)" : "Send message");
     if (ui.tray) ui.tray.disable(!!run);
     els.call.disabled = !!run;
-    els.chips.hidden = !!run || S.isGroup(t) || typed;
+    els.chips.hidden = !!run || S.isGroup(t) || typed || !!t.messages.length;
     const pct = LM.account && LM.account.usedPct ? LM.account.usedPct() : null;
     els.used.textContent = pct === null || pct === undefined ? "" : pct + "%";
     renderList();
@@ -440,7 +447,7 @@
     els.tabs.querySelectorAll("[data-page]").forEach(function (x) {
       x.setAttribute("aria-pressed", String(x.dataset.page === ui.page));
       const badge = x.querySelector(".bot-badge");
-      if (badge) { badge.textContent = n > 99 ? "99+" : n; badge.hidden = !n; }
+      if (badge) { badge.textContent = n > 99 ? "99+" : n; badge.hidden = !n; badge.classList.toggle("late", b.overdue.length > 0); }
     });
   }
 
@@ -487,7 +494,10 @@
         (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + te("Looking it up") + "</span></p>" : "") +
         (m.queued ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
         (m.reported ? '<p class="bm-small">' + icon("flag") + te("Reported") + "</p>" : "") +
-        (m.notes || []).map(function (n) { return '<p class="bm-note">' + icon(n.kind === "memory" ? "bulb" : n.kind === "done" ? "check" : "plus") + esc(n.text) + "</p>"; }).join("") +
+        (m.notes || []).map(function (n) {
+          const inner = icon(n.kind === "memory" ? "bulb" : n.kind === "done" ? "check" : "plus") + esc(n.text);
+          return n.todo && !frozen ? '<button type="button" class="bm-note" data-todo="' + n.todo + '">' + inner + "</button>" : '<p class="bm-note">' + inner + "</p>";
+        }).join("") +
         (m.proposals || []).map(proposalHtml).join("") +
         (m.error ? '<div class="bm-error" role="alert"><strong>' + esc(m.error.title) + "</strong><p>" + esc(m.error.detail) + "</p>" + (frozen ? "" : '<button type="button" class="bot-ghost" data-retry>' + te("Try again") + "</button>") + "</div>" : "") +
       "</div>";
@@ -526,13 +536,14 @@
     A.paint(el);
     const now = el.querySelector(".bm-bubble");
     if (from && now && !calm.matches && now.animate) {
+      const st = getComputedStyle(now), pad = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
       const to = now.getBoundingClientRect(), ms = Math.min(900, 260 + m.content.length * 1.6), ease = "cubic-bezier(.22,.8,.3,1)";
       /* the bubble grows out of the typing dots while the words show line by line */
       now.style.overflow = "hidden";
       now.animate([{ width: from.width + "px", height: from.height + "px" }, { width: to.width + "px", height: to.height + "px" }], { duration: Math.min(420, ms), easing: ease })
         .onfinish = function () { now.style.overflow = ""; };
       const text = now.querySelector(".bm-text");
-      if (text) { text.style.width = (to.width - 28) + "px"; text.classList.add("write-in"); text.style.setProperty("--ms", ms + "ms"); setTimeout(function () { text.classList.remove("write-in"); text.style.width = ""; }, ms + 60); }
+      if (text) { text.style.width = (to.width - pad) + "px"; text.classList.add("write-in"); text.style.setProperty("--ms", ms + "ms"); setTimeout(function () { text.classList.remove("write-in"); text.style.width = ""; }, ms + 60); }
     }
     if (near) bottom();
   }
@@ -620,6 +631,10 @@
       LM.attach.openViewer(m && m.attachments.find(function (a) { return a.id === b.dataset.attOpen; }));
     } else if ((b = hit("[data-do]"))) { if (b.dataset.do === "checkin") showPage("you", "checkin"); else brief(b.dataset.do); }
     else if ((b = hit("[data-tick]"))) S.todos.toggle(b.dataset.tick);
+    else if ((b = hit("[data-todo]"))) {
+      const x = S.data.todos.find(function (y) { return y.id === b.dataset.todo; });
+      if (x) P.editTodo(x); else LM.ui.toast(tr("That to-do was deleted."), "ok");
+    }
     else if ((b = hit("[data-call]"))) P.transcript(t, b.dataset.call);
     else if ((b = hit("[data-jump]"))) {
       const el = els.thread.querySelector('.bm[data-id="' + b.dataset.jump + '"]');
@@ -785,6 +800,7 @@
     ui.page = page;
     ui.sub = sub || "";
     els.chat.hidden = page !== "chat";
+    els.head.classList.toggle("away", page !== "chat");
     els.pane.hidden = page === "chat";
     if (page === "tasks") P.tasks(els.pane);
     else if (page === "you") P.you(els.pane, ui.sub);
@@ -794,16 +810,30 @@
     if (page === "chat") { bottom(); A.paint(els.chat); }
   }
   function open(id) {
-    if (thread().id !== id) { S.setActive(id); setReply(null); }
+    if (thread().id !== id) { S.setActive(id); setReply(null); U.closePanel(); }
     ui.shownFor = null;
     showPage("chat");
     if (id === "lumi") P.meetLumi();
     if (wide.matches) els.input.focus();
   }
   function showCompanions() {
-    if (wide.matches) els.search.focus(); else els.view.classList.remove("show-chat");
+    if (wide.matches) {
+      const shut = document.querySelector(".app.side-collapsed .side-reopen [data-side-toggle]");
+      if (shut) shut.click();
+      els.search.focus();
+    } else els.view.classList.remove("show-chat");
     els.list.classList.add("nudge");
     setTimeout(function () { els.list.classList.remove("nudge"); }, 900);
+  }
+
+  /* Wide: one sidebar and one bar at the top, so the list moves into the app's
+     sidebar and the chat's name into the top bar. Narrow: like the phone app. */
+  function place() {
+    const slot = document.getElementById("side-bot"), bar = document.querySelector(".topbar-right");
+    const on = wide.matches && slot && bar;
+    if (on) { slot.appendChild(els.listPane); bar.parentNode.insertBefore(els.head, bar); }
+    else { els.view.insertBefore(els.listPane, els.view.firstChild); els.chat.insertBefore(els.head, els.scroll); }
+    els.view.classList.toggle("one-side", !!on);
   }
 
   function edit(t) { (S.isGroup(t) ? P.editGroup : P.editCompanion)(t, function () { ui.shownFor = null; showPage("chat"); }); }
@@ -882,21 +912,23 @@
 
   /* the parts drawn once; again when the language pack arrives */
   function labels() {
-    els.chips.innerHTML = CHIPS.map(function (c) { return '<button type="button" class="bot-chip" data-chip="' + c[2] + '">' + icon(c[0]) + te(c[1]) + "</button>"; }).join("");
+    drawChips();
     els.tabs.innerHTML = [["chat", "sparkle", "Chat"], ["tasks", "list", "Tasks"], ["you", "person", "You"]].map(function (x) {
-      return '<button type="button" data-page="' + x[0] + '" aria-label="' + te(x[2]) + '" title="' + te(x[2]) + '">' + icon(x[1]) + (x[0] === "tasks" ? '<span class="bot-badge" hidden></span>' : "") + "</button>";
+      return '<button type="button" data-page="' + x[0] + '" aria-label="' + te(x[2]) + '" title="' + te(x[2]) + '">' + icon(x[1]) + "<span>" + te(x[2]) + "</span>" + (x[0] === "tasks" ? '<span class="bot-badge" hidden></span>' : "") + "</button>";
     }).join("");
     setMic("");
   }
 
   function init() {
     const id = function (x) { return document.getElementById(x); };
-    els = { view: id("view-bot"), list: id("bot-list"), search: id("bot-search"), tabs: id("bot-tabs"), chat: id("bot-chat-pane"), pane: id("bot-page"),
+    els = { view: id("view-bot"), listPane: id("bot-list-pane"), head: id("bot-head"), list: id("bot-list"), search: id("bot-search"), tabs: id("bot-tabs"), chat: id("bot-chat-pane"), pane: id("bot-page"),
       headFace: id("bot-head-avatar"), name: id("bot-name"), status: id("bot-status"), used: id("bot-used"), call: id("bot-call"), more: id("bot-more"),
       scroll: id("bot-messages"), thread: id("bot-thread"), chips: id("bot-chips"), reply: id("bot-reply"), mentions: id("bot-mentions"),
       composer: id("bot-composer-area"), input: id("bot-input"), mic: id("bot-mic"), micNote: id("bot-mic-note"), send: id("bot-send") };
     if (!els.view) return;
     S.load();
+    place();
+    wide.addEventListener("change", place);
 
     ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return !!run || S.isGroup(thread()); } });
     ui.tray = LM.attach.create({ mount: id("bot-attach"), tray: id("bot-attach-tray"), input: els.input, dropZone: els.chat, onChange: refresh, extras: [
@@ -909,8 +941,7 @@
     els.chips.addEventListener("click", function (e) {
       const b = e.target.closest("[data-chip]");
       if (!b) return;
-      if (b.dataset.chip === "evening") brief("evening");
-      else if (b.dataset.chip === "list") say(tr("What's on my list?"));
+      if (b.dataset.chip !== "remind") brief(b.dataset.chip);
       else { els.input.value = tr("Remind me to") + " "; els.input.focus(); autoGrow(); }
     });
 
@@ -978,6 +1009,7 @@
 
     P.bind(els.pane, function (sub) { showPage("you", sub); }, function () { return ui.page === "tasks"; });
     S.onChange(function (what) {
+      if (what === "todos") P.syncTodo();
       if (what === "todos") { if (ui.page === "tasks") P.tasks(els.pane); else if (ui.page === "chat" && !thread().messages.length) render(); }
       if (what === "alarms" && ui.page === "you" && ui.sub === "alarms") P.you(els.pane, "alarms");
       if (what === "bots") { ui.shownFor = null; if (ui.page === "chat") render(); }

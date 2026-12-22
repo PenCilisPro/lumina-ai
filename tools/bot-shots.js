@@ -298,6 +298,32 @@ async function run(el) {
   check("The skill reaches the model", /Study Coach/.test(last().messages[0].content));
   await p.click("#bot-skill-chip");
 
+  /* ---- a to-do beside the chat ---- */
+  check("There is one sidebar", await p.evaluate(function () { return !!document.querySelector("#sidebar #bot-list") && !document.querySelector("#view-bot #bot-list") && !!document.querySelector(".topbar #bot-head"); }));
+  await p.click('.bm-note[data-todo]:has-text("Call mum")');
+  await sleep(300);
+  const beside = await p.evaluate(function () {
+    const a = document.getElementById("bot-side").getBoundingClientRect(), c = document.getElementById("bot-composer-area").getBoundingClientRect();
+    return { side: a.width, apart: c.right <= a.left + 1, title: document.querySelector("#bot-side [name=title]").value };
+  });
+  check("A to-do opens beside the chat, which stays", beside.side > 300 && beside.apart && beside.title === "Call mum", beside);
+  await shot("todo-beside-chat");
+  await p.fill("#bot-side [name=title]", "Call mum back");
+  await p.click("#bot-side [type=submit]");
+  check("Saving it there changes the list and closes it", (await store("lumina_bot_todos_v1")).some(function (x) { return x.title === "Call mum back" && x.byCompanion; }) && await p.$eval("#bot-side", function (x) { return x.hidden; }));
+  await p.click('.bm-note[data-todo]:has-text("Call mum")');
+  await p.click("#bot-side [data-done]");
+  check("Mark done works from there", (await store("lumina_bot_todos_v1")).some(function (x) { return x.title === "Call mum back" && x.done; }) && (await p.textContent("#bot-side [data-done]")) === "Mark not done");
+  await p.click("#bot-side [data-del]");
+  check("Deleting it closes it", await p.$eval("#bot-side", function (x) { return x.hidden; }));
+  await p.click('.bm-note[data-todo]:has-text("Call mum")');
+  check("A deleted one says so instead of opening", /was deleted/.test(await p.textContent("body")) && await p.$eval("#bot-side", function (x) { return x.hidden; }));
+  await p.click(".sidebar [data-side-toggle]");
+  await sleep(450);
+  await shot("sidebar-closed");
+  await p.click(".side-reopen [data-side-toggle]");
+  await sleep(400);
+
   /* ---- a group ---- */
   await p.click("#bot-new");
   await p.click('.bmenu-item:has-text("New group chat")');
@@ -340,9 +366,10 @@ async function run(el) {
   await sleep(300);
   await shot("after-call");
   await p.click(".bm-call button");
-  check("The transcript has both sides", (await p.$$(".bc-sheet .bm")).length === 4, await p.$$eval(".bc-sheet .bm", function (l) { return l.length; }));
+  check("The transcript has both sides", (await p.$$("#bot-side.bc-sheet .bm")).length === 4, await p.$$eval(".bc-sheet .bm", function (l) { return l.length; }));
   await shot("transcript");
   await p.keyboard.press("Escape");
+  check("Escape closes what's beside the chat", await p.$eval("#bot-side", function (x) { return x.hidden; }));
   await p.click('.bot-item:has-text("The crew")');
   await p.evaluate(function () { window.__spoken = []; window.__hear = [{ text: "pizza or ramen", lang: "en" }]; });
   await p.click("#bot-call");
@@ -367,10 +394,10 @@ async function run(el) {
   await sleep(200);
   await shot("tasks");
   await p.click('.bp-head [data-act="new"]');
-  await p.fill(".bsheet [name=title]", "Water the plants");
-  await p.click(".bsheet [name=hasDue]");
+  await p.fill("#bot-side [name=title]", "Water the plants");
+  await p.click("#bot-side [name=hasDue]");
   await shot("todo-edit");
-  await p.click(".bsheet [type=submit]");
+  await p.click("#bot-side [type=submit]");
   await sleep(250);
   check("A to-do you add lands on the list", /Water the plants/.test(await p.textContent("#bot-page")));
   await p.click('#bot-tabs [data-page="you"]');
@@ -444,6 +471,8 @@ async function run(el) {
       while (w.nextNode()) { const s = w.currentNode.data.trim(), e = w.currentNode.parentElement; if (/[A-Za-z]{3}/.test(s) && !/[\u0E00-\u0E7F]/.test(s) && !own.test(s) && e.offsetParent && !e.closest(".bot-item-preview, .bp-row small, option, time")) out.push(s); }
     };
     look(document.getElementById("view-bot"));
+    look(document.getElementById("side-bot"));
+    look(document.getElementById("bot-head"));
     document.querySelector('#bot-tabs [data-page="you"]').click();
     look(document.getElementById("bot-page"));
     return out;
@@ -454,9 +483,25 @@ async function run(el) {
   await p.waitForFunction(function () { return window.LM && LM.bot && LM.app; });
   await p.evaluate(function () { LM.app.switchView("bot"); });
 
+  /* ---- a smaller window: the to-do lies over the chat ---- */
+  const size = function (w, h) { return el.evaluate(function (e, s) { const b = e.BrowserWindow.getAllWindows()[0]; b.setMinimumSize(300, 300); b.setSize(s[0], s[1]); }, [w, h]); };
+  await size(1000, 700);
+  await sleep(400);
+  await p.click('#bot-tabs [data-page="tasks"]');
+  await p.click('.td-main');
+  await sleep(300);
+  await shot("medium");
+  await p.keyboard.press("Escape");
+  await p.click('.bot-item[data-id="lumi"]');
+
   /* ---- narrow, as on a phone-sized window ---- */
-  await el.evaluate(function (e) { const w = e.BrowserWindow.getAllWindows()[0]; w.setMinimumSize(300, 300); w.setSize(420, 860); });
+  await size(420, 860);
   await sleep(500);
+  check("Narrow: the list and the name go back to the bot's own screen", await p.evaluate(function () { return !!document.querySelector("#view-bot #bot-list") && !!document.querySelector("#bot-chat-pane #bot-head"); }));
+  await p.evaluate(function () { document.getElementById("view-bot").classList.remove("show-chat"); });
+  await shot("narrow-list");
+  await p.click('.bot-item[data-id="lumi"]');
+  await sleep(200);
   await shot("narrow");
   check("No errors in the page", !errors.length, errors);
 }

@@ -91,6 +91,39 @@
     return { el: root, body: root.querySelector(".bsheet-body"), close: close };
   }
 
+  /* The same as sheet(), but in a wide window it opens beside the chat and the
+     chat stays usable. One at a time: a new one takes the place of the last. */
+  const wide = window.matchMedia("(min-width: 861px)");
+  let side = null;
+  function panel(o) {
+    const root = document.getElementById("bot-side");
+    if (!root || !wide.matches) return sheet(o);
+    const prev = side ? side.prev : document.activeElement;
+    if (side) side.close(true);
+    root.className = "bot-side" + (o.cls ? " " + o.cls : "");
+    root.setAttribute("aria-label", o.label || o.title || "");
+    root.innerHTML = '<header class="bot-side-head"><h3>' + esc(o.title || "") + '</h3><button type="button" class="bsheet-x" aria-label="' + esc(tr("Close")) + '" title="' + esc(tr("Close")) + '">' + icon("close") + '</button></header><div class="bot-side-body">' + (o.html || "") + "</div>";
+    root.hidden = false;
+    const me = { prev: prev, el: root, body: root.querySelector(".bot-side-body"), close: function (swap) {
+      if (side !== me) return;
+      const had = root.contains(document.activeElement);
+      side = null;
+      if (o.onClose) o.onClose();
+      if (swap === true) return;
+      root.hidden = true;
+      root.innerHTML = "";
+      if (had && prev && prev.isConnected && prev.focus) prev.focus();
+    } };
+    side = me;
+    root.querySelector(".bsheet-x").addEventListener("click", me.close);
+    if (LM.botAvatar) LM.botAvatar.paint(root);
+    return me;
+  }
+  function closePanel() { if (side) side.close(); }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && side && !e.defaultPrevented && !menuEl && !document.querySelector(".bsheet, .modal-backdrop:not([hidden]), .voice-call:not([hidden])") && side.el.offsetParent) { e.preventDefault(); side.close(); }
+  });
+
   function confirm(title, body, yes) {
     return LM.ui.modal.confirm({ title: title, body: body, confirmLabel: yes, cancelLabel: tr("Cancel"), danger: true });
   }
@@ -210,5 +243,5 @@
     });
   }
 
-  LM.botUI = { esc: esc, icon: icon, sheet: sheet, confirm: confirm, popover: popover, menu: menu, closeMenu: closeMenu, pickEmoji: pickEmoji };
+  LM.botUI = { esc: esc, icon: icon, sheet: sheet, panel: panel, closePanel: closePanel, confirm: confirm, popover: popover, menu: menu, closeMenu: closeMenu, pickEmoji: pickEmoji };
 })();

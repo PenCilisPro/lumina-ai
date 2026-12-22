@@ -641,5 +641,6 @@ LM.i18n.register("th", {
  "Search companions": "ค้นหาเพื่อน",
  "Back to companions": "กลับไปที่รายชื่อเพื่อน",
  "Done": "เสร็จแล้ว",
- "Connectors": "ตัวเชื่อมต่อ"
+ "Connectors": "ตัวเชื่อมต่อ",
+ "That to-do was deleted.": "รายการนั้นถูกลบไปแล้ว"
 });
