@@ -91,8 +91,7 @@ test("a reply that ends while the page is hidden is marked seen only once it's l
 test("the desktop app says it itself, and tells the server so", async function () {
   const p = page(() => ({ status: 200, body: null }));
   const shown = [];
-  p.ctx.luminaDesktop = { replyDone: (o) => shown.push(o) };
-  p.ctx.document.hidden = true;
+  p.ctx.luminaDesktop = { replyDone: async (o) => { shown.push(o); return true; } };
   p.R.ended({ id: "a", conversation: "c", title: "T", body: "B", ok: true });
   await settle();
   assert.equal(shown[0].conversation, "c");

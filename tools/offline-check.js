@@ -186,11 +186,11 @@ async function web(b) {
   const device = async function () {
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 780 }, colorScheme: "dark" });
     await ctx.addInitScript(signIn, { token: TOKEN, user: user() });
-    ctx.open = async function (at) {
+    ctx.open = async function (at, ready) {
       const page = await ctx.newPage();
       page.on("pageerror", (e) => errors.push(String(e)));
       await page.goto(b.url + (at || "/index.html"));
-      await page.waitForSelector("#composer-input");
+      await page.waitForSelector(ready || "#composer-input");
       await wait(600);
       return page;
     };
@@ -260,6 +260,7 @@ async function web(b) {
     await said(page, /sends by itself/, "the waiting note");
     await type(page, "second question");
     await until(async () => (await page.$$("#messages .msg-user")).length === 3, "both questions");
+    await said(page, /sends by itself/, "the waiting note again");
     const waiting = (await page.$$(".msg-queued")).length;
     await shot(page, "web-3-offline-queued");
     check("offline: messages wait, one note for both", waiting === 1 && b.calls.length === 1, waiting);
@@ -353,15 +354,14 @@ async function web(b) {
 
   await scenario("Lumina Bot", async function () {
     b.reset();
-    const ctx = await device(); let page = await ctx.open("/index.html?view=bot");
-    await page.waitForSelector("#bot-input", { state: "visible" });
+    const ctx = await device(); let page = await ctx.open("/index.html?view=bot", "#bot-input");
     await page.fill("#bot-input", "count for me");
     await page.click("#bot-send");
     const botLast = () => page.$$eval("#bot-messages .msg-assistant .msg-content", (e) => e.map((x) => x.textContent.trim()).pop() || "");
     await until(async () => /two/.test(await botLast()), "two words");
     await page.close();
     await until(() => b.rows()[0].status === "done", "the server to finish");
-    page = await ctx.open("/index.html?view=bot");
+    page = await ctx.open("/index.html?view=bot", "#bot-input");
     await until(async () => FULL_RE.test(await botLast()), "the bot's whole reply");
     check("Lumina Bot closed mid-reply: the whole reply is there, once", b.calls.length === 1 && b.rows()[0].app === "bot" && (await page.$$("#bot-messages .msg-assistant")).length === 1, b.rows()[0].app);
     await ctx.setOffline(true); b.cut();
@@ -410,11 +410,21 @@ async function desktop(b) {
   });
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "lumina-desktop-"));
   const errors = [];
+  let running = null;
+  async function quit() {
+    if (!running) return;
+    const p = running.process();
+    running = null;
+    if (p.exitCode !== null || p.signalCode) return;
+    p.kill("SIGKILL");
+    await until(() => p.exitCode !== null || p.signalCode, "the app to end");
+  }
   async function launch() {
     const app = await _electron.launch({
       executablePath: require(path.join(dir, "node_modules", "electron")), args: ["--no-sandbox", "--user-data-dir=" + home, dir], cwd: dir,
       env: Object.assign({}, process.env, { LUMINA_BACKEND: b.url, LUMINA_NO_UPDATES: "1", XDG_CONFIG_HOME: home })
     });
+    running = app;
     const page = await app.firstWindow();
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.waitForLoadState();
@@ -436,8 +446,6 @@ async function desktop(b) {
   await scenario("desktop: window closed", async function () {
     b.reset();
     const { app, page } = await launch();
-    const tray = await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].isVisible(); return true; });
-    void tray;
     await type(page, "count for me");
     await said(page, /two/, "two words");
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); });
@@ -451,9 +459,8 @@ async function desktop(b) {
     await said(page, FULL_RE, "the reply");
     const back = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
     check("desktop: a click on it opens the chat", back && FULL_RE.test(await last(page)));
-    await app.evaluate(({ app }) => { app.quit(); }).catch(() => {});
-    await app.close().catch(() => {});
   });
+  await quit();
 
   await scenario("desktop: quit", async function () {
     b.reset();
@@ -461,7 +468,7 @@ async function desktop(b) {
     await page.evaluate(() => LM.chat.newChat());
     await type(page, "count for me");
     await said(page, /two/, "two words");
-    app.process().kill("SIGKILL");
+    await quit();
     await until(() => b.rows()[0].status === "done", "the server to finish");
     ({ app, page } = await launch());
     await page.click(".conv-item .conv-title");
@@ -477,9 +484,8 @@ async function desktop(b) {
     await b.back();
     await said(page, FULL_RE, "the reply once Lumina can be reached", 60000);
     check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === 2, b.calls.length);
-    await app.evaluate(({ app }) => { app.quit(); }).catch(() => {});
-    await app.close().catch(() => {});
   });
+  await quit();
   check("desktop: no script errors", errors.length === 0, errors.slice(0, 5));
 }
 
