@@ -402,7 +402,7 @@ struct SettingsView: View {
             } header: {
                 Text("Calls")
             } footer: {
-                Text("What you speak on calls. Thai uses Apple's Thai speech recognition and the Thai voice, and your companion answers in Thai. Automatic picks Thai when Thai is one of your iPhone's languages.")
+                Text("What you speak on calls. Your companion answers in the same language. Automatic listens for a few languages at once, and you can choose them from the language menu during a call.")
             }
 
             Section {
