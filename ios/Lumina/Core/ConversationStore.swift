@@ -183,8 +183,12 @@ final class ConversationStore {
         w?.resume(returning: allow)
     }
 
-    private func askCommand(_ step: ActivityStep, in convID: String) async -> Bool {
-        if commandsAllowedIn.contains(convID) { return true }
+    private func askCommand(_ step: ActivityStep, in convID: String, reply replyID: String) async -> Bool {
+        // "Always in this chat" doesn't cover a reply that read the web: a
+        // page could be what's asking for the command.
+        let steps = index(of: convID).flatMap { i in conversations[i].messages.last { $0.id == replyID }?.steps } ?? []
+        let readWeb = steps.contains { $0.kind == .search || $0.kind == .connector }
+        if commandsAllowedIn.contains(convID), !readWeb { return true }
         return await withCheckedContinuation { cont in
             commandWaiter = cont
             pendingCommand = step
@@ -261,7 +265,7 @@ final class ConversationStore {
                             }
                         },
                         made: { file in self.update(reply.id, in: convID) { $0.made = ($0.made ?? []) + [file] } },
-                        approve: { step in await self.askCommand(step, in: convID) },
+                        approve: { step in await self.askCommand(step, in: convID, reply: reply.id) },
                         image: { prompt, aspect in
                             try await options.images?.generate(prompt: prompt, aspect: aspect, style: .none, auth: auth)
                         }),
