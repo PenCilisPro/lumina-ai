@@ -7,6 +7,7 @@ import Foundation
 /// session, shows sample chats held in memory (nothing is written to disk
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
+/// chat-waiting (a message waiting for a connection),
 /// chat-activity (searches and commands under way), chat-activity-open (the
 /// rows opened), chat-command (a command waiting for Allow), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
@@ -89,8 +90,17 @@ enum DemoMode {
         July is about 28 weeks away, so that's roughly 700 new words by the exam.
         """)
         remembered.memoryUpdated = true
+        // chat-waiting: a message written without a connection.
+        var waiting = ChatMessage(role: .assistant, content: "")
+        waiting.replyId = "demo-waiting"
+        waiting.pending = "queued"
         let activity = activityMessages
-        let first = !activity.isEmpty
+        let packing = conv(chatID, "Packing for Chiang Mai", ago: hour / 60, [
+            ChatMessage(role: .user, content: "What should I pack for three days in Chiang Mai in January?"), waiting
+        ])
+        let first = screen == "chat-waiting"
+            ? packing
+            : !activity.isEmpty
             ? conv(chatID, activityTitle, ago: hour / 60, activity)
             : screen == "chat-memory"
             ? conv(chatID, "Daily Japanese routine", ago: hour / 6, [

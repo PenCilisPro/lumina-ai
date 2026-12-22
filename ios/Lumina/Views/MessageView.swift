@@ -115,13 +115,21 @@ struct MessageView: View {
                     .foregroundStyle(Theme.muted)
             }
 
+            if message.cut == true && !isStreaming {
+                Text("This reply was cut short.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
+
+            if message.pending != nil && !isStreaming { PendingReplyNote(message: message) }
+
             if let error = message.error {
                 ErrorCard(error: error, onUpgrade: onUpgrade, onRetry: onRegenerate)
             }
 
             if message.memoryUpdated == true && !isStreaming { memoryNote }
 
-            if !isStreaming && !message.content.isEmpty { actions }
+            if !isStreaming && message.pending == nil && !message.content.isEmpty { actions }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sheet(isPresented: $showMemory) {

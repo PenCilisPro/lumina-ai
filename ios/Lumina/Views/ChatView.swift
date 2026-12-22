@@ -153,9 +153,7 @@ struct ChatView: View {
                                   deepThink: deepThink,
                                   systemPrompt: settings.systemPromptText(installed: skills.get(settings.skill)),
                                   connectors: useConnectors,
-                                  tools: ChatAgent.Abilities(
-                                    commands: RunnerClient.isConfigured && account.canUse(space: "code"),
-                                    images: account.canUse(space: "images")),
+                                  tools: .of(account),
                                   images: images)
     }
 

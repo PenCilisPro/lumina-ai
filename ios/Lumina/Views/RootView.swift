@@ -87,7 +87,7 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
         case let s where s.hasPrefix("chat-activity") || s == "chat-files" || s == "chat-command" || s.hasPrefix("call"):
             chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
@@ -171,6 +171,7 @@ struct RootView: View {
                 .environment(router)
                 .themedSheet()
         }
+        .modifier(ReplyLifecycle(router: router))
         .task { await playTabsDemo() }
         .task {
             #if DEBUG

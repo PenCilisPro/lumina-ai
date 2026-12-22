@@ -17,6 +17,10 @@ enum ChatAgent {
     struct Abilities {
         var commands = false
         var images = false
+
+        @MainActor static func of(_ account: AccountState) -> Abilities {
+            Abilities(commands: RunnerClient.isConfigured && account.canUse(space: "code"), images: account.canUse(space: "images"))
+        }
     }
 
     /// How the loop reaches the chat.

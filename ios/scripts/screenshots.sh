@@ -116,6 +116,8 @@ for theme in lumina-dark midnight light; do
     mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
   done
 done
+# A message written without a connection
+for theme in lumina-dark light; do shot "$theme" chat-waiting; done
 for screen in welcome chat attach; do
   shot light "$screen"
 done

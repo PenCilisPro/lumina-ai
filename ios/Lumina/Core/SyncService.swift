@@ -69,7 +69,7 @@ final class SyncService {
 
     /// Pull, then push what changed here.
     func sync() async {
-        guard isOn, !disabled, !busy else { return }
+        guard isOn, !disabled, !busy, store?.locked == false else { return }
         busy = true
         defer { busy = false }
         do {
@@ -147,6 +147,7 @@ final class SyncService {
         }
         var op = "gte"
         var marks = pushed
+        var hold: String? = nil   // passed over because its reply is being written: read again next time
         for _ in 0..<50 {
             var q = "?select=id,data,updated_at,deleted,synced_at&user_id=eq.\(uid)&order=synced_at.asc&limit=200"
             if let since, let enc = since.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
@@ -156,7 +157,7 @@ final class SyncService {
             let rows = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
             for row in rows {
                 guard let id = row["id"] as? String else { continue }
-                if id == store.streamingID { continue }
+                if id == store.streamingID { hold = hold ?? row["synced_at"] as? String; continue }
                 let remoteAt = (row["updated_at"] as? NSNumber)?.int64Value
                     ?? Int64((row["updated_at"] as? String) ?? "") ?? 0
                 let local = store.conversation(id)
@@ -186,6 +187,7 @@ final class SyncService {
             since = cursor
             op = "gt"
         }
+        if let hold { cursor = hold }
         pushed = marks
     }
 
@@ -196,7 +198,7 @@ final class SyncService {
         var rows: [[String: Any]] = []
         let marks = pushed
         let encoder = JSONEncoder()
-        for c in store.conversations where (marks[c.id] ?? -1) < c.updatedAt && c.id != store.streamingID {
+        for c in store.conversations where (marks[c.id] ?? -1) < c.updatedAt {
             guard let data = try? encoder.encode(c),
                   var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
             dict.removeValue(forKey: "updatedAt")
