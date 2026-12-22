@@ -464,6 +464,8 @@ async fn complete(state: &AppState, task: &Value) -> Result<String, String> {
     if picked.reasoning {
         payload.insert("reasoning_effort".into(), json!("medium"));
     }
+    let level = models::thinking_level(picked.reasoning, "medium", false);
+    models::set_thinking(&mut payload, level);
 
     let call = |p: &Map<String, Value>| {
         let p = p.clone();
@@ -485,14 +487,16 @@ async fn complete(state: &AppState, task: &Value) -> Result<String, String> {
     let slow = "The task took too long to finish. Try a shorter task or a faster model.".to_string();
     let wrap = |e: reqwest::Error| if e.is_timeout() { slow.clone() } else { e.to_string() };
     let (mut st, mut data) = call(&payload).await.map_err(wrap)?;
-    if (st == 400 || st == 422) && payload.contains_key("reasoning_effort") {
+    if (st == 400 || st == 422) && (payload.contains_key("reasoning_effort") || payload.contains_key("chat_template_kwargs")) {
         payload.remove("reasoning_effort");
+        payload.remove("chat_template_kwargs");
         (st, data) = call(&payload).await.map_err(wrap)?;
     }
     // same fallback as chat: the primary upstream is unavailable
     if let Some(fb) = picked.fallback_id {
         if !(200..300).contains(&st) && [400, 404, 410, 422, 429, 500, 502, 503, 504].contains(&st) {
             payload.insert("model".into(), json!(fb));
+            models::set_thinking(&mut payload, level);
             (st, data) = call(&payload).await.map_err(wrap)?;
         }
     }

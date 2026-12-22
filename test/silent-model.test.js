@@ -80,7 +80,7 @@ test("nobody answers: a clear error soon, and the message is given back", async 
   /* known to be silent now: one round each at most, never a loop */
   mock.nvidiaCalls.length = 0;
   assert.equal((await send(req)).status, 504);
-  assert.deepEqual(asked(), [FLASH.fallbackId, FLASH.id]);
+  assert.deepEqual(asked().sort(), [FLASH.fallbackId, FLASH.id].sort());
 });
 
 test("a model that has started is left to finish, however long it takes", async function (t) {
@@ -89,6 +89,52 @@ test("a model that has started is left to finish, however long it takes", async 
   const r = await send(req);
   assert.equal(words(r.text), "slow but fine");
   assert.equal(asked().length, 1);
+});
+
+test("a slow model gets company early: whoever starts first answers, for one charge", async function (t) {
+  const req = await serve(t, chat);
+  process.env.LUMINA_UPSTREAM_SILENCE_MS = "5000";
+  process.env.LUMINA_HEDGE_MS = "60";
+  let dropped = false;
+  try {
+    /* the backup is quicker: the first one is let go, and rests for the next message */
+    mock.nvidia = function (p, i, init) {
+      if (p.model !== FLASH.id) return sse(["ROLE", "from the ", "backup"]);
+      init.signal.addEventListener("abort", function () { dropped = true; });
+      return never(init);
+    };
+    const t0 = Date.now();
+    let r = await send(req);
+    assert.equal(words(r.text), "from the backup");
+    assert.ok(Date.now() - t0 < 1000, "it didn't wait for the first one to give up");
+    assert.equal(r.used, COST);
+    assert.ok(dropped, "the silent call is ended");
+    assert.deepEqual(asked(), [FLASH.id, FLASH.fallbackId]);
+    mock.nvidiaCalls.length = 0;
+    await send(req);
+    assert.deepEqual(asked(), [FLASH.fallbackId]);
+
+    /* the first one was only a bit slow and still wins */
+    shared.clearOverloaded(); mock.nvidiaCalls.length = 0;
+    mock.nvidia = function (p) { return p.model === FLASH.id ? sse([150, "from the first"]) : sse([400, "too late"]); };
+    r = await send(req);
+    assert.equal(words(r.text), "from the first");
+    assert.equal(r.used, COST);
+    mock.nvidiaCalls.length = 0;
+    mock.nvidia = function () { return sse(["ok"]); };
+    await send(req);
+    assert.deepEqual(asked(), [FLASH.id], "it isn't put on a pause for that");
+  } finally { process.env.LUMINA_UPSTREAM_SILENCE_MS = "150"; delete process.env.LUMINA_HEDGE_MS; }
+});
+
+test("a quick answer never costs a second call", async function (t) {
+  const req = await serve(t, chat);
+  process.env.LUMINA_HEDGE_MS = "100";
+  try {
+    mock.nvidia = function () { return sse(["one ", 250, "two"]); };
+    assert.equal(words((await send(req)).text), "one two");
+    assert.equal(asked().length, 1);
+  } finally { delete process.env.LUMINA_HEDGE_MS; }
 });
 
 test("a whole answer (not streamed) switches too", async function (t) {

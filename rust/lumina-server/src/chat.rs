@@ -107,21 +107,25 @@ async fn upstream_with_fallbacks(
     picked: &Model,
     vision: bool,
     code: &str,
+    level: &str,
 ) -> Result<Up, reqwest::Error> {
+    models::set_thinking(payload, level);
     let mut up = match call_upstream(state, payload).await {
         Ok(r) => Up::from(r),
         Err(e) => {
             let Some(fb) = picked.fallback_id.filter(|_| !vision) else { return Err(e) };
             tracing::warn!("{code}: {} unreachable; using {fb}", payload["model"]);
             payload.insert("model".into(), json!(fb));
+            models::set_thinking(payload, level);
             Up::from(call_upstream(state, payload).await?)
         }
     };
-    if (up.status == 400 || up.status == 422) && payload.contains_key("reasoning_effort") {
+    if (up.status == 400 || up.status == 422) && (payload.contains_key("reasoning_effort") || payload.contains_key("chat_template_kwargs")) {
         let (u, txt) = up.text().await;
-        let re = regex::Regex::new(r"(?i)reasoning|effort").unwrap();
+        let re = regex::Regex::new(r"(?i)reasoning|effort|thinking|template").unwrap();
         if re.is_match(&txt) {
             payload.remove("reasoning_effort");
+            payload.remove("chat_template_kwargs");
             up = Up::from(call_upstream(state, payload).await?);
         } else {
             up = u;
@@ -132,6 +136,7 @@ async fn upstream_with_fallbacks(
             let (_, why) = up.text().await;
             tracing::warn!("{code}: {} returned (…{}); using {fb}", payload["model"], why.chars().take(200).collect::<String>());
             payload.insert("model".into(), json!(fb));
+            models::set_thinking(payload, level);
             up = Up::from(call_upstream(state, payload).await?);
         }
     }
@@ -180,6 +185,7 @@ struct Ctx {
     state: AppState,
     account: Account,
     model_key: String,
+    thinking: &'static str,
     picked: &'static Model,
     vision: bool,
     payload: Map<String, Value>,
@@ -301,7 +307,10 @@ pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) ->
     if want_connectors && !(stream && web_search) {
         kit = connectors::kit_for(&state, &account).await;
     }
-    let ctx = Ctx { state: state.clone(), account, model_key, picked, vision, payload, web_search, kit, bill };
+    let thinking = models::thinking_level(target_reasoning, effort, deep_think);
+    /* the connectors' tool loop sends it as it is */
+    models::set_thinking(&mut payload, thinking);
+    let ctx = Ctx { state: state.clone(), account, model_key, thinking, picked, vision, payload, web_search, kit, bill };
 
     if stream && (ctx.web_search || ctx.kit.is_some()) {
         let (tx, rx) = mpsc::channel::<Bytes>(64);
@@ -356,7 +365,7 @@ async fn run_started(ctx: &mut Ctx, tx: mpsc::Sender<Bytes>, late_kit: bool) {
             connectors::LoopEnd::Json(_) => return,
         }
     }
-    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
+    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key, ctx.thinking).await {
         Err(_) => {
             ctx.state.refund(&ctx.bill, &ctx.account).await;
             let _ = tx.send(sse_status("upstream_error")).await;
@@ -397,7 +406,7 @@ async fn run_plain(mut ctx: Ctx) -> Response {
             _ => return api_response(err(502, "The model failed while using your connectors. Try again.")),
         }
     }
-    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key).await {
+    match upstream_with_fallbacks(&ctx.state, &mut ctx.payload, ctx.picked, ctx.vision, &ctx.model_key, ctx.thinking).await {
         Err(e) => {
             // unreachable even after the fallback: nothing was answered
             ctx.state.refund(&ctx.bill, &ctx.account).await;
