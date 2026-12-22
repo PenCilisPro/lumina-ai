@@ -7,7 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const src = fs.readFileSync(path.join(__dirname, "..", "js", "whisper.js"), "utf8");
+const src = fs.readFileSync(path.join(__dirname, "..", "js", "whisper.js"), "utf8").replace(/\r\n/g, "\n");   /* git on Windows */
 const tick = () => new Promise((r) => setImmediate(r));
 
 function load(saved) {
