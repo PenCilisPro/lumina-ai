@@ -180,8 +180,10 @@ for theme in midnight light; do
   mv "$OUT/send-queue-${theme}.mp4" "$OUT/search-demo-${theme}.mp4" "$OUT/dec22/" 2>/dev/null || true
 done
 for theme in midnight light; do
-  shot "$theme" call-auto
-  mv "$OUT/call-auto-${theme}.png" "$OUT/dec22/" || true
+  for screen in call-auto call-languages; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/dec22/" || true
+  done
 done
 
 # Changing a message, then asking for another version of the reply.
