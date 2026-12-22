@@ -1,0 +1,91 @@
+[
+  {
+    "name": "iPhone, app killed mid-reply: the whole reply is there on the next start, once",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "iPhone, no connection, then closed: the message goes out on the next start, once",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "iPhone, connection lost mid-reply: the rest arrives by itself",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "iPhone, in the background: iOS waits for the reply and a notification is shown",
+    "ok": true,
+    "detail": 2
+  },
+  {
+    "name": "iPhone, back from the background: the whole reply is there",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  }
+]
