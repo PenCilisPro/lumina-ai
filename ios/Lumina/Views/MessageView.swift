@@ -275,13 +275,27 @@ struct CommandApproval: View {
     let command: String
     let onAnswer: (_ allow: Bool, _ always: Bool) -> Void
 
+    private var isLong: Bool { command.count > 480 || command.split(separator: "\n").count > 12 }
+
+    private var script: some View {
+        Text(verbatim: command)
+            .font(.system(size: 13, design: .monospaced))
+            .foregroundStyle(Theme.text)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(verbatim: command)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundStyle(Theme.text)
-                    .textSelection(.enabled)
+            // All of it, wrapped: nobody should allow a command they can't
+            // read to the end. Long scripts scroll, with the bar showing.
+            if isLong {
+                ScrollView { script }
+                    .frame(height: 240)
+                    .scrollIndicators(.visible)
+            } else {
+                script
             }
             HStack(spacing: 8) {
                 Button("Allow") { onAnswer(true, false) }.buttonStyle(PrimaryButtonStyle())
