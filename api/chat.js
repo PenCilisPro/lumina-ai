@@ -1,4 +1,6 @@
-/* Lumina AI — Vercel serverless function: POST /api/chat
+/* Lumina AI — Vercel serverless function: POST /api/chat, and
+   GET /api/chat?wait=<reply id>, which answers when that reply has ended
+   (server/replies.js).
    Shares its logic with server/shared.js (used by the local dev server). */
 "use strict";
 
@@ -8,6 +10,20 @@ module.exports = async function handler(req, res) {
   /* No CORS: the website calls this same-origin, the desktop app through
      its own main process and the iPhone app natively, so other websites'
      scripts get nothing here. */
+  if (req.method === "GET") {
+    const id = new URL(req.url, "http://x").searchParams.get("wait");
+    if (id) {
+      try {
+        const r = await require("../server/replies").wait(id, req.headers.authorization, { gone: function () { return res.destroyed; } });
+        res.setHeader("Cache-Control", "no-store");
+        shared.sendJSON(res, r.status, r.body);
+      } catch (err) {
+        await shared.settle(shared.reportError(err, "api/chat wait"));
+        shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } });
+      }
+      return;
+    }
+  }
   if (req.method !== "POST") {
     shared.sendJSON(res, 404, { error: { message: "Use POST /api/chat" } });
     return;

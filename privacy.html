@@ -62,8 +62,9 @@
   <ul>
     <li><strong>Account.</strong> Your email address and a password hash, kept by our login provider, Supabase. Your plan (Free, Pro, Max or Ultra) is stored with your account.</li>
     <li><strong>Conversations.</strong> Chats are saved in your browser or app. While you're signed in, they're also saved to your account so they appear on all your devices. Small previews of attached photos are saved with them; full-size photos stay on the device that sent them.</li>
-    <li><strong>Usage.</strong> A count of how much of your daily limit you've used, per day. We don't keep a log of your messages on the server beyond your saved chats.</li>
-    <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription so we can send them.</li>
+    <li><strong>Usage.</strong> A count of how much of your daily limit you've used, per day. We don't keep a log of your messages on the server beyond your saved chats and the replies below.</li>
+    <li><strong>Replies in progress.</strong> So a reply can finish after you close the app, we keep your message while Lumina is answering it, and the reply for up to 14 days, or one day after an app has shown it. This includes replies in Lumina Bot. Deleting a chat that's saved to your account deletes its replies too.</li>
+    <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription, or your iPhone's push token, so we can send them. A notification shows the start of the reply.</li>
     <li><strong>Connectors.</strong> If you connect GitHub, Google Workspace or an MCP server, we store the access token (encrypted) and the account name it belongs to. See "Connectors" below.</li>
     <li><strong>Images.</strong> Generated images are saved only on your device. The prompt is sent to the image model to make the picture.</li>
     <li><strong>Settings.</strong> Theme, language and similar choices are stored on your device.</li>

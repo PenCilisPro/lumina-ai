@@ -386,6 +386,37 @@ recovered. Run `supabase/migrations/20261212010000_lumina_images.sql` once in
 Supabase; until then images stay on the device. Deleting the account removes the
 user's files from the bucket. The website and the desktop app don't read these yet.
 
+## Replies that finish after the app closes
+
+A chat message sent with `reply: { id: "<uuid>", conversation, title, app: "chat" | "bot", source: "web" | "desktop" | "ios" }`
+is owned by the server (`server/replies.js`). It streams as usual, and it is also
+written to `lumina_replies`, so closing the app, locking the phone or losing the
+network doesn't lose it. The app reads the finished text from its own row (RLS)
+and the user gets a notification if no app has shown it.
+
+1. Run `supabase/migrations/20261222000000_lumina_replies.sql` once in Supabase.
+   Until then the server ignores `reply` (no `X-Lumina-Reply` header) and chat
+   works as before.
+2. `SUPABASE_SERVICE_ROLE_KEY` and the scheduled-tasks tick below must be set up.
+
+- **Same id, one reply.** Sending an id again answers 409 `reply_exists`: one
+  model call, one charge. That's what makes an offline queue safe to retry.
+- **Stop** is `rpc/lumina_reply_stop`. Closing the connection isn't a stop.
+- **Function died or ran out of time (180 s):** the next tick carries on from the
+  text saved so far, 3 runs at most, at no extra charge. Messages sent with
+  connectors on, or with more than about 1 MB of photos, aren't repeated.
+- **Limits:** the daily limit and the plan's models apply as for any message, and
+  a user can have 2 (Free) or 6 replies being written at once (`activeReplies`
+  in `js/plans.js`). No answer means the units go back.
+- **Kept** 14 days, or 1 day once shown; gone with the chat or the account.
+- `GET /api/chat?wait=<id>` answers when a reply ends (up to 165 s).
+
+**iPhone push (optional, needs a paid Apple developer account):** in Apple's
+developer site create an APNs key, turn on Push Notifications for both bundle
+ids, and set `APNS_KEY` (the .p8 file's text), `APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_TOPIC_CHAT` (the Lumina app's bundle id) and `APNS_TOPIC` (Lumina Bot's) in
+Vercel. Without them the apps notify through iOS's background downloads instead.
+
 ## Scheduled tasks
 
 > The Scheduled page was removed from the web app in Beta 3.3. The `/api/tasks` backend and its `pg_cron` job below still exist and are not switched off.

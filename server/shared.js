@@ -798,6 +798,14 @@ function readBody(req) {
 
 /* ---------------- main chat proxy ---------------- */
 
+function limitError(plan) {
+  return {
+    message: "You've used today's limit on your " + PLANS.PLANS[plan].label +
+      " plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.",
+    code: "usage_limit", limit: PLANS.PLANS[plan].daily, resetsAt: PLANS.nextReset(), plan: plan
+  };
+}
+
 /* opts.cors — optional Access-Control-Allow-Origin value. The Vercel
    functions serve the frontend same-origin and pass nothing; the local
    dev server enables "*" for tooling convenience.                     */
@@ -832,6 +840,11 @@ async function proxyChat(parsed, res, opts) {
     } }, cors);
     return;
   }
+
+  /* a reply the server owns: it finishes even if the app closes
+     (server/replies.js). False = not asked for, or not set up here. */
+  if (parsed.reply && await require("./replies").serve({ parsed: parsed, res: res, cors: cors, account: account, answerChat: answerChat })) return;
+
   const bill = makeBill(account);
   if (!account.local) {
     const cost = PLANS.costOf(parsed.model);
@@ -842,11 +855,7 @@ async function proxyChat(parsed, res, opts) {
        message being refused for want of 4 units on an Eclipse total.  */
     if (used !== null && used - cost >= limit) {
       await bill.refund();
-      sendJSON(res, 429, { error: {
-        message: "You've used today's limit on your " + PLANS.PLANS[account.plan].label +
-          " plan. Bigger models use it up faster. Your limit resets at 00:00 UTC.",
-        code: "usage_limit", limit: limit, resetsAt: PLANS.nextReset(), plan: account.plan
-      } }, cors);
+      sendJSON(res, 429, { error: limitError(account.plan) }, cors);
       return;
     }
   }
@@ -892,9 +901,11 @@ function upstreamIdleMs() {
   return v > 0 ? v : 120000;
 }
 
-async function answerChat(parsed, res, cors, key, account, bill) {
+/* stop: an optional AbortSignal that ends the reply early (server/replies.js) */
+async function answerChat(parsed, res, cors, key, account, bill, stop) {
   const deadlineMs = upstreamDeadlineMs();
   const abort = new AbortController();
+  if (stop) stop.addEventListener("abort", function () { abort.abort(stop.reason); }, { once: true });
   const deadline = deadlineMs ? setTimeout(function () { abort.abort(new Error("the model took too long")); }, deadlineMs) : null;
   /* error tracking: what went wrong on this request, sent before it ends */
   const sink = errors.makeSink(reportError, account && !account.local ? account.token : "");
@@ -1221,6 +1232,8 @@ module.exports = {
   deleteAccount: deleteAccount,
   readBody: readBody,
   proxyChat: proxyChat,
+  answerChat: answerChat,
+  limitError: limitError,
   usageReport: usageReport,
   reportError: reportError,
   settle: errors.settle

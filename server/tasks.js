@@ -17,6 +17,10 @@
      GET    /api/push                 { publicKey } for PushManager.subscribe
      POST   /api/push                 save a push subscription
      DELETE /api/push                 forget one       body: { endpoint }
+     POST   /api/push                 { apns: "<hex token>", sandbox, app: "chat" | "bot" } an iPhone
+     DELETE /api/push                 { apns: "<hex token>" }
+   The tick also looks after replies that finish on the server
+   (server/replies.js).
    pg_cron only:
      POST   /api/tasks/tick           header X-Lumina-Tick: <secret in lumina_settings>
 
@@ -26,6 +30,8 @@
 
 const crypto = require("crypto");
 const shared = require("./shared");
+const apns = require("./apns");
+const replies = require("./replies");
 
 const SUPA = shared.SUPA;
 const PLANS = shared.PLANS;
@@ -34,7 +40,7 @@ const PLANS = shared.PLANS;
 const TASK_MODELS = ["lumina-flash", "lumina-comet", "lumina-aurora", "lumina-eclipse", "lumina-aurora-2", "lumina-eclipse-3"];
 const SCHEDULES = ["once", "hourly", "daily", "weekdays", "weekly"];
 const PER_TICK = 6;          /* tasks run in parallel per tick; the rest wait a minute */
-const RUN_TIMEOUT_MS = 48000; /* Vercel stops the tick at 60 s */
+const RUN_TIMEOUT_MS = 48000; /* the tick answers pg_net within its 60 s */
 const MAX_OUTPUT_TOKENS = 2048;
 
 /* ---------------- database (PostgREST with the service key) ---------------- */
@@ -293,6 +299,21 @@ async function pushApi(method, body, authHeader) {
       return { status: 200, body: { publicKey: keys.publicKey } };
     }
     const b = body || {};
+    if (b.apns !== undefined) {
+      const token = String(b.apns || "").toLowerCase();
+      if (!/^[0-9a-f]{32,200}$/.test(token)) return fail(400, "Invalid device token.");
+      if (method === "POST") {
+        await db("lumina_apns_tokens?on_conflict=token", {
+          method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+          body: { token: token, user_id: me.id, sandbox: !!b.sandbox, app: b.app === "chat" ? "chat" : "bot" }
+        });
+        return { status: 200, body: { ok: true, apns: apns.enabled() } };
+      }
+      if (method === "DELETE") {
+        await db("lumina_apns_tokens?token=eq." + enc(token) + "&user_id=eq." + enc(me.id), { method: "DELETE", prefer: "return=minimal" });
+        return { status: 200, body: { ok: true } };
+      }
+    }
     const endpoint = String(b.endpoint || "");
     if (!/^https:\/\/[^\s]{8,}$/.test(endpoint) || endpoint.length > 1000) return fail(400, "Invalid push subscription.");
     if (method === "POST") {
@@ -417,7 +438,30 @@ function snippet(s, n) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
 }
 
+/* Web Push to the user's browsers, and APNs to their iPhones once it's
+   set up (server/apns.js).
+   message: { title, body, url, tag, data?, app?: "chat" | "bot", to?: "web" | "ios" };
+   without `to` it goes to both, without `app` to both iPhone apps. */
 async function notify(userId, message, subject) {
+  await Promise.all([
+    message.to === "ios" ? null : webNotify(userId, message, subject),
+    message.to === "web" ? null : iosNotify(userId, message)
+  ]);
+}
+
+async function iosNotify(userId, message) {
+  if (!apns.enabled()) return;
+  let tokens;
+  try { tokens = await db("lumina_apns_tokens?user_id=eq." + enc(userId) + (message.app ? "&app=eq." + enc(message.app) : "") + "&select=token,sandbox,app"); }
+  catch (e) { return; }
+  if (!tokens || !tokens.length) return;
+  const results = await apns.sendAll(tokens, message).catch(function () { return []; });
+  await Promise.all(results.filter(apns.gone).map(function (r) {
+    return db("lumina_apns_tokens?token=eq." + enc(r.token), { method: "DELETE", prefer: "return=minimal" }).catch(function () {});
+  }));
+}
+
+async function webNotify(userId, message, subject) {
   let subs;
   try { subs = await db("lumina_push_subs?user_id=eq." + enc(userId) + "&select=endpoint,p256dh,auth"); }
   catch (e) { return; }
@@ -517,6 +561,8 @@ async function tick(headers) {
     await db("lumina_task_runs?started_at=lt." + enc(new Date(Date.now() - 60 * 86400000).toISOString()), {
       method: "DELETE", prefer: "return=minimal"
     });
+    /* replies whose function died, and news about finished ones */
+    const replyRun = replies.tick();
     const due = await db("rpc/lumina_tasks_claim", { method: "POST", body: { lim: PER_TICK } });
     const results = await Promise.all((due || []).map(function (t) {
       return runTask(t, siteUrl).catch(async function (err) {
@@ -525,7 +571,8 @@ async function tick(headers) {
         return { id: null, ok: false };
       });
     }));
-    return { status: 200, body: { ran: results.length, ok: results.filter(function (r) { return r.ok; }).length } };
+    const r = await replyRun;
+    return { status: 200, body: { ran: results.length, ok: results.filter(function (r) { return r.ok; }).length, replies: r.carried, told: r.told } };
   } catch (err) {
     return friendlyDbError(err);
   }
@@ -535,6 +582,7 @@ module.exports = {
   tasksApi: tasksApi,
   pushApi: pushApi,
   tick: tick,
+  notify: notify,
   /* exported for tests */
   _cleanTask: cleanTask,
   _complete: complete,
