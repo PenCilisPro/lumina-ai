@@ -22,14 +22,9 @@ concurrency:
 
 jobs:
   build:
+    # One Mac builds both: free Macs are scarce, and a second job often never got one.
     runs-on: macos-26
     timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: Lumina, folder: ios }
-          - { target: LuminaBot, folder: ios-bot }
     steps:
       - uses: actions/checkout@v4
 
@@ -39,48 +34,62 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
 
-      - name: Build ${{ matrix.target }} for a real iPhone
+      - name: Build both apps for a real iPhone
         run: |
-          xcodebuild -project ${{ matrix.folder }}/${{ matrix.target }}.xcodeproj \
-            -target ${{ matrix.target }} -configuration Release -sdk iphoneos -arch arm64 \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            SYMROOT="$PWD/build" build > build.log 2>&1 || {
-              grep -E "error:" build.log | sort -u | head -n 80
-              tail -n 40 build.log
-              exit 1
-            }
-          tail -n 3 build.log
+          for project in ios/Lumina ios-bot/LuminaBot; do
+            target=$(basename $project)
+            echo "== $target"
+            xcodebuild -project $project.xcodeproj \
+              -target $target -configuration Release -sdk iphoneos -arch arm64 \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+              SYMROOT="$PWD/build-$target" build > build.log 2>&1 || {
+                grep -E "error:" build.log | sort -u | head -n 80
+                tail -n 40 build.log
+                exit 1
+              }
+            tail -n 3 build.log
+          done
 
-      - name: Check it and pack the .ipa
+      - name: Check them and pack the .ipa files
         run: |
-          APP="build/Release-iphoneos/${{ matrix.target }}.app"
-          # The app and anything inside it that runs (Lumina Bot has a widget).
-          for bundle in "$APP" "$APP"/PlugIns/*.appex; do
-            [ -d "$bundle" ] || continue
-            read_key() { plutil -extract "$1" raw -o - "$bundle/Info.plist"; }
-            bin="$bundle/$(read_key CFBundleExecutable)"
-            echo "$(basename "$bundle"): $(read_key CFBundleIdentifier) $(read_key CFBundleShortVersionString) ($(read_key CFBundleVersion)), iOS $(read_key MinimumOSVersion)+"
-            [ "$(lipo -archs "$bin")" = arm64 ] || { echo "::error::$bin isn't arm64 only"; exit 1; }
-            xcrun vtool -show-build "$bin" | grep -q 'platform IOS$' || { echo "::error::$bin isn't built for a real iPhone"; exit 1; }
+          mkdir out
+          for target in Lumina LuminaBot; do
+            APP="build-$target/Release-iphoneos/$target.app"
+            # The app and anything inside it that runs (Lumina Bot has a widget).
+            for bundle in "$APP" "$APP"/PlugIns/*.appex; do
+              [ -d "$bundle" ] || continue
+              read_key() { plutil -extract "$1" raw -o - "$bundle/Info.plist"; }
+              bin="$bundle/$(read_key CFBundleExecutable)"
+              echo "$(basename "$bundle"): $(read_key CFBundleIdentifier) $(read_key CFBundleShortVersionString) ($(read_key CFBundleVersion)), iOS $(read_key MinimumOSVersion)+"
+              [ "$(lipo -archs "$bin")" = arm64 ] || { echo "::error::$bin isn't arm64 only"; exit 1; }
+              xcrun vtool -show-build "$bin" | grep -q 'platform IOS$' || { echo "::error::$bin isn't built for a real iPhone"; exit 1; }
+            done
+            test -f "$APP/AppIcon60x60@2x.png" || { echo "::error::$target has no app icon"; exit 1; }
+            strings -a "$APP/$target" | grep -m1 -F 'https://lumina-ai-sooty-nine.vercel.app' || { echo "::error::no Lumina server address in $target"; exit 1; }
+            mkdir -p "pack-$target/Payload"
+            ditto "$APP" "pack-$target/Payload/$target.app"
+            (cd "pack-$target" && zip -qry "../out/$target.ipa" Payload)
+            # Unpack it again and sign a copy with no identity, inside out, as a
+            # sideloading tool does: this fails if the file can't be signed.
+            unzip -q "out/$target.ipa" -d "try-$target"
+            for bundle in "try-$target"/Payload/*.app/PlugIns/*.appex "try-$target"/Payload/*.app; do
+              [ -d "$bundle" ] || continue
+              codesign --force --sign - "$bundle"
+              codesign --verify --strict --verbose "$bundle"
+            done
           done
-          test -f "$APP/AppIcon60x60@2x.png" || { echo "::error::the app icon is missing"; exit 1; }
-          strings -a "$APP/${{ matrix.target }}" | grep -m1 -F 'https://lumina-ai-sooty-nine.vercel.app' || { echo "::error::no Lumina server address in the app"; exit 1; }
-          mkdir -p Payload out
-          ditto "$APP" "Payload/${{ matrix.target }}.app"
-          zip -qry "out/${{ matrix.target }}.ipa" Payload
           ls -l out
-          # Unpack it again and sign a copy with no identity, inside out, as a
-          # sideloading tool does: this fails if the file can't be signed.
-          unzip -q "out/${{ matrix.target }}.ipa" -d try
-          for bundle in try/Payload/*.app/PlugIns/*.appex try/Payload/*.app; do
-            [ -d "$bundle" ] || continue
-            codesign --force --sign - "$bundle"
-            codesign --verify --strict --verbose "$bundle"
-          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}
-          path: out/${{ matrix.target }}.ipa
+          name: Lumina
+          path: out/Lumina.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuminaBot
+          path: out/LuminaBot.ipa
           if-no-files-found: error
           retention-days: 30
