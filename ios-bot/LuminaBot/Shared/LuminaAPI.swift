@@ -55,6 +55,7 @@ enum LuminaAPI {
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
                            webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
                            memory: ChatMemory = .off,
+                           search: WebSearchOptions? = nil,
                            tools: [[String: Any]]? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
@@ -76,6 +77,12 @@ enum LuminaAPI {
                         "reasoning_effort": effort.rawValue
                     ]
                     if webSearch { body["web_search"] = true }
+                    // Lumina Bot only: what to search for, and short answers
+                    // ("chat") or spoken ones with no links ("voice").
+                    if webSearch, let search {
+                        if let q = search.query, !q.isEmpty { body["search_query"] = String(q.prefix(300)) }
+                        body["search_style"] = search.style
+                    }
                     if deepThink { body["deep_think"] = true }
                     if connectors { body["connectors"] = true }
                     // Memory across chats (MemoryStore): the server adds the
@@ -149,6 +156,14 @@ enum LuminaAPI {
     }
 }
 
+/// How Lumina Bot wants a web search run (the server's search_query and
+/// search_style). The main app doesn't send these.
+struct WebSearchOptions {
+    var query: String? = nil
+    /// "chat" or "voice".
+    var style: String = "chat"
+}
+
 /// One streamed reply, shared by Chat, Lumina Code and Lumina Bot:
 /// collects text and reasoning, times the thinking, and reports
 /// progress at most ~20 times a second.
@@ -167,7 +182,7 @@ enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
-                    memory: ChatMemory = .off, auth: AuthService,
+                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var r = ReplyResult()
@@ -177,7 +192,7 @@ enum ReplyRunner {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
                                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                                              memory: memory, token: token)
+                                              memory: memory, search: search, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):

@@ -25,11 +25,19 @@ struct CallView: View {
     /// one row and the transcript gets its own page.
     @State private var callID: String? = nil
 
-    init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], language: String) {
+    /// The language menu's "Choose languages".
+    @State private var choosingLanguages = DemoMode.screen == "call-languages"
+
+    /// `autoLanguage`: Settings > Calls is on Automatic, so the call listens
+    /// for several languages at once (`autoLanguages`, or the phone's own
+    /// plus English) and nothing needs switching.
+    init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], language: String,
+         autoLanguage: Bool = false, autoLanguages: [String] = []) {
         self.companion = companion
         self.group = group
         self.members = members
-        _call = State(initialValue: VoiceCall(companionID: members.first?.id ?? companion.id, language: language))
+        _call = State(initialValue: VoiceCall(companionID: members.first?.id ?? companion.id, language: language,
+                                              auto: autoLanguage, autoLanguages: autoLanguages))
     }
 
     private var thread: String { group?.id ?? companion.id }
@@ -256,28 +264,56 @@ struct CallView: View {
         call.interrupt()
     }
 
-    /// The language the call listens for. Tap to switch between Thai and
-    /// English mid-call; saying "speak English" or "พูดไทย" switches it too.
+    /// The language the call heard. On Automatic it follows what you say
+    /// (any of its languages, or one mixed with English) with nothing to
+    /// tap; the menu can pin one language or change which ones Automatic
+    /// listens for, and saying "speak English" or "พูดไทย" works too.
     private var languageBadge: some View {
-        Button {
-            call.switchLanguage(to: call.language.hasPrefix("th") ? "en-US" : "th-TH")
-            Feedback.tap()
+        let name = Locale(identifier: call.language).localizedString(forLanguageCode: String(call.language.prefix(2)))?
+            .localizedCapitalized ?? call.language
+        let set = SpeechLanguages.listening(saved: call.autoLanguages, preferred: call.language, auto: true)
+        return Menu {
+            Button { call.setMode(auto: true); Feedback.tap() } label: {
+                Label(String(localized: "Automatic: ") + set.map { SpeechLanguages.englishName($0) }.joined(separator: ", "),
+                      systemImage: call.auto ? "checkmark" : "waveform")
+            }
+            ForEach(set, id: \.self) { id in
+                Button { call.setMode(auto: false, language: id); Feedback.tap() } label: {
+                    Label(String(localized: "Only \(SpeechLanguages.name(id))"),
+                          systemImage: !call.auto && call.language.prefix(2) == id.prefix(2) ? "checkmark" : "character")
+                }
+            }
+            Divider()
+            Button { choosingLanguages = true } label: {
+                Label("Choose languages…", systemImage: "globe")
+            }
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "globe").font(.system(size: 11, weight: .semibold))
-                Text(verbatim: call.language.hasPrefix("th") ? "ไทย" : "English")
-                Image(systemName: "arrow.left.arrow.right").font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Theme.muted)
+                Image(systemName: call.auto ? "waveform" : "globe").font(.system(size: 11, weight: .semibold))
+                if call.auto {
+                    Text("Auto").foregroundStyle(Theme.accent)
+                    Text(verbatim: "·").foregroundStyle(Theme.muted)
+                }
+                Text(verbatim: name)
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.2), value: name)
             }
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.textSecondary)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(Theme.surface))
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(Text("Call language"))
-        .accessibilityValue(Text(verbatim: call.language.hasPrefix("th") ? "Thai" : "English"))
-        .accessibilityHint(Text("Switches between Thai and English"))
+        .accessibilityValue(Text(verbatim: (call.auto ? "Automatic, " : "") + SpeechLanguages.englishName(call.language)))
+        .sheet(isPresented: $choosingLanguages) {
+            CallLanguagesView(selected: set) { picked in
+                settings.autoLanguages = picked
+                call.setMode(auto: true, languages: picked)
+            }
+            .presentationDetents([.medium, .large])
+            .preferredColorScheme(Theme.scheme)
+            .tint(Theme.accent)
+        }
     }
 
     /// Everyone in the group call; the one talking is ringed.

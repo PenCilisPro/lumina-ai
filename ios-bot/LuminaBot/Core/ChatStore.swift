@@ -39,6 +39,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// Said on a call (the call's id in CallLog). The chat shows these as one
     /// "Call" row that opens the transcript.
     var call: String? = nil
+    /// You sent this while the companion was still answering: it waits, and
+    /// the next reply answers it (with anything else sent meanwhile).
+    var queued: Bool? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -66,7 +69,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
 
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
          notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil,
-         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil, call: String? = nil) {
+         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil, call: String? = nil,
+         queued: Bool? = nil) {
+        self.queued = queued
         self.speaker = speaker
         self.call = call
         self.reaction = reaction
@@ -92,7 +97,13 @@ final class ChatStore {
     private(set) var talking = false
     /// When the last reply finished, for the avatar's happy face.
     private(set) var finishedAt: Date? = nil
+    /// The server is searching the web for this reply ("Looking it up").
+    private(set) var lookingUp = false
     private var task: Task<Void, Never>? = nil
+    /// Replies to start once the one in progress ends, one per chat: what
+    /// you sent while the companion was still answering. Like Claude Duet,
+    /// you can keep typing; one reply then answers everything that waited.
+    @ObservationIgnored private var nextUp: [(thread: String, run: () -> Void)] = []
     /// The phone's Calendar, Reminders and alarms; set by RootView.
     var device: DeviceStore? = nil
     /// The VM's live screen (VMScreenSheet), opened from the + sheet, a
@@ -136,20 +147,36 @@ final class ChatStore {
 
     /// Screenshot mode, send-demo: send a message and stream a made-up reply,
     /// to record the send, typing and reply animations. No network.
-    func demoSend(_ text: String, to cid: String) {
-        guard demo, !generating else { return }
+    func demoSend(_ text: String, to cid: String, answer: String? = nil, searching: Bool = false) {
+        guard demo else { return }
+        if generating {
+            // Sent while the reply is still being written: it waits its turn.
+            threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text, queued: true))
+            schedule(cid) { [weak self] in
+                self?.clearQueued(in: cid)
+                self?.demoReply(in: cid, answer: "And yes, the gym can wait till tomorrow. Your legs will thank you.", searching: false)
+            }
+            return
+        }
         threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text))
+        demoReply(in: cid, answer: answer ?? "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.",
+                  searching: searching)
+    }
+
+    private func demoReply(in cid: String, answer: String, searching: Bool) {
         let reply = BotMessage(role: .assistant, text: "", raw: "")
         threads[cid, default: []].append(reply)
         generating = true
-        let words = "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.".split(separator: " ")
+        lookingUp = searching
         Task { [weak self] in
             // The dots while it's written, then the whole reply at once.
-            try? await Task.sleep(for: .seconds(2.2))
-            self?.edit(reply.id, in: cid) { $0.text = words.joined(separator: " ") }
+            try? await Task.sleep(for: .seconds(searching ? 3.2 : 2.2))
+            self?.lookingUp = false
+            self?.edit(reply.id, in: cid) { $0.text = answer; $0.raw = answer }
             self?.generating = false
             self?.talking = false
             self?.finishedAt = Date()
+            self?.runNext()
         }
     }
 
@@ -169,7 +196,41 @@ final class ChatStore {
         persist()
     }
 
-    func stop() { task?.cancel() }
+    /// Stop the reply in progress. Anything you sent meanwhile stays in the
+    /// chat, unanswered, and goes with your next message.
+    func stop() {
+        task?.cancel()
+        nextUp.removeAll()
+        for cid in threads.keys where threads[cid]?.contains(where: { $0.queued == true }) == true { clearQueued(in: cid) }
+    }
+
+    /// Run `run` once the reply in progress ends (replacing what this chat
+    /// had waiting, so the newest settings and context are used).
+    private func schedule(_ thread: String, _ run: @escaping () -> Void) {
+        if let i = nextUp.firstIndex(where: { $0.thread == thread }) { nextUp[i].run = run }
+        else { nextUp.append((thread, run)) }
+    }
+
+    /// Start the next waiting reply, if any chat has messages waiting.
+    private func runNext() {
+        guard !generating else { return }
+        while !nextUp.isEmpty {
+            let next = nextUp.removeFirst()
+            guard threads[next.thread]?.contains(where: { $0.queued == true }) == true else { continue }
+            next.run()
+            return
+        }
+    }
+
+    private func clearQueued(in cid: String) {
+        guard var list = threads[cid] else { return }
+        for i in list.indices where list[i].queued != nil { list[i].queued = nil }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Messages waiting for the next reply in this chat.
+    func waiting(_ cid: String) -> Int { threads[cid]?.filter { $0.queued == true }.count ?? 0 }
 
     /// Under a reply after which the server saved something to memory.
     nonisolated static var memoryNote: String { String(localized: "Saved to memory") }
@@ -190,15 +251,49 @@ final class ChatStore {
     func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
               language: String? = nil, callID: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty else { return }
         let cid = companion.id
+        if generating {
+            // Calls and check-ins take turns as before. A typed message waits
+            // in the chat and the next reply answers it.
+            guard !voice, checkIn == nil, callID == nil else { return }
+            var list = threads[cid] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
+                                   replyTo: replyTo, queued: true))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[cid] = list
+            persist()
+            schedule(cid) { [weak self] in
+                guard let self else { return }
+                let said = (self.threads[cid] ?? []).filter { $0.queued == true }.map(\.raw)
+                    .filter { !$0.isEmpty }.joined(separator: "\n")
+                self.clearQueued(in: cid)
+                self.startReply(said: said, followUp: true, companion: companion, settings: settings, todos: todos,
+                                auth: auth, account: account)
+            }
+            return
+        }
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
         var list = threads[cid] ?? []
         list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments,
                                replyTo: replyTo, call: callID))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[cid] = list
+        startReply(said: trimmed, checkIn: checkIn, voice: voice, language: language, callID: callID,
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    /// The companion's reply to everything up to the end of the chat.
+    /// `said` is what you just said (for connectors, the search and the
+    /// note a call leaves); `followUp` marks messages that waited while the
+    /// last reply was written.
+    private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
+                            language: String? = nil, callID: String? = nil, companion: Companion,
+                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard !generating else { return }
+        let cid = companion.id
+        var list = threads[cid] ?? []
 
         // History: everything that went well, newest last.
         // Photos go as images (the server switches to its vision model) and
@@ -215,6 +310,9 @@ final class ChatStore {
         if voice {
             system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm or a timer. Proposals wait in the chat after the call with an Add button, so say it's in the chat for them to tap Add."
             system += Self.spokenLanguageNote(language)
+        }
+        if followUp {
+            system += "\n\nThey sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said."
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
@@ -241,10 +339,20 @@ final class ChatStore {
         // Memory (MemoryStore): what you've told any companion. A chat can
         // save new facts from your message; a call or a check-in only reads.
         let memoryUse: ChatMemory = (voice || checkIn != nil) ? .read : .use
+        // Recent facts (a new model, a price, a score, the news): the model's
+        // own knowledge is months old, so the server searches the web first
+        // and the reply is written from what it finds.
+        let search = checkIn == nil && Self.needsWebSearch(trimmed)
         task = Task { [weak self] in
             guard let self else { return }
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
-                                          connectors: useConnectors, memory: memoryUse, auth: auth,
+                                          webSearch: search, connectors: useConnectors, memory: memoryUse,
+                                          search: search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil,
+                                          auth: auth,
+                                          onStatus: { s in
+                                              if s == "searching_web" { self.lookingUp = true }
+                                              if s == "search_done" { self.lookingUp = false }
+                                          },
                                           onProgress: { p in
                                               // In the chat the reply shows up whole once it's
                                               // written, with the typing dots until then. Only a
@@ -294,8 +402,11 @@ final class ChatStore {
             }
             self.generating = false
             self.talking = false
+            self.lookingUp = false
             self.task = nil
             self.persist()
+            // Anything you sent while this was written gets its reply now.
+            if !r.cancelled { self.runNext() }
             // The server is the source of truth (it may also have refunded a
             // failed reply, or the main app may have spent some): read it back.
             await account.refresh(auth: auth)
@@ -351,6 +462,29 @@ final class ChatStore {
             self?.callNotice = nil
         }
         persist()
+    }
+
+    /// A message about something that changes: a new AI model or phone, a
+    /// price, a score, the weather, the news, or an ask to look something
+    /// up. The model's own knowledge is months old, so these go through a
+    /// web search first. Plain chat doesn't (it would only slow it down).
+    nonisolated static func needsWebSearch(_ text: String) -> Bool {
+        let t = " " + text.lowercased() + " "
+        guard text.count >= 6 else { return false }
+        let asks = ["latest", "newest", "news", "benchmark", "release date", "released", "came out", "come out",
+                    "announced", "launch", "price of", "how much is", "how much does", "how much are", "stock price",
+                    "weather", "forecast", "score", "who won", "result of", "results of", "standings",
+                    "look up", "look it up", "search for", "search it", "google it", "check online", "pull up",
+                    "is it out", "out yet", "does it exist", "exist yet",
+                    "ล่าสุด", "ข่าว", "ราคา", "เปิดตัว", "ออกแล้ว", "ผลบอล", "ผลการแข่ง", "สภาพอากาศ", "พยากรณ์",
+                    "ค้นหา", "หาให้หน่อย", "เช็คให้", "มีหรือยัง"]
+        if asks.contains(where: { t.contains($0) }) { return true }
+        // A product with a version number: "sonnet 5.6", "gpt-6", "iphone 18".
+        let product = #"\b(gpt|o\d|claude|sonnet|opus|haiku|fable|gemini|llama|grok|deepseek|qwen|mistral|kimi|nemotron|iphone|ipad|ios|macos|android|pixel|galaxy|windows|playstation|xbox|rtx|switch)[\s-]?\d"#
+        if t.range(of: product, options: .regularExpression) != nil { return true }
+        // A year that's recent enough for the model not to know it well.
+        let year = Calendar.current.component(.year, from: Date())
+        return (year - 1...year + 1).contains { t.contains(String($0)) }
     }
 
     /// Words that point at a connected app (mail, calendar, repos, docs...).
@@ -601,9 +735,24 @@ final class ChatStore {
     func sendGroup(_ text: String, attachments: [Attachment] = [], group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
                    voice: Bool = false, language: String? = nil, callID: String? = nil,
                    settings: BotSettings, auth: AuthService, account: AccountState) {
-        guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
+        if generating {
+            // As in a one-to-one chat: a typed message waits for the round to end.
+            // The companions still to speak in this round already see it.
+            guard !voice, callID == nil else { return }
+            var list = threads[group.id] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
+                                   replyTo: replyTo, queued: true))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[group.id] = list
+            persist()
+            schedule(group.id) { [weak self] in
+                self?.clearQueued(in: group.id)
+                self?.runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+            }
+            return
+        }
         var list = threads[group.id] ?? []
         list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
                                replyTo: replyTo, call: callID))
@@ -706,6 +855,7 @@ final class ChatStore {
             self.talking = false
             self.task = nil
             self.persist()
+            if !Task.isCancelled { self.runNext() }
             await account.refresh(auth: auth)
         }
     }
@@ -754,9 +904,12 @@ final class ChatStore {
     /// On a call: which language to speak. "th-TH" asks for Thai; otherwise
     /// the reply follows whatever language the user just spoke.
     static func spokenLanguageNote(_ language: String?) -> String {
-        var note = " Answer in the language the user is speaking now. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before. Never mix two languages in one reply."
+        var note = " Answer in the language the user is speaking now, which can change from one sentence to the next. If they mix their language with English words (Thai speakers often do), answer mostly in their language and keep the English words they used. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before."
         if language?.hasPrefix("th") == true {
-            note += " The phone is listening for Thai: when they speak Thai, answer in natural, spoken Thai (Thai script, no romanisation)."
+            note += " The phone heard Thai this time: answer in natural, spoken Thai (Thai script, no romanisation)."
+        } else if let language, !language.isEmpty {
+            let name = SpeechLanguages.englishName(language)
+            note += " The phone heard \(name) this time: answer in natural, spoken \(name), in its own script, unless they asked for another language."
         }
         return note
     }
@@ -912,6 +1065,7 @@ final class ChatStore {
         The VM also has a screen with a web browser. For something that needs a real browser (search a site, compare prices, read a page that needs clicking), propose one task in plain words; it shows a Start button, and they can watch your cursor and take control:
         [[screen: what to do, in one sentence]]
         Prefer [[vm: …]] for a quick fetch. On the screen you never sign in, pay, buy, book or send for them.
+        Don't offer these for a quick fact or the latest news: just answer, or offer to look it up. When you do mention it, call it their cloud computer, never "the VM", "the sandbox" or "the runner".
         """
 
     static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, canReact: Bool = true,
@@ -936,6 +1090,7 @@ final class ChatStore {
         You also look after their day like a good personal assistant: notice what's due, nudge gently about what slipped, celebrate what got done, and offer a concrete next step instead of an open question. Don't turn every message into a task: if they're just chatting, just chat. When they ask for something you can just do (a plan, a draft, an idea, a decision), do it.
 
         Now: \(f.string(from: now)) (\(TimeZone.current.identifier)).
+        What you know stops well before today: AI models, apps, phones, prices, sport and news have moved on since. Never tell them something doesn't exist, isn't out yet or is a typo just because you haven't heard of it, and don't "correct" a name you don't know to an older one. When web results come with their message, answer from those. When they don't, say it might be newer than what you know and offer to look it up (they can just say "look it up").
         \(list)\(doneLine)
 
         To change their list, end your reply with markers, each on its own line. The app hides them and shows the change:

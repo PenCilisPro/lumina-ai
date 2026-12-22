@@ -144,6 +144,7 @@ struct HomeView: View {
                                   case .message(let m):
                                     MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                                                quoteName: m.replyTo.map(name(for:)),
+                                               lookingUp: chat.lookingUp && m.id == messages.last?.id,
                                                onRetry: retry,
                                                onProposal: { pid, accept in
                                                    chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
@@ -269,7 +270,8 @@ struct HomeView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
         .fullScreenCover(isPresented: $calling) {
-            CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage)
+            CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage,
+                     autoLanguage: settings.callLanguage == "auto", autoLanguages: settings.autoLanguages)
                 .environment(auth)
                 .environment(settings)
                 .environment(account)
@@ -452,6 +454,9 @@ struct HomeView: View {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     }
 
+    /// The round button stops the reply only while there's nothing typed.
+    private var stopShown: Bool { chat.generating && !canSend }
+
     /// Tag a companion: the group's companions that match what you typed after @.
     private var mentionBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -542,7 +547,7 @@ struct HomeView: View {
                 draft = base.isEmpty ? said : base + " " + said
             }
 
-            if !chat.generating {
+            if !chat.generating || !canSend {
                 Button { toggleDictation() } label: {
                     Image(systemName: dictation.listening ? "mic.fill" : "mic")
                         .font(.system(size: 17, weight: .semibold))
@@ -557,10 +562,12 @@ struct HomeView: View {
                 .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
             }
 
+            // While a reply is being written: Stop, or Send as soon as you type
+            // (your message waits and the next reply answers it).
             Button {
-                if chat.generating { chat.stop() } else { send(draft) }
+                if stopShown { chat.stop() } else { send(draft) }
             } label: {
-                Image(systemName: chat.generating ? "stop.fill" : "arrow.up")
+                Image(systemName: stopShown ? "stop.fill" : "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
                     .contentTransition(.symbolEffect(.replace))
@@ -574,7 +581,7 @@ struct HomeView: View {
             }
             .buttonStyle(PressableStyle())
             .padding(5)
-            .accessibilityLabel(Text(chat.generating ? "Stop" : "Send"))
+            .accessibilityLabel(Text(stopShown ? "Stop" : "Send"))
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -598,8 +605,9 @@ struct HomeView: View {
         if dictation.listening { dictation.stop(); return }
         draftBeforeDictation = draft
         dictation.problem = nil
-        let lang = settings.resolvedCallLanguage
-        Task { await dictation.start(language: lang) }
+        let langs = settings.listeningLanguages
+        let preferred = settings.resolvedCallLanguage
+        Task { await dictation.start(languages: langs, preferred: preferred) }
     }
 
     // MARK: - Actions
@@ -615,7 +623,9 @@ struct HomeView: View {
 
     private func send(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
+        // While a reply is being written this still sends: the message waits
+        // in the chat and the next reply answers it.
+        guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
         let files = attachments
         let quote = replying
         if dictation.listening { dictation.stop() }
@@ -653,6 +663,28 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
+        case "call-auto", "call-languages": calling = true
+        case "send-queue":
+            // Send, then send again while the reply is still being written.
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                sendBounce += 1
+                chat.demoSend("what should I do first today?", to: threadID)
+                try? await Task.sleep(for: .seconds(1.0))
+                draft = "also skip the gym?"
+                try? await Task.sleep(for: .seconds(0.7))
+                draft = ""
+                sendBounce += 1
+                chat.demoSend("also skip the gym?", to: threadID)
+            }
+        case "search-demo":
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                sendBounce += 1
+                chat.demoSend("can u pull up the sonnet 5.6 benchmarks", to: threadID,
+                              answer: "Sonnet 5.6 is out, Anthropic shipped it this month. Their announcement has the benchmark table, and it's a clear step up from 5.5 on coding and agent tasks. Want the link?",
+                              searching: true)
+            }
         case "send-demo":
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
@@ -736,6 +768,8 @@ struct MessageRow: View {
     var showName = false
     /// Who wrote the message this one replies to.
     var quoteName: String? = nil
+    /// The server is searching the web for this reply.
+    var lookingUp = false
     var onRetry: () -> Void = {}
     /// Add (true) or Not now (false) on a proposed calendar event,
     /// reminder, alarm or timer.
@@ -815,7 +849,17 @@ struct MessageRow: View {
                             }
                             .padding(.bottom, message.reaction == nil && message.botReaction == nil ? 0 : 10)
                     }
+                    if message.queued == true {
+                        // Sent while the companion was still answering.
+                        Label(showName ? String(localized: "Waiting for the round to end")
+                                       : String(localized: "\(companion.name) answers this next"),
+                              systemImage: "clock")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    }
                 }
+                .animation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle, value: message.queued)
             }
             .padding(.horizontal, 14)
             .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
@@ -840,7 +884,8 @@ struct MessageRow: View {
                                 Text(verbatim: message.text)
                                     .font(.system(size: 16))
                                     .fixedSize(horizontal: false, vertical: true)
-                                    .transition(reduceMotion ? .opacity : .reveal)
+                                    // The reply is written line by line, top to bottom.
+                                    .transition(reduceMotion ? .opacity : .writeIn)
                             }
                         }
                         .padding(.horizontal, 14)
@@ -857,7 +902,11 @@ struct MessageRow: View {
                             }
                         }
                         .padding(.bottom, message.reaction == nil ? 0 : 10)
-                        .animation(reduceMotion ? .easeOut(duration: 0.2) : Motion.reveal, value: message.text.isEmpty)
+                        .animation(reduceMotion ? .easeOut(duration: 0.2) : Motion.reply(message.text), value: message.text.isEmpty)
+                        if lookingUp && message.text.isEmpty {
+                            ShimmerLabel(text: String(localized: "Looking it up"), icon: "globe")
+                                .transition(.opacity)
+                        }
                         if message.reported == true {
                             Label("Reported", systemImage: "flag.fill")
                                 .font(.system(size: 12, weight: .medium))
@@ -1098,6 +1147,7 @@ extension MessageRow: Equatable {
     static func == (a: MessageRow, b: MessageRow) -> Bool {
         a.message == b.message && a.companion == b.companion && a.showName == b.showName
             && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
+            && a.lookingUp == b.lookingUp
     }
 }
 
@@ -1108,6 +1158,62 @@ enum Motion {
     static let settle = Animation.smooth(duration: 0.38)
     /// A reply replacing the typing dots: the bubble grows, the text fades up.
     static let reveal = Animation.smooth(duration: 0.45)
+    /// The same, a little longer for a long reply, so its lines are written
+    /// in at a steady pace instead of all in one blink.
+    static func reply(_ text: String) -> Animation {
+        .smooth(duration: min(1.1, 0.45 + Double(text.count) / 700))
+    }
+}
+
+/// Shows the text from the top down behind a soft edge, like it's being
+/// written, while it fades up from a light blur.
+struct WriteIn: ViewModifier, Animatable {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+    func body(content: Content) -> some View {
+        let edge: CGFloat = 0.22
+        let solid = min(1, max(0, progress * (1 + edge) - edge))
+        let clear = min(1, max(solid + 0.0001, progress * (1 + edge)))
+        content
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: solid), .init(color: .clear, location: clear)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .opacity(Double(min(1, 0.35 + progress)))
+            .blur(radius: (1 - progress) * 3)
+            .offset(y: (1 - progress) * 4)
+    }
+}
+
+/// A small status line with a highlight that sweeps across it.
+private struct ShimmerLabel: View {
+    let text: String
+    let icon: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let label = Label(text, systemImage: icon)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Theme.muted)
+        label
+            .overlay {
+                if !reduceMotion {
+                    TimelineView(.animation) { tl in
+                        let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
+                        LinearGradient(colors: [.clear, Theme.text.opacity(0.9), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 60)
+                            .offset(x: CGFloat(t) * 220 - 110)
+                    }
+                    .mask(label)
+                    .allowsHitTesting(false)
+                }
+            }
+            .accessibilityLabel(Text(verbatim: text))
+    }
 }
 
 /// Rises a little, grows slightly and fades in.
@@ -1132,6 +1238,10 @@ struct Reveal: ViewModifier {
 extension AnyTransition {
     static var reveal: AnyTransition {
         .asymmetric(insertion: .modifier(active: Reveal(on: false), identity: Reveal(on: true)), removal: .opacity)
+    }
+    /// A finished reply arriving: written in from the top (WriteIn).
+    static var writeIn: AnyTransition {
+        .asymmetric(insertion: .modifier(active: WriteIn(progress: 0), identity: WriteIn(progress: 1)), removal: .opacity)
     }
 }
 
