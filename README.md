@@ -477,3 +477,4 @@ user turns on Allow actions for that connector.
 
 A native SwiftUI app lives in [`ios/`](ios/README.md). Open
 `ios/Lumina.xcodeproj` in Xcode on a Mac; the steps are in `ios/README.md`.
+Without a Mac, `ios/README.md` also has steps for a Windows PC.
