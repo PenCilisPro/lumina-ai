@@ -20,9 +20,16 @@
     } catch (e) { return ""; }
   }
 
+  /* The runner's own messages say "your VM"; people see "Lumina's computer".
+     Done here so it also works with runners that haven't been updated. */
+  function plain(text) {
+    return String(text || "").replace(/\b(your|the|this) VM's\b/gi, "Lumina's").replace(/\b(your|the|this) VM\b/gi, "Lumina's computer").replace(/ \(bash\)$/, "")
+      .replace(/^l(?=umina's )/, "L");
+  }
+
   async function req(method, path, body, timeoutMs) {
     const t = await token();
-    if (!t) throw Object.assign(new Error("Sign in to Lumina to use your VM."), { status: 401 });
+    if (!t) throw Object.assign(new Error("Sign in to Lumina to use Lumina Code."), { status: 401 });
     const ctl = new AbortController();
     const timer = setTimeout(function () { ctl.abort(); }, timeoutMs || 30000);
     let res;
@@ -34,12 +41,12 @@
         signal: ctl.signal
       });
     } catch (e) {
-      throw new Error(ctl.signal.aborted ? "Your VM didn't answer in time." : "Couldn't reach your VM (" + base.replace(/^https?:\/\//, "") + "). Is it running?");
+      throw new Error(ctl.signal.aborted ? "Lumina's computer didn't answer in time." : "Couldn't reach Lumina's computer. Is it on?");
     } finally { clearTimeout(timer); }
     let data = null;
     try { data = await res.json(); } catch (e) { /* not JSON */ }
     if (!res.ok) {
-      throw Object.assign(new Error((data && data.error) || ("Your VM answered " + res.status + ".")), { status: res.status, data: data || {} });
+      throw Object.assign(new Error(plain(data && data.error) || ("Lumina's computer answered " + res.status + ".")), { status: res.status, data: data || {} });
     }
     return data || {};
   }
@@ -79,7 +86,9 @@
     /* a viewer link for the VM's screen; starts the desktop if it isn't up */
     desktop: function () { return req("POST", "/v1/desktop", {}, 60000); },
     control: function () { return req("GET", "/v1/control", null, 10000); },
-    describe: function (call) { return req("POST", "/v1/describe", { call: call }); },
+    describe: function (call) {
+      return req("POST", "/v1/describe", { call: call }).then(function (d) { return d.title ? Object.assign({}, d, { title: plain(d.title) }) : d; });
+    },
     run: async function (id, call) {
       const wait = call && call.name === "bash" ? (maxTimeoutSec + 30) * 1000 : 90000;
       for (;;) {

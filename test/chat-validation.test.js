@@ -170,7 +170,7 @@ test("web search with streaming sends status events before the answer", async fu
   const r = await req("/api/chat", { token: "tok-pro", body: { model: "lumina-comet", web_search: true, stream: true, messages: [{ role: "user", content: "q" }] } });
   const text = await r.text();
   assert.equal(r.headers.get("content-type"), "text/event-stream");
-  assert.equal(text, 'data: {"lumina_status":"searching_web"}\n\ndata: {"lumina_status":"search_done"}\n\ndata: [DONE]\n\n');
+  assert.equal(text, 'data: {"lumina_status":"searching_web"}\n\ndata: {"lumina_status":"search_done","query":"q","results":[]}\n\ndata: [DONE]\n\n');
   assert.match(last().messages[0].content, /\(No results found\.\)/);
 });
 

@@ -390,7 +390,6 @@ LM.i18n.register("ko", {
  "Lumina couldn't finish this reply": "Lumina가 이 답변을 완료하지 못했습니다",
  "You're offline. You can read your chats, and messages send when you're back.": "오프라인 상태입니다. 채팅은 읽을 수 있고, 메시지는 다시 연결되면 전송됩니다.",
  "Get a notification when a reply is ready, even with Lumina closed?": "Lumina가 닫혀 있어도 답변이 준비되면 알림을 받을까요?",
- "Not now": "나중에",
  "Turn on": "켜기",
  "Notifications are on.": "알림이 켜졌습니다.",
  "Tell me when a reply is ready": "답변이 준비되면 알려주기",

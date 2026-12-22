@@ -38,6 +38,25 @@ final class VoiceCall: NSObject {
     /// Muting while the turn is being decided lets that turn go through.
     var muted = false { didSet { if muted { if deciding == nil { stopListening() } } else { resumeListening() } } }
 
+    /// The Face ID lock covers the call: the mic is off and nobody talks,
+    /// until it's unlocked and the call picks up where it was.
+    var held = false {
+        didSet {
+            guard held != oldValue, phase != .ended, !DemoMode.isOn else { return }
+            if held {
+                if phase == .speaking { synth.pauseSpeaking(at: .immediate) }
+                if deciding == nil { stopListening() }
+            } else if phase == .speaking {
+                synth.continueSpeaking()
+            } else if phase == .thinking, !queue.isEmpty {
+                let next = queue.removeFirst()
+                speak(next.text, as: next.speaker)
+            } else if phase == .listening {
+                listen()
+            }
+        }
+    }
+
     /// Who is talking right now (a companion id).
     private(set) var speaker: String
     /// Set by the call screen while a group round is still being written,
@@ -230,6 +249,8 @@ final class VoiceCall: NSObject {
 
     private func listen() {
         guard phase != .ended, !muted, !DemoMode.isOn else { return }
+        // The mic opens once the app is unlocked (see `held`).
+        guard !held else { phase = .listening; return }
         stopListening()
         let turn = SpeechEars(recognizers)
         guard !turn.isEmpty else {
@@ -353,7 +374,7 @@ final class VoiceCall: NSObject {
             if phase == .thinking, queue.isEmpty, !moreComing { listen() }
             return
         }
-        if phase == .speaking {
+        if phase == .speaking || held {
             queue.append((spoken, who))
         } else {
             speak(spoken, as: who)

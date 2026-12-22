@@ -25,6 +25,7 @@ struct CallLanguagesView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section {
                     ForEach(picked, id: \.self) { id in
                         row(id: id, name: SpeechLanguages.name(id), on: true)
@@ -39,6 +40,8 @@ struct CallLanguagesView: View {
                         row(id: l.id, name: l.name, on: false)
                     }
                 }
+                }
+                .themedRows()
             }
             .searchable(text: $query, prompt: Text("Search languages"))
             .navigationTitle(Text("Languages"))

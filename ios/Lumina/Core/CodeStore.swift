@@ -58,9 +58,9 @@ final class CodeStore {
             ("/help", "", "Show commands and shortcuts")
         ]
         if RunnerClient.isConfigured {
-            list.append(("/vm", "", "Show your VM's status and limits"))
-            list.append(("/screen", "", "Watch your VM's screen, or take control of it"))
-            list.append(("/reset", "", "Delete everything in your VM workspace"))
+            list.append(("/computer", "", "Check that Lumina's computer is on, and its limits"))
+            list.append(("/screen", "", "Watch Lumina's screen, or take control of it"))
+            list.append(("/reset", "", "Delete all of Lumina Code's files on its computer"))
         }
         return list
     }()
@@ -94,14 +94,14 @@ final class CodeStore {
             SysLine(text: "  ⎿ Done", after: 2),
             SysLine(text: "● read_file: todo-app/src/list.js", after: 2)
         ]
-        pendingApproval = PendingApproval(title: "Run command on your VM (bash)",
+        pendingApproval = PendingApproval(title: "Run command on Lumina's computer",
                                           detail: "cd todo-app && npm install && npm test",
                                           preview: "", risk: "exec")
         if DemoMode.screen == "code-vm-screen" {
             c.title = "Find a flight"
             c.messages = [
                 ChatMessage(role: .user, content: "Find me the cheapest flight from Bangkok to Tokyo next Friday"),
-                ChatMessage(role: .assistant, content: "I'll open Google Flights on your VM and look.")
+                ChatMessage(role: .assistant, content: "I'll open Google Flights and look.")
             ]
             current = c
             sysLines = [
@@ -192,15 +192,15 @@ final class CodeStore {
             } else {
                 sys("No model called “\(arg)”. Try: " + CodeModel.all.map(\.key).joined(separator: ", ") + ".")
             }
-        case "/vm" where usesVM:
+        case "/computer" where usesVM, "/vm" where usesVM:   // /vm: its old name
             guard let auth else { return }
             Task {
                 do {
                     let i = try await RunnerClient.info(token: try await auth.validAccessToken())
                     let l = i.limits
-                    sys("Your VM (\(RunnerClient.baseURL?.host ?? "")) is up. Workspace \(i.cwd) · \(l?.cpus ?? "?") CPU · \(l?.memory ?? "?") memory · commands stop after \(l?.maxTimeoutSec ?? 300)s · internet \(i.network == "none" ? "off" : "on").")
+                    sys("Lumina's computer is on · \(l?.cpus ?? "?") CPU · \(l?.memory ?? "?") memory · commands stop after \(l?.maxTimeoutSec ?? 300)s · internet \(i.network == "none" ? "off" : "on").")
                 } catch {
-                    sys("Your VM isn't available: " + APIError.describe(error))
+                    sys("Lumina's computer isn't available: " + APIError.describe(error))
                 }
             }
         case "/screen" where usesVM:
@@ -209,13 +209,13 @@ final class CodeStore {
         case "/reset" where usesVM:
             guard let auth else { return }
             if arg.lowercased() != "confirm" {
-                sys("This deletes every file in /workspace on your VM and stops anything running there. Type /reset confirm to do it.")
+                sys("This deletes every file Lumina Code made on its computer and stops anything running there. Type /reset confirm to do it.")
                 return
             }
             Task {
                 do {
                     try await RunnerClient.reset(token: try await auth.validAccessToken())
-                    sys("Your VM workspace is empty again.")
+                    sys("Done. Lumina's computer is empty again.")
                 } catch {
                     sys(APIError.describe(error))
                 }
@@ -285,12 +285,12 @@ final class CodeStore {
                                                   if !self.showScreen { self.showScreen = true }
                                               },
                                               onControl: { held in
-                                                  if held { self.sys(String(localized: "You have control of your VM's screen, so Lumina is waiting. Tap Hand back when you're done.")) }
+                                                  if held { self.sys(String(localized: "You have control of the screen, so Lumina is waiting. Tap Hand back when you're done.")) }
                                                   self.screenNote = held ? String(localized: "You have control. Lumina is waiting.") : ""
                                               },
                                               onProgress: onProgress)
                 } catch {
-                    r.error = APIError.message("Your VM isn't available: " + APIError.describe(error))
+                    r.error = APIError.message("Lumina's computer isn't available: " + APIError.describe(error))
                 }
             } else {
                 r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort,

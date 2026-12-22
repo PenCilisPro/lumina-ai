@@ -74,6 +74,8 @@ final class AppRouter {
     var tab: AppTab = .chat
     var sheet: AppSheet? = nil
     var drawerOpen = false
+    /// A call with Lumi is on: the screen stays awake.
+    var inCall = false
     /// Open chat (nil = new chat).
     var chatID: String? = nil
     /// A picture to make again or change, picked from Library or Creations;
@@ -85,8 +87,9 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "chat-memory", "attach", "models": chatID = DemoMode.chatID
-        case "chat-waiting": chatID = DemoMode.chatID
+        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case let s where s.hasPrefix("chat-activity") || s == "chat-files" || s == "chat-command" || s.hasPrefix("call"):
+            chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case let s where s.hasPrefix("settings"): sheet = .settings
         case let s where s.hasPrefix("tasks"): tab = .tasks
@@ -171,6 +174,14 @@ struct RootView: View {
         .modifier(ReplyLifecycle(router: router))
         .task { await playTabsDemo() }
         .task {
+            #if DEBUG
+            if DemoMode.screen == "selftest" { await SelfTest.run() }
+            #endif
+            guard DemoMode.screen == "icon-live" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            try? await UIApplication.shared.setAlternateIconName("AppIcon-Lumi")
+        }
+        .task {
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)
             await tasks.load(auth: auth)
@@ -195,7 +206,7 @@ struct RootView: View {
             if !on { Task { await account.refresh(auth: auth) } }
         }
         // Settings › General › Keep screen on while replying.
-        .onChange(of: settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
+        .onChange(of: router.inCall || settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
             UIApplication.shared.isIdleTimerDisabled = awake
         }
         .onChange(of: router.tab) { _, tab in
@@ -266,6 +277,9 @@ struct RootView: View {
             }
         }
         .background { AmbientBackground() }
+        .overlay(alignment: .bottom) {
+            if !keyboardUp { BarFade() }
+        }
         .overlay(alignment: .bottom) {
             if !keyboardUp {
                 LiquidTabBar(tabs: AppTab.allCases,

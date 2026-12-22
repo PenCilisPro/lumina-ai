@@ -19,13 +19,13 @@ extension ChatStore {
 
     /// Your last message gets the id its reply is known by. An older id in
     /// this chat is let go: one reply answers everything.
-    func claim(_ list: inout [BotMessage], for companion: Companion, auth: AuthService) -> ReplyTicket? {
+    func claim(_ list: inout [BotMessage], in cid: String, title: String, auth: AuthService) -> ReplyTicket? {
         guard let last = list.lastIndex(where: { $0.role == .user }) else { return nil }
         for i in list.indices where i != last && list[i].role == .user { release(&list[i], auth: auth) }
         let id = list[last].replyId ?? newID()
         list[last].replyId = id
         for i in list.indices { list[i].queued = nil }
-        return ReplyTicket(id: id, conversation: companion.id, title: companion.name, app: "bot")
+        return ReplyTicket(id: id, conversation: cid, title: title, app: "bot")
     }
 
     private func release(_ m: inout BotMessage, auth: AuthService?) {
@@ -35,7 +35,7 @@ extension ChatStore {
     }
 
     /// The reply has ended: tell the server it was seen, or tell the person.
-    func settle(_ replyID: String, _ r: ReplyResult, in cid: String, companion: Companion, auth: AuthService) {
+    func settle(_ replyID: String, _ r: ReplyResult, in cid: String, title: String, auth: AuthService) {
         guard var list = threads[cid], let id = list.first(where: { $0.id == replyID })?.replyId else { return }
         for i in list.indices where list[i].role == .user && list[i].replyId == id { list[i].replyId = nil }
         threads[cid] = list
@@ -45,8 +45,15 @@ extension ChatStore {
             ServerReplies.seen([id], auth: auth)
             if r.fromServer { ReplyNotes.askIfUseful() }
         } else {
-            ReplyNotes.post(ReplyTicket(id: id, conversation: cid, title: companion.name, app: "bot"), text: r.text, ok: r.error == nil)
+            ReplyNotes.post(ReplyTicket(id: id, conversation: cid, title: title, app: "bot"), text: r.text, ok: r.error == nil)
         }
+    }
+
+    /// Who answers in this chat, and the to-do it's about: a companion's own
+    /// chat, or a task's. nil: that companion or to-do is gone.
+    private func owner(of cid: String, _ l: Live) -> (companion: Companion, about: TodoItem?)? {
+        if let c = l.companions.all.first(where: { $0.id == cid }) { return (c, nil) }
+        return l.todos.items.first { TaskTalk.thread($0.id) == cid }.map { (l.companions.active, $0) }
     }
 
     // MARK: - Waiting for a connection
@@ -61,13 +68,14 @@ extension ChatStore {
     /// Everything you said since the last reply waits, under one id.
     func holdMessages(in cid: String) {
         guard var list = threads[cid] else { return }
-        let last = list.count - 1
+        guard let last = list.lastIndex(where: { $0.role == .user }) else { return }
         for i in list.indices.reversed() {
+            if list[i].between != nil { continue }      // a note from another task isn't an answer
             guard list[i].role == .user, list[i].checkIn == nil, list[i].call == nil else { break }
             if i != last { release(&list[i], auth: live?.auth) }
             list[i].queued = true
         }
-        if last >= 0, list[last].role == .user { list[last].replyId = list[last].replyId ?? newID() }
+        if list[last].queued == true { list[last].replyId = list[last].replyId ?? newID() }
         threads[cid] = list
         persist()
     }
@@ -81,10 +89,10 @@ extension ChatStore {
 
     /// Online, but Lumina can't be reached: try again by itself.
     func retryLater() {
-        retry?.cancel()
+        retryTask?.cancel()
         let wait = min(60, 5 * pow(2, Double(retries)))
         retries += 1
-        retry = Task { [weak self] in
+        retryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(wait))
             if !Task.isCancelled { self?.sendWaiting() }
         }
@@ -107,10 +115,10 @@ extension ChatStore {
         for (cid, _) in waiting {
             if let group = l.companions.groups.first(where: { $0.id == cid }) {
                 scheduleRound(group, members: l.companions.members(of: group), settings: l.settings, auth: l.auth, account: l.account)
-            } else if let c = l.companions.all.first(where: { $0.id == cid }) {
-                scheduleReply(c, settings: l.settings, todos: l.todos, auth: l.auth, account: l.account)
+            } else if let o = owner(of: cid, l) {
+                scheduleReply(o.companion, settings: l.settings, todos: l.todos, auth: l.auth, account: l.account, task: o.about)
             } else {
-                clearQueued(in: cid)   // that companion is gone
+                clearQueued(in: cid)   // whoever answers there is gone
             }
         }
         runNext()
@@ -140,18 +148,24 @@ extension ChatStore {
         guard !generating, !locked, let l = live else { return }
         for (cid, list) in threads {
             guard let m = list.last(where: { $0.pending == "sent" }), let id = m.replyId else { continue }
-            guard let companion = l.companions.all.first(where: { $0.id == cid }) else {
+            guard let o = owner(of: cid, l) else {
                 threads[cid]?.removeAll { $0.id == m.id }
                 continue
             }
-            follow(id, for: m.id, companion: companion, l)
+            follow(id, for: m, in: cid, companion: o.companion, about: o.about, l)
             return
         }
         sendWaiting()
     }
 
-    private func follow(_ id: String, for replyID: String, companion: Companion, _ l: Live) {
-        let cid = companion.id
+    private func follow(_ id: String, for reply: BotMessage, in cid: String, companion: Companion, about: TodoItem?, _ l: Live) {
+        let replyID = reply.id
+        // The tasks it was told about, by the numbers it knows them by.
+        let others = (reply.reach ?? []).enumerated().compactMap { i, id in
+            l.todos.items.first { $0.id == id }.map {
+                TaskRef(number: i + 1, id: id, title: $0.title, hasChat: TaskTalk.hasChat(id, self), line: "")
+            }
+        }
         generating = true
         ticket = ReplyTicket(id: id, conversation: cid, title: companion.name, app: "bot")
         task = Task { [weak self] in
@@ -169,8 +183,8 @@ extension ChatStore {
                     r.error = APIError(status: 0, message: String(localized: "Lumina was closed before this reply finished. Try again."), code: "reply_failed")
                 }
             }
-            await self.complete(r, replyID, in: cid, companion: companion, settings: l.settings, todos: l.todos,
-                                auth: l.auth, account: l.account)
+            await self.complete(r, replyID, in: cid, companion: companion, about: about, others: others,
+                                settings: l.settings, todos: l.todos, auth: l.auth, account: l.account)
         }
     }
 
@@ -182,10 +196,8 @@ extension ChatStore {
         flush()
         guard !demo, !locked, !BackgroundReplies.shared.handedOver, let l = live else { return }
         let current = ticket
-        let held = threads.keys.compactMap { cid -> Companion? in
-            heldMessage(cid) == nil ? nil : l.companions.all.first { $0.id == cid }
-        }
-        guard current != nil || !held.isEmpty else { return }
+        let held = threads.keys.filter { heldMessage($0) != nil && owner(of: $0, l) != nil }
+        guard generating || !held.isEmpty else { return }
         BackgroundReplies.shared.handedOver = true
 
         let extra = ExtraTime()
@@ -195,25 +207,27 @@ extension ChatStore {
                 let fresh = Connectivity.shared.isOnline ? try? await l.auth.validAccessToken() : nil
                 if let token = fresh ?? l.auth.session?.accessToken {
                     if let current { BackgroundReplies.shared.watch(current, token: token) }
-                    for c in held {
-                        guard let id = heldMessage(c.id)?.replyId else { continue }
-                        BackgroundReplies.shared.send(ReplyTicket(id: id, conversation: c.id, title: c.name, app: "bot"),
-                                                      body: requestBody(c, l), token: token)
+                    for cid in held {
+                        guard let id = heldMessage(cid)?.replyId, let o = owner(of: cid, l) else { continue }
+                        BackgroundReplies.shared.send(ReplyTicket(id: id, conversation: cid, title: o.companion.name, app: "bot"),
+                                                      body: requestBody(cid, o.companion, about: o.about, l), token: token)
                     }
                 }
             }
-            while ticket != nil, extra.isOn, BackgroundReplies.shared.handedOver { try? await Task.sleep(for: .seconds(0.5)) }
+            while generating, extra.isOn, BackgroundReplies.shared.handedOver { try? await Task.sleep(for: .seconds(0.5)) }
             extra.end()
         }
     }
 
     /// The same request startReply makes, for a message iOS sends for us.
-    private func requestBody(_ c: Companion, _ l: Live) -> [String: Any] {
-        let list = threads[c.id] ?? []
+    private func requestBody(_ cid: String, _ c: Companion, about: TodoItem?, _ l: Live) -> [String: Any] {
+        var list = threads[cid] ?? []
         let said = list.filter { $0.queued == true }.map(\.raw).joined(separator: "\n")
+        for i in list.indices { list[i].queued = nil }       // it's their turn now
+        // No other tasks: nothing would be here to pass a note on.
         var body: [String: Any] = [
             "model": l.account.canUse(model: l.settings.model) ? l.settings.model : "lumina-flash",
-            "messages": request(for: list, companion: c, settings: l.settings, todos: l.todos),
+            "messages": request(for: list, companion: c, settings: l.settings, todos: l.todos, about: about),
             "stream": true, "temperature": 0.7, "max_tokens": LuminaConfig.maxTokens, "reasoning_effort": Effort.low.rawValue
         ]
         if Self.needsWebSearch(said) {
@@ -222,7 +236,8 @@ extension ChatStore {
             body["search_style"] = "chat"
         }
         if l.settings.useConnectors, l.account.canUse(space: "connectors"), Self.needsConnectors(said) { body["connectors"] = true }
-        if let m = ChatMemory.use.bodyValue { body["memory"] = m }
+        let memory: ChatMemory = about?.keepPrivate == true ? .read : .use
+        if let m = memory.bodyValue { body["memory"] = m }
         return body
     }
 }

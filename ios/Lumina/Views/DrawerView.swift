@@ -54,7 +54,7 @@ struct DrawerView: View {
         }
         .alert(LocalizedStringKey(isCode ? "Rename session" : "Rename chat"),
                isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Title", text: $newTitle)
+            TextField("Title", text: $newTitle, prompt: .hint("Title"))
             Button("Save") {
                 if let r = renaming {
                     if isCode { code.rename(r.id, to: newTitle) } else { store.rename(r.id, to: newTitle) }
@@ -121,7 +121,8 @@ struct DrawerView: View {
             Icon("magnifyingglass", size: 19)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 24)
-            TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
+            TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query,
+                      prompt: .hint(isCode ? "Search sessions..." : "Search conversations..."))
                 .font(.system(size: 16))
                 .submitLabel(.search)
                 .autocorrectionDisabled()

@@ -14,7 +14,11 @@ import Foundation
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
 /// launch screen, ios/scripts/launch.sh; that splash is off on every other
-/// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi) or signin. `-set.theme light` picks the theme.
+/// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi), search and search-jump (a result opened in its chat),
+/// task-list, task-edit, task-shared, task-new, task-pack and task-trip (two to-dos whose chats told and asked each
+/// other), task-demo (the same happening live, with made-up replies), task-selftest (Core/TaskTalkTest.swift, prints and quits),
+/// message-actions-mine, edit-message, edit-demo, lock (the Face ID lock's cover), lock-live (the same with iOS's real
+/// prompt), settings-lock, icon-live (changes the app icon for real), selftest (Core/SelfTest.swift, prints and quits) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -41,7 +45,7 @@ enum DemoMode {
             let d = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
             return cal.date(bySettingHour: hour, minute: minute, second: 0, of: d) ?? d
         }
-        return [
+        let list: [TodoItem] = [
             TodoItem(title: "Send the invoice to Mai", due: at(-1, 17), allDay: false, remind: true, byCompanion: false),
             TodoItem(title: "Call the dentist", due: at(0, 18), allDay: false, remind: true, byCompanion: true),
             TodoItem(title: "Gym, leg day", due: at(0, 0), allDay: true, remind: false, byCompanion: false),
@@ -55,6 +59,7 @@ enum DemoMode {
                 return t
             }()
         ]
+        return list + taskTodos(at(1, 0))
     }
 
     /// A file waiting in the tray on the attach screen.
@@ -66,6 +71,31 @@ enum DemoMode {
 
     /// The daily check-in the companion wrote, in screenshot mode.
     static let checkInText = "Did the football script get done? You wanted it out before Friday. Mai's invoice is still open from yesterday too."
+
+    /// The replies in edit-demo: after changing a message, then after Try again.
+    static let editedReplyText = "Dad it is. It's on Friday at noon, so Saturday's your backup. Does he need anything, or is this a surprise?"
+    static let redoneText = "Got it, gift for dad on Friday at noon. A decent coffee grinder is a safe start if you need one."
+
+    /// A few days of chat to search, on the search and search-jump screens.
+    static func searchMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ hours: Double) -> Date { now.addingTimeInterval(-hours * 3600) }
+        func me(_ t: String, _ h: Double) -> BotMessage { BotMessage(role: .user, text: t, raw: t, createdAt: ago(h)) }
+        func lumi(_ t: String, _ h: Double) -> BotMessage { BotMessage(role: .assistant, text: t, raw: t, createdAt: ago(h)) }
+        return [
+            me("need to finish the football script before friday, it's about the 2005 Istanbul final", 74),
+            lumi("Good pick, that comeback still sounds made up. Want me to hold you to it?", 74),
+            me("yes pls", 73.9),
+            lumi("Deal. Sleep on the hook and we'll sort it tomorrow.", 73.9),
+            me("what should I eat, I have eggs and rice", 50),
+            lumi("Fried rice. Day-old rice if you've got it, egg in first, soy at the end. Ten minutes.", 50),
+            me("ok the script is half done", 28),
+            lumi("Half a script beats a perfect idea. What's the last line so far?", 28),
+            me("\"and nobody in the stadium sat down again\"", 27.9),
+            lumi("Oh that's good. Don't touch it, end there.", 27.9),
+            me("can you remind me to renew the domain", 20),
+            lumi("It's on your list for Friday morning.", 20)
+        ] + messages()
+    }
 
     /// Yesterday's chat, then Lumi texting first this morning.
     static func checkInMessages(now: Date = Date()) -> [BotMessage] {
@@ -189,6 +219,31 @@ enum DemoMode {
         ]
     }
 
+    /// The chat on the `activity` screen: a search, a command that ran and
+    /// one that's running.
+    static func activityMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        var looked = ActivityStep(kind: .search, state: .done, subject: "vercel status today")
+        looked.ms = 3000
+        looked.links = [.init(title: "Vercel Status", url: "https://www.vercel-status.com")]
+        var ping = DeviceProposal(kind: .vm, title: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -1")
+        ping.status = .added
+        ping.output = "HTTP/2 200"
+        ping.ms = 46_000
+        var speed = DeviceProposal(kind: .vm, title: "curl -so /dev/null -w '%{time_total}s' https://lumina-ai-sooty-nine.vercel.app")
+        speed.status = .working
+        speed.startedAt = now.addingTimeInterval(-12)
+        var first = BotMessage(role: .assistant, text: "No incidents on Vercel's side. Tap Run and I'll check your site.",
+                               raw: "", createdAt: ago(3), proposals: [ping])
+        first.steps = [looked]
+        return [
+            BotMessage(role: .user, text: "is my website up? is vercel having problems", raw: "", createdAt: ago(4)),
+            first,
+            BotMessage(role: .user, text: "nice, how fast is it", raw: "", createdAt: ago(1)),
+            BotMessage(role: .assistant, text: "Let me time it.", raw: "", createdAt: ago(0.5), proposals: [speed])
+        ]
+    }
+
     /// The chat on the `runs` screen: a shortcut that finished, and a VM
     /// command waiting for Run.
     static func runMessages(now: Date = Date()) -> [BotMessage] {
@@ -201,7 +256,7 @@ enum DemoMode {
         flights.output = "● screen: screenshot\n● screen: click 640,88\n● screen: type “google flights bangkok tokyo”\n● screen: key enter\n● screen: click 742,496"
         let screenTask: [BotMessage] = ["screen-task", "vm-screen"].contains(screen) ? [
             BotMessage(role: .user, text: "can you find me the cheapest flight bkk to tokyo next friday", raw: "", createdAt: ago(1)),
-            BotMessage(role: .assistant, text: "Ooh, Tokyo! I'll look on your VM's browser, tap Start and you can watch me.",
+            BotMessage(role: .assistant, text: "Ooh, Tokyo! I'll look for flights, tap Start and you can watch me.",
                        raw: "", createdAt: ago(1), proposals: [flights])
         ] : []
         return [
@@ -209,7 +264,7 @@ enum DemoMode {
             BotMessage(role: .assistant, text: "On it, tap Run and it'll start in Music.", raw: "", createdAt: ago(20),
                        proposals: [playlist]),
             BotMessage(role: .user, text: "is my website up? lumina-ai-sooty-nine.vercel.app", raw: "", createdAt: ago(2)),
-            BotMessage(role: .assistant, text: "I'll check it from your VM. Tap Run and I'll tell you what it says.",
+            BotMessage(role: .assistant, text: "I'll check it. Tap Run and I'll tell you what it says.",
                        raw: "", createdAt: ago(1), proposals: [
                         DeviceProposal(kind: .vm, title: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -1")
                        ])

@@ -186,6 +186,8 @@ struct CallView: View {
         }
         .onChange(of: call.phase) { _, _ in LiveCall.shared.update(liveState) }
         .onChange(of: call.muted) { _, _ in LiveCall.shared.update(liveState) }
+        // Locked over a call: nobody listens or talks until you're back in.
+        .onChange(of: AppLock.shared.locked) { _, locked in call.held = locked }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.endCall)) { _ in
             call.end()
             dismiss()
@@ -238,7 +240,7 @@ struct CallView: View {
             level = 0
         }
         let line = call.saying.isEmpty ? call.heard : call.saying
-        return .init(status: status, startedAt: call.startedAt, lastLine: String(line.prefix(140)),
+        return .init(status: status, startedAt: call.startedAt, lastLine: AppLock.shared.isOn ? "" : String(line.prefix(140)),
                      muted: call.muted, level: level)
     }
 

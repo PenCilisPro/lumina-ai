@@ -141,9 +141,10 @@ final class ImagesStore {
     func fileURL(_ item: GeneratedImage) -> URL { dir.appendingPathComponent(item.file) }
 
     /// Generates one image and puts it first in the library.
-    func generate(prompt: String, aspect: ImageAspect, style: ImageStyle, auth: AuthService) async throws {
+    @discardableResult
+    func generate(prompt: String, aspect: ImageAspect, style: ImageStyle, auth: AuthService) async throws -> GeneratedImage? {
         let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, pending == nil else { return }
+        guard !text.isEmpty, pending == nil else { return nil }
         pending = PendingImage(prompt: text, aspect: aspect)
         defer { pending = nil }
 
@@ -171,6 +172,7 @@ final class ImagesStore {
         items.insert(item, at: 0)
         save()
         Task { await syncNow() }
+        return item
     }
 
     func delete(_ item: GeneratedImage) {

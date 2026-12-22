@@ -87,7 +87,7 @@ struct AuthView: View {
             }
 
             field("Email") {
-                TextField("you@example.com", text: $email)
+                TextField("you@example.com", text: $email, prompt: .hint("you@example.com"))
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -235,11 +235,11 @@ struct AuthView: View {
         HStack {
             Group {
                 if showPassword {
-                    TextField(placeholder, text: text)
+                    TextField(placeholder, text: text, prompt: .hint(placeholder))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } else {
-                    SecureField(placeholder, text: text)
+                    SecureField(placeholder, text: text, prompt: .hint(placeholder))
                 }
             }
             .textContentType(content)

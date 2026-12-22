@@ -43,11 +43,78 @@ shot() { # theme screen
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
   xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
-  # let sheets slide up and the avatar settle
-  sleep 6
+  # let sheets slide up and the avatar settle (SETTLE: longer on a slow Mac)
+  sleep "${SETTLE:-6}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
   echo "captured ${screen}-${theme}"
 }
+
+# Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
+# "only" box). Finishes in a few minutes instead of the full run.
+if [ -n "${ONLY:-}" ]; then
+  for theme in midnight light; do
+    for screen in $ONLY; do shot "$theme" "$screen"; done
+  done
+  exit 0
+fi
+record() { # theme screen seconds
+  local theme="$1" screen="$2" secs="$3"
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}-${theme}.mp4" &
+  local rec=$!
+  sleep 1
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
+  sleep "$secs"
+  kill -INT "$rec" 2>/dev/null || true
+  wait "$rec" 2>/dev/null || true
+  echo "recorded ${screen}-${theme}"
+}
+
+# Tasks talking to each other (Dec 22): the checks (the app's own code with
+# made-up replies), the list, both chats, the editor, what was passed on, and
+# a recording of one task asking another.
+mkdir -p "$OUT/between-tasks"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen task-selftest | tee "$OUT/between-tasks/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/between-tasks/selftest.txt"
+for theme in midnight light; do
+  for screen in task-list task-new task-pack task-trip task-edit task-shared; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/between-tasks/${screen}-${theme}.png"
+  done
+  record "$theme" task-demo 19 || true
+  mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
+done
+
+# Five small features (Dec 22). First, so they're captured even if a later
+# step runs long. The checks print what failed; "SELFTEST PASS" is needed.
+mkdir -p "$OUT/small-features"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+for theme in midnight light; do
+  for screen in lock settings-lock settings-look search search-jump message-actions message-actions-mine edit-message; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/small-features/${screen}-${theme}.png"
+  done
+done
+# Changing the app icon for real: iOS's note about it, then the Home Screen.
+shot midnight icon-live
+mv "$OUT/icon-live-midnight.png" "$OUT/small-features/"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+sleep 3
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/small-features/icon-live-home-screen.png" || true
+ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -BotScreen "$OUT/small-features" || true
+
+# Claude Duet-style You (Settings) with its pages, the + menu, and the
+# icon-only tab bar (on home and tasks), in every theme. First, so they're
+# captured even if a later step runs long.
+mkdir -p "$OUT/duet"
+for theme in midnight lumina-dark light; do
+  for screen in settings attach attach-more attach-model attach-skills slash home tasks settings-look settings-sound settings-model settings-bottom; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
+  done
+done
 
 # Lumi, the app's character: the one-time hello, and Lumi on home.
 for theme in midnight light; do
@@ -73,6 +140,12 @@ for theme in midnight light; do
 done
 # A message written without a connection
 for theme in midnight light; do shot "$theme" chat-waiting; done
+# Activity rows (Dec 22): a search, a command that ran, one running.
+mkdir -p "$OUT/activity"
+for theme in midnight light; do
+  shot "$theme" activity
+  mv "$OUT/activity-${theme}.png" "$OUT/activity/"
+done
 # Lumi working on the VM's screen, and the live screen sheet.
 for screen in screen-task vm-screen; do
   shot midnight "$screen"
@@ -116,19 +189,6 @@ done
 
 # 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
 # call button opening a ringing call, and a theme change that stays put.
-record() { # theme screen seconds
-  local theme="$1" screen="$2" secs="$3"
-  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
-  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}-${theme}.mp4" &
-  local rec=$!
-  sleep 1
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
-  sleep "$secs"
-  kill -INT "$rec" 2>/dev/null || true
-  wait "$rec" 2>/dev/null || true
-  echo "recorded ${screen}-${theme}"
-}
 record midnight send-demo 10 || true
 record light send-demo 10 || true
 record midnight call-demo 7 || true
@@ -156,4 +216,10 @@ for theme in midnight light; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/dec22/" || true
   done
+done
+
+# Changing a message, then asking for another version of the reply.
+for theme in midnight light; do
+  record "$theme" edit-demo 14 || true
+  mv "$OUT/edit-demo-${theme}.mp4" "$OUT/small-features/" 2>/dev/null || true
 done

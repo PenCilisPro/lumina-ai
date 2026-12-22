@@ -193,6 +193,7 @@ extension ReplyRunner {
                          webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
                          memory: ChatMemory = .off, auth: AuthService,
                          onStatus: @escaping (String) -> Void = { _ in },
+                         onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                          onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         for attempt in 0..<4 {
             let known = ServerReplies.supported
@@ -209,6 +210,7 @@ extension ReplyRunner {
                                   default: onStatus(s)
                                   }
                               },
+                              onActivity: onActivity,
                               onProgress: onProgress)
             if r.cancelled { return r }
             let code = (r.error as? APIError)?.code

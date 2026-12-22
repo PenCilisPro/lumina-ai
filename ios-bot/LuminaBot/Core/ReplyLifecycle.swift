@@ -45,6 +45,11 @@ struct ReplyLifecycle: ViewModifier {
 
     private func open(_ id: String) {
         AppDelegate.tappedChat = nil
+        if let todo = todos.items.first(where: { TaskTalk.thread($0.id) == id }) {
+            nav.tab = .tasks
+            nav.taskPath = [todo.id]
+            return
+        }
         guard companions.all.contains(where: { $0.id == id }) else { return }
         companions.activeGroupID = nil
         companions.activeID = id
