@@ -1,0 +1,155 @@
+[
+  {
+    "name": "a normal reply: shown, saved, no mark left, no notification",
+    "ok": true,
+    "detail": {
+      "c": {
+        "id": "35dddf0f4dd2bbfd",
+        "role": "assistant",
+        "content": "One two three four five six seven eight nine ten eleven twelve.",
+        "createdAt": 1797941211387,
+        "streaming": false,
+        "replyId": "437103b7-3f00-4eae-b622-18c72d57f97f",
+        "via": ""
+      },
+      "told": [
+        {
+          "title": "Lumina Bot",
+          "body": "One two three four five six seven eight nine ten eleven twelve.",
+          "url": "/index.html?view=bot",
+          "tag": "reply-f584967c-93d4-4dc1-ae1a-960250859c9f",
+          "app": "bot",
+          "to": "web",
+          "data": {
+            "reply": "f584967c-93d4-4dc1-ae1a-960250859c9f",
+            "conversation": "4d5f687317663beb"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "tab closed mid-reply: the server finished it and sent one notification",
+    "ok": true,
+    "detail": [
+      {
+        "title": "Lumina Bot",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html?view=bot",
+        "tag": "reply-f584967c-93d4-4dc1-ae1a-960250859c9f",
+        "app": "bot",
+        "to": "web",
+        "data": {
+          "reply": "f584967c-93d4-4dc1-ae1a-960250859c9f",
+          "conversation": "4d5f687317663beb"
+        }
+      }
+    ]
+  },
+  {
+    "name": "tab closed mid-reply: the notification's link opens the chat with the whole reply, once",
+    "ok": true,
+    "detail": [
+      "One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "connection lost mid-reply: the rest appears when it's back, with one model call",
+    "ok": true,
+    "detail": "One two three four five six seven eight nine ten eleven twelve."
+  },
+  {
+    "name": "offline: Lumina opens and old chats can be read",
+    "ok": true,
+    "detail": "One two three four five six seven eight nine ten eleven twelve."
+  },
+  {
+    "name": "offline: messages wait, one note for both",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "offline, then closed: sent once on the next start, both questions in it",
+    "ok": true,
+    "detail": {
+      "n": 2,
+      "sent": [
+        "an old chat",
+        "first question",
+        "second question"
+      ]
+    }
+  },
+  {
+    "name": "a waiting message can be called off",
+    "ok": true,
+    "detail": 0
+  },
+  {
+    "name": "another chat: the composer is free while the first reply goes on",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "two chats: both replies are whole",
+    "ok": true,
+    "detail": [
+      "One two three four five six seven eight nine ten eleven twelve.",
+      "One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "Stop: ends on the server too, and keeps what was written",
+    "ok": true,
+    "detail": "One twoGeneration stopped."
+  },
+  {
+    "name": "two devices: both end up with the same reply, one model call",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "offline with an expired sign-in: still in the app, not on the landing page",
+    "ok": true,
+    "detail": {
+      "url": "http://127.0.0.1:43645/index.html",
+      "chats": [
+        "an old chat"
+      ],
+      "kept": [
+        "lumina.code.active.v1",
+        "lumina.connectors.v1",
+        "lumina_bots_v1",
+        "sb-127-auth-token",
+        "lumina.sync.v1",
+        "lumina.replies.on.v1",
+        "lumina.settings.v1",
+        "lumina.projects.sync.v1",
+        "lumina.outbox.v1",
+        "lumina.sidebar.collapsed",
+        "lumina.conversations.v1",
+        "lumina.code.sessions.v1"
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot closed mid-reply: the whole reply is there, once",
+    "ok": true,
+    "detail": "bot"
+  },
+  {
+    "name": "Lumina Bot offline: the message goes out when back online",
+    "ok": true,
+    "detail": 2
+  },
+  {
+    "name": "phone size: nothing runs off the screen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
