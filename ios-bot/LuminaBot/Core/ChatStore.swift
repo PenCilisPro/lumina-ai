@@ -46,6 +46,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// a new version can take them back instead of adding them twice.
     var todosAdded: [String]? = nil
     var todosDone: [String]? = nil
+    /// Not something either of you said: a note between two tasks (TaskTalk),
+    /// shown as a row in the chats of both.
+    var between: TaskNote? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -142,6 +145,7 @@ final class ChatStore {
                             : (["search", "search-jump"].contains(DemoMode.screen) ? DemoMode.searchMessages()
                                 : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages())))))
             threads["demo-group"] = DemoMode.groupMessages()
+            threads.merge(DemoMode.taskChats()) { $1 }
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
@@ -263,10 +267,11 @@ final class ChatStore {
 
     func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
               language: String? = nil, callID: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
-              settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+              settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState, task: TodoItem? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty else { return }
-        let cid = companion.id
+        // A to-do's own chat, or the companion's.
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
         if generating {
             // Calls and check-ins take turns as before. A typed message waits
             // in the chat and the next reply answers it.
@@ -283,7 +288,7 @@ final class ChatStore {
                     .filter { !$0.isEmpty }.joined(separator: "\n")
                 self.clearQueued(in: cid)
                 self.startReply(said: said, followUp: true, companion: companion, settings: settings, todos: todos,
-                                auth: auth, account: account)
+                                auth: auth, account: account, task: task)
             }
             return
         }
@@ -294,31 +299,40 @@ final class ChatStore {
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
         threads[cid] = list
         startReply(said: trimmed, checkIn: checkIn, voice: voice, language: language, callID: callID,
-                   companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
     }
 
     /// The companion's reply to everything up to the end of the chat.
     /// `said` is what you just said (for connectors, the search and the
     /// note a call leaves); `followUp` marks messages that waited while the
     /// last reply was written.
+    /// `task` is the to-do whose chat this is, and `asked` the question to
+    /// another task whose answer set this reply off (TaskTalk).
     private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
                             language: String? = nil, callID: String? = nil, insteadOf old: String? = nil,
                             companion: Companion,
-                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+                            task given: TodoItem? = nil, asked: TaskNote? = nil) {
         guard !generating else { return }
-        let cid = companion.id
+        let cid = given.map { TaskTalk.thread($0.id) } ?? companion.id
+        // As it is now: it may have been renamed or made private since.
+        let about = given.map { a in todos.items.first { $0.id == a.id } ?? a }
         var list = threads[cid] ?? []
 
         // History: everything that went well, newest last.
         // Photos go as images (the server switches to its vision model) and
         // files as text, built the same way as the main app.
-        let history = list.filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
+        // What waits for the reply after this one isn't part of it.
+        let history = list.filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
         let asChat = history.map { m in
-            ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
+            if let note = m.between, let about { return ChatMessage(role: .user, content: note.history(in: about.id)) }
+            return ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
         }
         var system = Self.systemPrompt(companion, todos: todos, device: device,
-                                       canReact: !voice && Self.canReact(in: list))
-        if let skill = BotSkill.key(settings.skill) {
+                                       canReact: !voice && Self.canReact(in: list), task: about)
+        let others = about.map { TaskTalk.shared.others(than: $0, todos: todos, chat: self) } ?? []
+        if let about { system += TaskTalk.prompt(about, others: others, afterAnswer: asked != nil) }
+        if about == nil, let skill = BotSkill.key(settings.skill) {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name, personality and texting voice while you use it; use structure like steps or lists only when the content needs it, and keep using the to-do markers above."
         }
         if voice {
@@ -335,7 +349,8 @@ final class ChatStore {
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
 
         let reply = BotMessage(role: .assistant, text: "", raw: "", call: callID)
-        list.append(reply)
+        // Above anything you sent while another task was being asked.
+        list.insert(reply, at: list.firstIndex { $0.queued == true } ?? list.endIndex)
         threads[cid] = list
         generating = true
         talking = false
@@ -352,15 +367,17 @@ final class ChatStore {
         // them only when the message sounds like it needs a connected app,
         // and never on a call or a check-in.
         let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
-            && !voice && checkIn == nil && Self.needsConnectors(trimmed)
+            && !voice && checkIn == nil && asked == nil && Self.needsConnectors(trimmed)
         // Memory (MemoryStore): what you've told any companion. A chat can
         // save new facts from your message; a call or a check-in only reads.
         // A second version of a reply only reads: the first one already saved.
-        let memoryUse: ChatMemory = (voice || checkIn != nil || old != nil) ? .read : .use
+        // Memory is read in every chat, so a private task saves nothing to it,
+        // and neither does a reply set off by another task.
+        let memoryUse: ChatMemory = (voice || checkIn != nil || old != nil || asked != nil || about?.keepPrivate == true) ? .read : .use
         // Recent facts (a new model, a price, a score, the news): the model's
         // own knowledge is months old, so the server searches the web first
         // and the reply is written from what it finds.
-        let search = checkIn == nil && Self.needsWebSearch(trimmed)
+        let search = checkIn == nil && asked == nil && Self.needsWebSearch(trimmed)
         task = Task { [weak self] in
             guard let self else { return }
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
@@ -386,11 +403,22 @@ final class ChatStore {
             var added: [String] = [], done: [String] = []
             var proposals: [DeviceProposal] = []
             if r.error == nil && !r.cancelled {
-                (notes, added, done) = self.apply(parsed.actions, todos: todos)
+                // Another task's answer can't tick anything off your list.
+                let allowed = asked == nil ? parsed.actions : parsed.actions.filter { if case .done = $0 { return false } else { return true } }
+                (notes, added, done) = self.apply(allowed, todos: todos)
                 proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
                     .prefix(6).map { $0 }
             }
-            let shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+            var passed: [TaskNote] = []
+            if let about, r.error == nil, !r.cancelled {
+                passed = self.betweenTasks(parsed.actions, from: about, others: others, mayAsk: asked == nil)
+            }
+            var shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+            // Only markers, no words: say what happened.
+            if shown.isEmpty, let first = passed.first {
+                shown = first.kind == .ask ? String(localized: "Let me check with “\(first.to.title)”.")
+                                           : String(localized: "Passed that on to “\(first.to.title)”.")
+            }
             if r.error == nil && !r.cancelled && !voice, let emoji = parsed.actions.compactMap({ a -> String? in
                 if case let .react(e) = a { return e } else { return nil }
             }).first {
@@ -411,11 +439,12 @@ final class ChatStore {
                     if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
                 } else if let e = r.error {
                     m.error = APIError.reply(e)
-                } else if parsed.text.isEmpty && notes.isEmpty && proposals.isEmpty {
+                } else if shown.isEmpty && notes.isEmpty && proposals.isEmpty {
                     m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
                 }
             }
             if fromCall { self.postCallActions(notes: notes, proposals: proposals, said: trimmed, in: cid) }
+            self.post(passed, after: reply.id, in: cid)
             if r.error == nil && !r.cancelled {
                 account.noteMessage(model)
                 self.finishedAt = Date()
@@ -426,8 +455,14 @@ final class ChatStore {
             self.lookingUp = false
             self.task = nil
             self.persist()
-            // Anything you sent while this was written gets its reply now.
-            if !r.cancelled { self.runNext() }
+            if let about, let question = passed.first(where: { $0.kind == .ask }) {
+                // The other task answers, then this one replies with it.
+                self.askTask(question, from: about, companion: companion, settings: settings, todos: todos,
+                             auth: auth, account: account)
+            } else if !r.cancelled {
+                // Anything you sent while this was written gets its reply now.
+                self.runNext()
+            }
             // The server is the source of truth (it may also have refunded a
             // failed reply, or the main app may have spent some): read it back.
             await account.refresh(auth: auth)
@@ -452,13 +487,22 @@ final class ChatStore {
     }
 
     /// Resend the last request after an error.
-    func retry(companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        guard !generating, var list = threads[companion.id], let last = list.last, last.error != nil else { return }
+    func retry(companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+               task: TodoItem? = nil) {
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
+        guard !generating, var list = threads[cid], let last = list.last, last.error != nil else { return }
         list.removeLast()
+        if let task, let note = list.last?.between, note.kind == .ask, note.from.id == task.id {
+            // The other task did answer; only the reply that uses it failed.
+            threads[cid] = list
+            startReply(said: "", companion: companion, settings: settings, todos: todos, auth: auth, account: account,
+                       task: task, asked: note)
+            return
+        }
         guard let ask = list.last, ask.role == .user else { return }
         list.removeLast()
-        threads[companion.id] = list
-        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        threads[cid] = list
+        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
     }
 
     // MARK: - Redo and edit
@@ -515,14 +559,15 @@ final class ChatStore {
     }
 
     /// Ask for another version of the last reply.
-    func redo(_ id: String, companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        let cid = companion.id
+    func redo(_ id: String, companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+              task: TodoItem? = nil) {
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
         guard canRedo(id, in: cid), let e = lastExchange(cid), let list = threads[cid] else { return }
         let asked = list[e.asks], old = list[e.replies.lowerBound].text
         rewind(from: e.replies.lowerBound, in: cid, todos: todos)
         if demo { demoReply(in: cid, answer: DemoMode.redoneText, searching: false); return }
         startReply(said: asked.map(\.raw).joined(separator: "\n"), checkIn: asked.last?.checkIn, insteadOf: old,
-                   companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
     }
 
     /// Change what you said; the reply to it is written again.
@@ -639,7 +684,7 @@ final class ChatStore {
                     done.append(item.id)
                     notes.append(String(localized: "Done: ") + item.title)
                 }
-            case .propose, .react:
+            case .propose, .react, .tell, .ask:
                 continue
             }
         }
@@ -850,6 +895,136 @@ final class ChatStore {
             }
         }
         return false
+    }
+
+    // MARK: - Between tasks (TaskTalk)
+
+    /// The notes a reply in a task's chat asks for, within the limits: two
+    /// things told, one question. A question to a task you haven't talked in
+    /// has nobody to answer it, so it fails here and costs nothing.
+    private func betweenTasks(_ actions: [ActionParser.Action], from task: TodoItem, others: [TaskRef],
+                              mayAsk: Bool) -> [TaskNote] {
+        guard !others.isEmpty else { return [] }
+        let me = TaskNote.End(id: task.id, title: task.title)
+        var tells: [TaskNote] = [], asks: [TaskNote] = []
+        for a in actions {
+            switch a {
+            case let .tell(name, text):
+                guard tells.count < TaskTalk.maxTells, let to = TaskTalk.find(name, in: others) else { continue }
+                // Already told: don't say it twice.
+                let known = messages(TaskTalk.thread(to.id)).compactMap(\.between)
+                    .contains { $0.kind == .tell && $0.from.id == task.id && $0.text == text }
+                guard !known, !tells.contains(where: { $0.to.id == to.id && $0.text == text }) else { continue }
+                tells.append(TaskNote(kind: .tell, from: me, to: .init(id: to.id, title: to.title), text: text))
+            case let .ask(name, text):
+                guard mayAsk, asks.isEmpty, let to = TaskTalk.find(name, in: others) else { continue }
+                var q = TaskNote(kind: .ask, from: me, to: .init(id: to.id, title: to.title), text: text, state: .waiting)
+                if !to.hasChat {
+                    q.state = .failed
+                    q.problem = String(localized: "You haven't talked about that task yet, so there's nothing to ask.")
+                }
+                asks.append(q)
+            default: continue
+            }
+        }
+        return tells + asks
+    }
+
+    /// Puts notes under the reply that sent them, and each thing told in the
+    /// other task's chat too.
+    private func post(_ notes: [TaskNote], after reply: String, in cid: String) {
+        guard !notes.isEmpty, var list = threads[cid], let i = list.firstIndex(where: { $0.id == reply }) else { return }
+        list.insert(contentsOf: notes.map(Self.row), at: i + 1)
+        threads[cid] = list
+        for n in notes where n.kind == .tell { deliver(n) }
+        persist()
+    }
+
+    private static func row(_ note: TaskNote) -> BotMessage {
+        var m = BotMessage(role: .assistant, text: note.summary, raw: note.summary, createdAt: note.at)
+        m.between = note
+        return m
+    }
+
+    /// The copy in the chat of the task a note was sent to.
+    private func deliver(_ note: TaskNote) {
+        let to = TaskTalk.thread(note.to.id)
+        var list = threads[to] ?? []
+        list.append(Self.row(note))
+        if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[to] = list
+    }
+
+    /// The companion in the other task answers the question (one message of
+    /// the daily limit), then the one that asked replies to you (another).
+    /// Neither can ask again, so it always ends here.
+    private func askTask(_ note: TaskNote, from task: TodoItem, companion: Companion, settings: BotSettings,
+                         todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard !generating, note.state == .waiting, let other = todos.items.first(where: { $0.id == note.to.id }) else {
+            runNext()
+            return
+        }
+        let here = TaskTalk.thread(task.id)
+        let payload = TaskTalk.askPayload(note, about: other, history: messages(TaskTalk.thread(other.id)), companion: companion)
+        let model = settings.model
+        generating = true
+        self.task = Task { [weak self] in
+            guard let self else { return }
+            let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth, onProgress: { _ in })
+            let answer = TaskTalk.clean(ActionParser.visible(r.text))
+            var done = note
+            if r.error == nil, !r.cancelled, !answer.isEmpty {
+                done.state = .done
+                done.answer = answer
+                account.noteMessage(model)
+            } else {
+                done.state = .failed
+                done.problem = r.cancelled ? String(localized: "You stopped it before it answered.")
+                    : r.error.map { APIError.reply($0).title } ?? String(localized: "No answer came back.")
+            }
+            if let row = self.messages(here).first(where: { $0.between?.id == note.id }) {
+                self.edit(row.id, in: here) { m in
+                    m.between = done
+                    m.text = done.summary
+                    m.raw = done.summary
+                }
+            }
+            self.generating = false
+            self.task = nil
+            // Either task may have been deleted while it was answering.
+            let stillThere = Set(todos.items.map(\.id)).isSuperset(of: [task.id, other.id])
+            if done.state == .done, stillThere {
+                self.deliver(done)
+                self.persist()
+                self.startReply(said: "", companion: companion, settings: settings, todos: todos, auth: auth,
+                                account: account, task: task, asked: done)
+            } else {
+                self.persist()
+                if !r.cancelled { self.runNext() }
+                await account.refresh(auth: auth)
+            }
+        }
+    }
+
+    /// You opened this task's chat: its notes aren't new any more.
+    func markSeen(task id: String) {
+        let cid = TaskTalk.thread(id)
+        guard var list = threads[cid], !TaskTalk.unseen(id, self).isEmpty else { return }
+        for i in list.indices where list[i].between?.incoming(in: id) == true { list[i].between?.seen = true }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Deleted to-dos take their chats with them.
+    func forgetTasks(_ ids: Set<String>) {
+        for id in ids {
+            let cid = TaskTalk.thread(id)
+            guard let list = threads[cid] else { continue }
+            nextUp.removeAll { $0.thread == cid }
+            if !demo { AttachmentStore.remove(list.flatMap { ($0.attachments ?? []).map(\.id) }) }
+            threads[cid] = nil
+        }
+        persist()
     }
 
     // MARK: - Group chats
@@ -1117,7 +1292,7 @@ final class ChatStore {
         guard let i = list.firstIndex(where: { $0.id == id }) else { return }
         let m = list[i]
         let context: [[String: String]] = list[max(0, i - 6)..<i]
-            .filter { $0.error == nil && !$0.text.isEmpty }
+            .filter { $0.error == nil && !$0.text.isEmpty && $0.between == nil }
             .map { ["role": $0.role.rawValue, "text": String($0.text.prefix(2000))] }
         if !demo {
             let token = try await auth.validAccessToken()
@@ -1195,14 +1370,16 @@ final class ChatStore {
         """
 
     static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, canReact: Bool = true,
-                             now: Date = Date()) -> String {
+                             task: TodoItem? = nil, now: Date = Date()) -> String {
         let reactNote = canReact ? "" : "You reacted to one of their last few messages, so don't react this time."
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE yyyy-MM-dd HH:mm"
-        let open = todos.open.prefix(40).map(\.promptLine)
+        // In a to-do's chat, the private ones aren't on the list it sees.
+        func listed(_ t: TodoItem) -> Bool { task == nil || t.id == task?.id || t.keepPrivate != true }
+        let open = todos.open.filter(listed).prefix(40).map(\.promptLine)
         let list = open.isEmpty ? "Their list is empty." : "Their open to-dos:\n" + open.joined(separator: "\n")
-        let doneToday = todos.finished.filter { $0.doneAt.map { Calendar.current.isDateInToday($0) } ?? false }.map(\.title)
+        let doneToday = todos.finished.filter(listed).filter { $0.doneAt.map { Calendar.current.isDateInToday($0) } ?? false }.map(\.title)
         let doneLine = doneToday.isEmpty ? "" : "\nFinished today: " + doneToday.joined(separator: "; ")
         return """
         You are \(c.name), the user's personal companion in the Lumina Bot app. Who you are: \(c.personaPrompt)

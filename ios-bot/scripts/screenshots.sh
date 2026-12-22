@@ -49,6 +49,35 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
+record() { # theme screen seconds
+  local theme="$1" screen="$2" secs="$3"
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
+  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}-${theme}.mp4" &
+  local rec=$!
+  sleep 1
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
+  sleep "$secs"
+  kill -INT "$rec" 2>/dev/null || true
+  wait "$rec" 2>/dev/null || true
+  echo "recorded ${screen}-${theme}"
+}
+
+# Tasks talking to each other (Dec 22): the checks (the app's own code with
+# made-up replies), the list, both chats, the editor, what was passed on, and
+# a recording of one task asking another.
+mkdir -p "$OUT/between-tasks"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen task-selftest | tee "$OUT/between-tasks/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/between-tasks/selftest.txt"
+for theme in midnight light; do
+  for screen in task-list task-new task-pack task-trip task-edit task-shared; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/between-tasks/${screen}-${theme}.png"
+  done
+  record "$theme" task-demo 14 || true
+  mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
+done
+
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
@@ -144,19 +173,6 @@ done
 
 # 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
 # call button opening a ringing call, and a theme change that stays put.
-record() { # theme screen seconds
-  local theme="$1" screen="$2" secs="$3"
-  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-  xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
-  xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/${screen}-${theme}.mp4" &
-  local rec=$!
-  sleep 1
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
-  sleep "$secs"
-  kill -INT "$rec" 2>/dev/null || true
-  wait "$rec" 2>/dev/null || true
-  echo "recorded ${screen}-${theme}"
-}
 record midnight send-demo 10 || true
 record light send-demo 10 || true
 record midnight call-demo 7 || true
