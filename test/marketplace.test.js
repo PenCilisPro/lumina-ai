@@ -9,7 +9,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
-const read = function (p) { return fs.readFileSync(path.join(ROOT, p), "utf8"); };
+/* Windows checkouts use CRLF; the generator writes LF */
+const read = function (p) { return fs.readFileSync(path.join(ROOT, p), "utf8").replace(/\r\n/g, "\n"); };
 const { CATALOG } = require("../server/connectors");
 const { pick } = require("../tools/registry-snapshot");
 
