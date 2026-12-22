@@ -214,6 +214,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lumina;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina uses the camera when you take a photo to send in a chat.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina listens while you dictate a message or are on a call with Lumi.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina turns what you say into text for messages and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lumina saves images you generate to your photo library when you ask it to.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -247,6 +249,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Lumina;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina uses the camera when you take a photo to send in a chat.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina listens while you dictate a message or are on a call with Lumi.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumina turns what you say into text for messages and calls.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lumina saves images you generate to your photo library when you ask it to.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

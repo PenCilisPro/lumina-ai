@@ -946,8 +946,11 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
      "always paste complete code in fenced blocks" would fight its tool-calling rules,
      so the model answered with code in chat instead of editing files */
   if (!parsed.agent) injectPersona(payload, target.persona);
-  /* the desktop agent's tools go to the model as real function calling */
-  const agentTools = parsed.agent ? sanitizeTools(parsed.tools) : null;
+  /* the desktop agent's tools go to the model as real function calling.
+     chat_tools: the iPhone app's chat brings tools it runs itself (make a
+     file, make an image, run a command). It is still an ordinary chat, so
+     the persona and memory stay on, unlike with agent. */
+  const agentTools = parsed.agent || (parsed.chat_tools === true && !vision) ? sanitizeTools(parsed.tools) : null;
   if (agentTools) { payload.tools = agentTools; payload.tool_choice = "auto"; }
 
   /* memory across chats (server/memory.js): the user's saved facts as one
@@ -1004,7 +1007,16 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     let insertAt = 0;
     while (insertAt < payload.messages.length && payload.messages[insertAt].role === "system") insertAt++;
     payload.messages.splice(insertAt, 0, { role: "system", content: block });
-    if (payload.stream) res.write(sseStatus("search_done"));
+    /* what was looked up and found, for the apps' activity rows */
+    if (payload.stream) {
+      res.write("data: " + JSON.stringify({
+        lumina_status: "search_done",
+        query: lastUser,
+        results: results.map(function (r) {
+          return { title: String(r.title).slice(0, 160), url: r.url, snippet: String(r.snippet || "").slice(0, 400) };
+        })
+      }) + "\n\n");
+    }
   }
 
   /* connectors (GitHub, Google, MCP): a tool loop instead of one call.

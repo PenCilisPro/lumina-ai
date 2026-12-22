@@ -15,6 +15,10 @@ struct MessageView: View {
     var onRegenerate: (() -> Void)? = nil
     var onUpgrade: (() -> Void)? = nil
 
+    /// A command in this reply waiting for Allow.
+    var pendingCommand: ActivityStep? = nil
+    var onCommand: (_ allow: Bool, _ always: Bool) -> Void = { _, _ in }
+
     @State private var copied = 0
     @State private var showMemory = false
     @Environment(AuthService.self) private var auth
@@ -79,7 +83,8 @@ struct MessageView: View {
                            startOpen: isStreaming && message.content.isEmpty)
             }
 
-            if isStreaming && message.content.isEmpty && (message.reasoning ?? "").isEmpty {
+            // Under rows, the row itself shows that it's still going.
+            if isStreaming && message.content.isEmpty && (message.reasoning ?? "").isEmpty && (message.steps ?? []).isEmpty {
                 if let statusText {
                     StatusPulse(text: statusText, note: nil)
                 } else {
@@ -87,12 +92,22 @@ struct MessageView: View {
                 }
             }
 
-            if !message.content.isEmpty {
-                MarkdownText(message.content)
-                    .font(.system(size: 16 * AppSettings.shared.textScale))
-                    .lineSpacing(8 * AppSettings.shared.textScale)
-                    .foregroundStyle(Theme.text)
+            ForEach(pieces) { piece in
+                if !piece.steps.isEmpty {
+                    ActivityRow(steps: piece.steps, live: isStreaming && piece.last,
+                                startOpen: DemoMode.screen == "chat-activity-open")
+                }
+                if !piece.text.isEmpty {
+                    MarkdownText(piece.text)
+                        .font(.system(size: 16 * AppSettings.shared.textScale))
+                        .lineSpacing(8 * AppSettings.shared.textScale)
+                        .foregroundStyle(Theme.text)
+                }
             }
+
+            if let pendingCommand { CommandApproval(command: pendingCommand.subject, onAnswer: onCommand) }
+
+            ForEach(message.made ?? []) { MadeFileCard(file: $0) }
 
             if message.stopped == true && !isStreaming && message.error == nil {
                 Text("Generation stopped.")
@@ -115,6 +130,40 @@ struct MessageView: View {
                 .environment(memory)
                 .themedSheet()
         }
+    }
+
+    /// The reply in order: what Lumina did, then what it said after it.
+    private struct Piece: Identifiable {
+        let id: Int
+        var steps: [ActivityStep] = []
+        var text = ""
+        /// Nothing comes after its steps yet.
+        var last = false
+    }
+
+    private var pieces: [Piece] {
+        let steps = message.steps ?? []
+        guard !steps.isEmpty else { return [Piece(id: 0, text: message.content)] }
+        let text = Array(message.content)
+        var out: [Piece] = []
+        func say(to end: Int, from start: Int) {
+            guard end > start else { return }
+            let t = String(text[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !t.isEmpty else { return }
+            if out.isEmpty { out.append(Piece(id: 0)) }
+            out[out.count - 1].text += (out[out.count - 1].text.isEmpty ? "" : "\n\n") + t
+        }
+        var from = 0
+        for s in steps {
+            let at = min(max(s.at, from), text.count)
+            say(to: at, from: from)
+            from = at
+            if out.isEmpty || !out[out.count - 1].text.isEmpty { out.append(Piece(id: out.count)) }
+            out[out.count - 1].steps.append(s)
+        }
+        say(to: text.count, from: from)
+        if out[out.count - 1].text.isEmpty { out[out.count - 1].last = true }
+        return out
     }
 
     /// "Memory updated" (js/chat.js .msg-memory): Lumina saved something
@@ -217,6 +266,35 @@ struct ThinkBlock: View {
                     .overlay(alignment: .leading) { Rectangle().fill(Theme.edge).frame(width: 2) }
             }
         }
+    }
+}
+
+/// A command Lumina wants to run on your computer: nothing runs until you
+/// tap Allow.
+struct CommandApproval: View {
+    let command: String
+    let onAnswer: (_ allow: Bool, _ always: Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(verbatim: command)
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                    .textSelection(.enabled)
+            }
+            HStack(spacing: 8) {
+                Button("Allow") { onAnswer(true, false) }.buttonStyle(PrimaryButtonStyle())
+                Button("Not now") { onAnswer(false, false) }.buttonStyle(GhostButtonStyle())
+                Spacer(minLength: 0)
+                Button("Always in this chat") { onAnswer(true, true) }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .card(radius: 18)
     }
 }
 

@@ -71,6 +71,12 @@ for theme in midnight light; do
     mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
   done
 done
+# Activity rows (Dec 22): a search, a command that ran, one running.
+mkdir -p "$OUT/activity"
+for theme in midnight light; do
+  shot "$theme" activity
+  mv "$OUT/activity-${theme}.png" "$OUT/activity/"
+done
 # Lumi working on the VM's screen, and the live screen sheet.
 for screen in screen-task vm-screen; do
   shot midnight "$screen"

@@ -302,3 +302,16 @@ test("streams pass through byte for byte", async function (t) {
   assert.equal(last().stream, true);
   assert.equal(r.text, sse);
 });
+
+test("chat_tools: the app's own tools go along, and the persona stays", async function (t) {
+  const req = await serve(t, chat);
+  const tools = [{ type: "function", function: { name: "make_file", parameters: { type: "object", properties: { name: {} } } } }];
+  await send(req, { model: "lumina-flash", chat_tools: true, tools: tools, messages: MSG });
+  assert.equal(last().tools[0].function.name, "make_file");
+  assert.equal(last().tool_choice, "auto");
+  assert.match(system(last()), /Lumina Flash 1\.5/);
+  await send(req, { model: "lumina-flash", tools: tools, messages: MSG });
+  assert.equal(last().tools, undefined, "tools are ignored without the flag");
+  await send(req, { model: "lumina-flash", chat_tools: true, tools: tools, messages: [{ role: "user", content: [{ type: "text", text: "x" }, { type: "image_url", image_url: { url: PNG } }] }] });
+  assert.equal(last().tools, undefined, "the vision model gets none");
+});

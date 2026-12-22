@@ -829,6 +829,9 @@ struct MessageRow: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                     }
+                    if let steps = message.steps, !steps.isEmpty {
+                        ActivityRow(steps: steps, live: message.text.isEmpty && message.error == nil)
+                    }
                     if !message.text.isEmpty || message.error == nil {
                         // One bubble: the typing dots while the reply is written,
                         // then it grows to fit and the whole reply fades up into it.
@@ -920,6 +923,33 @@ struct ProposalCard: View {
     var onWatch: () -> Void = {}
 
     var body: some View {
+        if let step = proposal.activity {
+            activity(step)
+        } else {
+            card
+        }
+    }
+
+    /// Once you've tapped Run, the card becomes a row: "Running a command
+    /// 12s", then "Ran a command 46s" with the output inside.
+    private func activity(_ step: ActivityStep) -> some View {
+        // Nothing runs this long: the app was closed while it ran.
+        let live = proposal.status == .working && step.elapsed(at: Date()) < 30 * 60 * 1000
+        return VStack(alignment: .leading, spacing: 8) {
+            ActivityRow(steps: [step], live: live)
+            if live && proposal.kind == .screen {
+                HStack(spacing: 8) {
+                    Button(String(localized: "Watch")) { onWatch() }.buttonStyle(PrimaryButtonStyle())
+                    Button(String(localized: "Stop")) { onAnswer(false) }.buttonStyle(GhostButtonStyle())
+                }
+            } else if proposal.status == .failed {
+                Button(String(localized: "Try again")) { onAnswer(true) }.buttonStyle(GhostButtonStyle())
+            }
+        }
+        .padding(.leading, 2)
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: proposal.icon)
