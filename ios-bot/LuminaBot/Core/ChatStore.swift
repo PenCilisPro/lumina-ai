@@ -46,6 +46,8 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// a new version can take them back instead of adding them twice.
     var todosAdded: [String]? = nil
     var todosDone: [String]? = nil
+    /// What was looked up for this reply: web searches and connectors.
+    var steps: [ActivityStep]? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -135,7 +137,7 @@ final class ChatStore {
 
     init() {
         if demo {
-            threads["lumi"] = DemoMode.screen == "home" ? [] :
+            threads["lumi"] = DemoMode.screen == "home" ? [] : DemoMode.screen == "activity" ? DemoMode.activityMessages() :
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
                     (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
                         : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
@@ -371,6 +373,13 @@ final class ChatStore {
                                               if s == "searching_web" { self.lookingUp = true }
                                               if s == "search_done" { self.lookingUp = false }
                                           },
+                                          onActivity: { s, info in
+                                              self.edit(reply.id, in: cid) { m in
+                                                  var steps = m.steps ?? []
+                                                  steps.follow(s, info, at: 0)
+                                                  m.steps = steps.isEmpty ? nil : steps
+                                              }
+                                          },
                                           onProgress: { p in
                                               // In the chat the reply shows up whole once it's
                                               // written, with the typing dots until then. Only a
@@ -400,6 +409,7 @@ final class ChatStore {
             // companion added or proposed goes in a message of its own after it.
             let fromCall = callID != nil && (!notes.isEmpty || !proposals.isEmpty)
             self.edit(reply.id, in: cid) { m in
+                m.steps?.end(r.error == nil && !r.cancelled ? .done : .failed)
                 m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
                 m.text = voice ? Self.joinLines(shown) : shown
                 if !fromCall, !notes.isEmpty { m.notes = notes }
@@ -672,6 +682,7 @@ final class ChatStore {
             }
             var q = p
             q.status = .declined
+            if stopScreen { q.ms = p.startedAt.map { Int(Date().timeIntervalSince($0) * 1000) } }
             set(q)
             return
         }
@@ -679,22 +690,30 @@ final class ChatStore {
         busy.status = .working
         busy.detail = nil
         busy.output = nil
+        busy.ms = nil
+        let began = Date()
+        busy.startedAt = began
+        let took = { Int(Date().timeIntervalSince(began) * 1000) }
         switch p.kind {
         case .vm:
             set(busy)
-            Task { set(await Self.runOnVM(busy, auth: auth)) }
+            Task {
+                var done = await Self.runOnVM(busy, auth: auth)
+                done.ms = took()
+                set(done)
+            }
         case .screen:
             set(busy)
             screenTasks[proposalID] = Task { [weak self] in
                 guard let self else { return }
-                let done = await self.runOnScreen(busy, auth: auth, model: model) { q in set(q) }
+                var done = await self.runOnScreen(busy, auth: auth, model: model) { q in set(q) }
+                done.ms = took()
                 // Stop already marked it; a late finish doesn't undo that.
                 if !Task.isCancelled { set(done) }
                 self.screenTasks[proposalID] = nil
                 self.screenNote = ""
             }
         case .shortcut:
-            busy.startedAt = Date()
             set(busy)
             guard let url = Self.shortcutURL(busy) else {
                 busy.status = .failed

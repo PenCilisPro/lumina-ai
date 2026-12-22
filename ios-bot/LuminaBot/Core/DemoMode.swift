@@ -206,6 +206,31 @@ enum DemoMode {
         ]
     }
 
+    /// The chat on the `activity` screen: a search, a command that ran and
+    /// one that's running.
+    static func activityMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        var looked = ActivityStep(kind: .search, state: .done, subject: "vercel status today")
+        looked.ms = 3000
+        looked.links = [.init(title: "Vercel Status", url: "https://www.vercel-status.com")]
+        var ping = DeviceProposal(kind: .vm, title: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -1")
+        ping.status = .added
+        ping.output = "HTTP/2 200"
+        ping.ms = 46_000
+        var speed = DeviceProposal(kind: .vm, title: "curl -so /dev/null -w '%{time_total}s' https://lumina-ai-sooty-nine.vercel.app")
+        speed.status = .working
+        speed.startedAt = now.addingTimeInterval(-12)
+        var first = BotMessage(role: .assistant, text: "No incidents on Vercel's side. Tap Run and I'll check your site from your VM.",
+                               raw: "", createdAt: ago(3), proposals: [ping])
+        first.steps = [looked]
+        return [
+            BotMessage(role: .user, text: "is my website up? is vercel having problems", raw: "", createdAt: ago(4)),
+            first,
+            BotMessage(role: .user, text: "nice, how fast is it", raw: "", createdAt: ago(1)),
+            BotMessage(role: .assistant, text: "Let me time it.", raw: "", createdAt: ago(0.5), proposals: [speed])
+        ]
+    }
+
     /// The chat on the `runs` screen: a shortcut that finished, and a VM
     /// command waiting for Run.
     static func runMessages(now: Date = Date()) -> [BotMessage] {

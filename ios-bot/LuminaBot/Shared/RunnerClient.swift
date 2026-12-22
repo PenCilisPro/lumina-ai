@@ -294,6 +294,8 @@ enum RunnerAgent {
                         shown.reasoning += t
                     case .status(let s):
                         if s == "upstream_error" { shown.upstreamError = true }
+                    case .activity:
+                        break
                     case .toolCall(let index, let id, let name, let args):
                         var c = partial[index] ?? (id: "", name: "", args: "")
                         if let id, c.id.isEmpty { c.id = id }
@@ -385,7 +387,7 @@ enum RunnerAgent {
         return shown
     }
 
-    private static func makeCall(id: String, name: String, argsJSON: String) -> RunnerCall {
+    static func makeCall(id: String, name: String, argsJSON: String) -> RunnerCall {
         let raw = argsJSON.trimmingCharacters(in: .whitespacesAndNewlines)
         let args = (try? JSONSerialization.jsonObject(with: Data((raw.isEmpty ? "{}" : raw).utf8))) as? [String: Any] ?? [:]
         let clean = (try? JSONSerialization.data(withJSONObject: args)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -393,7 +395,7 @@ enum RunnerAgent {
     }
 
     /// <tool_call>{"name": …, "args": {…}}</tool_call> written as text.
-    private static func textCalls(_ text: String) -> [RunnerCall] {
+    static func textCalls(_ text: String) -> [RunnerCall] {
         guard text.contains("<tool_call>"),
               let re = try? NSRegularExpression(pattern: "<tool_call>\\s*([\\s\\S]*?)\\s*</tool_call>") else { return [] }
         let ns = text as NSString
@@ -408,7 +410,7 @@ enum RunnerAgent {
     }
 
     /// The text without any <tool_call> blocks.
-    private static func visible(_ text: String) -> String {
+    static func visible(_ text: String) -> String {
         guard let i = text.range(of: "<tool_call>") else { return text }
         return String(text[..<i.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
     }

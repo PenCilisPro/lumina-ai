@@ -33,6 +33,26 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
     /// When a shortcut was handed to the Shortcuts app, so a late or stray
     /// callback can be told apart.
     var startedAt: Date? = nil
+    /// How long a VM command or a screen task took.
+    var ms: Int? = nil
+
+    /// A VM command or screen task once you've tapped Run, as an activity
+    /// row ("Ran a command 46s"); nil for everything else, and before that.
+    var activity: ActivityStep? {
+        guard kind == .vm || kind == .screen, status != .pending,
+              status != .declined || ms != nil else { return nil }
+        var s = ActivityStep(id: id, kind: kind == .vm ? .command : .screen, subject: title, detail: output)
+        s.startedAt = Int64((startedAt ?? Date()).timeIntervalSince1970 * 1000)
+        s.ms = ms
+        switch status {
+        case .working: s.state = .running
+        case .failed: s.state = .failed; s.detail = [detail, output].compactMap { $0 }.joined(separator: "\n")
+        case .declined: s.state = .denied
+        default: s.state = .done
+        }
+        if s.state != .running && s.ms == nil { s.ms = 0 }
+        return s
+    }
 
     /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
     /// something to the phone.

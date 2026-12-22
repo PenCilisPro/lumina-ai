@@ -28060,6 +28060,626 @@
           }
         }
       }
+    },
+    "Allow": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาต"
+          }
+        }
+      }
+    },
+    "Always in this chat": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาตตลอดในแชทนี้"
+          }
+        }
+      }
+    },
+    "Another image is still being made. Try again in a moment.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังสร้างภาพอื่นอยู่ ลองใหม่อีกสักครู่"
+          }
+        }
+      }
+    },
+    "Call Lumi": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โทรหาลูมิ"
+          }
+        }
+      }
+    },
+    "Call ended": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางสายแล้ว"
+          }
+        }
+      }
+    },
+    "Call language": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาที่ใช้โทร"
+          }
+        }
+      }
+    },
+    "Calling Lumi…": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังโทรหาลูมิ…"
+          }
+        }
+      }
+    },
+    "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การโทรต้องใช้ไมโครโฟนและการรู้จำเสียงพูด เปิดให้ Lumina ได้ในการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Couldn't finish on the screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทำบนหน้าจอไม่สำเร็จ"
+          }
+        }
+      }
+    },
+    "Couldn't make the file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างไฟล์ไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't make the image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างภาพไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't run the command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รันคำสั่งไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't search the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาบนเว็บไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't start the call": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มการโทรไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't use the microphone.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ไมโครโฟนไม่ได้"
+          }
+        }
+      }
+    },
+    "Did %lld things": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทำไป %lld อย่าง"
+          }
+        }
+      }
+    },
+    "Didn't run the command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ได้รันคำสั่ง"
+          }
+        }
+      }
+    },
+    "End call": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางสาย"
+          }
+        }
+      }
+    },
+    "Hides the details": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซ่อนรายละเอียด"
+          }
+        }
+      }
+    },
+    "It was too long to finish in one go.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยาวเกินกว่าจะทำเสร็จในครั้งเดียว"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังฟัง"
+          }
+        }
+      }
+    },
+    "Lumina can't make .%@ files here yet. A PDF or CSV works.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตอนนี้ Lumina ยังสร้างไฟล์ .%@ ที่นี่ไม่ได้ ใช้ PDF หรือ CSV ได้"
+          }
+        }
+      }
+    },
+    "Made a PDF": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้าง PDF แล้ว"
+          }
+        }
+      }
+    },
+    "Made a file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างไฟล์แล้ว"
+          }
+        }
+      }
+    },
+    "Made an image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างภาพแล้ว"
+          }
+        }
+      }
+    },
+    "Making a PDF": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้าง PDF"
+          }
+        }
+      }
+    },
+    "Making a file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้างไฟล์"
+          }
+        }
+      }
+    },
+    "Making an image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้างภาพ"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดไมค์"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดไมค์อยู่"
+          }
+        }
+      }
+    },
+    "No output.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีผลลัพธ์"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไว้ก่อน"
+          }
+        }
+      }
+    },
+    "Nothing found.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบอะไร"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Opens the file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดไฟล์"
+          }
+        }
+      }
+    },
+    "Ran %lld commands": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รัน %lld คำสั่งแล้ว"
+          }
+        }
+      }
+    },
+    "Ran a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รันคำสั่งแล้ว"
+          }
+        }
+      }
+    },
+    "Running a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "Searched the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาบนเว็บแล้ว"
+          }
+        }
+      }
+    },
+    "Searching the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังค้นหาบนเว็บ"
+          }
+        }
+      }
+    },
+    "Shows the details": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสดงรายละเอียด"
+          }
+        }
+      }
+    },
+    "Sign in again to run commands.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เข้าสู่ระบบอีกครั้งเพื่อรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "Speak your message": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พูดข้อความของคุณ"
+          }
+        }
+      }
+    },
+    "Speech recognition isn't available right now.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตอนนี้ใช้การรู้จำเสียงพูดไม่ได้"
+          }
+        }
+      }
+    },
+    "Stop listening": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดฟัง"
+          }
+        }
+      }
+    },
+    "Stopped before it finished": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดก่อนเสร็จ"
+          }
+        }
+      }
+    },
+    "Stopped using the screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดใช้หน้าจอแล้ว"
+          }
+        }
+      }
+    },
+    "Tap Lumi to interrupt": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะลูมิเพื่อขัดจังหวะ"
+          }
+        }
+      }
+    },
+    "Tap to interrupt": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะเพื่อขัดจังหวะ"
+          }
+        }
+      }
+    },
+    "The PDF couldn't be drawn.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้าง PDF ไม่ได้"
+          }
+        }
+      }
+    },
+    "The file had nothing in it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์นี้ไม่มีเนื้อหา"
+          }
+        }
+      }
+    },
+    "The file is too long.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์ยาวเกินไป"
+          }
+        }
+      }
+    },
+    "The mic needs microphone and speech recognition access. You can turn them on for Lumina in Settings.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้องอนุญาตให้ใช้ไมโครโฟนและการรู้จำเสียงพูดก่อน เปิดให้ Lumina ได้ในการตั้งค่า"
+          }
+        }
+      }
+    },
+    "This image isn't on this iPhone.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาพนี้ไม่ได้อยู่ใน iPhone เครื่องนี้"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดไมค์"
+          }
+        }
+      }
+    },
+    "Used %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ %@ แล้ว"
+          }
+        }
+      }
+    },
+    "Used your VM's screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้หน้าจอ VM ของคุณแล้ว"
+          }
+        }
+      }
+    },
+    "Using %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังใช้ %@"
+          }
+        }
+      }
+    },
+    "Using your VM's screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังใช้หน้าจอ VM ของคุณ"
+          }
+        }
+      }
+    },
+    "Wants to run a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขอรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "You stopped it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณหยุดไว้"
+          }
+        }
+      }
+    },
+    "your connectors": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเชื่อมต่อของคุณ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

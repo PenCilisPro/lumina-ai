@@ -20,6 +20,12 @@ struct ChatView: View {
     @State private var deepThink = false
     @State private var editingID: String?
     @State private var sendCount = 0
+    /// A call with Lumi, if one is on, and the chat it belongs to.
+    @State private var call: LumiCall?
+    @State private var callChat: String?
+    @Environment(ImagesStore.self) private var images
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var conversation: Conversation? { store.conversation(router.chatID) }
     private var isStreamingHere: Bool { router.chatID != nil && store.streamingID == router.chatID }
@@ -38,13 +44,27 @@ struct ChatView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger,
-                         webSearch: $webSearch, deepThink: $deepThink,
-                         model: model, onModel: setModel,
-                         context: conversation.map { ContextEstimate($0.messages) },
-                         isStreaming: store.isStreaming, editing: editingID != nil,
-                         onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() })
+            if let call {
+                CallBar(call: call, onEnd: endCall)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger,
+                             webSearch: $webSearch, deepThink: $deepThink,
+                             model: model, onModel: setModel,
+                             context: conversation.map { ContextEstimate($0.messages) },
+                             isStreaming: store.isStreaming, editing: editingID != nil,
+                             onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() },
+                             onCall: startCall, lastWritten: lastWritten)
+            }
         }
+        // A reply to something said on the call: Lumi reads it out.
+        .onChange(of: store.isStreaming) { _, on in
+            guard !on, let call, let last = store.conversation(callChat)?.messages.last, last.role == .assistant else { return }
+            call.reply(last.error?.title ?? last.content)
+        }
+        // iOS stops the microphone in the background, so the call ends there.
+        .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
+        .onAppear { if DemoMode.screen.hasPrefix("call") { startCall() } }
         .haptic(.impact(weight: .light), trigger: sendCount)
         // Which connectors the account has, so replies can use them.
         .task { if !connectors.loaded && account.canUse(space: "connectors") { await connectors.load(auth: auth) } }
@@ -56,6 +76,7 @@ struct ChatView: View {
             }
         }
         .onChange(of: router.chatID) {
+            if call != nil && router.chatID != callChat { endCall() }
             if editingID != nil { cancelEdit() }
             ReadAloud.shared.stop()
             AttachmentStore.remove(attachments.map(\.id))
@@ -76,7 +97,9 @@ struct ChatView: View {
                                     thinkingNote: settings.effort.label + (deepThink ? " · Deep Think" : ""),
                                     onEdit: m.role == .user && !store.isStreaming ? { startEdit(m) } : nil,
                                     onRegenerate: m.role == .assistant && !store.isStreaming ? { regenerate(m.id) } : nil,
-                                    onUpgrade: { router.upgrade() })
+                                    onUpgrade: { router.upgrade() },
+                                    pendingCommand: isStreamingHere && m.id == store.streamingMessageID ? store.pendingCommand : nil,
+                                    onCommand: { store.answerCommand($0, always: $1) })
                             .id(m.id)
                             .opacity(editingID != nil && isAfterEdit(m, in: conv) ? 0.45 : 1)
                             .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
@@ -100,7 +123,17 @@ struct ChatView: View {
             .onChange(of: conv.messages.last?.content) {
                 if isStreamingHere { proxy.scrollTo("bottom", anchor: .bottom) }
             }
+            .onChange(of: thingsShown(conv)) {
+                if isStreamingHere { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
+            }
         }
+    }
+
+    /// Rows, files and a command waiting for Allow in the latest reply: each
+    /// makes it taller, so the chat follows.
+    private func thingsShown(_ conv: Conversation) -> Int {
+        let last = conv.messages.last
+        return (last?.steps?.count ?? 0) + (last?.made?.count ?? 0) + (store.pendingCommand == nil ? 0 : 1)
     }
 
     private func isAfterEdit(_ m: ChatMessage, in conv: Conversation) -> Bool {
@@ -115,7 +148,49 @@ struct ChatView: View {
         ConversationStore.Options(model: model, effort: settings.effort, webSearch: webSearch,
                                   deepThink: deepThink,
                                   systemPrompt: settings.systemPromptText(installed: skills.get(settings.skill)),
-                                  connectors: useConnectors)
+                                  connectors: useConnectors,
+                                  tools: ChatAgent.Abilities(
+                                    commands: RunnerClient.isConfigured && account.canUse(space: "code"),
+                                    images: account.canUse(space: "images")),
+                                  images: images)
+    }
+
+    // MARK: - Calls
+
+    private var lastWritten: String? { conversation?.messages.last { $0.role == .user }?.content }
+
+    private func startCall() {
+        guard call == nil, !store.isStreaming else { return }
+        hideKeyboard()
+        let c = LumiCall(language: VoiceLanguage.pick(recent: lastWritten))
+        c.onUtterance = { sayOnCall($0) }
+        callChat = router.chatID
+        router.inCall = true
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
+        Task { await c.start() }
+    }
+
+    private func endCall() {
+        guard let c = call else { return }
+        c.end()
+        if store.streamingID != nil && store.streamingID == callChat { store.stop() }
+        router.inCall = false
+        withAnimation(.spring(duration: 0.35, bounce: 0)) { call = nil }
+    }
+
+    /// What you said goes into the chat like a message. Calls want quick
+    /// answers, so they skip Deep Think and slow models.
+    private func sayOnCall(_ text: String) {
+        var o = options
+        o.voice = true
+        o.deepThink = false
+        o.connectors = false
+        o.effort = .low
+        if LuminaModel.named(o.model).id.hasPrefix("lumina-eclipse") || !account.canUse(model: LuminaModel.named(o.model).id) {
+            o.model = LuminaModel.named("lumina-flash").name
+        }
+        router.chatID = store.send(text: text, attachments: [], to: router.chatID, options: o, auth: auth, account: account)
+        callChat = router.chatID
     }
 
     /// The same switch as Lumina Code (Library → Connectors → "Use in chats

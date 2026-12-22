@@ -7,7 +7,10 @@ import Foundation
 /// session, shows sample chats held in memory (nothing is written to disk
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
-/// drawer, settings, settings-memory, attach or models, or in Lumina Code:
+/// chat-activity (searches and commands under way), chat-activity-open (the
+/// rows opened), chat-command (a command waiting for Allow), chat-files (a
+/// PDF, a CSV and an image made in the chat), mic (dictating), call,
+/// call-listening or call-demo (a call with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
@@ -86,7 +89,10 @@ enum DemoMode {
         July is about 28 weeks away, so that's roughly 700 new words by the exam.
         """)
         remembered.memoryUpdated = true
-        let first = screen == "chat-memory"
+        let activity = activityMessages
+        let first = !activity.isEmpty
+            ? conv(chatID, activityTitle, ago: hour / 60, activity)
+            : screen == "chat-memory"
             ? conv(chatID, "Daily Japanese routine", ago: hour / 6, [
                 ChatMessage(role: .user, content: "I'm learning Japanese and I take the JLPT N4 in July. Give me a 10-minute daily routine."),
                 remembered
@@ -114,6 +120,62 @@ enum DemoMode {
             conv("demo-grid", "Fix a CSS grid overflow", ago: 80 * hour),
             conv("demo-quiz", "Thai football quiz ideas", ago: 120 * hour)
         ]
+    }
+
+    /// Whether the last reply on this screen is still being written.
+    static var streamsReply: Bool { ["chat-activity", "chat-command"].contains(screen) }
+    private static var activityTitle: String { screen == "chat-files" ? "Chiang Mai weekend" : screen.hasPrefix("call") ? "Dinner ideas" : "Is my site up?" }
+
+    /// The chats behind the activity rows, file cards and call screenshots.
+    private static var activityMessages: [ChatMessage] {
+        func ran(_ kind: ActivityStep.Kind, _ subject: String, _ seconds: Int, _ detail: String? = nil, at: Int = 0) -> ActivityStep {
+            var s = ActivityStep(kind: kind, state: .done, subject: subject, detail: detail, at: at)
+            s.ms = seconds * 1000
+            return s
+        }
+        switch screen {
+        case "chat-activity", "chat-activity-open", "chat-command":
+            let intro = "Vercel's status page shows no incidents today. I'll check your site from your own computer too."
+            var reply = ChatMessage(role: .assistant, content: intro + "\n\n")
+            var search = ran(.search, "vercel status today", 3)
+            search.links = [.init(title: "Vercel Status", url: "https://www.vercel-status.com"),
+                            .init(title: "Incident history", url: "https://www.vercel-status.com/history")]
+            let after = reply.content.count
+            var check = ActivityStep(kind: .command, subject: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -3", at: after)
+            if screen == "chat-command" {
+                check.state = .waiting
+                reply.steps = [search, check]
+            } else if screen == "chat-activity" {
+                check.startedAt -= 40_000
+                reply.steps = [search, check]
+            } else {
+                check = ran(.command, check.subject, 46, "HTTP/2 200\ncontent-type: text/html; charset=utf-8\nserver: Vercel", at: after)
+                reply.content += "Your site is up: it answered with 200 OK."
+                reply.steps = [search, check]
+            }
+            return [ChatMessage(role: .user, content: "Is my website up? Check if Vercel has problems too"), reply]
+        case "chat-files":
+            var a = ChatMessage(role: .assistant, content: "Here's the plan as a PDF: two days, one easy hike and five coffee stops. The budget is in the CSV.")
+            a.steps = [ran(.file, "chiang-mai-weekend.pdf", 14), ran(.file, "budget.csv", 3), ran(.image, "A misty mountain temple at sunrise", 9)]
+            var picture = MadeFile(name: "demo-image-0.png", kind: .image, source: "A misty mountain temple at sunrise")
+            picture.imageID = "demo-image-0"
+            let csv = MadeFile(name: "budget.csv", kind: .text, source: "Item,Baht\nGuesthouse,1800\nFood and coffee,1400\nScooter,500\nTemple entry,100")
+            let pdf = MainActor.assumeIsolated { try? MadeFile.make(name: "chiang-mai-weekend.pdf", content: planAnswer) }
+            a.made = [pdf, csv, picture].compactMap { $0 }
+            return [ChatMessage(role: .user, content: "Make me a PDF plan for a Chiang Mai weekend, a budget file and a picture for the cover"), a]
+        case let s where s.hasPrefix("call"):
+            return s == "call-demo" ? [
+                ChatMessage(role: .user, content: "What can I make with eggs?"),
+                ChatMessage(role: .assistant, content: "An omelette, a frittata, or fried rice if you have leftovers.")
+            ] : [
+                ChatMessage(role: .user, content: "What can I make with eggs?"),
+                ChatMessage(role: .assistant, content: "An omelette, a frittata, or fried rice if you have leftovers."),
+                ChatMessage(role: .user, content: "What should I cook tonight with eggs and rice?"),
+                ChatMessage(role: .assistant, content: "Egg fried rice. Use cold rice, a hot pan, and add the soy sauce at the very end. Want the steps in the chat?")
+            ]
+        default:
+            return []
+        }
     }
 
     // Sample replies for the Creations screenshots: a page, a script and a

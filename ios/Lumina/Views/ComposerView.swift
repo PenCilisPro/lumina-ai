@@ -26,7 +26,14 @@ struct ComposerView: View {
     let onCancelEdit: () -> Void
     let onSend: () -> Void
     let onStop: () -> Void
+    /// Starts a call with Lumi.
+    var onCall: () -> Void = {}
+    /// The last thing you wrote, to guess which language you'll speak.
+    var lastWritten: String? = nil
 
+    /// The mic: what you say goes into the box, after what's already there.
+    @State private var dictation = Dictation()
+    @State private var draftBeforeMic = ""
     @State private var busy = false
     @State private var showModels = DemoMode.screen == "models"
     @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills"].contains(DemoMode.screen)
@@ -62,6 +69,8 @@ struct ComposerView: View {
     /// Opening and closing the + menu.
     private var menuAnimation: Animation { Motion.pick(Motion.goo, reduceMotion: reduceMotion) }
     private var streaming: Bool { isStreaming || demoStreaming }
+    /// With nothing to send, the send button's place is the call button.
+    private var offersCall: Bool { !streaming && !editing && !busy && !canSend && !dictation.listening }
 
     /// The + menu's height, for the blob: 48 a row, the dividers, the padding.
     private var menuHeight: CGFloat {
@@ -142,8 +151,7 @@ struct ComposerView: View {
                         .padding(.vertical, 10)
                         .padding(.leading, 4)
 
-                    SendButton(canSend: canSend, isStreaming: streaming, onSend: onSend,
-                               onStop: { if demoStreaming { demoStreaming = false } else { onStop() } })
+                    voiceAndSend
                 }
                 .buttonStyle(.plain)
             }
@@ -187,9 +195,9 @@ struct ComposerView: View {
             }
             .zIndex(1)
 
-            Text("Lumina can make mistakes. Check important info.")
+            Text(verbatim: dictation.problem ?? String(localized: "Lumina can make mistakes. Check important info."))
                 .font(.system(size: 11))
-                .foregroundStyle(Theme.muted)
+                .foregroundStyle(dictation.problem == nil ? Theme.muted : Theme.danger)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -222,7 +230,48 @@ struct ComposerView: View {
         }
         .onChange(of: editing) { _, on in if on { focused = true } }
         .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(menuAnimation) { menuOpen = false } } }
-        .task { await playDemo() }
+        .task {
+            if DemoMode.screen == "mic" { dictation.demo("Plan a weekend in Chiang Mai with good coffee and one easy hike") }
+            await playDemo()
+        }
+    }
+
+    /// The mic, then send, stop or call.
+    private var voiceAndSend: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            MicButton(listening: dictation.listening, action: toggleMic)
+
+            if offersCall {
+                Button(action: onCall) {
+                    Icon("phone", size: 20)
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 42, height: 42)
+                        .background(Circle().fill(Theme.surface))
+                        .contentShape(Circle())
+                }
+                .accessibilityLabel(Text("Call Lumi"))
+                .transition(.iconSwap(reduceMotion: reduceMotion))
+            } else {
+                SendButton(canSend: canSend, isStreaming: streaming,
+                           onSend: { dictation.stop(); onSend() },
+                           onStop: { if demoStreaming { demoStreaming = false } else { onStop() } })
+                    .transition(.iconSwap(reduceMotion: reduceMotion))
+            }
+        }
+        .animation(Motion.pick(Motion.swap, reduceMotion: reduceMotion), value: offersCall)
+        .haptic(.impact(weight: .light), trigger: dictation.listening)
+        .onChange(of: dictation.text) { _, said in
+            guard !said.isEmpty else { return }
+            let base = draftBeforeMic.trimmingCharacters(in: .whitespacesAndNewlines)
+            draft = base.isEmpty ? said : base + " " + said
+        }
+        .onDisappear { dictation.stop() }
+    }
+
+    private func toggleMic() {
+        if dictation.listening { dictation.stop(); return }
+        draftBeforeMic = draft
+        Task { await dictation.start(language: VoiceLanguage.pick(recent: lastWritten)) }
     }
 
     /// Settings › General › Return key sends: a Return typed at the end of
@@ -626,6 +675,33 @@ struct MenuRowStyle: ButtonStyle {
         configuration.label
             .background(Theme.hover.opacity(configuration.isPressed ? 1 : 0))
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// The mic beside send: tap, talk, tap again. While it listens it turns
+/// red, with a ring that breathes.
+struct MicButton: View {
+    let listening: Bool
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var still: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
+
+    var body: some View {
+        Button(action: action) {
+            Icon("mic", size: 20)
+                .foregroundStyle(listening ? Color.white : Theme.text)
+                .frame(width: 42, height: 42)
+                .background(Circle().fill(listening ? Theme.danger : Theme.surface))
+                .background {
+                    if listening && !still {
+                        Circle().fill(Theme.danger.opacity(0.28))
+                            .phaseAnimator([1.0, 1.28]) { v, k in v.scaleEffect(k) } animation: { _ in .easeInOut(duration: 0.8) }
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(listening ? "Stop listening" : "Speak your message"))
     }
 }
 
