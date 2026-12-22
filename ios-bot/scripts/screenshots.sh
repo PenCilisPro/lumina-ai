@@ -67,6 +67,9 @@ record() { # theme screen seconds
 # made-up replies), the list, both chats, the editor, what was passed on, and
 # a recording of one task asking another.
 mkdir -p "$OUT/between-tasks"
+# Quit it first: launching an app that is still open ignores the arguments,
+# so the checks would never run and this would wait forever.
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen task-selftest | tee "$OUT/between-tasks/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/between-tasks/selftest.txt"
 for theme in midnight light; do
@@ -81,6 +84,7 @@ done
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest | tee "$OUT/small-features/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
 for theme in midnight light; do
