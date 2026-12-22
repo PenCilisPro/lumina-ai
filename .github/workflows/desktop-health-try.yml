@@ -1,0 +1,40 @@
+# Measures the published desktop versions (investigation branch only).
+name: Desktop health of released versions
+on:
+  push:
+    branches: ["check/desktop-health"]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["3.6.186", "3.6.207"]
+        scenario: [clean, old, mic, early, call]
+        exclude:
+          - { version: "3.6.186", scenario: mic }
+          - { version: "3.6.186", scenario: early }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.49.1 &
+          gh release download desktop-v${{ matrix.version }} -p "*.zip" -O /tmp/l.zip &
+          curl -sSfL -o jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav &
+          wait
+          mkdir app && 7z x -y -oapp /tmp/l.zip >/dev/null || 7z x -y -oapp "$(cygpath -w /tmp/l.zip)" >/dev/null
+          ls app | head -50
+      - shell: bash
+        env: { HEALTH_REPORT_ONLY: "1" }
+        run: node tools/desktop-health.js app/Lumina.exe ${{ matrix.scenario }} health jfk.wav
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-${{ matrix.version }}-${{ matrix.scenario }}
+          path: health
