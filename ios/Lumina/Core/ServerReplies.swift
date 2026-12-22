@@ -276,6 +276,7 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
         var title: String
         var app: String
         var sending = false
+        var failed = 0
     }
 
     /// From AppDelegate: call when the woken app is done.
@@ -325,8 +326,10 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
     }
 
     private func describe(_ t: ReplyTicket, sending: Bool) -> String? {
-        (try? JSONEncoder().encode(Job(id: t.id, conversation: t.conversation, title: t.title, app: t.app, sending: sending)))
-            .flatMap { String(data: $0, encoding: .utf8) }
+        Self.text(Job(id: t.id, conversation: t.conversation, title: t.title, app: t.app, sending: sending))
+    }
+    private static func text(_ job: Job) -> String? {
+        (try? JSONEncoder().encode(job)).flatMap { String(data: $0, encoding: .utf8) }
     }
     private static func job(_ task: URLSessionTask) -> Job? {
         task.taskDescription.flatMap { try? JSONDecoder().decode(Job.self, from: Data($0.utf8)) }
@@ -355,8 +358,10 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let data = received.removeValue(forKey: task.taskIdentifier) ?? Data()
-        guard error == nil, let job = Self.job(task) else {
-            if let error { NSLog("Lumina background reply: %@", String(describing: error)) }
+        guard let job = Self.job(task) else { return }
+        if let error {
+            NSLog("Lumina background reply: %@", String(describing: error))
+            if (error as? URLError)?.code != .cancelled { again(job, task) }
             return
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
@@ -376,6 +381,22 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
             session.downloadTask(with: Self.waitRequest(job.id, bearer: bearer)).start(as: task.taskDescription ?? "")
         } else if row.status != "stopped" {
             note(job, text: row.content ?? "", ok: row.status == "done")
+        }
+    }
+
+    /// iOS' own transfer service can drop a request, without the server having
+    /// seen it. No connection isn't an error here: iOS waits for one itself.
+    private func again(_ job: Job, _ task: URLSessionTask) {
+        guard job.failed < 3, let req = task.originalRequest else { return }
+        var next = job
+        next.failed += 1
+        guard let description = Self.text(next) else { return }
+        let file = Self.folder.appendingPathComponent(job.id + ".json")
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(job.failed + 1))
+            guard UIApplication.shared.applicationState != .active else { return }
+            if !job.sending { self.session.downloadTask(with: req).start(as: description) }
+            else if FileManager.default.fileExists(atPath: file.path) { self.session.uploadTask(with: req, fromFile: file).start(as: description) }
         }
     }
 

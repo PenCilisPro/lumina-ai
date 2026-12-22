@@ -512,6 +512,7 @@ async function ios(b) {
   /* plain http to this machine, for this copy only */
   const plist = path.join(app, "Info.plist");
   try { execFileSync("/usr/libexec/PlistBuddy", ["-c", "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true", plist]); } catch (e) { /* there already */ }
+  try { execFileSync("codesign", ["--force", "--sign", "-", "--preserve-metadata=entitlements", app], { stdio: "pipe" }); } catch (e) { console.log("codesign: " + e.stderr); }
   const id = execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print CFBundleIdentifier", plist], { encoding: "utf8" }).trim();
   const bot = /bot/i.test(id);
   const NAME = bot ? "Lumina Bot iPhone" : "iPhone";
@@ -528,12 +529,12 @@ async function ios(b) {
   /* Lumina Bot also asks the model for its daily check-in */
   const calls = () => b.calls.filter((c) => /count for me|are you there/.test(JSON.stringify(c.messages[c.messages.length - 1])));
   const picture = (n) => { try { sim("io", udid, "screenshot", path.join(OUT, n + ".png")); } catch (e) { /* only a picture */ } };
-  const fresh = () => { close(); b.reset(); fs.rmSync(file, { force: true }); fs.rmSync(path.join(path.dirname(file), "outbox.json"), { force: true }); };
+  const fresh = async () => { close(); await wait(1500); b.reset(); fs.rmSync(file, { force: true }); fs.rmSync(path.join(path.dirname(file), "outbox.json"), { force: true }); };
   const what = () => ({ rows: b.rows().map((r) => [r.status, r.content]), calls: calls().length, held: held(), saved: replies().map((m) => [m.pending, m.content, m.error]) });
   const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message) + " " + JSON.stringify(what())); picture("fail-" + results.length); } };
 
   await step("iPhone: closed mid-reply", async function () {
-    fresh();
+    await fresh();
     launch("count for me");
     await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
     close();
@@ -545,7 +546,7 @@ async function ios(b) {
   });
 
   await step("iPhone: no connection", async function () {
-    fresh();
+    await fresh();
     b.cut(true);
     launch("are you there");
     await until(() => held(), "the message to wait", 60000);
@@ -558,7 +559,7 @@ async function ios(b) {
   });
 
   await step("iPhone: connection lost mid-reply", async function () {
-    fresh();
+    await fresh();
     launch("count for me");
     await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
     b.cut();
@@ -567,14 +568,19 @@ async function ios(b) {
   });
 
   await step("iPhone: in the background", async function () {
-    fresh();
+    await fresh();
     b.wordMs = 4000;                                          /* longer than iOS lets an app linger */
     launch("count for me");
     await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
     sim("launch", udid, "com.apple.Preferences");
     try { await until(() => b.waits >= 1, "iOS to hold the waiting request", 30000); }
     catch (e) {                                               /* what iOS did with it */
-      try { fs.writeFileSync(path.join(OUT, "ios-log.txt"), sim("spawn", udid, "log", "show", "--last", "1m", "--style", "compact", "--predicate", '(process == "nsurlsessiond" OR process BEGINSWITH "Lumina") AND (eventMessage CONTAINS "ai.lumina" OR eventMessage CONTAINS "background reply")').slice(-200000)); } catch (x) { /* only for reading */ }
+      const keep = (f, get) => { try { fs.writeFileSync(path.join(OUT, f), get().slice(-400000)); } catch (x) { fs.writeFileSync(path.join(OUT, f), String(x.message)); } };
+      const logs = (p) => execFileSync("xcrun", ["simctl", "spawn", udid, "log", "show", "--last", "1m", "--info", "--style", "compact", "--predicate", p], { encoding: "utf8", maxBuffer: 1 << 28 });
+      keep("ios-log.txt", () => logs('process BEGINSWITH "Lumina" AND (eventMessage CONTAINS "ai.lumina" OR eventMessage CONTAINS "ackground")'));
+      keep("ios-log-service.txt", () => logs('process == "nsurlsessiond" OR (process == "launchd_sim" AND eventMessage CONTAINS "nsurlsessiond")'));
+      keep("ios-crashes.txt", () => execFileSync("sh", ["-c", "ls -lt ~/Library/Logs/DiagnosticReports | head -20; f=$(ls -t ~/Library/Logs/DiagnosticReports/nsurlsessiond* | head -1); head -c 20000 \"$f\""], { encoding: "utf8" }));
+      keep("ios-signature.txt", () => execFileSync("sh", ["-c", 'codesign -dvvv --entitlements - "$1" 2>&1', "sh", app], { encoding: "utf8" }));
       throw e;
     }
     await until(() => b.rows()[0].status === "done", "the server to finish", 90000);
