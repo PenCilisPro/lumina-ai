@@ -179,6 +179,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + ".png
 const chats = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("lumina.conversations.v1") || "[]"));
 
 async function scenario(name, fn) {
+  await wait(1500);   /* a closed page saves its chats on the way out: that has to land before the next one starts clean */
   try { await fn(); } catch (e) { check(name, false, String(e && e.stack || e)); }
 }
 
@@ -352,8 +353,8 @@ async function web(b) {
     page = await ctx.newPage();
     await page.goto(b.url + "/index.html");
     await wait(40000);                                        /* supabase-js keeps trying to renew for 30 s */
-    const there = { url: page.url(), chats: (await page.$$(".conv-item")).length, kept: await page.evaluate(() => Object.keys(localStorage)) };
-    check("offline with an expired sign-in: still in the app, not on the landing page", /index\.html/.test(there.url) && there.chats === 1, there);
+    const there = { url: page.url(), chats: await page.$$eval(".conv-item", (e) => e.map((x) => x.textContent.trim())), kept: await page.evaluate(() => Object.keys(localStorage)) };
+    check("offline with an expired sign-in: still in the app, not on the landing page", /index\.html/.test(there.url) && there.chats.length === 1 && /old chat/.test(there.chats[0]), there);
     await ctx.close();
   });
 
