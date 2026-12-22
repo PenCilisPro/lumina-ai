@@ -463,7 +463,7 @@ on("update:download", function () { if (updates) return updates.openDownload(); 
 /* a chat reply finished while the window was in the tray or minimized */
 const notes = new Set();                                /* kept, or the click is lost to garbage collection */
 on("desktop:replyDone", function (e, o) {
-  if (!o || !Notification.isSupported() || (win && win.isFocused())) return false;
+  if (!o || !Notification.isSupported() || (win && !win.isDestroyed() && win.isVisible() && !win.isMinimized())) return false;
   const body = o.ok === false ? "Lumina couldn't finish this reply. Open the chat to try again."
     : String(o.body || "").replace(/```[\s\S]*?(```|$)/g, " [code] ").replace(/[#*_`>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 180) || "Your reply is ready.";
   const n = new Notification({ title: String(o.title || "Lumina").slice(0, 80), body: body });

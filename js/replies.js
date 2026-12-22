@@ -237,14 +237,16 @@
   function shouldAsk() { return pushStatus() === "default" && !read(K_ASKED, "") && supported(); }
   function dontAsk() { write(K_ASKED, "no"); }
 
-  /* a reply ended. On the desktop with the window away, say so natively. */
-  function ended(o) {
-    if (desktop() && desktop().replyDone && document.hidden && pushOn()) {
-      desktop().replyDone({ conversation: o.conversation, title: o.title, body: o.body, ok: o.ok });
-      rest("POST", "rpc/lumina_replies_seen", { p_ids: [o.id] }).catch(function () { /* one extra notification */ });
-      return;
+  /* a reply ended. With its window in the tray or minimized, the desktop
+     app says so itself (desktop/main.js decides) and nobody else has to. */
+  async function ended(o) {
+    let told = false;
+    if (desktop() && desktop().replyDone && pushOn()) {
+      try { told = await desktop().replyDone({ conversation: o.conversation, title: o.title, body: o.body, ok: o.ok }); }
+      catch (e) { told = false; }
     }
-    seen(o.id);
+    if (!told) { seen(o.id); return; }
+    rest("POST", "rpc/lumina_replies_seen", { p_ids: [o.id] }).catch(function () { /* one extra notification */ });
   }
 
   document.addEventListener("visibilitychange", flushSeen);
