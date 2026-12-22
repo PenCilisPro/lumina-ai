@@ -95,7 +95,7 @@ final class VoiceCall: NSObject {
             switch DemoMode.screen {
             case "call-auto":
                 // Thai with English in it, heard without switching anything.
-                language = "th-TH"
+                self.language = "th-TH"
                 heard = "พรุ่งนี้มี meeting กับ client กี่โมงนะ"
                 saying = "สิบโมงเช้าค่ะ เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย"
             case "call-thai":
