@@ -55,6 +55,23 @@ lumina_reports) or with the service key. The table comes from
 `supabase/migrations/20261211020000_lumina_reports.sql`; until it has been
 run the endpoint answers 503 and the app says reports aren't switched on.
 
+The same menu has Edit on what you last said and Try again on the reply
+to it (`ChatStore.edit`, `ChatStore.redo`). Only the newest exchange can
+change: a companion's chat is one long thread, so going back further would
+throw away everything after it. A reply that's replaced takes back the
+to-dos it added or ticked off; anything you added to Calendar, Reminders or
+Clock with Add stays.
+
+Search (⋯ > Search chats, `Views/ChatSearchView.swift`) looks through every
+chat on the phone and opens the chat at the message.
+
+Face ID lock (You > Face ID lock, `Shared/AppLock.swift`, the same file as
+in the main app): asks when you open or come back to the app, with the
+iPhone's passcode as the way back in. The app switcher shows only Lumi
+asleep, the daily check-in's notification doesn't say what it says, a
+call's captions stay off the Lock Screen, a call that's running goes quiet
+until you unlock, and "talk to Lumi" from Siri waits for it.
+
 Group chats (`ChatStore.sendGroup`): each message you send gets one
 reply from every companion in the group, one after another, each in its
 own personality and able to react to what the others just said. Then
@@ -116,6 +133,10 @@ The icon is the crescent-moon face. To change it, replace this one file with
 a 1024×1024 PNG (square corners, no transparency) and keep the name:
 
 `ios-bot/LuminaBot/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
+
+The other icons in You > Appearance > App icon are the `AppIcon-…` sets next
+to it, each with a small `IconPreview-…` picture for the list
+(`Views/AppIconPicker.swift`).
 
 An optional prompt for ChatGPT, if you want one:
 

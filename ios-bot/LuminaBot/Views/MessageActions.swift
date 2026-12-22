@@ -11,6 +11,10 @@ struct MessageActionsOverlay: View {
     var onReact: (String) -> Void
     var onReply: () -> Void
     var onReport: () -> Void
+    /// Change your message, when it's one of the last things you said.
+    var onEdit: (() -> Void)? = nil
+    /// Another version of this reply, when it's the newest.
+    var onRedo: (() -> Void)? = nil
     var onClose: () -> Void
 
     /// Your six most recent reactions, filled up with the usual ones.
@@ -113,6 +117,14 @@ struct MessageActionsOverlay: View {
     private var actions: some View {
         VStack(spacing: 0) {
             row(String(localized: "Reply"), "arrowshape.turn.up.left", action: onReply)
+            if let onEdit {
+                Divider().overlay(Theme.edge)
+                row(String(localized: "Edit"), "pencil", action: onEdit)
+            }
+            if let onRedo {
+                Divider().overlay(Theme.edge)
+                row(String(localized: "Try again"), "arrow.clockwise", action: onRedo)
+            }
             Divider().overlay(Theme.edge)
             row(copied ? String(localized: "Copied") : String(localized: "Copy"),
                 copied ? "checkmark" : "doc.on.doc") {
@@ -211,6 +223,30 @@ struct ReplyBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Cancel reply"))
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+    }
+}
+
+/// Over the message box while you change a message, and an x to leave it.
+struct EditBar: View {
+    var onCancel: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "pencil").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.accent)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Editing your message").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
+                Text("The reply is written again when you send.").font(.system(size: 13)).foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            Button(action: onCancel) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Theme.muted)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Cancel editing"))
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)

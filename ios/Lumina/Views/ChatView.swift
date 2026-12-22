@@ -57,6 +57,7 @@ struct ChatView: View {
         }
         .onChange(of: router.chatID) {
             if editingID != nil { cancelEdit() }
+            ReadAloud.shared.stop()
             AttachmentStore.remove(attachments.map(\.id))
             attachments = []
         }
@@ -137,6 +138,7 @@ struct ChatView: View {
             return
         }
         if let editingID, let id = router.chatID {
+            ReadAloud.shared.stop()
             store.edit(editingID, in: id, text: text, options: options, auth: auth, account: account)
             self.editingID = nil
         } else {
@@ -160,6 +162,7 @@ struct ChatView: View {
 
     private func regenerate(_ messageID: String) {
         guard let id = router.chatID else { return }
+        ReadAloud.shared.stop()
         store.regenerate(messageID, in: id, options: options, auth: auth, account: account)
     }
 }

@@ -49,6 +49,25 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
+# Five small features (Dec 22). First, so they're captured even if a later
+# step runs long. The checks print what failed; "SELFTEST PASS" is needed.
+mkdir -p "$OUT/small-features"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+for theme in midnight light; do
+  for screen in lock settings-lock settings-look search search-jump message-actions message-actions-mine edit-message; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/small-features/${screen}-${theme}.png"
+  done
+done
+# Changing the app icon for real: iOS's note about it, then the Home Screen.
+shot midnight icon-live
+mv "$OUT/icon-live-midnight.png" "$OUT/small-features/"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+sleep 3
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/small-features/icon-live-home-screen.png" || true
+ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -BotScreen "$OUT/small-features" || true
+
 # Claude Duet-style You (Settings) with its pages, the + menu, and the
 # icon-only tab bar (on home and tasks), in every theme. First, so they're
 # captured even if a later step runs long.
@@ -163,4 +182,10 @@ done
 for theme in midnight light; do
   shot "$theme" call-auto
   mv "$OUT/call-auto-${theme}.png" "$OUT/dec22/" || true
+done
+
+# Changing a message, then asking for another version of the reply.
+for theme in midnight light; do
+  record "$theme" edit-demo 14 || true
+  mv "$OUT/edit-demo-${theme}.mp4" "$OUT/small-features/" 2>/dev/null || true
 done

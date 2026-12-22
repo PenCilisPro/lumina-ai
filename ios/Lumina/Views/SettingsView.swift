@@ -62,6 +62,10 @@ struct SettingsView: View {
                         row("General", icon: "gearshape", value: language.displayName)
                     }
                     NavigationLink { DataSettings() } label: { row("Data controls", icon: "lock.shield", value: nil) }
+                    NavigationLink { LockSettings() } label: {
+                        row(LocalizedStringKey(AppLock.shared.title), icon: AppLock.shared.icon,
+                            value: AppLock.shared.isOn ? String(localized: "On") : String(localized: "Off"))
+                    }
                 }
                 .themedRows()
                 Section {
@@ -83,6 +87,7 @@ struct SettingsView: View {
                 case "memory": MemorySettings()
                 case "data": DataSettings()
                 case "account": AccountSettings()
+                case "lock": LockSettings()
                 default: AboutView()
                 }
             }
@@ -400,6 +405,14 @@ struct AppearanceSettings: View {
                 Text("Primary accent used across the interface.")
             }
             .themedRows()
+            Section {
+                AppIconPicker()
+            } header: {
+                Text("App icon")
+            } footer: {
+                Text("How Lumina looks on your Home Screen. Automatic follows your iPhone's light and dark look.")
+            }
+            .themedRows()
         }
         .themedList()
         .navigationTitle("Appearance")
@@ -410,6 +423,7 @@ struct AppearanceSettings: View {
 
 struct ChatSettings: View {
     @Environment(AppSettings.self) private var settings
+    @AppStorage(ReadAloud.speedKey) private var readSpeed = 1.0
 
     var body: some View {
         @Bindable var s = settings
@@ -437,6 +451,16 @@ struct ChatSettings: View {
                 .accessibilityHidden(true)
             } footer: {
                 Text("Size of messages, replies and code in chats and in the message box.")
+            }
+            .themedRows()
+            Section {
+                Picker("Reading speed", selection: $readSpeed) {
+                    ForEach(ReadAloud.speeds, id: \.value) { Text(LocalizedStringKey($0.name)).tag($0.value) }
+                }
+            } header: {
+                Text("Read aloud")
+            } footer: {
+                Text("The speaker button under a reply reads it with your iPhone's voices, in the reply's language. For a more natural voice, download one in iPhone Settings › Accessibility › Read & Speak › Voices.")
             }
             .themedRows()
         }

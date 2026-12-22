@@ -14,7 +14,7 @@ final class NavState {
         case "tasks", "todo-edit": return .tasks
         case "settings", "settings-bottom", "settings-device", "settings-siri", "settings-sound", "settings-voices",
              "settings-look", "theme-demo", "settings-checkin", "settings-memory",
-             "settings-model", "settings-about": return .you
+             "settings-model", "settings-about", "settings-lock": return .you
         default: return .bot
         }
     }()
@@ -112,6 +112,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: LumiAskBridge.ask)) { _ in
             askLumiIfPending()
         }
+        .onChange(of: AppLock.shared.locked) { _, locked in
+            if !locked { askLumiIfPending() }
+        }
         .onChange(of: chat.generating) { _, busy in
             if busy { DailyCheckIn.userChatted() }
             if !busy { askLumiIfPending() }
@@ -123,7 +126,8 @@ struct RootView: View {
     private func askLumiIfPending() {
         guard let text = LumiAskBridge.pending, !DemoMode.isOn else { return }
         nav.tab = .bot
-        guard !chat.generating else { return }
+        // Behind the Face ID lock it waits too: sent once you've unlocked.
+        guard !chat.generating, !AppLock.shared.locked else { return }
         LumiAskBridge.pending = nil
         chat.send(text, companion: companions.active, settings: settings, todos: todos, auth: auth, account: account)
     }

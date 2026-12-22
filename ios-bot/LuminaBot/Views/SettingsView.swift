@@ -5,7 +5,7 @@ import UserNotifications
 /// The pages of You (Settings). The path lives in NavState, above the
 /// screen that rebuilds when the theme changes.
 enum SettingsPage: String, Hashable {
-    case account, model, memory, checkin, look, sound, voices, device, siri, about
+    case account, model, memory, checkin, look, sound, voices, device, lock, siri, about
 
     /// Screenshot mode opens a page (settings-sound, settings-voices …).
     static var demoPath: [SettingsPage] {
@@ -20,6 +20,7 @@ enum SettingsPage: String, Hashable {
         case "settings-memory": return [.memory]
         case "settings-model": return [.model]
         case "settings-about": return [.about]
+        case "settings-lock": return [.lock]
         default: return []
         }
     }
@@ -141,6 +142,10 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsPage.look) { row("Appearance", icon: "paintpalette", value: themeName) }
                     NavigationLink(value: SettingsPage.sound) { row("Voice and sound", icon: "waveform", value: nil) }
                     NavigationLink(value: SettingsPage.device) { row("iPhone access", icon: "iphone", value: nil) }
+                    NavigationLink(value: SettingsPage.lock) {
+                        row(LocalizedStringKey(AppLock.shared.title), icon: AppLock.shared.icon,
+                            value: AppLock.shared.isOn ? String(localized: "On") : String(localized: "Off"))
+                    }
                     NavigationLink(value: SettingsPage.siri) { row("Siri and Action Button", icon: "mic", value: nil) }
                 }
                 Section {
@@ -165,6 +170,7 @@ struct SettingsView: View {
                                         language: String(settings.resolvedCallLanguage.prefix(2)),
                                         onChange: { voiceRefresh += 1 })
                     case .device: devicePage
+                    case .lock: LockSettings(onChange: { DailyCheckIn.lockChanged(companion: companions.active) })
                     case .siri: siriPage
                     case .about: aboutPage
                     }
@@ -368,6 +374,13 @@ struct SettingsView: View {
                 .padding(.vertical, 4)
             } header: {
                 Text("Accent color")
+            }
+            Section {
+                AppIconPicker()
+            } header: {
+                Text("App icon")
+            } footer: {
+                Text("How Lumina Bot looks on your Home Screen.")
             }
         }
         .task {

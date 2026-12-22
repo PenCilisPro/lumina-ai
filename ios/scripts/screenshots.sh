@@ -58,6 +58,25 @@ shot() { # theme screen [extra launch arguments]
   echo "captured ${screen}-${theme}"
 }
 
+# Five small features (Dec 22). First, so they're captured even if a later
+# step runs long. The checks print what failed; "SELFTEST PASS" is needed.
+mkdir -p "$OUT/small-features"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+for theme in lumina-dark light; do
+  for screen in lock settings-lock settings-appearance settings-chat read-aloud; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/small-features/${screen}-${theme}.png"
+  done
+done
+# Changing the app icon for real: iOS's note about it, then the Home Screen.
+shot lumina-dark icon-live
+mv "$OUT/icon-live-lumina-dark.png" "$OUT/small-features/"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+sleep 3
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/small-features/icon-live-home-screen.png" || true
+ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -LuminaScreen "$OUT/small-features" || true
+
 # Claude Duet-style Settings (Dec 21) and the + menu with its pages and the
 # / skills list (Dec 22), in every theme. First, so they're
 # captured even if a later step runs long.

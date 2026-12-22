@@ -39,6 +39,14 @@ struct HomeView: View {
     /// The message you're replying to, shown above the composer.
     @State private var replying: BotMessage.Quote? = nil
     @State private var reporting: BotMessage? = nil
+    /// Your message being changed, with its words in the box.
+    @State private var editing: BotMessage? = nil
+    /// What was in the box before you started changing a message.
+    @State private var draftBeforeEdit = ""
+    /// Search over every chat (ChatSearchView), and the row a result opens.
+    @State private var searching = DemoMode.screen == "search"
+    @State private var jump: String? = nil
+    @State private var found: String? = nil
     /// A call's transcript, opened from its row in the chat.
     /// The one-time "Meet Lumi" hello.
     @State private var meetLumi = false
@@ -105,6 +113,8 @@ struct HomeView: View {
 
     /// Siri, the Action Button or the Control Center button: call Lumi.
     private func startLumiCall() {
+        // Behind the Face ID lock the call waits until you've unlocked.
+        guard !AppLock.shared.locked else { LumiCallBridge.pendingStart = true; return }
         LumiCallBridge.pendingStart = false
         guard !calling else { return }
         companions.activeGroupID = nil
@@ -147,6 +157,7 @@ struct HomeView: View {
                                         openCall = CallRef(id: id)
                                     }
                                     .id(item.id)
+                                    .background { foundMark(item.id) }
                                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
                                   case .message(let m):
                                     MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
@@ -174,6 +185,8 @@ struct HomeView: View {
                                                reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
                                         .equatable()
                                         .id(m.id)
+                                        .background { foundMark(m.id) }
+                                        .opacity(fades(m) ? 0.45 : 1)
                                         .transition(rowTransition(m))
                                   }
                                 }
@@ -199,10 +212,17 @@ struct HomeView: View {
                         toBottom(proxy, Motion.settle)
                     }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+                    .task(id: jump) { await show(jump, proxy) }
                 }
                 if !chat.generating && !focused && group == nil { chips }
                 VStack(spacing: 0) {
                     if !mentionMatches.isEmpty { mentionBar }
+                    if editing != nil {
+                        EditBar { cancelEdit() }
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                     if let q = replying {
                         ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
                             .padding(.horizontal, 12)
@@ -228,6 +248,14 @@ struct HomeView: View {
                                           selected = nil
                                           reporting = m
                                       },
+                                      onEdit: chat.canEdit(m.id, in: threadID) ? {
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                          startEdit(m)
+                                      } : nil,
+                                      onRedo: chat.canRedo(m.id, in: threadID) ? {
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                          redo(m)
+                                      } : nil,
                                       onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
                     .transition(.opacity)
                     .zIndex(2)
@@ -250,6 +278,14 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .sheetBackground()
         }
+        .sheet(isPresented: $searching) {
+            ChatSearchView { hit in open(hit) }
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .onChange(of: threadID) { _, _ in if editing != nil { cancelEdit() } }
         .sheet(isPresented: $showHistory) {
             CallHistoryView(thread: threadID, companion: companion, members: members)
                 .environment(chat)
@@ -276,6 +312,9 @@ struct HomeView: View {
             if LumiCallBridge.pendingStart { startLumiCall() }
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
+        .onChange(of: AppLock.shared.locked) { _, locked in
+            if !locked && LumiCallBridge.pendingStart { startLumiCall() }
+        }
         .fullScreenCover(isPresented: $calling) {
             CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage,
                      autoLanguage: settings.callLanguage == "auto")
@@ -311,6 +350,8 @@ struct HomeView: View {
     /// the lazy list hasn't laid out a row that was just added (a sent message
     /// could stay below the screen until the reply arrived).
     private func toBottom(_ proxy: ScrollViewProxy, _ curve: Animation) {
+        // A search result is being shown further up.
+        guard jump == nil else { return }
         let anim = reduceMotion ? nil : curve
         withAnimation(anim) { proxy.scrollTo("bottom", anchor: .bottom) }
         Task { @MainActor in
@@ -370,6 +411,7 @@ struct HomeView: View {
                     Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
                     Divider()
                 }
+                Button { searching = true } label: { Label("Search chats", systemImage: "magnifyingglass") }
                 Button { showHistory = true } label: {
                     Label("Call history", systemImage: "phone.arrow.down.left")
                 }
@@ -736,8 +778,112 @@ struct HomeView: View {
         focused = true
     }
 
+    // MARK: - Edit, redo and search
+
+    /// Your words go back in the box; what was there comes back after.
+    private func startEdit(_ m: BotMessage) {
+        draftBeforeEdit = draft
+        withAnimation(.spring(duration: 0.3)) {
+            replying = nil
+            editing = m
+        }
+        draft = m.text
+        focused = true
+    }
+
+    private func cancelEdit() {
+        withAnimation(.easeOut(duration: 0.2)) { editing = nil }
+        draft = draftBeforeEdit
+        draftBeforeEdit = ""
+    }
+
+    /// Send while changing a message: the message changes and its reply is
+    /// written again. The same words close the edit and change nothing.
+    private func finishEdit(_ m: BotMessage, _ t: String) {
+        let files = attachments
+        // The chat moved on while you were typing (a call, Siri): keep your words.
+        guard chat.canEdit(m.id, in: threadID) else {
+            withAnimation(.easeOut(duration: 0.2)) { editing = nil }
+            return
+        }
+        cancelEdit()
+        guard t != m.text || !files.isEmpty else { return }
+        attachments = []
+        Feedback.tap(.light)
+        sendBounce += 1
+        if let group {
+            chat.editGroup(m.id, text: t, adding: files, group: group, members: members, settings: settings, todos: todos,
+                           auth: auth, account: account)
+        } else {
+            chat.edit(m.id, text: t, adding: files, companion: companion, settings: settings, todos: todos,
+                      auth: auth, account: account)
+        }
+    }
+
+    private func redo(_ m: BotMessage) {
+        if editing != nil { cancelEdit() }
+        if let group {
+            chat.redoGroup(m.id, group: group, members: members, settings: settings, todos: todos, auth: auth, account: account)
+        } else {
+            chat.redo(m.id, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        }
+    }
+
+    /// While you change a message, the replies it will replace are dimmed.
+    private func fades(_ m: BotMessage) -> Bool {
+        guard editing != nil, m.role == .assistant else { return false }
+        return chat.canRedo(m.id, in: threadID)
+    }
+
+    private func open(_ hit: ChatHit) {
+        searching = false
+        focused = false
+        if hit.isGroup {
+            companions.activeGroupID = hit.thread
+        } else {
+            companions.activeGroupID = nil
+            companions.activeID = hit.thread
+        }
+        jump = hit.message.call.map { "call-" + $0 } ?? hit.message.id
+    }
+
+    /// Scroll to a search result once the sheet is gone and the right chat is
+    /// on screen, and tint the row for a moment.
+    private func show(_ id: String?, _ proxy: ScrollViewProxy) async {
+        guard let id else { return }
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        // Twice, like toBottom: the lazy list only knows a far row's place
+        // once the rows around it have been laid out.
+        proxy.scrollTo(id, anchor: .center)
+        try? await Task.sleep(for: .milliseconds(80))
+        withAnimation(reduceMotion ? nil : Motion.settle) {
+            proxy.scrollTo(id, anchor: .center)
+            found = id
+        }
+        try? await Task.sleep(for: .seconds(1.8))
+        withAnimation(.easeOut(duration: 0.5)) { found = nil }
+        jump = nil
+    }
+
+    @ViewBuilder private func foundMark(_ id: String) -> some View {
+        if found == id {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Theme.accent.opacity(0.16))
+                .padding(.horizontal, 6)
+                .padding(.vertical, -6)
+                .transition(.opacity)
+        }
+    }
+
     private func send(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let m = editing {
+            guard !attaching, !t.isEmpty || m.hasAttachments || !attachments.isEmpty else { return }
+            if dictation.listening { dictation.stop() }
+            finishEdit(m, t)
+            return
+        }
         // While a reply is being written this still sends: the message waits
         // in the chat and the next reply answers it.
         guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
@@ -773,12 +919,42 @@ struct HomeView: View {
         let lastReply = messages.last { $0.role == .assistant }
         switch DemoMode.screen {
         case "message-actions", "emoji-picker": selected = lastReply
+        case "message-actions-mine": selected = messages.last { $0.role == .user }
+        case "edit-message":
+            if let m = messages.last(where: { $0.role == .user }) { startEdit(m) }
+        case "edit-demo":
+            // Change what you said, then ask for another version of the reply.
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                guard let m = messages.last(where: { $0.role == .user }) else { return }
+                startEdit(m)
+                try? await Task.sleep(for: .seconds(1.4))
+                draft = "ugh ok. also remind me to buy a gift for dad before the weekend"
+                try? await Task.sleep(for: .seconds(1.2))
+                send(draft)
+                focused = false
+                try? await Task.sleep(for: .seconds(4.5))
+                if let r = messages.last, r.role == .assistant { redo(r) }
+            }
+        case "search-jump":
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                if let hit = ChatSearch.find("istanbul", in: chat.threads, companions: companions).first { open(hit) }
+            }
         case "report": reporting = lastReply
         case "group-mention": draft = "@"
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
         case "call-auto": calling = true
+        #if DEBUG
+        case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
+        #endif
+        case "icon-live":
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                try? await UIApplication.shared.setAlternateIconName("AppIcon-Frosted")
+            }
         case "send-queue":
             // Send, then send again while the reply is still being written.
             Task {

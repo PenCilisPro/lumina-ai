@@ -42,6 +42,10 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// You sent this while the companion was still answering: it waits, and
     /// the next reply answers it (with anything else sent meanwhile).
     var queued: Bool? = nil
+    /// On a reply: the to-dos it added and ticked off, by id, so asking for
+    /// a new version can take them back instead of adding them twice.
+    var todosAdded: [String]? = nil
+    var todosDone: [String]? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -135,7 +139,8 @@ final class ChatStore {
                 (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
                     (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
                         : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
-                            : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages()))))
+                            : (["search", "search-jump"].contains(DemoMode.screen) ? DemoMode.searchMessages()
+                                : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages())))))
             threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
@@ -144,6 +149,14 @@ final class ChatStore {
     }
 
     func messages(_ companionID: String) -> [BotMessage] { threads[companionID] ?? [] }
+
+    #if DEBUG
+    /// Screenshot mode only: SelfTest sets up a chat to check.
+    func demoSet(_ list: [BotMessage], in cid: String) {
+        guard demo else { return }
+        threads[cid] = list
+    }
+    #endif
 
     /// Screenshot mode, send-demo: send a message and stream a made-up reply,
     /// to record the send, typing and reply animations. No network.
@@ -289,7 +302,8 @@ final class ChatStore {
     /// note a call leaves); `followUp` marks messages that waited while the
     /// last reply was written.
     private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
-                            language: String? = nil, callID: String? = nil, companion: Companion,
+                            language: String? = nil, callID: String? = nil, insteadOf old: String? = nil,
+                            companion: Companion,
                             settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         guard !generating else { return }
         let cid = companion.id
@@ -313,6 +327,9 @@ final class ChatStore {
         }
         if followUp {
             system += "\n\nThey sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said."
+        }
+        if let old, !old.isEmpty {
+            system += "\n\nThey asked for a different version of your last reply. It was: \"\(old.prefix(600))\" Answer their message again, taking a different angle or wording. Don't mention that this is a second try."
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
@@ -338,7 +355,8 @@ final class ChatStore {
             && !voice && checkIn == nil && Self.needsConnectors(trimmed)
         // Memory (MemoryStore): what you've told any companion. A chat can
         // save new facts from your message; a call or a check-in only reads.
-        let memoryUse: ChatMemory = (voice || checkIn != nil) ? .read : .use
+        // A second version of a reply only reads: the first one already saved.
+        let memoryUse: ChatMemory = (voice || checkIn != nil || old != nil) ? .read : .use
         // Recent facts (a new model, a price, a score, the news): the model's
         // own knowledge is months old, so the server searches the web first
         // and the reply is written from what it finds.
@@ -365,9 +383,10 @@ final class ChatStore {
                                           })
             let parsed = ActionParser.parse(r.text)
             var notes: [String] = []
+            var added: [String] = [], done: [String] = []
             var proposals: [DeviceProposal] = []
             if r.error == nil && !r.cancelled {
-                notes = self.apply(parsed.actions, todos: todos)
+                (notes, added, done) = self.apply(parsed.actions, todos: todos)
                 proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
                     .prefix(6).map { $0 }
             }
@@ -384,6 +403,8 @@ final class ChatStore {
                 m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
                 m.text = voice ? Self.joinLines(shown) : shown
                 if !fromCall, !notes.isEmpty { m.notes = notes }
+                m.todosAdded = added.isEmpty ? nil : added
+                m.todosDone = done.isEmpty ? nil : done
                 if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
                 if !fromCall, !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
@@ -438,6 +459,109 @@ final class ChatStore {
         list.removeLast()
         threads[companion.id] = list
         send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    // MARK: - Redo and edit
+
+    /// The newest exchange: what you last said (one message, or several sent
+    /// in a row) and what came back. Only this one can be redone or edited:
+    /// a companion's chat is one long thread, and going back further would
+    /// throw away everything said since.
+    private func lastExchange(_ cid: String) -> (asks: Range<Int>, replies: Range<Int>)? {
+        guard !generating, let list = threads[cid],
+              let last = list.lastIndex(where: { $0.role == .user }), list[last].call == nil else { return nil }
+        var first = last
+        while first > 0, list[last].checkIn == nil, list[first - 1].role == .user,
+              list[first - 1].call == nil, list[first - 1].checkIn == nil { first -= 1 }
+        let replies = (last + 1)..<list.count
+        // Something it started on the phone or the VM is still going.
+        guard !list[replies].contains(where: { ($0.proposals ?? []).contains { $0.status == .working } }) else { return nil }
+        // One to one there's one reply; more after it (a check-in that came
+        // later) stays, so the exchange before it is closed.
+        guard replies.count <= 1 || list[replies].allSatisfy({ $0.speaker != nil }) else { return nil }
+        return (first..<(last + 1), replies)
+    }
+
+    /// Whether this reply can be written again.
+    func canRedo(_ id: String, in cid: String) -> Bool {
+        guard let e = lastExchange(cid), let list = threads[cid] else { return false }
+        return list[e.replies].contains { $0.id == id }
+    }
+
+    /// Whether this message of yours can still be changed.
+    func canEdit(_ id: String, in cid: String) -> Bool {
+        guard let e = lastExchange(cid), let list = threads[cid] else { return false }
+        return list[e.asks].contains { $0.id == id && $0.checkIn == nil }
+    }
+
+    /// Takes replies off the end of the chat, with what they did to your list
+    /// and the emoji they put on your message. What you added to Calendar,
+    /// Reminders or Clock stays: you tapped Add on that yourself.
+    func rewind(from i: Int, in cid: String, todos: TodoStore) {
+        guard var list = threads[cid], i < list.count else { return }
+        let dropped = Array(list[i...])
+        list.removeSubrange(i...)
+        for m in dropped.reversed() {
+            for id in m.todosAdded ?? [] where todos.items.contains(where: { $0.id == id && !$0.done }) { todos.delete(id) }
+            for id in m.todosDone ?? [] where todos.items.contains(where: { $0.id == id && $0.done }) { todos.toggle(id) }
+        }
+        if let u = list.lastIndex(where: { $0.role == .user }),
+           let who = list[u].botReactor, dropped.contains(where: { $0.speaker == nil || $0.speaker == who }) {
+            list[u].botReaction = nil
+            list[u].botReactor = nil
+        }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Ask for another version of the last reply.
+    func redo(_ id: String, companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+        let cid = companion.id
+        guard canRedo(id, in: cid), let e = lastExchange(cid), let list = threads[cid] else { return }
+        let asked = list[e.asks], old = list[e.replies.lowerBound].text
+        rewind(from: e.replies.lowerBound, in: cid, todos: todos)
+        if demo { demoReply(in: cid, answer: DemoMode.redoneText, searching: false); return }
+        startReply(said: asked.map(\.raw).joined(separator: "\n"), checkIn: asked.last?.checkIn, insteadOf: old,
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    /// Change what you said; the reply to it is written again.
+    func edit(_ id: String, text: String, adding files: [Attachment] = [], companion: Companion, settings: BotSettings,
+              todos: TodoStore, auth: AuthService, account: AccountState) {
+        let cid = companion.id
+        guard let e = lastExchange(cid), change(id, to: text, adding: files, in: cid, todos: todos) else { return }
+        if demo { demoReply(in: cid, answer: DemoMode.editedReplyText, searching: false); return }
+        let said = (threads[cid] ?? [])[e.asks].map(\.raw).joined(separator: "\n")
+        startReply(said: said, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    /// In a group, from this reply on: whoever spoke before it keeps their line.
+    func redoGroup(_ id: String, group: BotGroup, members: [Companion], settings: BotSettings, todos: TodoStore,
+                   auth: AuthService, account: AccountState) {
+        guard canRedo(id, in: group.id), let i = threads[group.id]?.firstIndex(where: { $0.id == id }) else { return }
+        rewind(from: i, in: group.id, todos: todos)
+        runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+    }
+
+    func editGroup(_ id: String, text: String, adding files: [Attachment] = [], group: BotGroup, members: [Companion],
+                   settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard change(id, to: text, adding: files, in: group.id, todos: todos) else { return }
+        runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+    }
+
+    /// The change itself: the replies go, the message says the new thing.
+    private func change(_ id: String, to text: String, adding files: [Attachment], in cid: String, todos: TodoStore) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canEdit(id, in: cid), let e = lastExchange(cid),
+              let m = threads[cid]?.first(where: { $0.id == id }), !t.isEmpty || m.hasAttachments || !files.isEmpty else { return false }
+        rewind(from: e.replies.lowerBound, in: cid, todos: todos)
+        edit(id, in: cid) { m in
+            m.text = t
+            m.raw = t
+            if !files.isEmpty { m.attachments = (m.attachments ?? []) + files }
+        }
+        persist()
+        return true
     }
 
     /// What a call added or proposed, as a chat message with the line you
@@ -501,22 +625,25 @@ final class ChatStore {
         return names.contains { t.contains($0) } || words.contains { t.contains($0) }
     }
 
-    private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> [String] {
-        var notes: [String] = []
+    /// What it did, in words for the chat, and the ids of the to-dos it touched.
+    private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> (notes: [String], added: [String], done: [String]) {
+        var notes: [String] = [], added: [String] = [], done: [String] = []
         for a in actions.prefix(8) {
             switch a {
             case let .add(title, due, allDay):
                 let item = todos.add(title: title, due: due, allDay: allDay, remind: due != nil, byCompanion: true)
+                added.append(item.id)
                 notes.append(String(localized: "Added: ") + item.title + (item.dueText.map { " · " + $0 } ?? ""))
             case let .done(title):
                 if let item = todos.complete(matching: title) {
+                    done.append(item.id)
                     notes.append(String(localized: "Done: ") + item.title)
                 }
             case .propose, .react:
                 continue
             }
         }
-        return notes
+        return (notes, added, done)
     }
 
     /// Add (or Run) or Not now on a proposal. Only a tap on Add touches the

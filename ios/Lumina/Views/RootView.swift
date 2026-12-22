@@ -85,7 +85,7 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case "chat", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case let s where s.hasPrefix("settings"): sheet = .settings
         case let s where s.hasPrefix("tasks"): tab = .tasks
@@ -168,6 +168,14 @@ struct RootView: View {
                 .themedSheet()
         }
         .task { await playTabsDemo() }
+        .task {
+            #if DEBUG
+            if DemoMode.screen == "selftest" { await SelfTest.run() }
+            #endif
+            guard DemoMode.screen == "icon-live" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            try? await UIApplication.shared.setAlternateIconName("AppIcon-Lumi")
+        }
         .task {
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)

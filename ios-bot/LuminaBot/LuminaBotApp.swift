@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         ErrorReporter.start()
+        AppLock.shared.start()
         DailyCheckIn.registerBackgroundTask()
         return true
     }

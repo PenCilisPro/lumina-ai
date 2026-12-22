@@ -167,6 +167,14 @@ struct MessageView: View {
                 try? await Task.sleep(for: .seconds(1.5))
                 withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied = 0 }
             }
+            let reading = ReadAloud.shared.messageID == message.id || DemoMode.screen == "read-aloud"
+            Button {
+                ReadAloud.shared.toggle(message.id, text: message.content)
+            } label: {
+                Icon(reading ? "stop.circle" : "speaker.wave.2", size: 19)
+                    .foregroundStyle(reading ? Theme.accent : Theme.muted)
+            }
+            .accessibilityLabel(LocalizedStringKey(reading ? "Stop reading" : "Read aloud"))
             ShareLink(item: message.content) {
                 Icon("square.and.arrow.up", size: 19)
             }

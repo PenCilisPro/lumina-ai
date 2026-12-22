@@ -1241,6 +1241,46 @@
         }
       }
     },
+    "After %lld minutes": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก %lld นาที"
+          }
+        }
+      }
+    },
+    "After 1 hour": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก 1 ชั่วโมง"
+          }
+        }
+      }
+    },
+    "After 1 minute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก 1 นาที"
+          }
+        }
+      }
+    },
+    "App icon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไอคอนแอป"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "bn": {
@@ -1841,6 +1881,16 @@
         }
       }
     },
+    "Asks for Face ID when you open Lumina or come back to it. Your iPhone's passcode always works too, so you can't get locked out. Your chats are also hidden in the app switcher.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขอ Face ID เมื่อคุณเปิด Lumina หรือกลับเข้ามา ใช้รหัสผ่านของ iPhone แทนได้เสมอ จึงไม่มีทางถูกล็อกออกจากแอป และแชตของคุณจะถูกซ่อนในหน้าสลับแอปด้วย"
+          }
+        }
+      }
+    },
     "At least 8 characters": {
       "localizations": {
         "bn": {
@@ -2041,6 +2091,16 @@
         }
       }
     },
+    "Aurora": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสงเหนือ"
+          }
+        }
+      }
+    },
     "Auto (iPhone language)": {
       "localizations": {
         "bn": {
@@ -2137,6 +2197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动（iPhone 语言）"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตโนมัติ"
           }
         }
       }
@@ -6171,6 +6241,106 @@
         }
       }
     },
+    "Default model": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ডিফল্ট মডেল"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardmodell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo predeterminado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle par défaut"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिफ़ॉल्ट मॉडल"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model bawaan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modello predefinito"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトのモデル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본 모델"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domyślny model"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo padrão"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель по умолчанию"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โมเดลเริ่มต้น"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varsayılan model"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô hình mặc định"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认模型"
+          }
+        }
+      }
+    },
     "Defensive security, code audits and CTFs": {
       "localizations": {
         "bn": {
@@ -9011,6 +9181,16 @@
         }
       }
     },
+    "Face ID lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วย Face ID"
+          }
+        }
+      }
+    },
     "Fast and smarter: plans, checks, then answers": {
       "localizations": {
         "bn": {
@@ -9307,6 +9487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速回复，推理最少"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เร็วขึ้น"
           }
         }
       }
@@ -9617,6 +9807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "จากแชต"
+          }
+        }
+      }
+    },
+    "Frosted moon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จันทร์แก้วฝ้า"
           }
         }
       }
@@ -10521,6 +10721,16 @@
         }
       }
     },
+    "How Lumina looks on your Home Screen. Automatic follows your iPhone's light and dark look.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หน้าตาของ Lumina บนหน้าจอโฮม แบบอัตโนมัติจะเปลี่ยนตามโหมดสว่างและมืดของ iPhone"
+          }
+        }
+      }
+    },
     "How can I help you today?": {
       "localizations": {
         "bn": {
@@ -11421,6 +11631,106 @@
         }
       }
     },
+    "Large": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "বড়"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groß"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बड़ा"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크게"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duży"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крупный"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใหญ่"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büyük"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大"
+          }
+        }
+      }
+    },
     "Legacy · the original Aurora": {
       "localizations": {
         "bn": {
@@ -11821,6 +12131,16 @@
         }
       }
     },
+    "Lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อก"
+          }
+        }
+      }
+    },
     "Log out": {
       "localizations": {
         "bn": {
@@ -12217,6 +12537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lumina 可能会出错，请核实重要信息。"
+          }
+        }
+      }
+    },
+    "Lumina is locked": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina ถูกล็อกอยู่"
           }
         }
       }
@@ -13781,6 +14111,16 @@
         }
       }
     },
+    "Night star": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดาวกลางคืน"
+          }
+        }
+      }
+    },
     "No Lumina Code sessions yet.": {
       "localizations": {
         "bn": {
@@ -14177,6 +14517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "无技能"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปกติ"
           }
         }
       }
@@ -14987,6 +15337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "每次对话开始时发送给模型的可选指令。"
+          }
+        }
+      }
+    },
+    "Passcode lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วยรหัสผ่าน"
           }
         }
       }
@@ -16591,6 +16951,26 @@
         }
       }
     },
+    "Read aloud": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านออกเสียง"
+          }
+        }
+      }
+    },
+    "Reading speed": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ความเร็วในการอ่าน"
+          }
+        }
+      }
+    },
     "Regenerate": {
       "localizations": {
         "bn": {
@@ -17587,6 +17967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复长度"
+          }
+        }
+      }
+    },
+    "Right away": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทันที"
           }
         }
       }
@@ -19111,6 +19501,16 @@
         }
       }
     },
+    "Set a passcode on your iPhone first (Settings › Face ID & Passcode). The lock uses it as the way back in.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งรหัสผ่านบน iPhone ก่อน (การตั้งค่า › Face ID และรหัส) เพราะการล็อกใช้รหัสนี้เป็นทางเข้าสำรอง"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "bn": {
@@ -20321,6 +20721,116 @@
         }
       }
     },
+    "Slower": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ช้าลง"
+          }
+        }
+      }
+    },
+    "Small": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ছোট"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petite"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छोटा"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kecil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piccola"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작게"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mały"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeno"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маленький"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เล็ก"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhỏ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小"
+          }
+        }
+      }
+    },
     "Something went wrong (%lld).": {
       "localizations": {
         "bn": {
@@ -20917,6 +21427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止生成"
+          }
+        }
+      }
+    },
+    "Stop reading": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดอ่าน"
           }
         }
       }
@@ -21731,6 +22251,16 @@
         }
       }
     },
+    "That didn't work. Try again.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สำเร็จ ลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "The highest limits": {
       "localizations": {
         "bn": {
@@ -22027,6 +22557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型返回了空回复，请重试。"
+          }
+        }
+      }
+    },
+    "The speaker button under a reply reads it with your iPhone's voices, in the reply's language. For a more natural voice, download one in iPhone Settings › Accessibility › Read & Speak › Voices.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปุ่มลำโพงใต้คำตอบจะอ่านคำตอบด้วยเสียงของ iPhone ตามภาษาของคำตอบ ถ้าอยากได้เสียงที่เป็นธรรมชาติขึ้น ดาวน์โหลดเพิ่มได้ที่ การตั้งค่า iPhone › การช่วยการเข้าถึง › อ่านและพูด › เสียง"
           }
         }
       }
@@ -23231,6 +23771,16 @@
         }
       }
     },
+    "Touch ID lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วย Touch ID"
+          }
+        }
+      }
+    },
     "Try Lumina": {
       "localizations": {
         "bn": {
@@ -23527,6 +24077,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "土耳其语"
+          }
+        }
+      }
+    },
+    "Turn off the lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดการล็อก"
+          }
+        }
+      }
+    },
+    "Turn on the lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการล็อก"
+          }
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกด้วย Face ID"
+          }
+        }
+      }
+    },
+    "Unlock with Touch ID": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกด้วย Touch ID"
+          }
+        }
+      }
+    },
+    "Unlock with passcode": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกด้วยรหัสผ่าน"
+          }
+        }
+      }
+    },
+    "Unlock your chats": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกแชตของคุณ"
           }
         }
       }
@@ -25331,6 +25941,16 @@
         }
       }
     },
+    "White moon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จันทร์ขาว"
+          }
+        }
+      }
+    },
     "Who are they? How do they talk?": {
       "localizations": {
         "bn": {
@@ -26127,6 +26747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的对话保存在此设备上。"
+          }
+        }
+      }
+    },
+    "Your iPhone couldn't change the icon. Try again in a moment.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone เปลี่ยนไอคอนไม่ได้ ลองใหม่อีกสักครู่"
           }
         }
       }

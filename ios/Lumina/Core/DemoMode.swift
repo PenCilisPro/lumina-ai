@@ -16,7 +16,10 @@ import Foundation
 /// (ios/scripts/animations.sh), anim-tabs, anim-chips, anim-plus, anim-send
 /// or anim-copy, which play the animation a few times on their own; launch
 /// (the start-up splash, ios/scripts/launch.sh; the splash is off on every
-/// other screen). `-set.theme light` picks the theme, as the Settings
+/// other screen); lock (the Face ID lock's cover), lock-live (the same with
+/// iOS's real prompt), settings-lock, read-aloud (a reply being read),
+/// icon-live (changes the app icon for real) or selftest (Core/SelfTest.swift,
+/// prints and quits). `-set.theme light` picks the theme, as the Settings
 /// screen would; `-set.codeSkill <id>` turns a skill on in Code.
 enum DemoMode {
     static let isOn: Bool = {

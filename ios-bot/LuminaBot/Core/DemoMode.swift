@@ -14,7 +14,9 @@ import Foundation
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
 /// launch screen, ios/scripts/launch.sh; that splash is off on every other
-/// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi) or signin. `-set.theme light` picks the theme.
+/// screen), checkin (the companion's daily check-in, texting first), settings-checkin, meet-lumi (the one-time hello from Lumi), search and search-jump (a result opened in its chat),
+/// message-actions-mine, edit-message, edit-demo, lock (the Face ID lock's cover), lock-live (the same with iOS's real
+/// prompt), settings-lock, icon-live (changes the app icon for real), selftest (Core/SelfTest.swift, prints and quits) or signin. `-set.theme light` picks the theme.
 enum DemoMode {
     static let isOn: Bool = {
         #if DEBUG
@@ -66,6 +68,31 @@ enum DemoMode {
 
     /// The daily check-in the companion wrote, in screenshot mode.
     static let checkInText = "Did the football script get done? You wanted it out before Friday. Mai's invoice is still open from yesterday too."
+
+    /// The replies in edit-demo: after changing a message, then after Try again.
+    static let editedReplyText = "Dad it is. It's on Friday at noon, so Saturday's your backup. Does he need anything, or is this a surprise?"
+    static let redoneText = "Got it, gift for dad on Friday at noon. A decent coffee grinder is a safe start if you need one."
+
+    /// A few days of chat to search, on the search and search-jump screens.
+    static func searchMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ hours: Double) -> Date { now.addingTimeInterval(-hours * 3600) }
+        func me(_ t: String, _ h: Double) -> BotMessage { BotMessage(role: .user, text: t, raw: t, createdAt: ago(h)) }
+        func lumi(_ t: String, _ h: Double) -> BotMessage { BotMessage(role: .assistant, text: t, raw: t, createdAt: ago(h)) }
+        return [
+            me("need to finish the football script before friday, it's about the 2005 Istanbul final", 74),
+            lumi("Good pick, that comeback still sounds made up. Want me to hold you to it?", 74),
+            me("yes pls", 73.9),
+            lumi("Deal. Sleep on the hook and we'll sort it tomorrow.", 73.9),
+            me("what should I eat, I have eggs and rice", 50),
+            lumi("Fried rice. Day-old rice if you've got it, egg in first, soy at the end. Ten minutes.", 50),
+            me("ok the script is half done", 28),
+            lumi("Half a script beats a perfect idea. What's the last line so far?", 28),
+            me("\"and nobody in the stadium sat down again\"", 27.9),
+            lumi("Oh that's good. Don't touch it, end there.", 27.9),
+            me("can you remind me to renew the domain", 20),
+            lumi("It's on your list for Friday morning.", 20)
+        ] + messages()
+    }
 
     /// Yesterday's chat, then Lumi texting first this morning.
     static func checkInMessages(now: Date = Date()) -> [BotMessage] {
