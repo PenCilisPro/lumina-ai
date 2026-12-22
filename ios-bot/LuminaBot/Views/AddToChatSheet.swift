@@ -7,9 +7,10 @@ enum AddRoute: Hashable { case connectors, skills, models }
 extension AddRoute: Identifiable { var id: Self { self } }
 
 /// The + menu, like the main Lumina app's: a card that rises from the +
-/// above the message box. Camera, Photos and Files, a line, then
-/// Connectors, Skills, the model and the VM's screen. Connectors, Skills
-/// and Model open their page in a sheet.
+/// above the message box. The model on top, Camera, Photos and Files, then
+/// Skills, Connectors and the VM's screen behind "Show more". Model and
+/// Skills open their list inside the same card, with ‹ to come back;
+/// Connectors opens its page in a sheet.
 struct AddMenu: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -23,8 +24,16 @@ struct AddMenu: View {
     let onRoute: (AddRoute) -> Void
     /// Opens the VM's live screen; nil when no VM is set up.
     let onScreen: (() -> Void)?
+    /// Closes the menu (after picking a model or a skill).
+    let onClose: () -> Void
+
+    enum Page { case main, model, skills }
+    @State private var page: Page = DemoMode.screen == "attach-model" ? .model
+        : DemoMode.screen == "attach-skills" ? .skills : .main
+    @State private var showTools = DemoMode.screen == "attach-more"
 
     static let width: CGFloat = 272
+    private static let pageMax: CGFloat = 340
 
     private var imageCount: Int { attachments.filter { $0.kind == .image }.count }
     private var imagesFull: Bool {
@@ -32,6 +41,9 @@ struct AddMenu: View {
     }
     private var filesFull: Bool { attachments.count >= AttachmentStore.maxFiles }
     private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
+    private var hasTools: Bool { !inGroup || onScreen != nil }
+    /// The tools show at once when a skill is on.
+    private var toolsShown: Bool { showTools || (!inGroup && !settings.skill.isEmpty) }
 
     /// "On", "Off", or "Add" before any app is connected.
     private var connectorsDetail: String {
@@ -42,30 +54,147 @@ struct AddMenu: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if hasCamera {
-                AddMenuRow(title: "Camera", icon: "camera", off: imagesFull) { onPick(.camera) }
-            }
-            AddMenuRow(title: "Photos", icon: "photo", off: imagesFull) { onPick(.photos) }
-            AddMenuRow(title: "Files", icon: "paperclip", off: filesFull) { onPick(.files) }
-
-            Rectangle().fill(Theme.edge).frame(height: 1)
-                .padding(.vertical, 6).padding(.horizontal, 18)
-
-            if !inGroup {
-                AddMenuRow(title: "Connectors", icon: "square.grid.2x2", detail: connectorsDetail) { onRoute(.connectors) }
-                AddMenuRow(title: "Skills", icon: "square.stack.3d.up",
-                           detail: BotSkill.key(settings.skill)?.label) { onRoute(.skills) }
-            }
-            AddMenuRow(title: "Model", icon: "cpu", detail: settings.modelInfo.shortName) { onRoute(.models) }
-            if let onScreen {
-                AddMenuRow(title: "Your VM's screen", icon: "display") { onScreen() }
+            switch page {
+            case .main: mainPage
+            case .model: modelPage
+            case .skills: skillsPage
             }
         }
         .padding(.vertical, 8)
         .frame(width: Self.width)
         .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
+        .animation(.snappy(duration: 0.22), value: page)
+        .animation(.snappy(duration: 0.22), value: toolsShown)
         .task { await connectors.load(auth: auth) }
+    }
+
+    @ViewBuilder private var mainPage: some View {
+        AddMenuRow(title: "Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true) { page = .model }
+        AddMenuSectionLine()
+        if hasCamera {
+            AddMenuRow(title: "Camera", icon: "camera", off: imagesFull) { onPick(.camera) }
+            AddMenuRowLine()
+        }
+        AddMenuRow(title: "Photos", icon: "photo", off: imagesFull) { onPick(.photos) }
+        AddMenuRowLine()
+        AddMenuRow(title: "Files", icon: "paperclip", off: filesFull) { onPick(.files) }
+        if hasTools {
+            AddMenuSectionLine()
+            if toolsShown {
+                if !inGroup {
+                    AddMenuRow(title: "Skills", icon: "square.stack.3d.up",
+                               detail: BotSkill.key(settings.skill)?.label, chevron: true) { page = .skills }
+                    AddMenuRowLine()
+                    AddMenuRow(title: "Connectors", icon: "square.grid.2x2", detail: connectorsDetail, chevron: true) {
+                        onRoute(.connectors)
+                    }
+                }
+                if let onScreen {
+                    if !inGroup { AddMenuRowLine() }
+                    AddMenuRow(title: "Your VM's screen", icon: "display") { onScreen() }
+                }
+            } else {
+                AddMenuRow(title: "Show more", icon: "ellipsis") { showTools = true }
+            }
+        }
+    }
+
+    @ViewBuilder private var modelPage: some View {
+        AddMenuBackRow(title: "Model") { page = .main }
+        AddMenuSectionLine()
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(Array(BotSettings.models.enumerated()), id: \.element.id) { i, m in
+                    if i > 0 { AddMenuRowLine() }
+                    modelRow(m)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(CGFloat(BotSettings.models.count) * 48.5, Self.pageMax))
+    }
+
+    private func modelRow(_ m: LuminaModel) -> some View {
+        let locked = !account.canUse(model: m.id)
+        let chosen = settings.model == m.id
+        return Button {
+            settings.model = m.id
+            onClose()
+        } label: {
+            HStack(spacing: 10) {
+                Text(verbatim: m.shortName)
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
+                } else if locked {
+                    Text(verbatim: Plans.cheapest(forModel: m.id).label)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                    Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .disabled(locked)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    @ViewBuilder private var skillsPage: some View {
+        AddMenuBackRow(title: "Skills") { page = .main }
+        AddMenuSectionLine()
+        ScrollView {
+            VStack(spacing: 0) {
+                AddSkillRow(skill: nil) { onClose() }
+                ForEach(BotSkill.all) { s in
+                    AddMenuRowLine()
+                    AddSkillRow(skill: s) { onClose() }
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(CGFloat(BotSkill.all.count + 1) * 48.5, Self.pageMax))
+    }
+}
+
+/// A skill to pick in the + menu or the / list (nil is no skill).
+struct AddSkillRow: View {
+    @Environment(BotSettings.self) private var settings
+    let skill: BotSkill?
+    let then: () -> Void
+
+    var body: some View {
+        let chosen = settings.skill == (skill?.key ?? "")
+        Button {
+            settings.skill = skill?.key ?? ""
+            then()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: skill?.icon ?? "circle.slash")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 26)
+                Text(verbatim: skill?.label ?? String(localized: "No skill"))
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 
@@ -75,6 +204,8 @@ struct AddMenuRow: View {
     let icon: String
     var detail: String? = nil
     var off = false
+    /// A › on the right: the row opens a list.
+    var chevron = false
     let action: () -> Void
 
     var body: some View {
@@ -96,6 +227,11 @@ struct AddMenuRow: View {
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                 }
+                if chevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
             }
             .padding(.horizontal, 18)
             .frame(height: 48)
@@ -107,8 +243,49 @@ struct AddMenuRow: View {
     }
 }
 
+/// ‹ and the page's name, on top of a list inside the + menu.
+struct AddMenuBackRow: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 26)
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .accessibilityLabel(Text("Back"))
+    }
+}
+
+/// A thin line between two rows, from where the names start.
+struct AddMenuRowLine: View {
+    var body: some View {
+        Rectangle().fill(Theme.edge).frame(height: 0.5).padding(.leading, 58).padding(.trailing, 18)
+    }
+}
+
+/// The line between the menu's groups.
+struct AddMenuSectionLine: View {
+    var body: some View {
+        Rectangle().fill(Theme.edge).frame(height: 1)
+            .padding(.vertical, 6).padding(.horizontal, 18)
+    }
+}
+
 /// A soft highlight while a menu row is held down.
-private struct AddMenuRowStyle: ButtonStyle {
+struct AddMenuRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(Theme.hover.opacity(configuration.isPressed ? 1 : 0))

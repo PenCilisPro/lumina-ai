@@ -11,7 +11,7 @@ struct HomeView: View {
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
 
-    @State private var draft = ""
+    @State private var draft = DemoMode.screen == "slash" ? "/" : ""
     /// The mic beside Send types what you say into the box; nothing sends on its own.
     @State private var dictation = Dictation()
     @State private var draftBeforeDictation = ""
@@ -19,7 +19,7 @@ struct HomeView: View {
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
     /// The + menu above the message box, like the main Lumina app's.
-    @State private var menuOpen = DemoMode.screen == "attach"
+    @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills"].contains(DemoMode.screen)
     /// Connectors, Skills or Model, opened from the + menu in a sheet.
     @State private var addRoute: AddRoute? = {
         switch DemoMode.screen {
@@ -608,12 +608,18 @@ struct HomeView: View {
                             onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
                                 closeMenu()
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chat.showScreen = true }
-                            } : nil)
+                            } : nil,
+                            onClose: { closeMenu() })
                     .padding(.bottom, 10)
                     .transition(menuTransition)
+                } else if slashOpen {
+                    slashMenu
+                        .padding(.bottom, 10)
+                        .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
                 }
             }
             .frame(width: AddMenu.width, height: 0, alignment: .bottomLeading)
+            .animation(.easeOut(duration: 0.15), value: slashOpen)
         }
         .zIndex(1)
         .overlay(alignment: .top) {
@@ -660,6 +666,43 @@ struct HomeView: View {
     }
 
     private func closeMenu() { withAnimation(menuAnimation) { menuOpen = false } }
+
+    // MARK: - / skills
+
+    /// Skills matching what's typed after a leading "/" (one word), in one-to-one chats.
+    private var slashMatches: [BotSkill] {
+        guard group == nil, draft.hasPrefix("/"), !draft.contains(" "), !draft.contains("\n") else { return [] }
+        let q = String(draft.dropFirst()).lowercased()
+        return q.isEmpty ? BotSkill.all : BotSkill.all.filter { $0.label.lowercased().contains(q) || $0.key.contains(q) }
+    }
+
+    private var slashOpen: Bool { !chat.generating && !slashMatches.isEmpty }
+
+    /// Typing / in the box: the skills, narrowed as you type; picking one
+    /// turns it on and clears the /word. Same card as the + menu.
+    private var slashMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Skills")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(slashMatches.enumerated()), id: \.element.id) { i, s in
+                        if i > 0 { AddMenuRowLine() }
+                        AddSkillRow(skill: s) { draft = "" }
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(CGFloat(slashMatches.count) * 48.5, 290))
+        }
+        .padding(.vertical, 8)
+        .frame(width: AddMenu.width)
+        .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
+    }
 
     /// Camera, Photos or Files: close the menu, then open the picker.
     private func pick(_ source: AttachSource) {

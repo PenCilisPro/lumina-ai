@@ -55,6 +55,12 @@ struct AvatarPainter {
     let b: Color
     let animate: Bool
     var face: FaceStyle = FaceStyle.at(0)
+    /// Lumi's moon on a light screen: no dark disc, and a black face (and
+    /// stars in the companion's colour) so it reads on white.
+    var onLight = false
+
+    /// The face's colour: white, or black for the moon on a light screen.
+    private var faceInk: Color { onLight && face.moon ? .black : .white }
 
     func draw(_ ctx: inout GraphicsContext, _ sz: CGSize) {
         let side: CGFloat = min(sz.width, sz.height)
@@ -110,8 +116,8 @@ struct AvatarPainter {
 
     /// Lumi's body, as in the app icon: a glossy crescent in the companion's
     /// colours, opening to the upper right, with the face in its hollow.
-    /// The rest of the disc is the moon's dark side, so the white face reads
-    /// on light and dark themes alike. It sways a little, and two small
+    /// Nothing is drawn behind the face: it's white on dark screens and black
+    /// on light ones (onLight). It sways a little, and two small
     /// stars twinkle off its tips.
     private func drawMoon(_ ctx: inout GraphicsContext, rect: CGRect, center: CGPoint, side: CGFloat, bodySide: CGFloat) {
         let r: CGFloat = bodySide / 2
@@ -119,7 +125,6 @@ struct AvatarPainter {
         let turn = CGAffineTransform(translationX: -center.x, y: -center.y)
             .concatenating(CGAffineTransform(rotationAngle: CGFloat(sway)))
             .concatenating(CGAffineTransform(translationX: center.x, y: center.y))
-        let disc = Path(ellipseIn: rect)
         let moon = MoonShape.path(in: rect, center: center, r: r).applying(turn)
         let start = CGPoint(x: rect.minX, y: rect.minY)
         let end = CGPoint(x: rect.maxX, y: rect.maxY)
@@ -131,10 +136,8 @@ struct AvatarPainter {
             layer.opacity = glowOpacity
             layer.fill(moon, with: .linearGradient(Gradient(colors: [a, b]), startPoint: start, endPoint: end))
         }
-        // The dark side, behind the face.
-        // Near black, so on a dark screen it melts away as in the icon.
-        ctx.fill(disc, with: .linearGradient(Gradient(colors: [Color(hex: 0x0f0d26), Color(hex: 0x050410)]),
-                                             startPoint: start, endPoint: end))
+        // No disc behind the face: just the crescent and the face, which is
+        // white on dark screens and black on light ones (faceInk).
         // The lit crescent: gradient, a soft inner light and a glossy streak.
         ctx.fill(moon, with: .linearGradient(Gradient(colors: [a, b]), startPoint: start, endPoint: end))
         ctx.drawLayer { layer in
@@ -174,7 +177,7 @@ struct AvatarPainter {
             p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + sr), control: CGPoint(x: c.x + q, y: c.y + q))
             p.addQuadCurve(to: CGPoint(x: c.x - sr, y: c.y), control: CGPoint(x: c.x - q, y: c.y + q))
             p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - sr), control: CGPoint(x: c.x - q, y: c.y - q))
-            ctx.fill(p, with: .color(.white.opacity(0.85 * tw)))
+            ctx.fill(p, with: .color((onLight ? b : Color.white).opacity(0.85 * tw)))
         }
 
         // The face sits in the hollow, where the icon has it.
@@ -225,7 +228,7 @@ struct AvatarPainter {
                 var p = Path()
                 p.move(to: CGPoint(x: x - eyeW * 0.7, y: by + CGFloat(side) * s * 0.008))
                 p.addLine(to: CGPoint(x: x + eyeW * 0.7, y: by - CGFloat(side) * s * 0.008))
-                ctx.stroke(p, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
+                ctx.stroke(p, with: .color(faceInk.opacity(0.9)), style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
             }
         }
 
@@ -254,7 +257,7 @@ struct AvatarPainter {
 
     private func drawEye(_ ctx: inout GraphicsContext, kind: FaceStyle.Eyes, at c: CGPoint, w eyeW: CGFloat,
                          h eyeH: CGFloat, side: CGFloat, blinking: Bool, look: CGPoint) {
-        let white = Color.white.opacity(0.96)
+        let white = faceInk.opacity(0.96)
         let ink = Color.black.opacity(0.75)
         var shape: FaceStyle.Eyes = kind
         if mood == .sleepy { shape = .closed }
@@ -358,7 +361,7 @@ struct AvatarPainter {
     }
 
     private func drawMouth(_ ctx: inout GraphicsContext, mx: CGFloat, y mouthY: CGFloat, s: CGFloat) {
-        let white = Color.white.opacity(0.96)
+        let white = faceInk.opacity(0.96)
         switch mood {
         case .talking:
             let open: CGFloat = s * (0.025 + 0.045 * CGFloat(abs(sin(t * 13))))
@@ -432,7 +435,7 @@ struct AvatarPainter {
         var p = Path()
         p.move(to: CGPoint(x: mx - w, y: mouthY - s * 0.01))
         p.addQuadCurve(to: CGPoint(x: mx + w, y: mouthY - s * 0.01), control: CGPoint(x: mx, y: mouthY + depth))
-        ctx.stroke(p, with: .color(Color.white.opacity(0.96)), style: StrokeStyle(lineWidth: s * 0.026, lineCap: .round))
+        ctx.stroke(p, with: .color(faceInk.opacity(0.96)), style: StrokeStyle(lineWidth: s * 0.026, lineCap: .round))
     }
 }
 

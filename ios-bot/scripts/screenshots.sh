@@ -54,7 +54,7 @@ shot() { # theme screen
 # captured even if a later step runs long.
 mkdir -p "$OUT/duet"
 for theme in midnight lumina-dark light; do
-  for screen in settings attach home tasks settings-look settings-sound settings-model settings-bottom; do
+  for screen in settings attach attach-more attach-model attach-skills slash home tasks settings-look settings-sound settings-model settings-bottom; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
   done
