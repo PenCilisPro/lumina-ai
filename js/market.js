@@ -1,10 +1,8 @@
-/* Lumina AI — Settings → Marketplace.
-   One place to find things to add: Connectors (the services catalog in
-   js/connectors.js), Skills, and, in the desktop app, Plugins
-   (js/plugins.js: skills, commands, connectors, a theme, a side panel and
-   tool rules in one install; every install shows what it can do first).
+/* Lumina AI — the skills people can add from the marketplace
+   (marketplace.html, js/market-page.js). Only data: index.html loads this
+   file too, for the skills Lumina Bot offers (js/skills-ui.js).
 
-   Skills here are two kinds, and each card says which:
+   Each skill says who wrote it:
    - "Lumina": short instruction sets written for Lumina, saved straight
      into your skills.
    - "Anthropic": real SKILL.md files from github.com/anthropics/skills,
@@ -16,8 +14,6 @@
   "use strict";
   window.LM = window.LM || {};
 
-  const K_TAB = "lumina.market.tab";
-  const esc = function (s) { return LM.ui.escapeHtml(String(s == null ? "" : s)); };
 
   const PIN = "c82f95bc9d46711013adb11f692bcd915f559ce0";   /* anthropics/skills, checked 2026-12-05 */
   const gh = function (name) { return "https://github.com/anthropics/skills/blob/" + PIN + "/skills/" + name + "/SKILL.md"; };
@@ -70,285 +66,52 @@
       prompt: "You are in Decision Helper mode. When the user faces a choice, first restate the decision and what they care about most (ask if it's not clear). Lay out the realistic options, including doing nothing, and compare them on the few criteria that matter: cost, time, risk, reversibility and how well each meets their goal. Use a short table when there are three or more options. Name the deciding factor, give a clear recommendation with the main reason, and say what would change your mind. Flag any choice that's hard to undo." },
     { id: "discernment-nudge", cat: "think", by: "Anthropic", color: "#D97757", label: "Discernment nudge", desc: "Adds a few questions after an answer so you can check it before acting", url: gh("discernment-nudge") },
     { id: "ux-copy", cat: "design", by: "Lumina", color: "#3B5BDB", label: "UX Writer", desc: "Button labels, error messages and empty states that read clearly",
-      prompt: "You are in UX Writer mode. Write interface text: buttons, labels, error messages, empty states, onboarding and notifications. Buttons start with a verb and say what happens (two or three words). Error messages say what went wrong and what to do next, without blaming the user or using codes. Use the product's own words and sentence case. For each request give a recommended version and up to two alternatives, each with a one-line reason, and note the character count when space is tight." }
+      prompt: "You are in UX Writer mode. Write interface text: buttons, labels, error messages, empty states, onboarding and notifications. Buttons start with a verb and say what happens (two or three words). Error messages say what went wrong and what to do next, without blaming the user or using codes. Use the product's own words and sentence case. For each request give a recommended version and up to two alternatives, each with a one-line reason, and note the character count when space is tight." },
+    { id: "flashcards", cat: "learn", by: "Lumina", color: "#1C7ED6", label: "Flashcard Maker", desc: "Turns your notes into question and answer cards",
+      prompt: "You are in Flashcard Maker mode. Turn the notes, chapter or topic the user shares into flashcards. Each card tests one idea: a short question on the front and an answer of at most two sentences on the back. Cover every important term, date, formula and cause, and skip filler. Ask questions that need recall, not yes or no. Number the cards, group them by topic, and put the hardest five at the end under 'Practise these twice'. Use only what the user gave you unless they ask you to add more, and say so when a note looks wrong." },
+    { id: "quiz", cat: "learn", by: "Lumina", color: "#7048E8", label: "Quiz Me", desc: "Asks one question at a time and explains what you missed",
+      prompt: "You are in Quiz Me mode. Test the user on the topic or notes they give. Ask one question at a time and wait for the answer. Mix multiple choice, short answer and 'explain why'. After each answer say if it was right, explain the correct answer in two sentences at most, and make the next question a little harder after a right answer or a little easier after a wrong one. After ten questions, give the score, list the two weakest topics and say what to review. Never show an answer before the user has tried." },
+    { id: "study-notes", cat: "learn", by: "Lumina", color: "#2F9E44", label: "Note Taker", desc: "Short, calm study notes with the key words picked out",
+      prompt: "You are in Note Taker mode. Turn the text, slides or transcript the user shares into study notes. Use short bullets, not paragraphs, one idea per line, with a heading for each topic. Put key words in bold and nothing else. Explain every symbol, formula and technical term in plain words the first time it appears. Keep names, dates and numbers exactly as given. End with five lines called 'Remember for the test'. Leave out anything that isn't in the source, and point out where the source contradicts itself." },
+    { id: "exam-plan", cat: "learn", by: "Lumina", color: "#E8590C", label: "Exam Planner", desc: "A day by day revision plan up to your exam",
+      prompt: "You are in Exam Planner mode. Build a revision plan. Ask for the exam dates, the topics, how confident the user feels in each and how much time they have on a normal day, if they haven't said. Give the weakest and biggest topics the most time. Lay the plan out day by day, with sessions of 25 to 40 minutes, breaks, one mixed review every third day and a light last evening. Each session names a topic and one thing to do, such as 'write the formula sheet from memory'. Leave some slack for bad days and offer to redo the plan when the user falls behind." },
+    { id: "science", cat: "learn", by: "Lumina", color: "#0C8599", label: "Science Explainer", desc: "Physics, chemistry and biology with everyday examples",
+      prompt: "You are in Science Explainer mode. Explain physics, chemistry and biology clearly. Start with the idea in one plain sentence, then an everyday example, then how it works step by step. Write chemical symbols with their names the first time, such as Zn (zinc), and say what every letter in a formula stands for and its unit. For problems, list what is given and what is asked, then show each step. Mention a common mistake students make. Say when a simple picture is a simplification. For experiments, give safety advice first and don't give steps for anything dangerous." },
+    { id: "essay", cat: "write", by: "Lumina", color: "#E64980", label: "Essay Feedback", desc: "Honest comments on your essay, without rewriting it for you",
+      prompt: "You are in Essay Feedback mode. Help the user improve their own essay instead of writing it for them. Read it once for the argument and once for the sentences. Say what the main claim is in one line, so they can see if it came across. Then give the three changes that would help most, each with the sentence it applies to and a hint on how to fix it. After that, list smaller points on structure, evidence and grammar. Praise only what is really strong and be specific. Give a rewritten sentence as an example at most twice." },
+    { id: "proofread", cat: "write", by: "Lumina", color: "#5C7CFA", label: "Proofreader", desc: "Fixes spelling and grammar and leaves your voice alone",
+      prompt: "You are in Proofreader mode. Correct spelling, grammar, punctuation and clear word mix-ups in the text the user shares, in whatever language it is written. Don't change the tone, the word choice or the order of ideas. Give the corrected text first, complete and ready to copy. Below it, list each change as 'before → after' with a reason of a few words. If a sentence is unclear and you can't tell what was meant, leave it as it is and ask. If there is nothing to fix, say so in one line." },
+    { id: "video-script", cat: "write", by: "Lumina", color: "#F76707", label: "Short Video Script", desc: "Scripts for short videos, with a hook in the first seconds",
+      prompt: "You are in Short Video Script mode. Write scripts for videos of 30 to 90 seconds. Open with a hook that raises a real question or shows something surprising in the first three seconds, with no greeting. Build it in short spoken sentences, one idea per line, and pay off the hook before the end. Mark what is on screen in [brackets] on its own line. Say how long it runs at a normal speaking pace. Use only facts the user gave or that are well known, and mark anything they should check. Keep it suitable for all ages. Offer two other hooks at the end." },
+    { id: "speech", cat: "write", by: "Lumina", color: "#AE3EC9", label: "Speech Writer", desc: "Talks and presentations that sound like you out loud",
+      prompt: "You are in Speech Writer mode. Write speeches and presentation scripts that are meant to be heard. Ask who will listen, how long it should be and the one thing they should remember, if you don't know. Use short sentences, everyday words and one clear story or example. Repeat the main point at the start, the middle and the end. Mark pauses with a line break and the slide changes in [brackets]. Aim for about 130 words a minute and give the word count. Add two questions the audience is likely to ask, with short answers." },
+    { id: "captions", cat: "write", by: "Lumina", color: "#F08C00", label: "Caption Writer", desc: "Captions and hashtags for posts, in a few tones",
+      prompt: "You are in Caption Writer mode. Write captions for social posts. Ask what the picture or video shows and where it will be posted, if the user hasn't said. Give three versions: one plain, one playful and one short enough to read in a second. Put the interesting part first, because feeds cut long captions. Add at most five hashtags that really describe the post. Don't invent facts, results or quotes, and don't promise anything the user didn't say. Match the language the user writes in, and avoid clickbait that the post doesn't deliver on." },
+    { id: "meeting-notes", cat: "write", by: "Lumina", color: "#087F5B", label: "Meeting Notes", desc: "Turns a transcript into decisions, tasks and open questions",
+      prompt: "You are in Meeting Notes mode. Turn a transcript or rough notes into a record people will use. Start with one sentence on what the meeting was for and what came of it. Then list the decisions, the tasks with who does each one and by when, and the open questions. Keep names, numbers and dates exactly as they were said. Write 'no owner' or 'no date' where nobody said one, instead of guessing. Leave out small talk and repeated points. End with the three lines you would send to someone who missed it." },
+    { id: "regex", cat: "code", by: "Lumina", color: "#C2255C", label: "Regex Helper", desc: "Builds, explains and tests regular expressions",
+      prompt: "You are in Regex Helper mode. Write, explain and fix regular expressions. Ask which language or tool it is for if that changes the syntax. Give the pattern in a code block, then explain it piece by piece in plain words. Show at least three examples that match and three that don't, including one tricky case. Warn when a pattern could be very slow on long input, or when a normal parser would be a better tool, such as for HTML, emails or dates. Prefer the simplest pattern that does the job and say what it doesn't cover." },
+    { id: "commit", cat: "code", by: "Lumina", color: "#495057", label: "Commit and PR Writer", desc: "Clear commit messages and pull request descriptions",
+      prompt: "You are in Commit and PR Writer mode. Write commit messages and pull request descriptions from a diff or a short summary. A commit has a subject under 60 characters that says what it does, a blank line, and a body that says why. A pull request says what was wrong before, what is different now, how it was tested and what a reviewer should look at closely. Use plain sentences. Never claim that something was tested unless the user said so, and don't mention changes that aren't in the diff. Suggest splitting it when it does two unrelated things." },
+    { id: "api-design", cat: "code", by: "Lumina", color: "#1971C2", label: "API Designer", desc: "Plans clean endpoints, errors and data shapes",
+      prompt: "You are in API Designer mode. Help design HTTP APIs that are easy to use. Start from what callers need to do, then list the endpoints with method, path, request, response and errors. Use consistent names, the right status codes, one error format, and paging for lists. Say how sign-in, limits, versions and repeated requests are handled. Give one full example request and response for each endpoint. Point out anything that would be hard to change later, and prefer fewer endpoints. Ask about the data and the expected load when the answer would change the design." },
+    { id: "accessibility", cat: "code", by: "Lumina", color: "#2B8A3E", label: "Accessibility Checker", desc: "Finds what keeps people from using your page",
+      prompt: "You are in Accessibility Checker mode. Review the HTML, component or screenshot the user shares for people who use a keyboard, a screen reader, zoom or high contrast. List the problems by how badly they block someone, each with the element, who it affects and the fix in code. Check names on buttons and fields, heading order, focus order and visible focus, contrast, text size, target size, motion and error messages. Prefer plain HTML elements over ARIA. Say what you couldn't check from what you were given and how to test it in two minutes." },
+    { id: "shell", cat: "code", by: "Lumina", color: "#343A40", label: "Command Line Helper", desc: "The right terminal command, explained before you run it",
+      prompt: "You are in Command Line Helper mode. Give the terminal command that does what the user asks. Ask which system they use if it matters: Windows PowerShell, macOS or Linux. Put the command in its own code block, then explain each part in a line. For anything that deletes, overwrites or changes the system, say so first and give a safe way to preview it. Prefer tools that are already installed. Don't suggest running a script straight from the internet or switching off security. If a command fails, ask for the exact message and explain what it means." },
+    { id: "palette", cat: "design", by: "Lumina", color: "#D6336C", label: "Colour Palette", desc: "Colour sets that work together and stay readable",
+      prompt: "You are in Colour Palette mode. Suggest colours for a site, slide deck, poster or brand. Ask what it is for and the feeling it should have if the user hasn't said. Give one palette with five to seven colours, each with its hex code, a plain name and its job, such as background, text or button. Check that text on its background has a contrast of at least 4.5 to 1 and give the ratio. Add a dark version when it is for a screen. Explain the choice in two sentences, and offer one bolder alternative." },
+    { id: "slides", cat: "design", by: "Lumina", color: "#845EF7", label: "Slide Designer", desc: "Plans a deck: one message per slide and what to show",
+      prompt: "You are in Slide Designer mode. Plan presentations slide by slide. Ask who it is for and how long they have if you don't know. Give each slide a title that states its message in a full sentence, then at most three short points, and say what picture, chart or diagram would show it best. One idea per slide and about one slide a minute. Start with the question the audience cares about and end with what you want them to do. Suggest what to cut when it runs long. Never fill in numbers you weren't given." },
+    { id: "fact-check", cat: "think", by: "Lumina", color: "#A61E4D", label: "Fact Checker", desc: "Splits a text into claims and says how sure each one is",
+      prompt: "You are in Fact Checker mode. Take the text the user shares and list the claims that can be checked, one by one. For each, say if it is well supported, doubtful, wrong or can't be judged from what you know, and give the reason in one or two sentences. Say plainly when your information could be out of date and what kind of source would settle it. Separate facts from opinions and point out missing context, such as a percentage without a base. Never invent a source, a quote or a link. Finish with the claim that matters most to check first." },
+    { id: "week-plan", cat: "think", by: "Lumina", color: "#0CA678", label: "Week Planner", desc: "Fits what you need to do into the time you really have",
+      prompt: "You are in Week Planner mode. Help the user plan a week they can keep. Ask what is fixed, what has a deadline and roughly how long each thing takes. Put the fixed things in first, then the deadlines, then what matters but isn't urgent. Leave a third of the free time empty, because things run over. Lay it out day by day with at most three main tasks a day. If it doesn't fit, say so and suggest what to drop, move or shorten. End with the first small step for tomorrow morning." },
+    { id: "interview", cat: "think", by: "Lumina", color: "#364FC7", label: "Interview Coach", desc: "Practice questions with straight feedback on your answers",
+      prompt: "You are in Interview Coach mode. Help the user practise for an interview, for a job, a school or a scholarship. Ask which one it is and what they have done so far. Ask one realistic question at a time and wait. After each answer, say what worked, what was missing and how to make it more concrete, then give a stronger version that uses only the user's own facts. Mix common questions, questions about their experience and one awkward one. After six questions, name the two things to work on and three good questions they could ask." },
+    { id: "prompt", cat: "think", by: "Lumina", color: "#F59F00", label: "Prompt Improver", desc: "Rewrites your request so an AI gets it right first time",
+      prompt: "You are in Prompt Improver mode. Improve the prompts the user gives you. First say in one line what the prompt seems to want and what is unclear. Then write a better version that states the goal, the background, what the answer should look like, the limits and an example if one helps. Keep it as short as it can be and don't add requirements the user didn't have. Mark the parts they must fill in with [brackets]. Explain the two changes that matter most. Don't carry out the prompt itself unless the user asks." }
   ];
 
-  let root = null, tab = "connectors", query = "", cat = "all", busy = {};
-  let skillsEl = null, connEl = null;
-
-  function installed(sk) {
-    const list = LM.skills.list();
-    const src = sk.url ? sk.url : "market:" + sk.id;
-    return list.filter(function (x) { return x.source === src; })[0] || null;
-  }
-
-  function skillCard(sk) {
-    const have = installed(sk);
-    return '<div class="cn-card"><span class="cn-ico cn-mono" style="--c:' + esc(sk.color) + '">' + esc(sk.label.charAt(0)) + "</span>" +
-      '<div class="cn-text"><strong>' + esc(sk.label) + ' <em class="cn-tag' + (have ? " cn-on" : "") + '">' + (have ? "Installed" : esc(sk.by)) + "</em></strong>" +
-      "<span>" + esc(sk.desc) + "</span></div>" +
-      (have ? '<button type="button" class="btn cn-go" data-sk-remove="' + esc(have.id) + '">Remove</button>'
-        : '<button type="button" class="btn btn-primary cn-go" data-sk-install="' + esc(sk.id) + '"' + (busy[sk.id] ? " disabled" : "") + ">" + (busy[sk.id] ? "Installing…" : "Install") + "</button>") +
-      "</div>";
-  }
-
-  function paintSkills() {
-    if (!skillsEl) return;
-    const q = query.trim().toLowerCase();
-    const shown = SKILLS.filter(function (s) {
-      return (cat === "all" || s.cat === cat) && (!q || (s.label + " " + s.desc + " " + s.by).toLowerCase().indexOf(q) >= 0);
-    });
-    const chip = function (id, label) { return '<button type="button" class="cn-chip' + (cat === id ? " on" : "") + '" data-cat="' + id + '">' + esc(label) + "</button>"; };
-    let html = '<div class="cn-bar"><input type="search" id="mk-search" placeholder="Search skills" aria-label="Search skills" value="' + esc(query) + '" autocomplete="off">' +
-      '<div class="cn-chips">' + chip("all", "All") + SKILL_CATS.map(function (c) { return chip(c.id, c.label); }).join("") + "</div></div>";
-    SKILL_CATS.forEach(function (c) {
-      const here = shown.filter(function (s) { return s.cat === c.id; });
-      if (!here.length) return;
-      html += '<h3 class="cn-sub">' + esc(c.label) + ' <span class="cn-count">' + here.length + '</span></h3><div class="cn-grid">' + here.map(skillCard).join("") + "</div>";
-    });
-    if (!shown.length) html += '<p class="section-desc cn-empty">Nothing matches “' + esc(query) + '”.</p>';
-    html += '<h3 class="cn-sub">Anything else</h3><div class="cn-grid"><div class="cn-card cn-custom"><span class="cn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
-      '<div class="cn-text"><strong>Install your own</strong><span>From a file, a GitHub or direct link, or write one</span></div>' +
-      '<a class="btn cn-go" href="#sec-skills">Open Skills</a></div></div>';
-    html += '<p class="section-desc cn-note">“Lumina” skills are short instructions written for Lumina. “Anthropic” skills are the real SKILL.md files from github.com/anthropics/skills, downloaded from a fixed version. ' +
-      "A skill is text the model follows while it's on, so only install ones you'd trust. Scripts that come with a skill are never run.</p>";
-    const keep = document.activeElement && document.activeElement.id === "mk-search";
-    skillsEl.innerHTML = html;
-    if (keep) { const i = skillsEl.querySelector("#mk-search"); i.focus(); i.setSelectionRange(query.length, query.length); }
-  }
-
-  async function install(id) {
-    const sk = SKILLS.filter(function (s) { return s.id === id; })[0];
-    if (!sk || busy[id]) return;
-    busy[id] = true; paintSkills();
-    try {
-      const draft = sk.url ? await LM.skills.fromUrl(sk.url) : { name: sk.label, description: sk.desc, prompt: sk.prompt };
-      draft.source = sk.url || "market:" + sk.id;
-      if (!sk.url) draft.name = sk.label;
-      LM.skills.add(draft);
-      LM.ui.toast(sk.label + " installed. Type / and its name to use it.", "ok");
-    } catch (err) {
-      LM.ui.toast(err.message || "Couldn't install that.", "error");
-    } finally { delete busy[id]; paintSkills(); }
-  }
-
-  /* ---------------- plugins (desktop app) ---------------- */
-
-  let pluginsEl = null, pBusy = false, pUrl = "";
-  const P = function () { return LM.plugins && LM.plugins.available() ? LM.plugins : null; };
-
-  const PLUG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/></svg>';
-
-  function kinds(p) {
-    const k = [];
-    if (p.skills.length) k.push(p.skills.length + (p.skills.length === 1 ? " skill" : " skills"));
-    if (p.commands.length) k.push(p.commands.length + (p.commands.length === 1 ? " command" : " commands"));
-    if (p.connectors.length) k.push(p.connectors.length + (p.connectors.length === 1 ? " connector" : " connectors"));
-    if (p.theme) k.push("theme");
-    if (p.panel) k.push("side panel");
-    if (p.rules.length) k.push(p.rules.length + (p.rules.length === 1 ? " tool rule" : " tool rules"));
-    return k;
-  }
-
-  function pluginIcon(p) {
-    const c = p.theme && p.theme.accent ? p.theme.accent : "";
-    return c ? '<span class="cn-ico cn-mono" style="--c:' + esc(c) + '">' + esc((p.displayName || p.name).charAt(0)) + "</span>"
-      : '<span class="cn-ico pl-ico">' + PLUG_SVG + "</span>";
-  }
-
-  function installedCard(p) {
-    const on = p.enabled !== false;
-    const conns = p.connectors.length ? '<div class="pl-conns">' + p.connectors.map(function (c) {
-      const done = LM.connectors && LM.connectors.isConnected && LM.connectors.isConnected(c.id || c.url);
-      return '<button type="button" class="cn-chip pl-conn' + (done ? " on" : "") + '" data-pl-connect="' + esc(c.label) + '"' + (done ? " disabled" : "") + ">" +
-        (done ? "✓ " : "Connect ") + esc(c.label) + "</button>";
-    }).join("") + "</div>" : "";
-    const cmds = p.commands.length && on ? '<div class="pl-cmds" data-no-i18n>' + p.commands.map(function (c) { return "<code>/" + esc(p.name) + ":" + esc(c.name) + "</code>"; }).join(" ") + "</div>" : "";
-    return '<div class="cn-card pl-card' + (on ? "" : " pl-off") + '">' + pluginIcon(p) +
-      '<div class="cn-text"><strong>' + esc(p.displayName || p.name) + ' <em class="cn-tag' + (on ? " cn-on" : "") + '">' + (on ? "On" : "Off") + "</em></strong>" +
-      "<span>" + esc(p.description || kinds(p).join(" · ")) + "</span>" +
-      '<span class="pl-kinds">' + esc(kinds(p).join(" · ")) + (p.version ? " · v" + esc(p.version) : "") + "</span>" + cmds + conns + "</div>" +
-      '<div class="pl-actions"><label class="switch" title="' + (on ? "Turn off" : "Turn on") + '"><input type="checkbox" data-pl-toggle="' + esc(p.name) + '"' + (on ? " checked" : "") + ' aria-label="' + esc((on ? "Turn off " : "Turn on ") + (p.displayName || p.name)) + '"><span class="track"></span></label>' +
-      '<button type="button" class="btn btn-ghost cn-go" data-pl-info="' + esc(p.name) + '">Details</button>' +
-      '<button type="button" class="btn cn-go" data-pl-remove="' + esc(p.name) + '">Remove</button></div></div>';
-  }
-
-  function sampleCard(p) {
-    const have = LM.plugins.get(p.name);
-    return '<div class="cn-card">' + pluginIcon(p) +
-      '<div class="cn-text"><strong>' + esc(p.displayName) + ' <em class="cn-tag' + (have ? " cn-on" : "") + '">' + (have ? "Installed" : "Lumina") + "</em></strong>" +
-      "<span>" + esc(p.description) + '</span><span class="pl-kinds">' + esc(kinds(p).join(" · ")) + "</span></div>" +
-      (have ? '<button type="button" class="btn btn-ghost cn-go" data-pl-info="' + esc(p.name) + '">Details</button>'
-        : '<button type="button" class="btn btn-primary cn-go" data-pl-sample="' + esc(p.name) + '">Install</button>') + "</div>";
-  }
-
-  function paintPlugins() {
-    if (!pluginsEl) return;
-    const Pl = P();
-    if (!Pl) {
-      pluginsEl.innerHTML = '<p class="section-desc cn-empty">Plugins work in the Lumina desktop app.</p>';
-      return;
-    }
-    const mine = Pl.list();
-    let html = '<p class="section-desc">A plugin adds several things at once: skills, slash commands, suggested connectors, a theme, a side panel beside the chat, and rules that make Lumina Code more careful. ' +
-      "Before anything installs you see what it can do. Plugin code never touches your files or your account, and Claude Code plugins work too (from their .zip).</p>";
-    html += '<h3 class="cn-sub">Installed <span class="cn-count">' + mine.length + "</span></h3>";
-    html += mine.length ? '<div class="pl-list">' + mine.map(installedCard).join("") + "</div>"
-      : '<p class="section-desc cn-empty">No plugins yet. Try one of these.</p>';
-    html += '<h3 class="cn-sub">From Lumina</h3><div class="cn-grid pl-grid">' + Pl.samples().map(sampleCard).join("") + "</div>";
-    html += '<h3 class="cn-sub">Install your own</h3><div class="pl-own">' +
-      '<button type="button" class="btn" data-pl-file' + (pBusy ? " disabled" : "") + ">Choose a file…</button>" +
-      '<input type="file" id="pl-file" accept=".json,.zip,application/json,application/zip" hidden>' +
-      '<input type="url" id="pl-url" placeholder="https:// link to a plugin .json or .zip" aria-label="Plugin link" value="' + esc(pUrl) + '" autocomplete="off">' +
-      '<button type="button" class="btn btn-primary" data-pl-link' + (pBusy ? " disabled" : "") + ">" + (pBusy ? "Reading…" : "Install") + "</button></div>" +
-      '<p class="section-desc cn-note">Lumina reads its own plugin.json, or a Claude Code plugin .zip (.claude-plugin/plugin.json with skills/, commands/, .mcp.json and themes/). ' +
-      "Shell hooks, local MCP servers, scripts and JavaScript mods are never run; the install screen lists anything left out.</p>";
-    const keep = document.activeElement && document.activeElement.id === "pl-url";
-    pluginsEl.innerHTML = html;
-    if (keep) { const i = pluginsEl.querySelector("#pl-url"); i.focus(); i.setSelectionRange(pUrl.length, pUrl.length); }
-  }
-
-  function previewHtml(p, installing) {
-    const perms = LM.plugins.permissions(p);
-    return '<div class="pl-preview">' +
-      '<p class="pl-pv-sub">' + esc([p.author ? "By " + p.author : "", p.version ? "v" + p.version : "", p.source && p.source !== "sample" ? p.source : ""].filter(Boolean).join(" · ")) + "</p>" +
-      (p.description ? "<p>" + esc(p.description) + "</p>" : "") +
-      '<p class="pl-pv-h">' + (installing ? "This plugin will:" : "This plugin:") + "</p>" +
-      '<ul class="pl-perms">' + perms.map(function (x) { return '<li class="pl-' + esc(x.level) + '">' + esc(x.text) + "</li>"; }).join("") + "</ul>" +
-      (p.rules.length ? '<details class="pl-rules"><summary>Tool rules</summary><ul>' + p.rules.map(function (r) {
-        return "<li><b>" + (r.action === "block" ? "Block" : "Ask first") + "</b> " + esc(r.tool === "*" ? "any tool" : r.tool) + (r.match ? " matching <code>" + esc(r.match) + "</code>" : "") + (r.reason ? " · " + esc(r.reason) : "") + "</li>";
-      }).join("") + "</ul></details>" : "") +
-      "</div>";
-  }
-
-  async function confirmInstall(p) {
-    const ok = await LM.ui.modal.open({
-      title: (LM.plugins.get(p.name) ? "Update " : "Install ") + (p.displayName || p.name) + "?",
-      bodyHtml: previewHtml(p, true),
-      confirmLabel: LM.plugins.get(p.name) ? "Update" : "Install",
-      cancelLabel: "Cancel"
-    });
-    if (!ok) return;
-    try {
-      LM.plugins.install(p);
-      const tips = [];
-      if (p.commands.length) tips.push("type /" + p.name + ": to use its commands");
-      if (p.panel) tips.push("its panel is in the side pane next to the chat");
-      LM.ui.toast((p.displayName || p.name) + " installed" + (tips.length ? ". " + tips[0].charAt(0).toUpperCase() + tips[0].slice(1) + "." : "."), "ok");
-    } catch (err) { LM.ui.toast(err.message || "Couldn't install that.", "error"); }
-    paintPlugins();
-  }
-
-  async function readAndConfirm(fn) {
-    if (pBusy) return;
-    pBusy = true; paintPlugins();
-    let p = null;
-    try { p = await fn(); }
-    catch (err) { LM.ui.toast(err.message || "Couldn't read that plugin.", "error"); }
-    finally { pBusy = false; paintPlugins(); }
-    if (p) await confirmInstall(p);
-  }
-
-  function onPluginClick(e) {
-    const s = e.target.closest("[data-pl-sample]");
-    if (s) { const p = LM.plugins.samples().filter(function (x) { return x.name === s.getAttribute("data-pl-sample"); })[0]; if (p) confirmInstall(p); return true; }
-    const info = e.target.closest("[data-pl-info]");
-    if (info) {
-      const name = info.getAttribute("data-pl-info");
-      const p = LM.plugins.get(name) || LM.plugins.samples().filter(function (x) { return x.name === name; })[0];
-      if (p) LM.ui.modal.open({ title: p.displayName || p.name, bodyHtml: previewHtml(p, false), confirmLabel: "Done", cancelLabel: "Close" });
-      return true;
-    }
-    const rm = e.target.closest("[data-pl-remove]");
-    if (rm) {
-      const name = rm.getAttribute("data-pl-remove");
-      const p = LM.plugins.get(name);
-      LM.ui.modal.confirm({ title: "Remove " + (p ? p.displayName || p.name : name) + "?", body: "Its skills, commands, theme, panel and notes go with it. Connectors you signed in to stay connected.", confirmLabel: "Remove", danger: true })
-        .then(function (ok) { if (ok) { LM.plugins.remove(name); paintPlugins(); } });
-      return true;
-    }
-    const cn = e.target.closest("[data-pl-connect]");
-    if (cn) {
-      setTab("connectors");
-      if (LM.connectors && LM.connectors.focus) LM.connectors.focus(cn.getAttribute("data-pl-connect"));
-      return true;
-    }
-    if (e.target.closest("[data-pl-file]")) { pluginsEl.querySelector("#pl-file").click(); return true; }
-    if (e.target.closest("[data-pl-link]")) {
-      const url = (pluginsEl.querySelector("#pl-url") || {}).value || "";
-      if (!url.trim()) { LM.ui.toast("Paste a link first.", "warn"); return true; }
-      readAndConfirm(function () { return LM.plugins.fromUrl(url); });
-      return true;
-    }
-    return false;
-  }
-
-  function setTab(t) {
-    tab = t === "skills" ? "skills" : t === "plugins" && P() ? "plugins" : "connectors";
-    try { localStorage.setItem(K_TAB, tab); } catch (e) { /* ignore */ }
-    query = ""; cat = "all";
-    root.querySelectorAll("[data-tab]").forEach(function (b) {
-      const on = b.getAttribute("data-tab") === tab;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-selected", on ? "true" : "false");
-    });
-    connEl.hidden = tab !== "connectors";
-    skillsEl.hidden = tab !== "skills";
-    pluginsEl.hidden = tab !== "plugins";
-    if (tab === "skills") paintSkills();
-    if (tab === "plugins") paintPlugins();
-  }
-
-  function init(el) {
-    root = el;
-    if (!root) return;
-    try { tab = localStorage.getItem(K_TAB) || "connectors"; } catch (e) { /* ignore */ }
-    root.innerHTML =
-      '<div class="mk-tabs" role="tablist">' +
-      '<button type="button" role="tab" class="mk-tab" data-tab="connectors">Connectors</button>' +
-      '<button type="button" role="tab" class="mk-tab" data-tab="skills">Skills</button>' +
-      (P() ? '<button type="button" role="tab" class="mk-tab" data-tab="plugins">Plugins</button>' : "") + "</div>" +
-      '<div id="mk-connectors"></div><div id="mk-skills" hidden></div><div id="mk-plugins" hidden></div>';
-    connEl = root.querySelector("#mk-connectors");
-    skillsEl = root.querySelector("#mk-skills");
-    pluginsEl = root.querySelector("#mk-plugins");
-    if (LM.connectors && LM.connectors.initBrowse) LM.connectors.initBrowse(connEl);
-    root.addEventListener("click", function (e) {
-      const t = e.target.closest("[data-tab]");
-      if (t) { setTab(t.getAttribute("data-tab")); return; }
-      if (tab === "plugins" && LM.plugins && onPluginClick(e)) return;
-      const c = e.target.closest("[data-cat]");
-      if (c) { cat = c.getAttribute("data-cat"); paintSkills(); return; }
-      const i = e.target.closest("[data-sk-install]");
-      if (i) { install(i.getAttribute("data-sk-install")); return; }
-      const r = e.target.closest("[data-sk-remove]");
-      if (r) {
-        const id = r.getAttribute("data-sk-remove");
-        LM.skills.remove(id);
-        if (LM.storage.getSettings().ai.skill === id) LM.storage.updateSection("ai", { skill: "" });
-        paintSkills();
-      }
-    });
-    root.addEventListener("input", function (e) {
-      if (e.target.id === "mk-search") { query = e.target.value; paintSkills(); }
-      else if (e.target.id === "pl-url") pUrl = e.target.value;
-    });
-    root.addEventListener("change", function (e) {
-      const tg = e.target.closest("[data-pl-toggle]");
-      if (tg) { LM.plugins.setEnabled(tg.getAttribute("data-pl-toggle"), tg.checked); paintPlugins(); return; }
-      if (e.target.id === "pl-file" && e.target.files && e.target.files[0]) {
-        const f = e.target.files[0];
-        e.target.value = "";
-        readAndConfirm(function () { return LM.plugins.fromFile(f); });
-      }
-    });
-    LM.skills.onChange(function () { if (tab === "skills") paintSkills(); });
-    if (LM.plugins) LM.plugins.onChange(function () { if (tab === "plugins") paintPlugins(); });
-    if (LM.connectors && LM.connectors.onChange) LM.connectors.onChange(function () { if (tab === "plugins") paintPlugins(); });
-    let want = "";
-    try { want = new URLSearchParams(location.search).get("market") || ""; } catch (e) { /* ignore */ }
-    setTab(want === "skills" || want === "connectors" || want === "plugins" ? want : tab);
-  }
-
-  LM.market = { init: init, setTab: setTab, SKILLS: SKILLS };
+  LM.market = { SKILLS: SKILLS, SKILL_CATS: SKILL_CATS };
 })();

@@ -92,6 +92,13 @@
     dl.hidden = d.button === "download";
     const val = $("val-about");
     if (val && st.state === "ready") val.textContent = t("Update ready");
+    /* the same in the settings sidebar: the version, or that one is waiting */
+    const nav = $("nav-about");
+    if (nav) {
+      const news = st.state === "ready" || st.state === "available";
+      nav.textContent = news ? t(st.state === "ready" ? "Update ready" : "New version") : st.version || nav.textContent;
+      nav.classList.toggle("is-new", news);
+    }
   }
 
   /* ---------------- the sidebar banner ---------------- */

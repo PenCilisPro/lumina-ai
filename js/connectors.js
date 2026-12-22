@@ -1,10 +1,13 @@
-/* Lumina AI — Settings → Connectors (server/connectors.js).
-   Like Claude: pick a service, click Connect, sign in on the service's own
-   page in a popup, and you're back with it connected. GitHub, Google
-   Workspace, a catalog of services with their own MCP servers, or any
-   custom MCP server URL. Chat then sends `connectors: true` while at
-   least one connection exists (cached in localStorage
-   "lumina.connectors.v1").                                            */
+/* Lumina AI — connectors in the browser (server/connectors.js does the work).
+   Pick a service, click Connect, sign in on the service's own page in a
+   popup, and you're back with it connected. GitHub, Google Workspace, a
+   catalog of services with their own MCP servers, or any MCP server URL.
+   Chat then sends `connectors: true` while at least one connection exists
+   (cached in localStorage "lumina.connectors.v1").
+
+   marketplace.html (js/market-page.js) lists what there is and what you
+   have; this file knows the state, signs in, and draws the forms that a
+   few services need. index.html uses it for the side pane.             */
 (function () {
   "use strict";
   window.LM = window.LM || {};
@@ -57,15 +60,14 @@
     { id: "search", label: "Search & knowledge" }
   ];
 
-  let state = { enabled: false, connectors: [], catalog: [] };
-  let roots = [];     /* { el, mode: "manage" | "browse" } */
+  /* the list ships with the page (js/connector-catalog.js), so it's there before
+     you sign in and offline; the server's own list wins once it answers */
+  const SHIPPED = LM.connectorCatalog || [];
+  let state = { enabled: false, connectors: [], catalog: SHIPPED, github: "oauth", google: true, loading: true };
+  let dialog = null;  /* { el, show(), hide() }: where the forms go (mount) */
   let setupLink = ""; /* the page opened for the app being set up */
   let open = "";      /* "" | "github-token" | "custom" | "setup:<key>" */
-  let query = "";     /* the search box */
-  let filter = "all"; /* the category chip */
   let customUrl = "", customLabel = "";
-
-  function browseRoot() { const r = roots.filter(function (x) { return x.mode === "browse"; })[0]; return r ? r.el : null; }
 
   function connectedFor(kind, url) {
     return state.connectors.find(function (c) { return c.kind === kind && (kind !== "mcp" || c.url === url); });
@@ -209,45 +211,11 @@
       "I'm normally signed in there. If a sign-in, captcha or payment prompt appears, stop and tell me instead of continuing.\n" +
       "Steps:\n" + g.steps.map(function (st, i) { return (i + 1) + ". " + st; }).join("\n") + "\n" +
       "Use exactly this redirect/callback URL: " + redirect() + "\n" +
-      "When you have the client ID and client secret, switch back to the Lumina window, open Settings → Connectors, press Set up on " + g.name +
+      "When you have the client ID and client secret, switch back to the Lumina window, open the Marketplace, press Set up on " + g.name +
       ", type both into the form there and press Connect. Don't repeat the secret in this chat and don't save it to any file.";
   }
 
   /* ---------------- render ---------------- */
-
-  function cardHtml(it) {
-    const tagText = it.connected ? "Connected" : it.app ? "Needs an app" : it.open ? "No sign-in" : "";
-    return '<div class="cn-card">' + icon(it.kind, it) +
-      '<div class="cn-text"><strong>' + esc(it.label) + (tagText ? ' <em class="cn-tag' + (it.connected ? " cn-on" : "") + '">' + esc(tagText) + "</em>" : "") +
-      "</strong><span>" + esc(it.desc) + "</span></div>" +
-      (it.connected ? '<a class="btn cn-go" href="#sec-connectors">Manage</a>'
-        : '<button type="button" class="btn ' + (it.app ? "" : "btn-primary ") + 'cn-go" data-connect="' + esc(it.key) + '">' + (it.app ? "Set up" : "Connect") + "</button>") + "</div>";
-  }
-
-  function renderList() {
-    const br = browseRoot();
-    const el = br && br.querySelector("#cn-list");
-    if (!el) return;
-    const q = query.trim().toLowerCase();
-    const all = directory().filter(function (it) {
-      return (filter === "all" || it.cat === filter) &&
-        (!q || (it.label + " " + it.desc).toLowerCase().indexOf(q) >= 0);
-    });
-    let html = "";
-    CATS.forEach(function (c) {
-      const here = all.filter(function (it) { return it.cat === c.id; });
-      if (!here.length) return;
-      html += '<h3 class="cn-sub">' + esc(c.label) + ' <span class="cn-count">' + here.length + "</span></h3><div class=\"cn-grid\">" + here.map(cardHtml).join("") + "</div>";
-    });
-    if (!html) html = '<p class="section-desc cn-empty">Nothing matches “' + esc(query) + '”. Try the custom connector below.</p>';
-    const showCustom = filter === "all" && (!q || "custom mcp server".indexOf(q) >= 0);
-    if (showCustom) {
-      html += '<h3 class="cn-sub">Anything else</h3><div class="cn-grid"><div class="cn-card cn-custom"><span class="cn-ico">' + SVG.plus +
-        '</span><div class="cn-text"><strong>Custom connector</strong><span>Any remote MCP server URL</span></div>' +
-        '<button type="button" class="btn cn-go" data-open="custom">Add</button></div></div>';
-    }
-    el.innerHTML = html;
-  }
 
   function panelHtml() {
     if (open === "github-token") {
@@ -290,66 +258,41 @@
     return "";
   }
 
+  /* one row per connection: account, Allow actions, Disconnect */
   function connectedHtml() {
-    let html = '<h3 class="cn-sub">Connected <span class="cn-count">' + state.connectors.length + '</span></h3><div class="set-group">';
-    state.connectors.forEach(function (c) {
+    return '<div class="set-group">' + state.connectors.map(function (c) {
       const cat = (state.catalog || []).find(function (x) { return x.url === c.url; });
-      const sub = c.kind === "github" ? (c.account ? "@" + c.account : "") + " · read-only"
-        : c.kind === "google" ? c.account + " · read-only"
-        : c.account + (c.allow_actions ? " · actions allowed" : " · actions off");
-      html += '<div class="setting-row cn-row">' + icon(c.kind, cat || (c.kind === "mcp" ? null : c)) +
-        '<div class="info"><h3>' + esc(c.label) + '</h3><p>' + esc(sub) + "</p></div>" +
+      const tr = function (s) { return LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s; };
+      const sub = [c.kind === "github" && c.account ? "@" + c.account : c.account,
+        tr(c.kind !== "mcp" ? "read-only" : c.allow_actions ? "actions allowed" : "actions off")].filter(Boolean).join(" · ");
+      let host = "";
+      if (c.kind === "mcp" && !cat) { try { host = new URL(c.url).hostname; } catch (e) { /* old row */ } }
+      return '<div class="setting-row cn-row">' + icon(c.kind, cat || (c.kind === "mcp" ? null : c)) +
+        '<div class="info"><h3 data-no-i18n>' + esc(c.label) + '</h3><p>' + esc(sub) + "</p>" +
+        (host ? '<p class="cn-host"><span data-no-i18n>' + esc(host) + '</span> · <span>Not checked by Lumina</span></p>' : "") + "</div>" +
         '<div class="setting-control cn-ctl">' +
-        (c.kind === "mcp" ? '<label class="cn-allow" title="Let Lumina use tools that change things"><input type="checkbox" data-actions="' + esc(c.id) + '"' + (c.allow_actions ? " checked" : "") + '> Allow actions</label>' : "") +
+        (c.kind === "mcp" ? '<label class="cn-allow" title="Let Lumina use tools that change things"><input type="checkbox" data-actions="' + esc(c.id) + '"' + (c.allow_actions ? " checked" : "") + '> <span>Allow actions</span></label>' : "") +
         '<button type="button" class="btn" data-remove="' + esc(c.id) + '">Disconnect</button></div></div>';
-    });
-    return html + "</div>";
+    }).join("") + "</div>";
   }
 
-  function renderRoot(r) {
-    const root = r.el;
-    if (!state.enabled) {
-      root.innerHTML = '<div class="set-group"><div class="setting-row"><div class="info"><h3>Not available</h3><p>' +
-        esc(state.reason || "Connectors aren't turned on for this server yet.") + "</p></div></div></div>";
-      return;
-    }
-    if (r.mode === "manage") {
-      root.innerHTML = (state.connectors.length ? connectedHtml()
-        : '<div class="set-group"><div class="setting-row"><div class="info"><h3>Nothing connected yet</h3><p>Find GitHub, Google Workspace, Notion, Linear and more in the marketplace.</p></div></div></div>') +
-        '<div class="cn-actions cn-browse"><a class="btn btn-primary" href="#sec-marketplace">Browse connectors</a></div>' +
-        '<p class="section-desc cn-note">Lumina uses connectors in chat only when a question needs them, and tells you which one it used. ' +
-        "GitHub and Google are read-only. Other services offer only the tools they mark read-only unless you turn on <strong>Allow actions</strong>; then Lumina can make changes there without asking each time.</p>";
-      return;
-    }
-    let html = '<div id="cn-panel">' + panelHtml() + "</div>";
-    const chip = function (id, label) {
-      return '<button type="button" class="cn-chip' + (filter === id ? " on" : "") + '" data-filter="' + id + '">' + esc(label) + "</button>";
-    };
-    html += '<div class="cn-bar"><input type="search" id="cn-search" placeholder="Search connectors" aria-label="Search connectors" value="' + esc(query) + '" autocomplete="off">' +
-      '<div class="cn-chips">' + chip("all", "All") + CATS.map(function (c) { return chip(c.id, c.label); }).join("") + "</div></div>";
-    html += '<div id="cn-list"></div>';
-    html += '<p class="section-desc cn-note">“Needs an app” services don\'t let apps sign themselves up. Pressing Set up opens the service\'s own page right away; the secret you paste back is encrypted on the server. Works on the website and in the desktop app.</p>';
-    root.innerHTML = html;
-    renderList();
-    const first = root.querySelector(".cn-form input");
-    if (first) { first.focus(); }
-    const panel = root.querySelector(".cn-form");
-    if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  /* shows the open form in the page's dialog, or closes it */
+  function render() {
+    if (!dialog) return;
+    const html = panelHtml();
+    if (!html) { dialog.hide(); return; }
+    dialog.el.innerHTML = html;
+    dialog.show();
   }
-
-  function render() { roots.forEach(renderRoot); }
 
   async function load() {
     try {
       const j = await call("GET");
-      state = { enabled: !!j.enabled, google: !!j.google, github: j.github || "token", catalog: j.catalog || [], connectors: j.connectors || [], redirect_uri: j.redirect_uri || "" };
+      state = { enabled: !!j.enabled, google: !!j.google, github: j.github || "token", catalog: j.catalog && j.catalog.length ? j.catalog : SHIPPED, connectors: j.connectors || [], redirect_uri: j.redirect_uri || "" };
     } catch (e) {
-      state = { enabled: false, connectors: [], catalog: [], reason: e.message };
+      state = { enabled: false, connectors: [], catalog: SHIPPED, github: "oauth", google: true, reason: e.message };
     }
     try { localStorage.setItem(K_HAS, state.connectors.length ? "1" : ""); } catch (e) { /* ignore */ }
-    render();
-    const v = document.getElementById("val-connectors");
-    if (v) v.textContent = state.connectors.length ? String(state.connectors.length) : "";
     listeners.forEach(function (fn) { try { fn(state); } catch (e) { /* ignore */ } });
   }
 
@@ -375,9 +318,65 @@
     return j;
   }
 
+  /* not signed in, or connectors are off: say so and stop */
+  async function canConnect() {
+    if (state.enabled) return true;
+    if (state.loading) { await fetchList(); if (state.enabled) return true; }
+    if (/sign in/i.test(state.reason || "")) {
+      const ok = await LM.ui.modal.confirm({ title: "Sign in first", body: "Connected apps belong to your Lumina account, so sign in to add one.", confirmLabel: "Sign in" });
+      if (ok) location.href = "login.html";
+    } else LM.ui.toast(state.reason || "Connectors aren't turned on for this server yet.", "error");
+    return false;
+  }
+
+  /* Connect, for an id from the catalog. Called straight from a click, so
+     the browser lets the sign-in window open. */
+  async function connect(key, btn) {
+    const it = itemByKey(key);
+    if (!it) return;
+    if (!state.enabled && !(await canConnect())) return;
+    /* needs an app of your own: open the service's page right now (still inside the
+       click, so the browser allows it), and leave a small paste form behind */
+    if (it.app) {
+      const g = guideFor(it.key);
+      setupLink = g && g.link || "";
+      open = "setup:" + it.key;
+      if (setupLink) {
+        const w = window.open(setupLink, "_blank");
+        if (w) { try { w.opener = null; } catch (err) { /* ignore */ } }
+        else LM.ui.toast("Your browser blocked the new tab. Use “Reopen” below.", "error");
+        /* GitHub's link already carries the redirect URL; the others ask for it */
+        if (it.key !== "github" && navigator.clipboard) navigator.clipboard.writeText(redirect()).then(function () { LM.ui.toast("Redirect URL copied. Paste it where the app asks for one.", "ok"); }, function () {});
+      }
+      render();
+      return;
+    }
+    await start(it.kind === "mcp" ? { kind: "mcp", url: it.url, label: it.label } : { kind: it.kind }, btn);
+  }
+
+  /* any server address: the public list on the marketplace page */
+  async function connectUrl(url, label, btn) {
+    if (!state.enabled && !(await canConnect())) return;
+    customUrl = url;
+    customLabel = label;
+    await start({ kind: "mcp", url: url, label: label }, btn);
+  }
+
+  async function start(body, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const j = await signIn(body);
+      if (j.connector) { LM.ui.toast(j.connector.label + " connected.", "ok"); await load(); }
+    } catch (err) {
+      /* it doesn't let apps register: walk through making one */
+      if (err.code === "app_required" && body.kind === "mcp") { customUrl = body.url; customLabel = body.label; open = "setup:custom"; setupLink = ""; render(); }
+      LM.ui.toast(err.message || "Something went wrong.", "error");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function onClick(e) {
-    const f = e.target.closest("[data-filter]");
-    if (f) { filter = f.getAttribute("data-filter"); render(); return; }
     if (e.target.closest("[data-copy]")) {
       try { await navigator.clipboard.writeText(redirect()); LM.ui.toast("Redirect URL copied.", "ok"); }
       catch (err) { LM.ui.toast("Select the URL and copy it.", "error"); }
@@ -394,6 +393,7 @@
     const t = e.target.closest("[data-connect],[data-remove],[data-open],[data-submit]");
     if (!t) return;
     if (t.hasAttribute("data-open")) { open = t.getAttribute("data-open"); render(); return; }
+    if (t.hasAttribute("data-connect")) { connect(t.getAttribute("data-connect"), t); return; }
     t.disabled = true;
     try {
       if (t.hasAttribute("data-remove")) {
@@ -404,30 +404,7 @@
         await load();
         return;
       }
-      if (t.hasAttribute("data-connect")) {
-        const it = itemByKey(t.getAttribute("data-connect"));
-        if (!it) return;
-        /* needs an app of your own: open the service's page right now (still inside the
-           click, so the browser allows it), and leave a small paste form behind */
-        if (it.app) {
-          const g = guideFor(it.key);
-          setupLink = g && g.link || "";
-          open = "setup:" + it.key;
-          if (setupLink) {
-            const w = window.open(setupLink, "_blank");
-            if (w) { try { w.opener = null; } catch (err) { /* ignore */ } }
-            else LM.ui.toast("Your browser blocked the new tab. Use “Reopen” below.", "error");
-            /* GitHub's link already carries the redirect URL; the others ask for it */
-            if (it.key !== "github" && navigator.clipboard) navigator.clipboard.writeText(redirect()).then(function () { LM.ui.toast("Redirect URL copied. Paste it where the app asks for one.", "ok"); }, function () {});
-          }
-          render();
-          return;
-        }
-        const j = await signIn(it.kind === "mcp" ? { kind: "mcp", url: it.url, label: it.label } : { kind: it.kind });
-        if (j.connector) { LM.ui.toast(j.connector.label + " connected.", "ok"); await load(); }
-        return;
-      }
-      const form = browseRoot().querySelector(".cn-form");
+      const form = dialog.el.querySelector(".cn-form");
       const val = function (name) { const i = form.querySelector('[data-f="' + name + '"]'); return i ? i.value.trim() : ""; };
       const kind = t.getAttribute("data-submit");
       let j;
@@ -451,6 +428,7 @@
         }
       }
       open = "";
+      render();
       if (j.connector) { LM.ui.toast(j.connector.label + " connected.", "ok"); await load(); }
     } catch (err) {
       LM.ui.toast(err.message || "Something went wrong.", "error");
@@ -483,37 +461,36 @@
     return pending;
   }
 
-  let started = false;
-  function mount(el, mode) {
-    if (!el) return;
-    roots.push({ el: el, mode: mode });
+  /* handles the buttons drawn here (connectedHtml, the forms) anywhere inside el */
+  function bind(el) {
     el.addEventListener("click", onClick);
     el.addEventListener("change", onChange);
-    el.addEventListener("input", function (e) {
-      if (e.target.id === "cn-search") { query = e.target.value; renderList(); }
-    });
-    if (!started) {
-      started = true;
-      window.addEventListener("message", function (e) { if (e.origin === location.origin && e.data === "lumina-connectors") load(); });
-      /* desktop: back from the system browser */
-      window.addEventListener("focus", function () { if (state.enabled && desktop) load(); });
-      load();
-    } else render();
   }
-  /* Settings → Connectors: what is connected */
-  function init(el) { mount(el, "manage"); }
-  /* Settings → Marketplace: find and connect services */
-  function initBrowse(el) { mount(el, "browse"); }
+  function mount(d) {
+    dialog = d;
+    bind(d.el);
+    window.addEventListener("message", function (e) { if (e.origin === location.origin && e.data === "lumina-connectors") load(); });
+    /* desktop: back from the system browser */
+    window.addEventListener("focus", function () { if (state.enabled && desktop) load(); });
+    fetchList();
+  }
 
   LM.connectors = {
-    init: init,
-    initBrowse: initBrowse,
-    /* Marketplace → Plugins: show one service (a plugin suggested it) */
-    focus: function (text) { query = String(text || ""); filter = "all"; render(); },
+    CATS: CATS,
+    mount: mount,
+    bind: bind,
+    directory: directory,
+    connect: connect,
+    connectUrl: connectUrl,
+    /* "custom" opens the form for any server address; "" closes it */
+    openForm: function (name) { open = name; render(); },
+    closed: function () { open = ""; },
+    connectedHtml: connectedHtml,
+    status: function () { return { loading: !!state.loading, enabled: state.enabled, reason: state.reason || "" }; },
     /* is a catalog id ("linear") or a server URL connected? */
     isConnected: function (idOrUrl) {
       const it = directory().find(function (x) { return x.key === idOrUrl || x.url === idOrUrl; });
-      return !!(it && it.connected);
+      return it ? it.connected : !!connectedFor("mcp", idOrUrl);
     },
     /* side pane (index.html) */
     refresh: fetchList,
@@ -523,6 +500,7 @@
       const cat = (state.catalog || []).find(function (x) { return x.url === c.url; });
       return icon(c.kind, cat || (c.kind === "mcp" ? null : c));
     },
+    itemIcon: function (it) { return icon(it.kind, it); },
     onChange: function (fn) { listeners.push(fn); },
     active: function () { try { return localStorage.getItem(K_HAS) === "1"; } catch (e) { return false; } }
   };

@@ -313,7 +313,7 @@ async fn access(state: &AppState, row: &Value) -> Result<String, String> {
     }
     let label = s(row, "label");
     let kind = s(row, "kind");
-    let expired = || format!("{label} sign-in expired. Reconnect it in Settings → Connectors.");
+    let expired = || format!("{label} sign-in expired. Reconnect it under Connectors.");
     let refresh = s(&sec, "refresh");
     if refresh.is_empty() {
         return Err(expired());
@@ -1079,7 +1079,7 @@ fn page(title: &str, text: &str, link: Option<(&str, &str)>) -> String {
     if let Some((href, text)) = link {
         h.push_str(&format!("<p><a style='display:inline-block;background:#fff;color:#111;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600' href='{}'>{}</a></p>", esc(href), esc(text)));
     }
-    h.push_str("<p><a style='color:#8ab4ff' href='/settings.html#sec-connectors'>Back to Lumina</a></p></div>");
+    h.push_str("<p><a style='color:#8ab4ff' href='/marketplace.html?tab=installed'>Back to Lumina</a></p></div>");
     h.push_str(&format!("<script>try{{if(window.opener){{window.opener.postMessage('lumina-connectors',location.origin);{}}}}}catch(e){{}}</script>", if ok { "setTimeout(function(){window.close()},900);" } else { "" }));
     h
 }
@@ -1099,7 +1099,7 @@ pub async fn callback(state: &AppState, query: &HashMap<String, String>, headers
         };
         return (200, page("Not connected", &msg, None));
     }
-    let Some(st) = st else { return (400, page("Link expired", "Start again from Settings → Connectors.", None)) };
+    let Some(st) = st else { return (400, page("Link expired", "Start again from Connectors in Lumina.", None)) };
     let code = q("code");
     let redirect_uri = callback_url(state, headers);
     let uid = s(&st, "u");
@@ -1165,7 +1165,7 @@ pub async fn callback(state: &AppState, query: &HashMap<String, String>, headers
         Ok(v) => v,
         Err(e) => {
             tracing::warn!("connector callback ({kind}): {e}");
-            (400, page("Not connected", &format!("The sign-in didn't finish: {} Try again from Settings → Connectors.", e.chars().take(200).collect::<String>()), None))
+            (400, page("Not connected", &format!("The sign-in didn't finish: {} Try again from Connectors in Lumina.", e.chars().take(200).collect::<String>()), None))
         }
     }
 }
