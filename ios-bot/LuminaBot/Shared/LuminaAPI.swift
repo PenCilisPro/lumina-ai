@@ -186,6 +186,10 @@ struct ReplyResult {
 }
 
 enum ReplyRunner {
+    #if DEBUG
+    @MainActor static var scripted: (([[String: Any]], _ connectors: Bool, _ search: Bool, _ memory: ChatMemory) async -> ReplyResult)? = nil
+    #endif
+
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
@@ -193,6 +197,11 @@ enum ReplyRunner {
                     onStatus: @escaping (String) -> Void = { _ in },
                     onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
+        #if DEBUG
+        // Screenshot mode: made-up replies for the between-tasks checks, so the
+        // app's own code runs without the network.
+        if let scripted { return await scripted(messages, connectors, webSearch, memory) }
+        #endif
         var r = ReplyResult()
         var thinkStart: Date? = nil
         var lastFlush = Date.distantPast
