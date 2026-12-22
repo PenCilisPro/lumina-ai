@@ -1,0 +1,96 @@
+#if DEBUG
+import Foundation
+
+/// Checks that need the app's own code but no screen, run in the Simulator
+/// by ios-bot/scripts/screenshots.sh (-BotScreen selftest), on the sample
+/// stores. Prints one line per check, then "SELFTEST PASS" or
+/// "SELFTEST FAIL", and quits.
+@MainActor
+enum SelfTest {
+    static func run(chat: ChatStore, todos: TodoStore, companions: CompanionStore) -> Never {
+        var bad = 0
+        func check(_ name: String, _ ok: Bool, _ got: Any = "") {
+            if !ok { bad += 1 }
+            print((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  got: \(got)"))
+        }
+        func me(_ t: String, call: String? = nil) -> BotMessage { BotMessage(role: .user, text: t, raw: t, call: call) }
+        func them(_ t: String, _ who: String? = nil) -> BotMessage { BotMessage(role: .assistant, text: t, raw: t, speaker: who) }
+        let c = "lumi", g = "demo-group"
+
+        // Only the newest exchange can change.
+        let a = me("one"), b = them("two"), d = me("three"), e = them("four")
+        chat.demoSet([a, b, d, e], in: c)
+        check("newest message can be edited", chat.canEdit(d.id, in: c))
+        check("newest reply can be redone", chat.canRedo(e.id, in: c))
+        check("older ones can't", !chat.canEdit(a.id, in: c) && !chat.canRedo(b.id, in: c))
+        check("a reply isn't editable, your message isn't redoable", !chat.canEdit(e.id, in: c) && !chat.canRedo(d.id, in: c))
+
+        // Two messages sent in a row are answered together.
+        chat.demoSet([a, b, d, me("also"), e], in: c)
+        check("both messages of a pair can be edited", chat.canEdit(d.id, in: c))
+
+        // A check-in that came later closes the exchange before it.
+        chat.demoSet([d, e, them("morning!")], in: c)
+        check("a later check-in is kept", !chat.canRedo(e.id, in: c) && !chat.canEdit(d.id, in: c))
+
+        chat.demoSet([me("on a call", call: "x"), them("yes")], in: c)
+        check("calls are left alone", !chat.canRedo(chat.messages(c)[1].id, in: c))
+
+        var busy = them("running it")
+        var run = DeviceProposal(kind: .vm, title: "ls")
+        run.status = .working
+        busy.proposals = [run]
+        chat.demoSet([d, busy], in: c)
+        check("not while a command runs", !chat.canRedo(busy.id, in: c) && !chat.canEdit(d.id, in: c))
+
+        // Taking a reply back takes back what it did to the list.
+        let added = todos.add(title: "Buy a gift for mum", due: nil, allDay: false, remind: false, byCompanion: true)
+        let finished = todos.add(title: "Send the slides", due: nil, allDay: false, remind: false, byCompanion: false)
+        todos.toggle(finished.id)
+        var said = me("gift for mum, slides are done")
+        said.botReaction = "👍"
+        said.botReactor = "lumi"
+        var did = them("Both done.")
+        did.todosAdded = [added.id]
+        did.todosDone = [finished.id]
+        chat.demoSet([a, b, said, did], in: c)
+        chat.rewind(from: 3, in: c, todos: todos)
+        check("the to-do it added is gone", !todos.items.contains { $0.id == added.id })
+        check("the to-do it ticked is open again", todos.items.first { $0.id == finished.id }?.done == false)
+        check("its reaction is gone", chat.messages(c).last?.botReaction == nil)
+        check("your message stays", chat.messages(c).map(\.text) == ["one", "two", "gift for mum, slides are done"])
+
+        // A to-do you've since finished yourself stays finished.
+        let kept = todos.add(title: "Call the bank", due: nil, allDay: false, remind: false, byCompanion: true)
+        todos.toggle(kept.id)
+        var r = them("Added.")
+        r.todosAdded = [kept.id]
+        chat.demoSet([a, r], in: c)
+        chat.rewind(from: 1, in: c, todos: todos)
+        check("a to-do you finished stays", todos.items.contains { $0.id == kept.id })
+
+        // Groups: from the reply you picked, the earlier speaker stays.
+        let l = them("rest", "lumi"), n = them("agree", "nova")
+        chat.demoSet([d, l, n], in: g)
+        check("any reply of the round", chat.canRedo(l.id, in: g) && chat.canRedo(n.id, in: g))
+        chat.rewind(from: 2, in: g, todos: todos)
+        check("the one before it stays", chat.messages(g).map(\.id) == [d.id, l.id])
+
+        // Search.
+        chat.demoSet([me("The Istanbul final in 2005"), them("พรุ่งนี้มีประชุมตอนสิบโมง"), me("Café at noon")], in: c)
+        chat.demoSet([them("istanbul again?", "nova")], in: g)
+        func find(_ q: String) -> [String] { ChatSearch.find(q, in: chat.threads, companions: companions).map(\.message.text) }
+        check("search looks in every chat", Set(find("ISTANBUL")) == ["The Istanbul final in 2005", "istanbul again?"], find("ISTANBUL"))
+        check("search needs every word", find("2005 final") == ["The Istanbul final in 2005"], find("2005 final"))
+        check("search in Thai", find("ประชุม").count == 1, find("ประชุม"))
+        check("search ignores accents", find("cafe") == ["Café at noon"], find("cafe"))
+        check("blank finds nothing", find("  ").isEmpty)
+        let long = String(repeating: "word ", count: 60) + "needle in here"
+        let cut = String(ChatSearch.excerpt(long, query: "needle").characters)
+        check("excerpt shows the match", cut.hasPrefix("…") && cut.contains("needle") && cut.count < 80, cut)
+
+        print(bad == 0 ? "SELFTEST PASS" : "SELFTEST FAIL")
+        exit(bad == 0 ? 0 : 1)
+    }
+}
+#endif

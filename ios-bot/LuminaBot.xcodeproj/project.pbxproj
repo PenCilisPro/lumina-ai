@@ -306,6 +306,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
@@ -316,6 +317,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Lumina Bot keeps your chats behind Face ID when you turn on the lock in Settings.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion or tap the mic to type by voice.";
@@ -343,6 +345,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
@@ -353,6 +356,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumina Bot uses the camera when you take a photo to send to your companion.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Lumina Bot keeps your chats behind Face ID when you turn on the lock in Settings.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumina Bot reads your next week of events so your companion can plan around them, and adds events you confirm.";
 				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Lumina Bot reads your open reminders so your companion knows what's on your plate, and adds reminders you confirm.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumina Bot uses the microphone when you call your companion or tap the mic to type by voice.";

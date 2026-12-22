@@ -652,13 +652,31 @@ async function webSearch(query) {
   }).filter(function (r) { return r.title && r.url; });
 }
 
-function formatSearchBlock(query, results) {
+/* style: "chat" (a texting companion: name a source in passing, at most
+   two links at the end) or "voice" (read aloud: no links at all). Anything
+   else keeps the full citation rules the website uses.               */
+function formatSearchBlock(query, results, style) {
   let block =
     "Web search results for \"" + query + "\" (retrieved " + new Date().toUTCString() + "):\n\n";
   results.forEach(function (r, i) {
     block += "[" + (i + 1) + "] " + r.title + "\n" + r.url + "\n" + r.snippet + "\n\n";
   });
   if (!results.length) block += "(No results found.)\n\n";
+  const fresh =
+    "These results are newer than your training data: where they disagree with what you remember, trust the results. " +
+    "Never say something doesn't exist or isn't out yet because you hadn't heard of it.\n";
+  if (style === "voice") {
+    return block + fresh +
+      "Answer the user's latest message from these results in one to three short spoken sentences. " +
+      "No links, URLs, citations or source lists: this is read aloud. Mention a source by name only if it matters. " +
+      "If the results don't answer it, say plainly that you couldn't find it.";
+  }
+  if (style === "chat") {
+    return block + fresh +
+      "Answer the user's latest message from these results, briefly, in your usual texting voice. " +
+      "Mention where it's from in passing (\"per Anthropic's announcement\"), and put at most two plain links on their own lines at the very end. " +
+      "No 'Sources:' heading, no citation brackets. If the results don't answer it, say so plainly and don't guess.";
+  }
   block +=
     "Use these results to answer the user's latest message. Citation format rules — follow them exactly:\n" +
     "1. NEVER use special citation brackets like 【2†L1-L3】 or [2†source]. Only standard markdown links.\n" +
@@ -766,6 +784,18 @@ const PERSONA_PROMPTS = {
   guard: LUMINA_GUARD_PROMPT,
   flash: LUMINA_FLASH_PROMPT
 };
+
+/* Every model here was trained months or years ago, and without a date
+   it answers as if its training year were now ("there's no Sonnet 5.6,
+   the current lineup is Claude 3.5"). Each chat gets today's date and a
+   warning not to deny what it hasn't heard of.                         */
+function freshnessNote(now) {
+  const d = (now || new Date()).toISOString().slice(0, 10);
+  return "Today's date is " + d + " (UTC). Your training data ends well before today, so newer AI models, " +
+    "products, versions, prices, people's roles and news exist that you don't know about. Never tell the user " +
+    "something doesn't exist, isn't released or is a typo just because you haven't heard of it: say it may be " +
+    "newer than what you know, answer from web search results when you have them, and otherwise suggest turning on web search.";
+}
 
 function injectPersona(payload, persona) {
   if (!PERSONA_PROMPTS[persona]) return;
@@ -945,9 +975,20 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   /* the desktop agent (js/agent.js) brings its own full instructions: the Code persona's
      "always paste complete code in fenced blocks" would fight its tool-calling rules,
      so the model answered with code in chat instead of editing files */
-  if (!parsed.agent) injectPersona(payload, target.persona);
-  /* the desktop agent's tools go to the model as real function calling */
-  const agentTools = parsed.agent ? sanitizeTools(parsed.tools) : null;
+  if (!parsed.agent) {
+    injectPersona(payload, target.persona);
+    /* after the persona and the caller's own prompt, so those still lead */
+    if (payload.messages.length && payload.messages[0].role === "system") {
+      payload.messages[0] = { role: "system", content: payload.messages[0].content + "\n\n" + freshnessNote() };
+    } else {
+      payload.messages.unshift({ role: "system", content: freshnessNote() });
+    }
+  }
+  /* the desktop agent's tools go to the model as real function calling.
+     chat_tools: the iPhone app's chat brings tools it runs itself (make a
+     file, make an image, run a command). It is still an ordinary chat, so
+     the persona and memory stay on, unlike with agent. */
+  const agentTools = parsed.agent || (parsed.chat_tools === true && !vision) ? sanitizeTools(parsed.tools) : null;
   if (agentTools) { payload.tools = agentTools; payload.tool_choice = "auto"; }
 
   /* memory across chats (server/memory.js): the user's saved facts as one
@@ -994,17 +1035,31 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
         break;
       }
     }
+    /* a client that knows better (Lumina Bot sends just what the person
+       typed, without the reply quote) can pass the query itself */
+    if (typeof parsed.search_query === "string" && parsed.search_query.trim()) {
+      lastUser = parsed.search_query.replace(/\s+/g, " ").trim().slice(0, 300);
+    }
     if (payload.stream) {
       res.writeHead(200, sseHeaders(cors));
       res.write(sseStatus("searching_web"));
     }
     let results = [];
     try { results = await webSearch(lastUser); } catch (e) { results = []; }
-    const block = formatSearchBlock(lastUser, results);
+    const block = formatSearchBlock(lastUser, results, parsed.search_style);
     let insertAt = 0;
     while (insertAt < payload.messages.length && payload.messages[insertAt].role === "system") insertAt++;
     payload.messages.splice(insertAt, 0, { role: "system", content: block });
-    if (payload.stream) res.write(sseStatus("search_done"));
+    /* what was looked up and found, for the apps' activity rows */
+    if (payload.stream) {
+      res.write("data: " + JSON.stringify({
+        lumina_status: "search_done",
+        query: lastUser,
+        results: results.map(function (r) {
+          return { title: String(r.title).slice(0, 160), url: r.url, snippet: String(r.snippet || "").slice(0, 400) };
+        })
+      }) + "\n\n");
+    }
   }
 
   /* connectors (GitHub, Google, MCP): a tool loop instead of one call.
@@ -1212,6 +1267,7 @@ module.exports = {
   injectSystemPrompt: injectSystemPrompt,
   webSearch: webSearch,
   formatSearchBlock: formatSearchBlock,
+  freshnessNote: freshnessNote,
 
   MODELS: MODELS,
   clearOverloaded: clearOverloaded,

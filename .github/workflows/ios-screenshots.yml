@@ -7,6 +7,15 @@ name: iOS screenshots
 # Nothing is signed or released.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these screens, separated by spaces (empty: all)"
+        default: ""
+      machine:
+        description: "The Mac to use. Intel ones are often free when the others have a long queue"
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
   push:
     branches: [ios-quiet-standard, ios-before-shots, ios-theme-everywhere]
     paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
@@ -22,7 +31,7 @@ concurrency:
 
 jobs:
   screenshots:
-    runs-on: macos-15
+    runs-on: ${{ inputs.machine || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +47,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
-            -sdk iphonesimulator -arch arm64 \
+            -sdk iphonesimulator -arch "$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" build > build.log 2>&1 || {
               grep -E "error:|warning: .*deprecated" build.log | sort -u | head -n 80
@@ -48,6 +57,9 @@ jobs:
           tail -n 5 build.log
 
       - name: Capture screens
+        env:
+          ONLY: ${{ inputs.only }}
+          SETTLE: ${{ inputs.machine == 'macos-15-intel' && '30' || '6' }}
         run: ios/scripts/screenshots.sh build/Debug-iphonesimulator/Lumina.app shots
 
       - uses: actions/upload-artifact@v4
@@ -64,6 +76,8 @@ jobs:
           git init -q -b shots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Keep these picture pushes from using up Vercel's daily deployments.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A
           git commit -qm "iOS screenshots for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \

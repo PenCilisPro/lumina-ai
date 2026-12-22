@@ -65,7 +65,7 @@ enum RunnerClient {
         let data = try await call("POST", "v1/describe", body: ["call": ["name": name, "args": args] as [String: Any]], token: token, timeout: 30)
         let j = json(data)
         return RunnerDescription(risk: j["risk"] as? String ?? "unknown",
-                                 title: j["title"] as? String ?? "",
+                                 title: plain(j["title"] as? String ?? ""),
                                  detail: j["detail"] as? String ?? "",
                                  preview: j["preview"] as? String ?? "")
     }
@@ -116,7 +116,7 @@ enum RunnerClient {
     static func desktop(token: String) async throws -> RunnerScreen {
         let j = json(try await call("POST", "v1/desktop", body: [:], token: token, timeout: 60))
         guard let s = j["url"] as? String, let url = URL(string: s), url.scheme == "https" || url.host == "localhost" else {
-            throw APIError.message("Your VM didn't send a screen link.")
+            throw APIError.message("Lumina's computer didn't send its screen.")
         }
         return RunnerScreen(url: url, width: j["width"] as? Int ?? 1280, height: j["height"] as? Int ?? 800)
     }
@@ -133,7 +133,7 @@ enum RunnerClient {
     @discardableResult
     private static func call(_ method: String, _ path: String, body: [String: Any]?, token: String,
                              timeout: TimeInterval) async throws -> Data {
-        guard let base = baseURL else { throw APIError.message("No VM is set up for Lumina Code.") }
+        guard let base = baseURL else { throw APIError.message("Lumina's computer isn't set up yet.") }
         var req = URLRequest(url: base.appendingPathComponent(path))
         req.httpMethod = method
         req.timeoutInterval = timeout
@@ -148,16 +148,24 @@ enum RunnerClient {
         do {
             (data, response) = try await URLSession.shared.data(for: req)
         } catch let e as URLError where e.code == .timedOut {
-            throw APIError.message("Your VM didn't answer in time.")
+            throw APIError.message("Lumina's computer didn't answer in time.")
         } catch let e as URLError where e.code != .cancelled {
-            throw APIError.message("Couldn't reach your VM (\(base.host ?? "")). Is it running?")
+            throw APIError.message("Couldn't reach Lumina's computer. Is it on?")
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             if status == 409, json(data)["control"] as? Bool == true { throw RunnerControlHeld() }
-            throw APIError(status: status, message: json(data)["error"] as? String ?? "Your VM answered \(status).", code: nil)
+            throw APIError(status: status, message: (json(data)["error"] as? String).map(plain) ?? "Lumina's computer answered \(status).", code: nil)
         }
         return data
+    }
+
+    /// The runner's own messages say "your VM"; people see "Lumina's computer".
+    /// Done here so it also works with runners that haven't been updated.
+    static func plain(_ text: String) -> String {
+        var t = text.replacingOccurrences(of: #"\b(your|the|this) VM's\b"#, with: "Lumina's", options: [.regularExpression, .caseInsensitive])
+        t = t.replacingOccurrences(of: #"\b(your|the|this) VM\b"#, with: "Lumina's computer", options: [.regularExpression, .caseInsensitive])
+        return t.replacingOccurrences(of: #" \(bash\)$"#, with: "", options: .regularExpression)
     }
 
     private static func json(_ data: Data) -> [String: Any] {
@@ -214,6 +222,7 @@ enum RunnerClient {
         let disk = l?.disk.map { ", \($0) disk" } ?? ""
         return [
             "You are Lumina Code, with tools that act on the user's own Linux VM: a sandboxed container they set up for Lumina, not the iPhone they're typing on.",
+            "When you talk to the user, call it \"Lumina's computer\". Never say VM, runner, container or sandbox to them.",
             "Environment: Linux · shell: bash · working directory: \(info.cwd) (the only folder you can use; files stay between sessions) · today: \(Date().formatted(date: .complete, time: .omitted)).",
             "Internet from the VM: \(info.network == "none" ? "off (no git clone, npm install or downloads; say so if a task needs them)" : "on"). Limits: \(l?.cpus ?? "?") CPU, \(l?.memory ?? "?") memory\(disk), commands stop after \(maxT) seconds.",
             "There is no GitHub or Google tool here. git works in bash with public repos.",
@@ -294,6 +303,8 @@ enum RunnerAgent {
                         shown.reasoning += t
                     case .status(let s):
                         if s == "upstream_error" { shown.upstreamError = true }
+                    case .activity:
+                        break
                     case .toolCall(let index, let id, let name, let args):
                         var c = partial[index] ?? (id: "", name: "", args: "")
                         if let id, c.id.isEmpty { c.id = id }
@@ -385,7 +396,7 @@ enum RunnerAgent {
         return shown
     }
 
-    private static func makeCall(id: String, name: String, argsJSON: String) -> RunnerCall {
+    static func makeCall(id: String, name: String, argsJSON: String) -> RunnerCall {
         let raw = argsJSON.trimmingCharacters(in: .whitespacesAndNewlines)
         let args = (try? JSONSerialization.jsonObject(with: Data((raw.isEmpty ? "{}" : raw).utf8))) as? [String: Any] ?? [:]
         let clean = (try? JSONSerialization.data(withJSONObject: args)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
@@ -393,7 +404,7 @@ enum RunnerAgent {
     }
 
     /// <tool_call>{"name": …, "args": {…}}</tool_call> written as text.
-    private static func textCalls(_ text: String) -> [RunnerCall] {
+    static func textCalls(_ text: String) -> [RunnerCall] {
         guard text.contains("<tool_call>"),
               let re = try? NSRegularExpression(pattern: "<tool_call>\\s*([\\s\\S]*?)\\s*</tool_call>") else { return [] }
         let ns = text as NSString
@@ -408,7 +419,7 @@ enum RunnerAgent {
     }
 
     /// The text without any <tool_call> blocks.
-    private static func visible(_ text: String) -> String {
+    static func visible(_ text: String) -> String {
         guard let i = text.range(of: "<tool_call>") else { return text }
         return String(text[..<i.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
     }

@@ -6,6 +6,15 @@ name: Lumina Bot iOS screenshots
 # a branch named screenshots/<branch>. Nothing is signed or released.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these screens, separated by spaces (empty: all)"
+        default: ""
+      machine:
+        description: "The Mac to use. Intel ones are often free when the others have a long queue"
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
   push:
     branches: [ios-bot-app]
     paths: ["ios-bot/**", ".github/workflows/ios-bot-screenshots.yml"]
@@ -21,7 +30,7 @@ concurrency:
 
 jobs:
   screenshots:
-    runs-on: macos-15
+    runs-on: ${{ inputs.machine || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios-bot/LuminaBot.xcodeproj -target LuminaBot -configuration Debug \
-            -sdk iphonesimulator -arch arm64 \
+            -sdk iphonesimulator -arch "$(uname -m)" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" build > build.log 2>&1 || {
               grep -E "error:" build.log | sort -u | head -n 80
@@ -47,6 +56,9 @@ jobs:
           tail -n 5 build.log
 
       - name: Capture screens
+        env:
+          ONLY: ${{ inputs.only }}
+          SETTLE: ${{ inputs.machine == 'macos-15-intel' && '30' || '6' }}
         run: ios-bot/scripts/screenshots.sh build/Debug-iphonesimulator/LuminaBot.app shots
 
       - uses: actions/upload-artifact@v4
@@ -56,14 +68,21 @@ jobs:
           path: shots
           if-no-files-found: warn
 
-      - name: Keep the shots on screenshots/${{ github.ref_name }}
-        if: github.event_name != 'pull_request'
+      # Pull requests from this repository keep theirs too, on
+      # screenshots/<branch>-bot, so they never overwrite the main app's
+      # shots for the same branch (iOS screenshots uses screenshots/<branch>).
+      - name: Keep the shots on a screenshots/ branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          SHOTS_BRANCH: ${{ github.event_name == 'pull_request' && format('screenshots/{0}-bot', github.head_ref) || format('screenshots/{0}', github.ref_name) }}
         run: |
           cd shots
           git init -q -b shots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Keep these picture pushes from using up Vercel's daily deployments.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A
           git commit -qm "Lumina Bot screenshots for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
-            "shots:refs/heads/screenshots/${{ github.ref_name }}"
+            "shots:refs/heads/$SHOTS_BRANCH"

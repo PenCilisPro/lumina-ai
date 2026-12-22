@@ -4,6 +4,8 @@ import Speech
 
 /// The mic in the composer: you talk, the words appear in the text box,
 /// and you send them like anything you typed. Nothing is sent by itself.
+/// On Automatic it listens in several languages at once (SpeechEars) and
+/// shows the words of whichever fits what you're saying.
 @MainActor
 @Observable
 final class Dictation {
@@ -14,12 +16,14 @@ final class Dictation {
     var problem: String?
 
     @ObservationIgnored private let engine = AVAudioEngine()
-    @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
-    @ObservationIgnored private var task: SFSpeechRecognitionTask?
+    @ObservationIgnored private var ears: SpeechEars?
     @ObservationIgnored private var tapInstalled = false
+    /// The language you spoke last: it wins a close call.
+    @ObservationIgnored private var preferred = "en-US"
 
-    /// Start listening in `language` ("th-TH", "en-US", ...).
-    func start(language: String) async {
+    /// Start listening in `languages` ("th-TH", "en-US", ...), the first
+    /// favoured on a close call.
+    func start(languages: [String], preferred: String) async {
         guard !listening else { return }
         problem = nil
         text = ""
@@ -31,11 +35,14 @@ final class Dictation {
             problem = String(localized: "The mic needs microphone and speech recognition access. You can turn them on for Lumina Bot in Settings.")
             return
         }
-        guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)) ?? SFSpeechRecognizer(),
-              recognizer.isAvailable else {
+        var found = SpeechEars.recognizers(languages)
+        if found.isEmpty, let any = SFSpeechRecognizer() { found = [(any.locale.identifier, any)] }
+        let turn = SpeechEars(found)
+        guard !turn.isEmpty else {
             problem = String(localized: "Speech recognition isn't available right now.")
             return
         }
+        self.preferred = preferred
         do {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.record, mode: .measurement, options: [.duckOthers])
@@ -44,13 +51,10 @@ final class Dictation {
             problem = String(localized: "Couldn't use the microphone.")
             return
         }
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        req.addsPunctuation = true
-        request = req
+        ears = turn
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.feeder(req))
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: turn.tapBlock())
         tapInstalled = true
         engine.prepare()
         do { try engine.start() } catch {
@@ -60,11 +64,13 @@ final class Dictation {
         }
         listening = true
         Feedback.tap()
-        task = recognizer.recognitionTask(with: req, resultHandler: Self.handler { [weak self] said, final, failed in
-            guard let self, self.request === req else { return }
-            if let said, !said.isEmpty { self.text = said }
-            if final || failed { self.stop() }
-        })
+        turn.start { [weak self, weak turn] in
+            guard let self, let turn, self.ears === turn else { return }
+            if let best = turn.best(preferred: self.preferred) { self.text = best.text }
+            // A recognizer that gave up early (one too many at once, say)
+            // drops out; the mic stops when every one is done.
+            if turn.allDone { self.stop() }
+        }
     }
 
     /// Stop listening; `text` keeps what was heard.
@@ -74,7 +80,7 @@ final class Dictation {
     func stop() {
         guard listening || tapInstalled else { return }
         listening = false
-        request?.endAudio()
+        ears?.endAudio()
         cleanUp()
         Feedback.tap(.soft)
     }
@@ -82,23 +88,9 @@ final class Dictation {
     private func cleanUp() {
         if engine.isRunning { engine.stop() }
         if tapInstalled { engine.inputNode.removeTap(onBus: 0); tapInstalled = false }
-        task?.finish()
-        task = nil
-        request = nil
+        // Keep the last words: picking happened as they came in.
+        ears?.cancel()
+        ears = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-
-    private nonisolated static func feeder(_ req: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-        { buffer, _ in req.append(buffer) }
-    }
-
-    private nonisolated static func handler(_ onMain: @escaping @MainActor (String?, Bool, Bool) -> Void)
-        -> (SFSpeechRecognitionResult?, Error?) -> Void {
-        { result, error in
-            let said = result?.bestTranscription.formattedString
-            let final = result?.isFinal ?? false
-            let failed = error != nil
-            Task { @MainActor in onMain(said, final, failed) }
-        }
     }
 }

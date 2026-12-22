@@ -115,7 +115,7 @@
 }
 .term-welcome-title span { color: var(--accent-primary); }
 .term-welcome-title b { color: #fff; }
-.term-welcome-cwd { word-break: break-all; }
+.term-welcome-cwd { overflow-wrap: anywhere; }
 .term-welcome-tips { margin: 14px 4px 0; color: #9a9aa4; font-size: 12.5px; line-height: 1.8; }
 .term-welcome-tips-h { color: #c8c8d0; margin-bottom: 2px; }
 .term-welcome-tips b, .term-welcome-cwd b { color: #e0e0e6; font-weight: 600; }
@@ -138,7 +138,7 @@
 .tl { margin: 8px 0; font-size: 12.5px; }
 .tl-head { color: #e8e8ec; word-break: break-word; }
 .tl-head b { font-weight: 700; }
-.tl-dot { color: #6b6b74; }
+.tl-dot { color: #8a8a94; }
 .tl-done .tl-dot { color: #4ade80; }
 .tl-error .tl-dot, .tl-denied .tl-dot, .tl-stopped .tl-dot { color: #f87171; }
 .tl-running .tl-dot, .tl-pending .tl-dot { color: var(--accent-primary); animation: dotBlink 1.1s infinite; }
@@ -191,7 +191,7 @@
   cursor: pointer;
 }
 .tl-opt span { visibility: hidden; color: var(--accent-primary); }
-.tl-opt i { color: #6b6b74; font-style: normal; }
+.tl-opt i { color: #8a8a94; font-style: normal; }
 .tl-opt.is-on, .tl-opt:hover, .tl-opt:focus-visible { color: #fff; background: #1f1f24; outline: none; }
 .tl-opt.is-on span { visibility: visible; }
 
@@ -486,7 +486,7 @@
 }
 
 #code-input:focus { outline: none; }
-#code-input::placeholder { color: #5c5c66; }
+#code-input::placeholder { color: #8e8e98; }
 #code-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .term-send {
@@ -516,7 +516,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 11px;
-  color: #5c5c66;
+  color: #8a8a94;
   white-space: nowrap;
 }
 

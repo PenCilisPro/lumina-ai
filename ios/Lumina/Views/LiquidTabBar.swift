@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The tab bar: the space icons in one glass capsule, with a lighter glass
+/// The tab bar: the space icons in one solid capsule, with a lighter
 /// lens under the chosen one.
 ///
 /// - Tap a space and the lens slides over. On the way it stretches toward
@@ -31,8 +31,8 @@ struct LiquidTabBar: View {
     @State private var touchX: CGFloat = 0
     @State private var slotWidth: CGFloat = 0
 
-    static let height: CGFloat = 58
-    private let inset: CGFloat = 5
+    static let height = BarMetrics.height
+    private let inset = BarMetrics.inset
 
     var body: some View {
         GeometryReader { geo in
@@ -69,7 +69,8 @@ struct LiquidTabBar: View {
             .gesture(press(slot: slot))
         }
         .frame(height: Self.height)
-        .duetGlass(Capsule(style: .continuous))
+        .barSurface()
+        .frame(maxWidth: BarMetrics.slot * CGFloat(tabs.count) + BarMetrics.inset * 2)
         .scaleEffect(pressed && !reduceMotion ? 1.035 : 1)
         .animation(.spring(duration: 0.32, bounce: 0.38), value: pressed)
         .onAppear { place(index(of: selected), animated: false) }
@@ -87,7 +88,7 @@ struct LiquidTabBar: View {
         let isLocked = locked(t)
         let count = badge(t)
         return Icon(isLocked ? "lock" : t.icon, size: 22)
-            .foregroundStyle(Theme.text.opacity(active ? 1 : 0.6))
+            .foregroundStyle(Theme.text.opacity(active ? 1 : 0.62))
             .scaleEffect(active && pressed && !reduceMotion ? 1.08 : 1)
             .overlay(alignment: .topTrailing) {
                 if count > 0 {

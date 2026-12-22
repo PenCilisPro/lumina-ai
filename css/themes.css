@@ -34,12 +34,16 @@
   --bg-secondary: #171717;
   --bg-elevated: rgba(255, 255, 255, 0.055);
   --bg-hover: rgba(255, 255, 255, 0.09);
-  --bubble: #2f2f2f;
+  /* menus, popovers, dialogs: what floats above the page */
+  --bg-menu: var(--bg-primary);
+  /* your own message, in every Lumina app: the accent mixed into the page
+     (ios/Lumina/Views/Theme.swift uses the same mix) */
+  --bubble: color-mix(in srgb, var(--accent-primary) 42%, var(--bg-primary));
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.17);
   --text-primary: #ececec;
   --text-secondary: #b4b4b4;
-  --text-muted: #9b9b9b;
+  --text-muted: #a3a3a3;
   --code-bg: #0d0d0d;
   --danger: #f87171;
   --ok: #34d399;
@@ -54,19 +58,20 @@
 /* ---------------- theme palettes ---------------- */
 
 :root[data-theme="midnight"] {
-  --bg-app: #0a0a0c;
-  --bg-primary: #111114;
-  --bg-secondary: #0a0a0c;
-  --bg-elevated: rgba(255, 255, 255, 0.04);
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --bubble: #1d1d22;
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --text-primary: #e6e6eb;
-  --text-secondary: #9b9ba6;
-  --text-muted: #6b6b77;
-  --code-bg: #070709;
-  --composer-bg: #1d1d22;
+  /* true black, the same values as the iPhone apps' Midnight */
+  --bg-app: #000000;
+  --bg-primary: #000000;
+  --bg-secondary: #0b0b0c;
+  --bg-elevated: rgba(255, 255, 255, 0.055);
+  --bg-hover: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-primary: #f2f2f2;
+  --text-secondary: #a1a1a6;
+  --text-muted: #8e8e94;
+  --code-bg: #111113;
+  --composer-bg: #1c1c1e;
+  --bg-menu: #161618;   /* a step off black, or menus disappear into the page */
 }
 
 :root[data-theme="aurora"] {
@@ -75,12 +80,11 @@
   --bg-secondary: #0c1517;
   --bg-elevated: rgba(148, 233, 210, 0.055);
   --bg-hover: rgba(148, 233, 210, 0.1);
-  --bubble: #163036;
   --border: rgba(148, 233, 210, 0.12);
   --border-strong: rgba(148, 233, 210, 0.22);
   --text-primary: #dcefe9;
   --text-secondary: #9ab8b2;
-  --text-muted: #62857f;
+  --text-muted: #7fa39c;
   --code-bg: #081012;
   --composer-bg: #163036;
 }
@@ -91,12 +95,11 @@
   --bg-secondary: #0d0b16;
   --bg-elevated: rgba(167, 139, 250, 0.07);
   --bg-hover: rgba(167, 139, 250, 0.13);
-  --bubble: #221c38;
   --border: rgba(167, 139, 250, 0.13);
   --border-strong: rgba(167, 139, 250, 0.24);
   --text-primary: #eae6fb;
   --text-secondary: #aaa2d4;
-  --text-muted: #7670a3;
+  --text-muted: #9089be;
   --code-bg: #0a0813;
   --composer-bg: #221c38;
 }
@@ -107,12 +110,12 @@
   --bg-secondary: #f9f9f9;
   --bg-elevated: rgba(13, 13, 13, 0.045);
   --bg-hover: rgba(13, 13, 13, 0.075);
-  --bubble: #f0f0f0;
+  --bubble: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-primary));
   --border: rgba(13, 13, 13, 0.09);
   --border-strong: rgba(13, 13, 13, 0.18);
   --text-primary: #0d0d0d;
   --text-secondary: #5d5d5d;
-  --text-muted: #6e6e6e;
+  --text-muted: #696969;
   --code-bg: #f6f8fa;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.1);
   --shadow-pop: 0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.07);
@@ -148,7 +151,10 @@
 
 /* ---------------- background styles ---------------- */
 
-body::before {
+/* flat by default, on every page and device (DESIGN.md: no colour orbs).
+   Only an explicit data-bg="gradient" or "subtle" adds a wash. */
+[data-bg="gradient"] body::before,
+[data-bg="subtle"] body::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -160,9 +166,8 @@ body::before {
     radial-gradient(760px 520px at 50% 112%, color-mix(in srgb, var(--accent-secondary) 9%, transparent), transparent 62%);
 }
 
-:root[data-theme="light"] body::before { opacity: 0.4; }
+[data-theme="light"][data-bg] body::before,
 [data-bg="subtle"] body::before { opacity: 0.4; }
-[data-bg="solid"] body::before { display: none; }
 
 /* ---------------- sidebar styles ---------------- */
 

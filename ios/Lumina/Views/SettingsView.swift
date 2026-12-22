@@ -19,36 +19,38 @@ struct SettingsView: View {
         return [s == "settings-switch" ? "appearance" : String(s.dropFirst("settings-".count))]
     }()
 
+    /// Plans and Usage open over Settings, so closing them comes back here.
+    @State private var sheet: SettingsSheet?
+
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                // The profile card: your name and plan, like Claude Duet's.
                 Section {
-                    NavigationLink { AccountSettings() } label: {
-                        HStack(spacing: 12) {
-                            Text(verbatim: String(auth.displayName.prefix(1)).uppercased())
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 34, height: 34)
-                                .background(Circle().fill(Theme.gradient))
-                            Text("Account")
-                            Spacer()
-                            Text(verbatim: auth.email).foregroundStyle(.secondary).lineLimit(1)
+                    NavigationLink { AccountSettings() } label: { profileCard }
+                }
+                .themedRows()
+                Section {
+                    NavigationLink { AccountSettings() } label: { row("Account", icon: "person", value: nil) }
+                    if !account.local {
+                        Button { sheet = .plans } label: {
+                            row("Plan", icon: "creditcard", value: account.loaded ? account.planInfo.label : nil, chevron: true)
+                        }
+                        Button { sheet = .usage } label: {
+                            row("Usage", icon: "gauge.with.needle", value: account.usedPercent.map { "\($0)%" }, chevron: true)
                         }
                     }
                 }
                 .themedRows()
                 Section {
-                    NavigationLink { GeneralSettings() } label: {
-                        row("General", icon: "gearshape", value: language.displayName)
-                    }
                     NavigationLink { AppearanceSettings() } label: {
                         row("Appearance", icon: "paintpalette", value: Theme.themes.first { $0.id == settings.theme }?.name ?? "")
                     }
-                    NavigationLink { ChatSettings() } label: {
-                        row("Chat", icon: "bubble.left", value: textSizeLabel(settings.textSize))
-                    }
                     NavigationLink { AISettings() } label: {
                         row("AI", icon: "sparkles", value: settings.defaultModel)
+                    }
+                    NavigationLink { ChatSettings() } label: {
+                        row("Chat", icon: "bubble.left", value: textSizeLabel(settings.textSize))
                     }
                     // Hidden until the account's memory table answers (js/memory-settings.js).
                     if memory.isAvailable {
@@ -56,12 +58,19 @@ struct SettingsView: View {
                             row("Memory", icon: "lightbulb", value: memory.isOn ? String(localized: "On") : String(localized: "Off"))
                         }
                     }
+                    NavigationLink { GeneralSettings() } label: {
+                        row("General", icon: "gearshape", value: language.displayName)
+                    }
+                    NavigationLink { DataSettings() } label: { row("Data controls", icon: "lock.shield", value: nil) }
+                    NavigationLink { LockSettings() } label: {
+                        row(LocalizedStringKey(AppLock.shared.title), icon: AppLock.shared.icon,
+                            value: AppLock.shared.isOn ? String(localized: "On") : String(localized: "Off"))
+                    }
                 }
                 .themedRows()
                 Section {
-                    NavigationLink { DataSettings() } label: { row("Data controls", icon: "externaldrive", value: nil) }
                     NavigationLink { ChangelogView() } label: { row("What's new", icon: "doc.text", value: nil) }
-                    NavigationLink { AboutView() } label: { row("About", icon: "info.circle", value: "Beta \(Self.version)") }
+                    NavigationLink { AboutView() } label: { row("About", icon: "iphone", value: "Beta \(Self.version)") }
                 }
                 .themedRows()
             }
@@ -78,19 +87,28 @@ struct SettingsView: View {
                 case "memory": MemorySettings()
                 case "data": DataSettings()
                 case "account": AccountSettings()
+                case "lock": LockSettings()
                 default: AboutView()
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                    Button { dismiss() } label: { Image(systemName: "xmark").foregroundStyle(Theme.text) }
+                        .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { AboutView() } label: { Image(systemName: "info.circle") }.accessibilityLabel("About")
+                    NavigationLink { AboutView() } label: { Image(systemName: "info.circle").foregroundStyle(Theme.text) }
+                        .accessibilityLabel("About")
                 }
             }
         }
         .tint(Theme.accent)
+        .sheet(item: $sheet) { s in
+            switch s {
+            case .plans: PlansSheet(reason: nil)
+            case .usage: UsageSheet()
+            }
+        }
         .task { await playThemeSwitchDemo() }
         .task { await memory.refresh(auth: auth) }
     }
@@ -104,18 +122,62 @@ struct SettingsView: View {
         settings.theme = "midnight"
     }
 
-    private func row(_ title: LocalizedStringKey, icon: String, value: String?) -> some View {
-        HStack {
-            Label(title, systemImage: icon)
-            Spacer()
-            if let value { Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1) }
+    /// Your initial, name and plan, with a chevron to Account.
+    private var profileCard: some View {
+        HStack(spacing: 14) {
+            Text(verbatim: String(auth.displayName.prefix(1)).uppercased())
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.text.opacity(Theme.isDark ? 0.14 : 0.08)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: auth.displayName)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                if account.loaded && !account.local {
+                    Text(verbatim: account.planInfo.label)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
         }
+        .padding(.vertical, 6)
+    }
+
+    /// A row in Claude Duet's style: an outline icon in the text color (white
+    /// in dark themes, near-black in light), the name, then the value.
+    private func row(_ title: LocalizedStringKey, icon: String, value: String?, chevron: Bool = false) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(Theme.text)
+                .frame(width: 26)
+                .accessibilityHidden(true)
+            Text(title).foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            if let value { Text(verbatim: value).foregroundStyle(Theme.muted).lineLimit(1) }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted.opacity(0.7))
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
     }
 
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
+}
+
+/// What Settings opens over itself.
+enum SettingsSheet: String, Identifiable {
+    case plans, usage
+    var id: String { rawValue }
 }
 
 func textSizeLabel(_ v: String) -> String {
@@ -343,6 +405,14 @@ struct AppearanceSettings: View {
                 Text("Primary accent used across the interface.")
             }
             .themedRows()
+            Section {
+                AppIconPicker()
+            } header: {
+                Text("App icon")
+            } footer: {
+                Text("How Lumina looks on your Home Screen. Automatic follows your iPhone's light and dark look.")
+            }
+            .themedRows()
         }
         .themedList()
         .navigationTitle("Appearance")
@@ -353,6 +423,7 @@ struct AppearanceSettings: View {
 
 struct ChatSettings: View {
     @Environment(AppSettings.self) private var settings
+    @AppStorage(ReadAloud.speedKey) private var readSpeed = 1.0
 
     var body: some View {
         @Bindable var s = settings
@@ -380,6 +451,16 @@ struct ChatSettings: View {
                 .accessibilityHidden(true)
             } footer: {
                 Text("Size of messages, replies and code in chats and in the message box.")
+            }
+            .themedRows()
+            Section {
+                Picker("Reading speed", selection: $readSpeed) {
+                    ForEach(ReadAloud.speeds, id: \.value) { Text(LocalizedStringKey($0.name)).tag($0.value) }
+                }
+            } header: {
+                Text("Read aloud")
+            } footer: {
+                Text("The speaker button under a reply reads it with your iPhone's voices, in the reply's language. For a more natural voice, download one in iPhone Settings › Accessibility › Read & Speak › Voices.")
             }
             .themedRows()
         }
