@@ -179,6 +179,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + ".png
 const chats = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("lumina.conversations.v1") || "[]"));
 
 async function scenario(name, fn) {
+  if (process.env.ONLY && process.env.ONLY !== name) return;   /* ONLY="Lumina Bot": just that one */
   await wait(1500);   /* a closed page saves its chats on the way out: that has to land before the next one starts clean */
   try { await fn(); } catch (e) { check(name, false, String(e && e.stack || e)); }
 }
@@ -360,23 +361,47 @@ async function web(b) {
 
   await scenario("Lumina Bot", async function () {
     b.reset();
-    const ctx = await device(); let page = await ctx.open("/index.html?view=bot", "#bot-input");
-    await page.fill("#bot-input", "count for me");
-    await page.click("#bot-send");
-    const botLast = () => page.$$eval("#bot-messages .msg-assistant .msg-content", (e) => e.map((x) => x.textContent.trim()).pop() || "");
-    await until(async () => /two/.test(await botLast()), "two words");
+    const ctx = await device();
+    await ctx.addInitScript(() => localStorage.setItem("lumina_bot_met_lumi", "1"));   /* no hello sheet over the chat */
+    const open = () => ctx.open("/index.html?view=bot", "#bot-input");
+    let page = await open();
+    const say = async (text) => { await page.fill("#bot-input", text); await page.click("#bot-send"); };
+    const botLast = () => page.$$eval("#bot-thread .bm-them .bm-text", (e) => e.map((x) => x.textContent.trim()).pop() || "");
+    const theirs = () => page.$$eval("#bot-thread .bm-them .bm-text", (e) => e.length);   /* answered: one still typing has no text */
+    const waits = () => page.$$eval("#bot-thread .bm-me .bm-small", (e) => e.filter((x) => /sends by itself/.test(x.textContent)).length);
+    const done = () => page.evaluate(() => JSON.parse(localStorage.getItem("lumina_bots_v1")).bots.every((x) => x.messages.every((m) => !m.pending && !m.held && !m.streaming)));
+    await say("count for me");
+    await until(() => (b.rows()[0] || {}).status === "running", "the server to start writing");
     await page.close();
     await until(() => b.rows()[0].status === "done", "the server to finish");
-    page = await ctx.open("/index.html?view=bot", "#bot-input");
+    page = await open();
     await until(async () => FULL_RE.test(await botLast()), "the bot's whole reply");
-    check("Lumina Bot closed mid-reply: the whole reply is there, once", b.calls.length === 1 && b.rows()[0].app === "bot" && (await page.$$("#bot-messages .msg-assistant")).length === 1, b.rows()[0].app);
+    check("Lumina Bot closed mid-reply: the whole reply is there, once", b.calls.length === 1 && b.rows()[0].app === "bot" && (await theirs()) === 1 && (await done()), b.rows()[0].app);
+
     await ctx.setOffline(true); b.cut();
-    await page.fill("#bot-input", "again");
-    await page.click("#bot-send");
-    await until(async () => /sends by itself/.test(await botLast()), "the waiting note");
+    await say("again");
+    await until(async () => (await waits()) === 1, "the waiting note");
+    await say("and this");
+    await until(async () => (await waits()) === 2, "the second waiting note");
+    check("Lumina Bot offline: nothing was sent or answered yet", b.calls.length === 1 && (await theirs()) === 1, b.calls.length);
+    await shot(page, "bot-offline");
+    await page.close();
     await ctx.setOffline(false);
-    await until(async () => FULL_RE.test(await botLast()), "the reply once back online");
-    check("Lumina Bot offline: the message goes out when back online", b.calls.length === 2, b.calls.length);
+    page = await open();
+    await until(async () => (await theirs()) === 2 && FULL_RE.test(await botLast()), "the reply once back online");
+    check("Lumina Bot offline, then closed: one reply answers both messages", b.calls.length === 2 && (await waits()) === 0 && (await done()), b.calls.length);
+
+    await say("one more");
+    await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the third reply to start");
+    b.cut();
+    await until(async () => (await theirs()) === 3 && FULL_RE.test(await botLast()) && (await done()), "the reply after the connection dropped");
+    check("Lumina Bot loses the connection mid-reply: the reply still arrives whole", b.calls.length === 3, b.calls.length);
+
+    await say("stop this one");
+    await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the fourth reply to start");
+    await page.click("#bot-send");
+    await until(() => b.rows().filter((r) => r.status === "stopped").length === 1, "the server to stop");
+    check("Lumina Bot: Stop also stops the server", await done(), b.rows().map((r) => r.status));
     await ctx.close();
   });
 

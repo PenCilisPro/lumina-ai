@@ -37,7 +37,7 @@ struct MemorySettings: View {
 
             Section {
                 HStack(spacing: 10) {
-                    TextField("Add something for Lumina to remember", text: $newText, axis: .vertical)
+                    TextField("Add something for Lumina to remember", text: $newText, prompt: .hint("Add something for Lumina to remember"), axis: .vertical)
                         .lineLimit(1...4)
                         .focused($addFocused)
                         .submitLabel(.done)
@@ -119,7 +119,7 @@ struct MemorySettings: View {
         .refreshable { await memory.refresh(auth: auth) }
         .task { await memory.refresh(auth: auth) }
         .alert("Edit memory", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-            TextField("Memory", text: $editText)
+            TextField("Memory", text: $editText, prompt: .hint("Memory"))
             Button("Save") {
                 guard let item = editing else { return }
                 let text = editText

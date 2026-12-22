@@ -43,9 +43,9 @@
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
   ].concat(REMOTE ? [
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
-    { cmd: "/vm", args: "", desc: "Show your VM's status and limits" },
-    { cmd: "/screen", args: "", desc: "Watch your VM's screen, or take control of it" },
-    { cmd: "/reset", args: "", desc: "Delete everything in your VM workspace" },
+    { cmd: "/computer", args: "", desc: "Check that Lumina's computer is on, and its limits" },
+    { cmd: "/screen", args: "", desc: "Watch Lumina's screen, or take control of it" },
+    { cmd: "/reset", args: "", desc: "Delete all of Lumina Code's files on its computer" },
     { cmd: "/autocompact", args: "[on|off]", desc: "Compact automatically near the context limit" }
   ] : DESKTOP ? [
     { cmd: "/folder", args: "", desc: "Choose the project folder" },
@@ -525,13 +525,13 @@
     if (code.session.messages.length) return;
     const info = DESKTOP ? (LM.agent.info || {}) : null;
     const where = REMOTE
-      ? (info.cwd ? "On your VM · cwd: " + esc(info.cwd) : "Your VM isn't answering" + (LM.agent.infoError ? ": " + esc(LM.agent.infoError) : "."))
+      ? (info.cwd ? "Lumina works on its own computer and asks before it changes anything." : "Lumina's computer isn't answering" + (LM.agent.infoError ? ": " + esc(LM.agent.infoError) : "."))
       : DESKTOP
       ? (info.cwd ? "cwd: " + esc(info.cwd) : 'No folder yet. Type <b>/folder</b> to choose one.')
       : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
     const tips = REMOTE
-      ? ["Ask Lumina Code to build, run or fix something on your VM",
-         "Commands ask first · <b>/screen</b> shows the VM's screen · <b>/vm</b> shows limits · <b>/reset</b> wipes it",
+      ? ["Ask Lumina Code to build, run or fix something",
+         "<b>/screen</b> shows what Lumina is doing · <b>/reset</b> starts over with no files",
          "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
       : DESKTOP
       ? ["Ask Lumina Code to build, fix or explain something in this folder",
@@ -982,14 +982,14 @@
     if (why === "agent") setScreenNote("Lumina is using the screen. You can watch, or take control.");
     if (screen.url || screen.loading) return;
     screen.loading = true;
-    screenMsg("Starting your VM's screen…");
+    screenMsg("Turning on Lumina's screen…");
     try {
       const d = await LM.agent.bridge.desktop();
-      if (!d || !d.url || !/^https?:\/\//.test(d.url)) throw new Error("Your VM didn't send a screen link.");
+      if (!d || !d.url || !/^https?:\/\//.test(d.url)) throw new Error("Lumina's computer didn't send its screen.");
       if (!screen.open) return;   /* closed while it was starting */
       screen.url = d.url;
       const f = document.createElement("iframe");
-      f.title = "Your VM's screen";
+      f.title = "Lumina's screen";
       f.src = d.url;
       f.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
       e.frame.innerHTML = "";
@@ -997,7 +997,7 @@
       if (!why || why === "you") setScreenNote(d.width ? d.width + "×" + d.height : "");
     } catch (err) {
       screenMsg(err && err.status === 404
-        ? "This VM's runner is too old for a screen. Update it with runner/setup.sh, then try again."
+        ? "Lumina's computer needs an update before it can show its screen."
         : cleanErr(err));
     } finally { screen.loading = false; }
   }
@@ -1028,7 +1028,7 @@
     window.addEventListener("lumina:vm-screen", function () { if (!screen.open) openScreen("agent"); });
     window.addEventListener("lumina:vm-control", function (ev) {
       const held = !!(ev.detail && ev.detail.held);
-      if (held) sysLine("You have control of your VM's screen, so Lumina is waiting. Press Hand back on the screen when you're done.");
+      if (held) sysLine("You have control of the screen, so Lumina is waiting. Press Hand back on the screen when you're done.");
       setScreenNote(held ? "You have control. Lumina is waiting." : "");
     });
     LM.agent.refreshInfo().then(function (i) { e.btn.hidden = !(i && i.screen); });
@@ -1041,22 +1041,22 @@
     const sub = (parts[1] || "").toLowerCase();
     if (REMOTE) {
       if (["/folder", "/cd", "/open", "/github", "/google"].indexOf(cmd) >= 0) {
-        sysLine(cmd + " is for the desktop app. Here Lumina Code works in /workspace on your VM.");
+        sysLine(cmd + " is for the desktop app. Here Lumina Code works on its own computer.");
         return true;
       }
-      if (cmd === "/vm") {
+      if (cmd === "/computer" || cmd === "/vm") {   /* /vm: its old name */
         LM.agent.refreshInfo().then(function (i) {
-          if (!i.cwd) { sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer")); return; }
+          if (!i.cwd) { sysLine("Lumina's computer isn't available: " + (LM.agent.infoError || "no answer")); return; }
           const l = i.limits || {};
-          sysLine("Your VM (" + b.url.replace(/^https:\/\//, "") + ") is up. Workspace " + i.cwd + " · " + l.cpus + " CPU · " + l.memory + " memory" +
+          sysLine("Lumina's computer is on · " + l.cpus + " CPU · " + l.memory + " memory" +
             (l.disk ? " · " + l.disk + " disk" : "") + " · commands stop after " + l.maxTimeoutSec + "s · internet " + (i.network === "none" ? "off" : "on") + ".");
         });
         return true;
       }
       if (cmd === "/screen") { openScreen("you"); return true; }
       if (cmd === "/reset") {
-        if (sub !== "confirm") { sysLine("This deletes every file in /workspace on your VM and stops anything running there. Type /reset confirm to do it."); return true; }
-        b.reset().then(function () { sysLine("Your VM workspace is empty again."); }).catch(function (e) { sysLine(cleanErr(e)); });
+        if (sub !== "confirm") { sysLine("This deletes every file Lumina Code made on its computer and stops anything running there. Type /reset confirm to do it."); return true; }
+        b.reset().then(function () { sysLine("Done. Lumina's computer is empty again."); }).catch(function (e) { sysLine(cleanErr(e)); });
         return true;
       }
     }
@@ -1316,7 +1316,7 @@
   async function agentSend(sess) {
     if (!(LM.agent.info && LM.agent.info.cwd)) await LM.agent.refreshInfo();
     if (LM.agent.remote && !LM.agent.info.cwd) {
-      sysLine("Your VM isn't available: " + (LM.agent.infoError || "no answer") + " Lumina Code runs there on the web (runner/SETUP.md).");
+      sysLine("Lumina's computer isn't available: " + (LM.agent.infoError || "no answer"));
       return;
     }
     if (!LM.agent.info.cwd) {

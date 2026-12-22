@@ -1,288 +1,295 @@
 import SwiftUI
-import Photos
 import SafariServices
 import UIKit
 
 enum AddRoute: Hashable { case connectors, skills, models }
 
-/// The + sheet: recent photos along the top, Camera and Add files, then
-/// Connectors, Skills and the model. Picking Camera, Photos or Add files
-/// closes the sheet and hands the choice back through `onPick`, because
-/// iOS only opens a picker once the sheet has gone.
-struct AddToChatSheet: View {
+extension AddRoute: Identifiable { var id: Self { self } }
+
+/// The + menu, like the main Lumina app's: a card that rises from the +
+/// above the message box. The model on top, Camera, Photos and Files, then
+/// Skills, Connectors and the VM's screen behind "Show more". Model and
+/// Skills open their list inside the same card, with ‹ to come back;
+/// Connectors opens its page in a sheet.
+struct AddMenu: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
     @Environment(AccountState.self) private var account
-    @Environment(\.dismiss) private var dismiss
 
     let connectors: ConnectorStore
-    @Binding var attachments: [Attachment]
+    let attachments: [Attachment]
     /// Group chats: connectors and skills don't apply there, so only the model shows.
     var inGroup = false
     let onPick: (AttachSource) -> Void
+    let onRoute: (AddRoute) -> Void
     /// Opens the VM's live screen; nil when no VM is set up.
     let onScreen: (() -> Void)?
+    /// Closes the menu (after picking a model or a skill).
+    let onClose: () -> Void
 
-    @State private var path: [AddRoute]
-    @State private var recent = RecentPhotos()
-    @State private var picked: [String]
-    @State private var adding = false
+    enum Page { case main, model, skills }
+    @State private var page: Page = DemoMode.screen == "attach-model" ? .model
+        : DemoMode.screen == "attach-skills" ? .skills : .main
+    @State private var showTools = DemoMode.screen == "attach-more"
 
-    init(connectors: ConnectorStore, attachments: Binding<[Attachment]>, inGroup: Bool = false,
-         onScreen: (() -> Void)? = nil,
-         onPick: @escaping (AttachSource) -> Void) {
-        self.connectors = connectors
-        _attachments = attachments
-        self.inGroup = inGroup
-        self.onPick = onPick
-        self.onScreen = onScreen
-        var start: [AddRoute] = []
-        switch DemoMode.screen {
-        case "connectors": start = [.connectors]
-        case "skills": start = [.skills]
-        case "models": start = [.models]
-        default: break
-        }
-        _path = State(initialValue: start)
-        _picked = State(initialValue: DemoMode.screen == "attach" ? ["demo0", "demo2"] : [])
-    }
+    static let width: CGFloat = 272
+    private static let pageMax: CGFloat = 340
 
     private var imageCount: Int { attachments.filter { $0.kind == .image }.count }
-    private var roomForImages: Int {
-        max(0, min(AttachmentStore.maxImages - imageCount, AttachmentStore.maxFiles - attachments.count))
+    private var imagesFull: Bool {
+        min(AttachmentStore.maxImages - imageCount, AttachmentStore.maxFiles - attachments.count) <= 0
     }
     private var filesFull: Bool { attachments.count >= AttachmentStore.maxFiles }
     private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
+    private var hasTools: Bool { !inGroup || onScreen != nil }
+    /// The tools show at once when a skill is on.
+    private var toolsShown: Bool { showTools || (!inGroup && !settings.skill.isEmpty) }
+
+    /// "On", "Off", or "Add" before any app is connected.
+    private var connectorsDetail: String {
+        guard !connectors.connected.isEmpty else { return String(localized: "Add") }
+        return settings.useConnectors && account.canUse(space: "connectors")
+            ? String(localized: "On") : String(localized: "Off")
+    }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    photoStrip
-                    card {
-                        Button { onPick(.camera) } label: { row("Camera", icon: "camera") }
-                            .buttonStyle(.plain)
-                            .disabled(roomForImages == 0 || !hasCamera)
-                            .opacity(roomForImages == 0 || !hasCamera ? 0.4 : 1)
-                        divider
-                        Button { onPick(.files) } label: { row("Add files", icon: "paperclip") }
-                            .buttonStyle(.plain)
-                            .disabled(filesFull)
-                            .opacity(filesFull ? 0.4 : 1)
-                    }
-                    card {
-                        if !inGroup {
-                            NavigationLink(value: AddRoute.connectors) { connectorsRow }
-                                .buttonStyle(.plain)
-                            divider
-                            NavigationLink(value: AddRoute.skills) {
-                                row("Skills", icon: "square.stack.3d.up",
-                                    detail: BotSkill.key(settings.skill)?.label ?? String(localized: "None"), chevron: true)
-                            }
-                            .buttonStyle(.plain)
-                            divider
-                        }
-                        NavigationLink(value: AddRoute.models) {
-                            row("Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if let onScreen {
-                        card {
-                            Button { onScreen() } label: { row("Your VM's screen", icon: "display", detail: String(localized: "Watch or take control")) }
-                                .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .background(Theme.background)
-            .navigationTitle("Add to chat")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold))
-                    }
-                    .accessibilityLabel("Close")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    if picked.isEmpty {
-                        Button("Photos") { onPick(.photos) }
-                            .disabled(roomForImages == 0)
-                    } else {
-                        Button { addPicked() } label: {
-                            if adding { ProgressView() } else { Text("Add \(picked.count)").fontWeight(.semibold) }
-                        }
-                        .disabled(adding)
-                    }
-                }
-            }
-            .navigationDestination(for: AddRoute.self) { route in
-                switch route {
-                case .connectors: ConnectorsView(store: connectors)
-                case .skills: SkillsView()
-                case .models: ModelsView()
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            switch page {
+            case .main: mainPage
+            case .model: modelPage
+            case .skills: skillsPage
             }
         }
-        .task {
-            await recent.load()
-            await connectors.load(auth: auth)
+        .padding(.vertical, 8)
+        .frame(width: Self.width)
+        .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
+        .animation(.snappy(duration: 0.22), value: page)
+        .animation(.snappy(duration: 0.22), value: toolsShown)
+        .task { await connectors.load(auth: auth) }
+    }
+
+    @ViewBuilder private var mainPage: some View {
+        AddMenuRow(title: "Model", icon: "cpu", detail: settings.modelInfo.shortName, chevron: true) { page = .model }
+        AddMenuSectionLine()
+        if hasCamera {
+            AddMenuRow(title: "Camera", icon: "camera", off: imagesFull) { onPick(.camera) }
+            AddMenuRowLine()
         }
-        .presentationDetents(DemoMode.isOn ? [.large] : [.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(28)
-        .presentationBackground(Theme.background)
-        .preferredColorScheme(Theme.scheme)
-        .tint(Theme.accent)
-    }
-
-    // MARK: - Recent photos
-
-    @ViewBuilder private var photoStrip: some View {
-        switch recent.state {
-        case .ready where !recent.items.isEmpty:
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(recent.items) { item in thumb(item) }
-                }
-                .padding(.horizontal, 16)
-            }
-            .padding(.horizontal, -16)
-        case .needsAccess:
-            Button { Task { await recent.requestAccess() } } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "photo.stack").font(.system(size: 20)).foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Show your recent photos").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
-                        Text("Pick one with a tap instead of opening Photos.").font(.system(size: 13)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .buttonStyle(.plain)
-        default:
-            EmptyView()
-        }
-    }
-
-    private func thumb(_ item: RecentPhotos.Item) -> some View {
-        let on = picked.contains(item.id)
-        let blocked = !on && picked.count >= roomForImages
-        return Button { toggle(item.id) } label: {
-            ZStack(alignment: .topTrailing) {
-                Group {
-                    if let img = item.image {
-                        Image(uiImage: img).resizable().scaledToFill()
-                    } else {
-                        Theme.surface
+        AddMenuRow(title: "Photos", icon: "photo", off: imagesFull) { onPick(.photos) }
+        AddMenuRowLine()
+        AddMenuRow(title: "Files", icon: "paperclip", off: filesFull) { onPick(.files) }
+        if hasTools {
+            AddMenuSectionLine()
+            if toolsShown {
+                if !inGroup {
+                    AddMenuRow(title: "Skills", icon: "square.stack.3d.up",
+                               detail: BotSkill.key(settings.skill)?.label, chevron: true) { page = .skills }
+                    AddMenuRowLine()
+                    AddMenuRow(title: "Connectors", icon: "square.grid.2x2", detail: connectorsDetail, chevron: true) {
+                        onRoute(.connectors)
                     }
                 }
-                .frame(width: 104, height: 104)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    if on {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.accent, lineWidth: 3)
-                    }
+                if let onScreen {
+                    if !inGroup { AddMenuRowLine() }
+                    AddMenuRow(title: "Lumina's screen", icon: "display") { onScreen() }
                 }
-                Circle()
-                    .fill(on ? Theme.accent : Color.black.opacity(0.28))
-                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
-                    .overlay {
-                        if on {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
-                        }
-                    }
-                    .frame(width: 22, height: 22)
-                    .padding(7)
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(blocked || adding)
-        .opacity(blocked ? 0.45 : 1)
-        .accessibilityLabel(on ? "Photo, selected" : "Photo")
-    }
-
-    private func toggle(_ id: String) {
-        if let i = picked.firstIndex(of: id) { picked.remove(at: i) } else { picked.append(id) }
-    }
-
-    private func addPicked() {
-        adding = true
-        let ids = picked
-        Task {
-            for id in ids {
-                guard attachments.filter({ $0.kind == .image }).count < AttachmentStore.maxImages,
-                      attachments.count < AttachmentStore.maxFiles else { break }
-                if let data = await recent.data(for: id), let a = try? AttachmentStore.image(from: data) {
-                    attachments.append(a)
-                }
-            }
-            adding = false
-            picked = []
-            dismiss()
-        }
-    }
-
-    // MARK: - Rows
-
-    private var connectorsRow: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "square.grid.2x2").font(.system(size: 17)).foregroundStyle(Theme.textSecondary).frame(width: 24)
-            Text("Connectors").font(.system(size: 16)).foregroundStyle(Theme.text)
-            Spacer(minLength: 8)
-            let on = connectors.connected
-            if !on.isEmpty {
-                HStack(spacing: -7) {
-                    ForEach(on.prefix(4)) { info in
-                        ConnectorLogo(info: info, size: 24)
-                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.surface, lineWidth: 2))
-                    }
-                }
-                Text(verbatim: settings.useConnectors && account.canUse(space: "connectors")
-                     ? String(localized: "On") : String(localized: "Off"))
-                    .font(.system(size: 15)).foregroundStyle(Theme.muted)
             } else {
-                Text("Add").font(.system(size: 15)).foregroundStyle(Theme.muted)
-            }
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 54)
-        .contentShape(Rectangle())
-    }
-
-    private func row(_ title: LocalizedStringKey, icon: String, detail: String? = nil, chevron: Bool = false) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(Theme.textSecondary).frame(width: 24)
-            Text(title).font(.system(size: 16)).foregroundStyle(Theme.text)
-            Spacer(minLength: 8)
-            if let detail {
-                Text(verbatim: detail).font(.system(size: 15)).foregroundStyle(Theme.muted).lineLimit(1)
-            }
-            if chevron {
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                AddMenuRow(title: "Show more", icon: "ellipsis") { showTools = true }
             }
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 54)
-        .contentShape(Rectangle())
     }
 
-    private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        VStack(spacing: 0) { content() }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    @ViewBuilder private var modelPage: some View {
+        AddMenuBackRow(title: "Model") { page = .main }
+        AddMenuSectionLine()
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(Array(BotSettings.models.enumerated()), id: \.element.id) { i, m in
+                    if i > 0 { AddMenuRowLine() }
+                    modelRow(m)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(CGFloat(BotSettings.models.count) * 48.5, Self.pageMax))
     }
 
-    private var divider: some View {
-        Rectangle().fill(Theme.muted.opacity(0.22)).frame(height: 0.5).padding(.leading, 50)
+    private func modelRow(_ m: LuminaModel) -> some View {
+        let locked = !account.canUse(model: m.id)
+        let chosen = settings.model == m.id
+        return Button {
+            settings.model = m.id
+            onClose()
+        } label: {
+            HStack(spacing: 10) {
+                Text(verbatim: m.shortName)
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
+                } else if locked {
+                    Text(verbatim: Plans.cheapest(forModel: m.id).label)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                    Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .disabled(locked)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    @ViewBuilder private var skillsPage: some View {
+        AddMenuBackRow(title: "Skills") { page = .main }
+        AddMenuSectionLine()
+        ScrollView {
+            VStack(spacing: 0) {
+                AddSkillRow(skill: nil) { onClose() }
+                ForEach(BotSkill.all) { s in
+                    AddMenuRowLine()
+                    AddSkillRow(skill: s) { onClose() }
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(CGFloat(BotSkill.all.count + 1) * 48.5, Self.pageMax))
+    }
+}
+
+/// A skill to pick in the + menu or the / list (nil is no skill).
+struct AddSkillRow: View {
+    @Environment(BotSettings.self) private var settings
+    let skill: BotSkill?
+    let then: () -> Void
+
+    var body: some View {
+        let chosen = settings.skill == (skill?.key ?? "")
+        Button {
+            settings.skill = skill?.key ?? ""
+            then()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: skill?.icon ?? "circle.slash")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 26)
+                Text(verbatim: skill?.label ?? String(localized: "No skill"))
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.accent)
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// A row of the + menu: icon and name in the text color, and a value on the right.
+struct AddMenuRow: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var detail: String? = nil
+    var off = false
+    /// A › on the right: the row opens a list.
+    var chevron = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if let detail {
+                    Text(verbatim: detail)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+                if chevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .disabled(off)
+        .opacity(off ? 0.4 : 1)
+    }
+}
+
+/// ‹ and the page's name, on top of a list inside the + menu.
+struct AddMenuBackRow: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 26)
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18)
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(AddMenuRowStyle())
+        .accessibilityLabel(Text("Back"))
+    }
+}
+
+/// A thin line between two rows, from where the names start.
+struct AddMenuRowLine: View {
+    var body: some View {
+        Rectangle().fill(Theme.edge).frame(height: 0.5).padding(.leading, 58).padding(.trailing, 18)
+    }
+}
+
+/// The line between the menu's groups.
+struct AddMenuSectionLine: View {
+    var body: some View {
+        Rectangle().fill(Theme.edge).frame(height: 1)
+            .padding(.vertical, 6).padding(.horizontal, 18)
+    }
+}
+
+/// A soft highlight while a menu row is held down.
+struct AddMenuRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(Theme.hover.opacity(configuration.isPressed ? 1 : 0))
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -523,111 +530,5 @@ struct ModelsView: View {
         .buttonStyle(.plain)
         .disabled(!open)
         .listRowBackground(Theme.surface)
-    }
-}
-
-// MARK: - Recent photos
-
-/// The newest photos in the library, for the strip at the top of the sheet.
-/// Asks for photo access only when the user taps "Show your recent photos".
-@MainActor
-@Observable
-final class RecentPhotos {
-    enum Access { case unknown, needsAccess, denied, ready }
-
-    struct Item: Identifiable {
-        let id: String
-        var image: UIImage?
-        let asset: PHAsset?
-    }
-
-    var state: Access = .unknown
-    var items: [Item] = []
-
-    func load() async {
-        if DemoMode.isOn {
-            items = (0..<8).map { Item(id: "demo\($0)", image: Self.demoImage($0), asset: nil) }
-            state = .ready
-            return
-        }
-        switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
-        case .authorized, .limited: fetch()
-        case .notDetermined: state = .needsAccess
-        default: state = .denied
-        }
-    }
-
-    func requestAccess() async {
-        let s = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        if s == .authorized || s == .limited { fetch() } else { state = .denied }
-    }
-
-    private func fetch() {
-        let opts = PHFetchOptions()
-        opts.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        opts.fetchLimit = 24
-        let result = PHAsset.fetchAssets(with: .image, options: opts)
-        var list: [Item] = []
-        result.enumerateObjects { a, _, _ in list.append(Item(id: a.localIdentifier, image: nil, asset: a)) }
-        items = list
-        state = .ready
-        let o = PHImageRequestOptions()
-        o.deliveryMode = .opportunistic
-        o.isNetworkAccessAllowed = true
-        for item in list {
-            guard let a = item.asset else { continue }
-            let id = item.id
-            PHImageManager.default().requestImage(for: a, targetSize: CGSize(width: 260, height: 260),
-                                                  contentMode: .aspectFill, options: o) { [weak self] img, _ in
-                guard let img else { return }
-                Task { @MainActor in
-                    guard let self, let i = self.items.firstIndex(where: { $0.id == id }) else { return }
-                    self.items[i].image = img
-                }
-            }
-        }
-    }
-
-    /// The full photo, for sending.
-    func data(for id: String) async -> Data? {
-        guard let item = items.first(where: { $0.id == id }) else { return nil }
-        guard let a = item.asset else { return item.image?.jpegData(compressionQuality: 0.85) }
-        let o = PHImageRequestOptions()
-        o.isNetworkAccessAllowed = true
-        o.deliveryMode = .highQualityFormat
-        return await withCheckedContinuation { c in
-            PHImageManager.default().requestImageDataAndOrientation(for: a, options: o) { data, _, _, _ in
-                c.resume(returning: data)
-            }
-        }
-    }
-
-    /// Stand-in photos for screenshot mode.
-    static func demoImage(_ i: Int) -> UIImage {
-        let looks: [(UInt32, UInt32, String)] = [
-            (0xF59E0B, 0xEF4444, "sun.horizon.fill"), (0x0EA5E9, 0x6366F1, "mountain.2.fill"),
-            (0x22C55E, 0x0D9488, "leaf.fill"), (0xA855F7, 0xEC4899, "sparkles"),
-            (0x78350F, 0xD97706, "cup.and.saucer.fill"), (0x334155, 0x0F172A, "building.2.fill"),
-            (0xF472B6, 0xFB923C, "pawprint.fill"), (0x14B8A6, 0x3B82F6, "water.waves")
-        ]
-        let (a, b, symbol) = looks[i % looks.count]
-        let size = CGSize(width: 300, height: 300)
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            let colors = [UIColor(rgb: a).cgColor, UIColor(rgb: b).cgColor] as CFArray
-            if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-                ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
-            }
-            let cfg = UIImage.SymbolConfiguration(pointSize: 110, weight: .regular)
-            if let s = UIImage(systemName: symbol, withConfiguration: cfg)?.withTintColor(.white.withAlphaComponent(0.85), renderingMode: .alwaysOriginal) {
-                s.draw(at: CGPoint(x: (size.width - s.size.width) / 2, y: (size.height - s.size.height) / 2))
-            }
-        }
-    }
-}
-
-private extension UIColor {
-    convenience init(rgb: UInt32) {
-        self.init(red: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
-                  blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
     }
 }

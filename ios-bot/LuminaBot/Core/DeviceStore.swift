@@ -33,6 +33,26 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
     /// When a shortcut was handed to the Shortcuts app, so a late or stray
     /// callback can be told apart.
     var startedAt: Date? = nil
+    /// How long a VM command or a screen task took.
+    var ms: Int? = nil
+
+    /// A VM command or screen task once you've tapped Run, as an activity
+    /// row ("Ran a command 46s"); nil for everything else, and before that.
+    var activity: ActivityStep? {
+        guard kind == .vm || kind == .screen, status != .pending,
+              status != .declined || ms != nil else { return nil }
+        var s = ActivityStep(id: id, kind: kind == .vm ? .command : .screen, subject: title, detail: output)
+        s.startedAt = Int64((startedAt ?? Date()).timeIntervalSince1970 * 1000)
+        s.ms = ms
+        switch status {
+        case .working: s.state = .running
+        case .failed: s.state = .failed; s.detail = [detail, output].compactMap { $0 }.joined(separator: "\n")
+        case .declined: s.state = .denied
+        default: s.state = .done
+        }
+        if s.state != .running && s.ms == nil { s.ms = 0 }
+        return s
+    }
 
     /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
     /// something to the phone.
@@ -69,16 +89,16 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .reminder: String(localized: "Add to Reminders")
         case .alarm: String(localized: "Set an alarm")
         case .timer: String(localized: "Start a timer")
-        case .vm: String(localized: "Run on your VM")
+        case .vm: String(localized: "Run a command")
         case .shortcut: String(localized: "Run a shortcut")
-        case .screen: String(localized: "Use your VM's screen")
+        case .screen: String(localized: "Use Lumina's computer")
         }
     }
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
-        if kind == .vm { return String(localized: "In your VM's sandbox") }
-        if kind == .screen { return String(localized: "In your VM's browser · you can watch or take over") }
+        if kind == .vm { return String(localized: "On Lumina's computer") }
+        if kind == .screen { return String(localized: "In a browser on Lumina's computer · you can watch or take over") }
         if kind == .shortcut {
             guard let input, !input.isEmpty else { return String(localized: "No input") }
             return String(localized: "Input: ") + input

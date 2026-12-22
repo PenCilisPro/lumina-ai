@@ -391,7 +391,6 @@ LM.i18n.register("ru", {
  "Lumina couldn't finish this reply": "Lumina не удалось закончить этот ответ",
  "You're offline. You can read your chats, and messages send when you're back.": "Вы не в сети. Чаты можно читать, а сообщения отправятся, когда вы вернётесь.",
  "Get a notification when a reply is ready, even with Lumina closed?": "Присылать уведомление, когда ответ готов, даже если Lumina закрыта?",
- "Not now": "Не сейчас",
  "Turn on": "Включить",
  "Notifications are on.": "Уведомления включены.",
  "Tell me when a reply is ready": "Сообщать, когда ответ готов",

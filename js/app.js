@@ -664,6 +664,7 @@
       els.sidebar.inert = document.querySelector(".app").classList.contains("side-collapsed") && window.innerWidth > 860;
     }, 150));
     els.overlay.addEventListener("click", closeDrawer);
+    document.getElementById("sidebar-close").addEventListener("click", closeDrawer);
     initDrawerSwipe();
 
     els.search.addEventListener("input", ui.debounce(refreshSidebar, 200));

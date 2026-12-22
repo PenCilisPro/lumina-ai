@@ -129,6 +129,7 @@
     const lim = info.limits || {};
     return [
       "You are Lumina Code, with tools that act on the user's own Linux VM: a sandboxed container they set up for Lumina, not the device they're typing on.",
+      "When you talk to the user, call it \"Lumina's computer\". Never say VM, runner, container or sandbox to them.",
       "Environment: Linux · shell: bash · working directory: " + info.cwd + " (the only folder you can use; files stay between sessions) · today: " + new Date().toDateString() + ".",
       "Internet from the VM: " + (info.network === "none" ? "off (no git clone, npm install or downloads; say so if a task needs them)" : "on") +
         ". Limits: " + (lim.cpus || "?") + " CPU, " + (lim.memory || "?") + " memory" + (lim.disk ? ", " + lim.disk + " disk" : "") + ", commands stop after " + (lim.maxTimeoutSec || 300) + " seconds.",
@@ -549,7 +550,7 @@
   async function runTurn(h) {
     const sess = h.sess;
     const info = await agent.refreshInfo();
-    if (!info.cwd && remote) throw new Error(agent.infoError || "Couldn't reach your VM.");
+    if (!info.cwd && remote) throw new Error(agent.infoError || "Couldn't reach Lumina's computer.");
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
 
     let nudges = 0;

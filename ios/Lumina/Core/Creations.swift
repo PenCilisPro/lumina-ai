@@ -49,8 +49,18 @@ enum CreationsIndex {
     }
 
     private static func collect(_ conv: Conversation, source: Creation.Source, into out: inout [Creation]) {
-        for m in conv.messages where m.role == .assistant && !m.content.isEmpty {
+        for m in conv.messages where m.role == .assistant {
             let date = Date(millis: m.createdAt)
+            // Files made in the chat (images are in the Images library already).
+            for f in m.made ?? [] where f.kind != .image {
+                let ext = (f.name as NSString).pathExtension.lowercased()
+                let page = isPage(language: ext, code: f.source)
+                let document = f.kind == .pdf || ["md", "txt"].contains(ext)
+                out.append(Creation(id: "made-" + f.id, kind: page ? .page : document ? .document : .code,
+                                    title: f.name, detail: f.meta, date: date, source: source,
+                                    body: f.source, language: ext))
+            }
+            guard !m.content.isEmpty else { continue }
             var n = 0
             var prose: [String] = []
             for block in MarkdownText.blocks(m.content) {

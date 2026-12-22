@@ -94,6 +94,10 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     var pending: String? = nil
     /// The server gave up before the end.
     var cut: Bool? = nil
+    /// What Lumina did for this reply: searches, commands, files made.
+    var steps: [ActivityStep]? = nil
+    /// Files and images made in this reply.
+    var made: [MadeFile]? = nil
 
     init(role: Role, content: String, attachments: [Attachment]? = nil) {
         id = newID()
@@ -105,7 +109,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
 
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
-        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated
+        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, steps, made
         case replyId, pending, cut
     }
 
@@ -126,6 +130,8 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         replyId = try? c.decode(String.self, forKey: .replyId)
         pending = try? c.decode(String.self, forKey: .pending)
         cut = try? c.decode(Bool.self, forKey: .cut)
+        steps = try? c.decode([ActivityStep].self, forKey: .steps)
+        made = try? c.decode([MadeFile].self, forKey: .made)
     }
 
     var text: String { content }

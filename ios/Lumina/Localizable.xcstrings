@@ -1241,6 +1241,46 @@
         }
       }
     },
+    "After %lld minutes": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก %lld นาที"
+          }
+        }
+      }
+    },
+    "After 1 hour": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก 1 ชั่วโมง"
+          }
+        }
+      }
+    },
+    "After 1 minute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หลังจาก 1 นาที"
+          }
+        }
+      }
+    },
+    "App icon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไอคอนแอป"
+          }
+        }
+      }
+    },
     "Appearance": {
       "localizations": {
         "bn": {
@@ -1841,6 +1881,16 @@
         }
       }
     },
+    "Asks for Face ID when you open Lumina or come back to it. Your iPhone's passcode always works too, so you can't get locked out. Your chats are also hidden in the app switcher.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขอ Face ID เมื่อคุณเปิด Lumina หรือกลับเข้ามา ใช้รหัสผ่านของ iPhone แทนได้เสมอ จึงไม่มีทางถูกล็อกออกจากแอป และแชตของคุณจะถูกซ่อนในหน้าสลับแอปด้วย"
+          }
+        }
+      }
+    },
     "At least 8 characters": {
       "localizations": {
         "bn": {
@@ -2037,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加照片"
+          }
+        }
+      }
+    },
+    "Aurora": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสงเหนือ"
           }
         }
       }
@@ -7301,106 +7361,6 @@
         }
       }
     },
-    "Don't send": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "পাঠাবেন না"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht senden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No enviar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ne pas envoyer"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "न भेजें"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jangan kirim"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non inviare"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "送信しない"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "보내지 않기"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie wysyłaj"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não enviar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не отправлять"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ไม่ต้องส่ง"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderme"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không gửi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不发送"
-          }
-        }
-      }
-    },
     "Done": {
       "localizations": {
         "bn": {
@@ -9211,6 +9171,16 @@
         }
       }
     },
+    "Face ID lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วย Face ID"
+          }
+        }
+      }
+    },
     "Fast and smarter: plans, checks, then answers": {
       "localizations": {
         "bn": {
@@ -9507,6 +9477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速回复，推理最少"
+          }
+        }
+      }
+    },
+    "Faster": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เร็วขึ้น"
           }
         }
       }
@@ -9821,6 +9801,16 @@
         }
       }
     },
+    "Frosted moon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จันทร์แก้วฝ้า"
+          }
+        }
+      }
+    },
     "General": {
       "localizations": {
         "bn": {
@@ -10117,106 +10107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取更高额度"
-          }
-        }
-      }
-    },
-    "Getting this reply…": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "উত্তরটি আনা হচ্ছে…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antwort wird geladen…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obteniendo esta respuesta…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Récupération de cette réponse…"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह जवाब लाया जा रहा है…"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mengambil balasan ini…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recupero di questa risposta…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この返信を取得しています…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "답변을 가져오는 중…"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pobieranie tej odpowiedzi…"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscando esta resposta…"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Загружаем этот ответ…"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังดึงคำตอบนี้…"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu yanıt alınıyor…"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang lấy câu trả lời này…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在获取这条回复…"
           }
         }
       }
@@ -10817,6 +10707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "印地语"
+          }
+        }
+      }
+    },
+    "How Lumina looks on your Home Screen. Automatic follows your iPhone's light and dark look.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หน้าตาของ Lumina บนหน้าจอโฮม แบบอัตโนมัติจะเปลี่ยนตามโหมดสว่างและมืดของ iPhone"
           }
         }
       }
@@ -12221,6 +12121,16 @@
         }
       }
     },
+    "Lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อก"
+          }
+        }
+      }
+    },
     "Log out": {
       "localizations": {
         "bn": {
@@ -12621,202 +12531,12 @@
         }
       }
     },
-    "Lumina couldn't finish this reply": {
+    "Lumina is locked": {
       "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina এই উত্তরটি শেষ করতে পারেনি"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina konnte diese Antwort nicht fertigstellen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina no pudo terminar esta respuesta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina n'a pas pu terminer cette réponse"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina यह जवाब पूरा नहीं कर सका"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina tidak bisa menyelesaikan balasan ini"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina non è riuscito a completare questa risposta"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina はこの返信を完了できませんでした"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina가 이 답변을 완료하지 못했습니다"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina nie mogła dokończyć tej odpowiedzi"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Lumina não conseguiu terminar esta resposta"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina не удалось закончить этот ответ"
-          }
-        },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lumina ตอบข้อความนี้ไม่สำเร็จ"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina bu yanıtı tamamlayamadı"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina không thể hoàn thành câu trả lời này"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina 无法完成这条回复"
-          }
-        }
-      }
-    },
-    "Lumina is still writing this. You can close the app.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina এখনও লিখছে। আপনি অ্যাপ বন্ধ করতে পারেন।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina schreibt noch. Du kannst die App schließen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina sigue escribiendo. Puedes cerrar la app."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina écrit encore. Vous pouvez fermer l'application."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina अभी भी लिख रहा है। आप ऐप बंद कर सकते हैं।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina masih menulis. Kamu boleh menutup aplikasi."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina sta ancora scrivendo. Puoi chiudere l'app."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina はまだ書いています。アプリを閉じても大丈夫です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina가 아직 작성 중입니다. 앱을 닫아도 됩니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina nadal pisze. Możesz zamknąć aplikację."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Lumina ainda está escrevendo. Você pode fechar o app."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina всё ещё пишет. Приложение можно закрыть."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina ยังเขียนคำตอบนี้อยู่ คุณปิดแอปได้เลย"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina hâlâ yazıyor. Uygulamayı kapatabilirsin."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina vẫn đang viết. Bạn có thể đóng ứng dụng."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina 仍在撰写。你可以关闭应用。"
+            "value": "Lumina ถูกล็อกอยู่"
           }
         }
       }
@@ -13027,106 +12747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lumina 响应时间过长，请重试。"
-          }
-        }
-      }
-    },
-    "Lumina was closed before it finished. Try again.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "শেষ হওয়ার আগেই Lumina বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina wurde geschlossen, bevor die Antwort fertig war. Versuche es erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina se cerró antes de terminar. Inténtalo de nuevo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina a été fermé avant la fin. Réessayez."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पूरा होने से पहले Lumina बंद हो गया। फिर से कोशिश करें।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina ditutup sebelum selesai. Coba lagi."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina è stato chiuso prima di finire. Riprova."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了する前に Lumina が閉じられました。もう一度お試しください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "완료되기 전에 Lumina가 닫혔습니다. 다시 시도하세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina została zamknięta przed ukończeniem. Spróbuj ponownie."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Lumina foi fechado antes de terminar. Tente de novo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina закрыли до завершения ответа. Попробуйте ещё раз."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina ถูกปิดก่อนที่จะตอบเสร็จ ลองอีกครั้ง"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina bitirmeden kapatıldı. Tekrar dene."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina đã bị đóng trước khi viết xong. Hãy thử lại."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lumina 在完成之前被关闭了。请重试。"
           }
         }
       }
@@ -14481,6 +14101,16 @@
         }
       }
     },
+    "Night star": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ดาวกลางคืน"
+          }
+        }
+      }
+    },
     "No Lumina Code sessions yet.": {
       "localizations": {
         "bn": {
@@ -14781,106 +14411,6 @@
         }
       }
     },
-    "No connection. This sends by itself when you're back online.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "সংযোগ নেই। আপনি আবার অনলাইনে এলে এটি নিজে থেকেই পাঠানো হবে।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine Verbindung. Wird automatisch gesendet, sobald du wieder online bist."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin conexión. Se enviará solo cuando vuelvas a estar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de connexion. L'envoi se fera tout seul dès que vous serez de nouveau en ligne."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कनेक्शन नहीं है। ऑनलाइन आते ही यह अपने आप भेज दिया जाएगा।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidak ada koneksi. Ini terkirim sendiri saat kamu kembali online."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessuna connessione. Verrà inviato da solo quando torni online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "接続がありません。オンラインに戻ると自動で送信されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "연결이 없습니다. 다시 온라인이 되면 자동으로 전송됩니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brak połączenia. Wyśle się samo, gdy wrócisz do sieci."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem conexão. Isto será enviado sozinho quando você voltar a ficar online."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Нет соединения. Сообщение отправится само, когда вы снова будете в сети."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ไม่มีการเชื่อมต่อ ข้อความนี้จะส่งเองเมื่อคุณกลับมาออนไลน์"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bağlantı yok. Tekrar çevrimiçi olduğunda kendiliğinden gönderilir."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không có kết nối. Tin nhắn sẽ tự gửi khi bạn có mạng trở lại."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有网络连接。恢复联网后会自动发送。"
-          }
-        }
-      }
-    },
     "No skill": {
       "localizations": {
         "bn": {
@@ -14977,6 +14507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "无技能"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปกติ"
           }
         }
       }
@@ -15787,6 +15327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "每次对话开始时发送给模型的可选指令。"
+          }
+        }
+      }
+    },
+    "Passcode lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วยรหัสผ่าน"
           }
         }
       }
@@ -17391,6 +16941,26 @@
         }
       }
     },
+    "Read aloud": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านออกเสียง"
+          }
+        }
+      }
+    },
+    "Reading speed": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ความเร็วในการอ่าน"
+          }
+        }
+      }
+    },
     "Regenerate": {
       "localizations": {
         "bn": {
@@ -18387,6 +17957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复长度"
+          }
+        }
+      }
+    },
+    "Right away": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทันที"
           }
         }
       }
@@ -19911,6 +19491,16 @@
         }
       }
     },
+    "Set a passcode on your iPhone first (Settings › Face ID & Passcode). The lock uses it as the way back in.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตั้งรหัสผ่านบน iPhone ก่อน (การตั้งค่า › Face ID และรหัส) เพราะการล็อกใช้รหัสนี้เป็นทางเข้าสำรอง"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "bn": {
@@ -21121,6 +20711,16 @@
         }
       }
     },
+    "Slower": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ช้าลง"
+          }
+        }
+      }
+    },
     "Small": {
       "localizations": {
         "bn": {
@@ -21817,6 +21417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止生成"
+          }
+        }
+      }
+    },
+    "Stop reading": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดอ่าน"
           }
         }
       }
@@ -22631,6 +22241,16 @@
         }
       }
     },
+    "That didn't work. Try again.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่สำเร็จ ลองอีกครั้ง"
+          }
+        }
+      }
+    },
     "The highest limits": {
       "localizations": {
         "bn": {
@@ -22927,6 +22547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型返回了空回复，请重试。"
+          }
+        }
+      }
+    },
+    "The speaker button under a reply reads it with your iPhone's voices, in the reply's language. For a more natural voice, download one in iPhone Settings › Accessibility › Read & Speak › Voices.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปุ่มลำโพงใต้คำตอบจะอ่านคำตอบด้วยเสียงของ iPhone ตามภาษาของคำตอบ ถ้าอยากได้เสียงที่เป็นธรรมชาติขึ้น ดาวน์โหลดเพิ่มได้ที่ การตั้งค่า iPhone › การช่วยการเข้าถึง › อ่านและพูด › เสียง"
           }
         }
       }
@@ -23631,206 +23261,6 @@
         }
       }
     },
-    "This reply was cut short.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "এই উত্তরটি মাঝপথে কেটে গেছে।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Antwort wurde vorzeitig beendet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta respuesta se cortó antes de terminar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette réponse a été écourtée."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह जवाब बीच में कट गया।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balasan ini terpotong."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa risposta è stata troncata."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この返信は途中で終わりました。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 답변은 중간에 잘렸습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta odpowiedź została ucięta."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta resposta foi cortada antes do fim."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот ответ был обрезан."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "คำตอบนี้ถูกตัดจบก่อน"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu yanıt yarıda kesildi."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Câu trả lời này bị cắt ngắn."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这条回复没有写完。"
-          }
-        }
-      }
-    },
-    "This reply was interrupted": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "এই উত্তরটি থেমে গেছে"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Antwort wurde unterbrochen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta respuesta se interrumpió"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette réponse a été interrompue"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह जवाब रुक गया"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balasan ini terhenti"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa risposta è stata interrotta"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この返信は中断されました"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 답변이 중단되었습니다"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta odpowiedź została przerwana"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta resposta foi interrompida"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот ответ был прерван"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "คำตอบนี้ถูกขัดจังหวะ"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu yanıt kesintiye uğradı"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Câu trả lời này bị gián đoạn"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这条回复被中断了"
-          }
-        }
-      }
-    },
     "Thought process": {
       "localizations": {
         "bn": {
@@ -24331,6 +23761,16 @@
         }
       }
     },
+    "Touch ID lock": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ล็อกด้วย Touch ID"
+          }
+        }
+      }
+    },
     "Try Lumina": {
       "localizations": {
         "bn": {
@@ -24631,102 +24071,62 @@
         }
       }
     },
-    "Turn on": {
+    "Turn off the lock": {
       "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "চালু করুন"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einschalten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activer"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "चालू करें"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktifkan"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attiva"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンにする"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "켜기"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Włącz"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ativar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить"
-          }
-        },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "เปิด"
+            "value": "ปิดการล็อก"
           }
-        },
-        "tr": {
+        }
+      }
+    },
+    "Turn on the lock": {
+      "localizations": {
+        "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aç"
+            "value": "เปิดการล็อก"
           }
-        },
-        "vi": {
+        }
+      }
+    },
+    "Unlock with Face ID": {
+      "localizations": {
+        "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bật"
+            "value": "ปลดล็อกด้วย Face ID"
           }
-        },
-        "zh-Hans": {
+        }
+      }
+    },
+    "Unlock with Touch ID": {
+      "localizations": {
+        "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启"
+            "value": "ปลดล็อกด้วย Touch ID"
+          }
+        }
+      }
+    },
+    "Unlock with passcode": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกด้วยรหัสผ่าน"
+          }
+        }
+      }
+    },
+    "Unlock your chats": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปลดล็อกแชตของคุณ"
           }
         }
       }
@@ -26131,206 +25531,6 @@
         }
       }
     },
-    "Waiting to be sent from your other device.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "আপনার অন্য ডিভাইস থেকে পাঠানোর অপেক্ষায়।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wartet darauf, von deinem anderen Gerät gesendet zu werden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando a que se envíe desde tu otro dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En attente d'envoi depuis votre autre appareil."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपके दूसरे डिवाइस से भेजे जाने की प्रतीक्षा में।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menunggu dikirim dari perangkatmu yang lain."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In attesa di essere inviato dal tuo altro dispositivo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "別のデバイスからの送信を待っています。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다른 기기에서 전송되기를 기다리는 중입니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Czeka na wysłanie z Twojego drugiego urządzenia."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aguardando envio pelo seu outro dispositivo."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ожидает отправки с другого вашего устройства."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังรอส่งจากอุปกรณ์อีกเครื่องของคุณ"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer cihazından gönderilmeyi bekliyor."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang chờ gửi từ thiết bị khác của bạn."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待从你的另一台设备发送。"
-          }
-        }
-      }
-    },
-    "Waiting to send. Lumina keeps trying by itself.": {
-      "localizations": {
-        "bn": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "পাঠানোর অপেক্ষায়। Lumina নিজে থেকেই চেষ্টা চালিয়ে যাবে।"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wartet auf das Senden. Lumina versucht es von selbst weiter."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando para enviar. Lumina lo sigue intentando solo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En attente d'envoi. Lumina réessaie tout seul."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "भेजे जाने की प्रतीक्षा में। Lumina अपने आप कोशिश करता रहेगा।"
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menunggu dikirim. Lumina terus mencoba sendiri."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In attesa di invio. Lumina continua a riprovare da solo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "送信待ちです。Lumina が自動で再試行します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "전송 대기 중입니다. Lumina가 자동으로 계속 시도합니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Czeka na wysłanie. Lumina sama ponawia próby."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aguardando envio. O Lumina continua tentando sozinho."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ожидает отправки. Lumina продолжает попытки сама."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังรอส่ง Lumina จะลองใหม่เอง"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönderilmeyi bekliyor. Lumina kendiliğinden denemeye devam ediyor."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang chờ gửi. Lumina sẽ tự thử lại."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待发送。Lumina 会自动继续尝试。"
-          }
-        }
-      }
-    },
     "We sent a reset link to %@. Set a new password there, then sign in here.": {
       "localizations": {
         "bn": {
@@ -26727,6 +25927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这张照片里有什么？"
+          }
+        }
+      }
+    },
+    "White moon": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จันทร์ขาว"
           }
         }
       }
@@ -27527,6 +26737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的对话保存在此设备上。"
+          }
+        }
+      }
+    },
+    "Your iPhone couldn't change the icon. Try again in a moment.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone เปลี่ยนไอคอนไม่ได้ ลองใหม่อีกสักครู่"
           }
         }
       }
@@ -28827,6 +28047,1806 @@
           "stringUnit": {
             "state": "translated",
             "value": "← 返回登录"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาต"
+          }
+        }
+      }
+    },
+    "Always in this chat": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อนุญาตตลอดในแชทนี้"
+          }
+        }
+      }
+    },
+    "Another image is still being made. Try again in a moment.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังสร้างภาพอื่นอยู่ ลองใหม่อีกสักครู่"
+          }
+        }
+      }
+    },
+    "Call Lumi": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "โทรหาลูมิ"
+          }
+        }
+      }
+    },
+    "Call ended": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางสายแล้ว"
+          }
+        }
+      }
+    },
+    "Call language": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาที่ใช้โทร"
+          }
+        }
+      }
+    },
+    "Calling Lumi…": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังโทรหาลูมิ…"
+          }
+        }
+      }
+    },
+    "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การโทรต้องใช้ไมโครโฟนและการรู้จำเสียงพูด เปิดให้ Lumina ได้ในการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Couldn't finish on the screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทำบนหน้าจอไม่สำเร็จ"
+          }
+        }
+      }
+    },
+    "Couldn't make the file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างไฟล์ไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't make the image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างภาพไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't run the command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รันคำสั่งไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't search the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาบนเว็บไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't start the call": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เริ่มการโทรไม่ได้"
+          }
+        }
+      }
+    },
+    "Couldn't use the microphone.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ไมโครโฟนไม่ได้"
+          }
+        }
+      }
+    },
+    "Did %lld things": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทำไป %lld อย่าง"
+          }
+        }
+      }
+    },
+    "Didn't run the command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ได้รันคำสั่ง"
+          }
+        }
+      }
+    },
+    "End call": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วางสาย"
+          }
+        }
+      }
+    },
+    "Hides the details": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ซ่อนรายละเอียด"
+          }
+        }
+      }
+    },
+    "It was too long to finish in one go.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยาวเกินกว่าจะทำเสร็จในครั้งเดียว"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังฟัง"
+          }
+        }
+      }
+    },
+    "Lumina can't make .%@ files here yet. A PDF or CSV works.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตอนนี้ Lumina ยังสร้างไฟล์ .%@ ที่นี่ไม่ได้ ใช้ PDF หรือ CSV ได้"
+          }
+        }
+      }
+    },
+    "Made a PDF": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้าง PDF แล้ว"
+          }
+        }
+      }
+    },
+    "Made a file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างไฟล์แล้ว"
+          }
+        }
+      }
+    },
+    "Made an image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้างภาพแล้ว"
+          }
+        }
+      }
+    },
+    "Making a PDF": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้าง PDF"
+          }
+        }
+      }
+    },
+    "Making a file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้างไฟล์"
+          }
+        }
+      }
+    },
+    "Making an image": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังสร้างภาพ"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดไมค์"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปิดไมค์อยู่"
+          }
+        }
+      }
+    },
+    "No output.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีผลลัพธ์"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไว้ก่อน"
+          }
+        }
+      }
+    },
+    "Nothing found.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่พบอะไร"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Opens the file": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดไฟล์"
+          }
+        }
+      }
+    },
+    "Ran %lld commands": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รัน %lld คำสั่งแล้ว"
+          }
+        }
+      }
+    },
+    "Ran a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รันคำสั่งแล้ว"
+          }
+        }
+      }
+    },
+    "Running a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "Searched the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาบนเว็บแล้ว"
+          }
+        }
+      }
+    },
+    "Searching the web": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังค้นหาบนเว็บ"
+          }
+        }
+      }
+    },
+    "Shows the details": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แสดงรายละเอียด"
+          }
+        }
+      }
+    },
+    "Sign in again to run commands.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เข้าสู่ระบบอีกครั้งเพื่อรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "Speak your message": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พูดข้อความของคุณ"
+          }
+        }
+      }
+    },
+    "Speech recognition isn't available right now.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตอนนี้ใช้การรู้จำเสียงพูดไม่ได้"
+          }
+        }
+      }
+    },
+    "Stop listening": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดฟัง"
+          }
+        }
+      }
+    },
+    "Stopped before it finished": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดก่อนเสร็จ"
+          }
+        }
+      }
+    },
+    "Stopped using the screen": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หยุดใช้หน้าจอแล้ว"
+          }
+        }
+      }
+    },
+    "Tap Lumi to interrupt": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะลูมิเพื่อขัดจังหวะ"
+          }
+        }
+      }
+    },
+    "Tap to interrupt": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะเพื่อขัดจังหวะ"
+          }
+        }
+      }
+    },
+    "The PDF couldn't be drawn.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สร้าง PDF ไม่ได้"
+          }
+        }
+      }
+    },
+    "The file had nothing in it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์นี้ไม่มีเนื้อหา"
+          }
+        }
+      }
+    },
+    "The file is too long.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์ยาวเกินไป"
+          }
+        }
+      }
+    },
+    "The mic needs microphone and speech recognition access. You can turn them on for Lumina in Settings.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ต้องอนุญาตให้ใช้ไมโครโฟนและการรู้จำเสียงพูดก่อน เปิดให้ Lumina ได้ในการตั้งค่า"
+          }
+        }
+      }
+    },
+    "This image isn't on this iPhone.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาพนี้ไม่ได้อยู่ใน iPhone เครื่องนี้"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดไมค์"
+          }
+        }
+      }
+    },
+    "Used %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ %@ แล้ว"
+          }
+        }
+      }
+    },
+    "Using %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังใช้ %@"
+          }
+        }
+      }
+    },
+    "Wants to run a command": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ขอรันคำสั่ง"
+          }
+        }
+      }
+    },
+    "You stopped it.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุณหยุดไว้"
+          }
+        }
+      }
+    },
+    "your connectors": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การเชื่อมต่อของคุณ"
+          }
+        }
+      }
+    },
+    "Using Lumina's computer": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังใช้คอมพิวเตอร์ของ Lumina"
+          }
+        }
+      }
+    },
+    "Used Lumina's computer": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้คอมพิวเตอร์ของ Lumina แล้ว"
+          }
+        }
+      }
+    },
+    "All languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกภาษา"
+          }
+        }
+      }
+    },
+    "Automatic: ": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตโนมัติ: "
+          }
+        }
+      }
+    },
+    "Calls and the mic listen for up to %lld languages at once and follow whichever you speak, even mixed with English words. Two is the most accurate.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การโทรและไมค์ฟังได้พร้อมกันสูงสุด %lld ภาษา แล้วตามภาษาที่คุณพูด แม้จะปนคำภาษาอังกฤษ เลือกสองภาษาจะแม่นที่สุด"
+          }
+        }
+      }
+    },
+    "Choose languages…": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกภาษา…"
+          }
+        }
+      }
+    },
+    "Languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษา"
+          }
+        }
+      }
+    },
+    "Listening for": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังฟังภาษา"
+          }
+        }
+      }
+    },
+    "Only %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ เท่านั้น"
+          }
+        }
+      }
+    },
+    "Search languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาภาษา"
+          }
+        }
+      }
+    },
+    "Don't send": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "পাঠাবেন না"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No enviar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne pas envoyer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "न भेजें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jangan kirim"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non inviare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信しない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보내지 않기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie wysyłaj"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não enviar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлять"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่ต้องส่ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderme"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không gửi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不发送"
+          }
+        }
+      }
+    },
+    "Getting this reply…": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "উত্তরটি আনা হচ্ছে…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort wird geladen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obteniendo esta respuesta…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupération de cette réponse…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह जवाब लाया जा रहा है…"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mengambil balasan ini…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recupero di questa risposta…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信を取得しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "답변을 가져오는 중…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie tej odpowiedzi…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando esta resposta…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружаем этот ответ…"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังดึงคำตอบนี้…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu yanıt alınıyor…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang lấy câu trả lời này…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在获取这条回复…"
+          }
+        }
+      }
+    },
+    "Lumina couldn't finish this reply": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina এই উত্তরটি শেষ করতে পারেনি"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina konnte diese Antwort nicht fertigstellen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina no pudo terminar esta respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina n'a pas pu terminer cette réponse"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina यह जवाब पूरा नहीं कर सका"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina tidak bisa menyelesaikan balasan ini"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina non è riuscito a completare questa risposta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina はこの返信を完了できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina가 이 답변을 완료하지 못했습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina nie mogła dokończyć tej odpowiedzi"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lumina não conseguiu terminar esta resposta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina не удалось закончить этот ответ"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina ตอบข้อความนี้ไม่สำเร็จ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina bu yanıtı tamamlayamadı"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina không thể hoàn thành câu trả lời này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina 无法完成这条回复"
+          }
+        }
+      }
+    },
+    "Lumina is still writing this. You can close the app.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina এখনও লিখছে। আপনি অ্যাপ বন্ধ করতে পারেন।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina schreibt noch. Du kannst die App schließen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina sigue escribiendo. Puedes cerrar la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina écrit encore. Vous pouvez fermer l'application."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina अभी भी लिख रहा है। आप ऐप बंद कर सकते हैं।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina masih menulis. Kamu boleh menutup aplikasi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina sta ancora scrivendo. Puoi chiudere l'app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina はまだ書いています。アプリを閉じても大丈夫です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina가 아직 작성 중입니다. 앱을 닫아도 됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina nadal pisze. Możesz zamknąć aplikację."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lumina ainda está escrevendo. Você pode fechar o app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina всё ещё пишет. Приложение можно закрыть."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina ยังเขียนคำตอบนี้อยู่ คุณปิดแอปได้เลย"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina hâlâ yazıyor. Uygulamayı kapatabilirsin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina vẫn đang viết. Bạn có thể đóng ứng dụng."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina 仍在撰写。你可以关闭应用。"
+          }
+        }
+      }
+    },
+    "Lumina was closed before it finished. Try again.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "শেষ হওয়ার আগেই Lumina বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina wurde geschlossen, bevor die Antwort fertig war. Versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina se cerró antes de terminar. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina a été fermé avant la fin. Réessayez."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूरा होने से पहले Lumina बंद हो गया। फिर से कोशिश करें।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina ditutup sebelum selesai. Coba lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina è stato chiuso prima di finire. Riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了する前に Lumina が閉じられました。もう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되기 전에 Lumina가 닫혔습니다. 다시 시도하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina została zamknięta przed ukończeniem. Spróbuj ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lumina foi fechado antes de terminar. Tente de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina закрыли до завершения ответа. Попробуйте ещё раз."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina ถูกปิดก่อนที่จะตอบเสร็จ ลองอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina bitirmeden kapatıldı. Tekrar dene."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina đã bị đóng trước khi viết xong. Hãy thử lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lumina 在完成之前被关闭了。请重试。"
+          }
+        }
+      }
+    },
+    "No connection. This sends by itself when you're back online.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "সংযোগ নেই। আপনি আবার অনলাইনে এলে এটি নিজে থেকেই পাঠানো হবে।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung. Wird automatisch gesendet, sobald du wieder online bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión. Se enviará solo cuando vuelvas a estar en línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de connexion. L'envoi se fera tout seul dès que vous serez de nouveau en ligne."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कनेक्शन नहीं है। ऑनलाइन आते ही यह अपने आप भेज दिया जाएगा।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak ada koneksi. Ini terkirim sendiri saat kamu kembali online."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna connessione. Verrà inviato da solo quando torni online."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続がありません。オンラインに戻ると自動で送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결이 없습니다. 다시 온라인이 되면 자동으로 전송됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak połączenia. Wyśle się samo, gdy wrócisz do sieci."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem conexão. Isto será enviado sozinho quando você voltar a ficar online."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет соединения. Сообщение отправится само, когда вы снова будете в сети."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไม่มีการเชื่อมต่อ ข้อความนี้จะส่งเองเมื่อคุณกลับมาออนไลน์"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı yok. Tekrar çevrimiçi olduğunda kendiliğinden gönderilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có kết nối. Tin nhắn sẽ tự gửi khi bạn có mạng trở lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有网络连接。恢复联网后会自动发送。"
+          }
+        }
+      }
+    },
+    "This reply was cut short.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই উত্তরটি মাঝপথে কেটে গেছে।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort wurde vorzeitig beendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta respuesta se cortó antes de terminar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse a été écourtée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह जवाब बीच में कट गया।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balasan ini terpotong."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa risposta è stata troncata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信は途中で終わりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 답변은 중간에 잘렸습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta odpowiedź została ucięta."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta resposta foi cortada antes do fim."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот ответ был обрезан."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คำตอบนี้ถูกตัดจบก่อน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu yanıt yarıda kesildi."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu trả lời này bị cắt ngắn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复没有写完。"
+          }
+        }
+      }
+    },
+    "This reply was interrupted": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "এই উত্তরটি থেমে গেছে"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Antwort wurde unterbrochen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta respuesta se interrumpió"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette réponse a été interrompue"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह जवाब रुक गया"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balasan ini terhenti"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa risposta è stata interrotta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この返信は中断されました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 답변이 중단되었습니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta odpowiedź została przerwana"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta resposta foi interrompida"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот ответ был прерван"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คำตอบนี้ถูกขัดจังหวะ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu yanıt kesintiye uğradı"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Câu trả lời này bị gián đoạn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条回复被中断了"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "চালু করুন"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चालू करें"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktifkan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aç"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启"
+          }
+        }
+      }
+    },
+    "Waiting to be sent from your other device.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার অন্য ডিভাইস থেকে পাঠানোর অপেক্ষায়।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet darauf, von deinem anderen Gerät gesendet zu werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a que se envíe desde tu otro dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente d'envoi depuis votre autre appareil."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके दूसरे डिवाइस से भेजे जाने की प्रतीक्षा में।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menunggu dikirim dari perangkatmu yang lain."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa di essere inviato dal tuo altro dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスからの送信を待っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 기기에서 전송되기를 기다리는 중입니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czeka na wysłanie z Twojego drugiego urządzenia."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando envio pelo seu outro dispositivo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидает отправки с другого вашего устройства."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังรอส่งจากอุปกรณ์อีกเครื่องของคุณ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer cihazından gönderilmeyi bekliyor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ gửi từ thiết bị khác của bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待从你的另一台设备发送。"
+          }
+        }
+      }
+    },
+    "Waiting to send. Lumina keeps trying by itself.": {
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "পাঠানোর অপেক্ষায়। Lumina নিজে থেকেই চেষ্টা চালিয়ে যাবে।"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf das Senden. Lumina versucht es von selbst weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando para enviar. Lumina lo sigue intentando solo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente d'envoi. Lumina réessaie tout seul."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भेजे जाने की प्रतीक्षा में। Lumina अपने आप कोशिश करता रहेगा।"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menunggu dikirim. Lumina terus mencoba sendiri."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa di invio. Lumina continua a riprovare da solo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信待ちです。Lumina が自動で再試行します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전송 대기 중입니다. Lumina가 자동으로 계속 시도합니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czeka na wysłanie. Lumina sama ponawia próby."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando envio. O Lumina continua tentando sozinho."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидает отправки. Lumina продолжает попытки сама."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังรอส่ง Lumina จะลองใหม่เอง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmeyi bekliyor. Lumina kendiliğinden denemeye devam ediyor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chờ gửi. Lumina sẽ tự thử lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待发送。Lumina 会自动继续尝试。"
           }
         }
       }

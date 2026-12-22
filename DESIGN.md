@@ -8,6 +8,7 @@ colors:
   graphite-app: "#171717"
   graphite-surface: "#212121"
   graphite-bubble: "#2f2f2f"
+  my-bubble: "#2c4a7a"
   graphite-composer: "#303030"
   graphite-elevated: "rgba(255, 255, 255, 0.055)"
   graphite-hover: "rgba(255, 255, 255, 0.09)"
@@ -16,13 +17,14 @@ colors:
   graphite-code: "#0d0d0d"
   text-primary: "#ececec"
   text-secondary: "#b4b4b4"
-  text-muted: "#9b9b9b"
+  text-muted: "#a3a3a3"
   paper-app: "#f9f9f9"
   paper-surface: "#ffffff"
   paper-bubble: "#f0f0f0"
+  my-bubble-light: "#dce9fd"
   ink-primary: "#0d0d0d"
   ink-secondary: "#5d5d5d"
-  ink-muted: "#8f8f8f"
+  ink-muted: "#696969"
   danger: "#f87171"
   ok: "#34d399"
   warn: "#fbbf24"
@@ -167,7 +169,7 @@ components:
     rounded: "{rounded.control}"
     size: "40px"
   user-bubble:
-    backgroundColor: "{colors.graphite-bubble}"
+    backgroundColor: "{colors.my-bubble}"
     textColor: "{colors.text-primary}"
     typography: "{typography.body-message}"
     rounded: "{rounded.bubble}"
@@ -208,6 +210,19 @@ Theme choice is a user setting, not an identity: Lumina Dark (default), Midnight
 - Pills and circles for controls; soft 8-28px radii for surfaces.
 - Mobile-first composer: 16px input, safe-area insets, tools collapse to 36px icons under 560px.
 
+## One look
+
+Lumina is one product on four screens: the website, the desktop app, the main iPhone app and Lumina Bot. They share one set of colours, one kind of bubble, one tab bar and one vocabulary. When a screen needs something new, change it here first, then everywhere (Dec 2026).
+
+- **Colours:** the five themes have the same values on every platform. `css/themes.css` holds them for the web and desktop, `Theme.swift` for both iPhone apps (one file, copied into each app). `test/one-look.test.js` fails when they drift apart.
+- **Bubbles:** your own message is the accent mixed into the page: 42% in dark themes, 18% in light. That is `--bubble` on the web and `Theme.bubble` on iPhone. A companion's bubble is neutral grey (`Theme.surface`). Only group chats add a faint wash of each companion's own colour, so you can tell who is speaking. Lumina's own answers have no bubble.
+- **Quiet text:** placeholders, times and captions use the muted role and are at least 4.5:1 on the page, on cards and in the message box, in every theme. On iPhone, set a text box's hint with `Theme.placeholder`; the system's default is about 2:1 here.
+- **Tab bar (phones):** a floating capsule, 58 high, 76 per tab, centred, icons only, with a soft pill behind the current one. It is a solid raised colour, never see-through, so a photo behind it can't tint it. The page fades out underneath it and lists end above it. Icons are near-black in light and white in dark, never the accent. Screen readers still get each name.
+- **Header (phones):** the page's flat colour, a round 44px button on each side, the title between them.
+- **Page titles in Lumina Bot:** Tasks and You both use the large left title.
+- **Words:** the place where Lumina runs commands is "Lumina's computer". People never see VM, runner, sandbox, agentic or a server's address.
+- **One job, one place:** an action appears once on a screen. A companion is large only on an empty chat; once you're talking it sits small in the header.
+
 ## Colors
 
 A near-achromatic shell with one cool brand pair held in reserve.
@@ -222,7 +237,8 @@ A near-achromatic shell with one cool brand pair held in reserve.
 ### Neutral
 - **Graphite App** (`graphite-app`): sidebar and page base behind the main column.
 - **Graphite Surface** (`graphite-surface`): the main chat column, menus, popovers, modals, attachment chips.
-- **Graphite Bubble** (`graphite-bubble`): the user's message bubble.
+- **Graphite Bubble** (`graphite-bubble`): companions' bubbles, cards and grouped rows on iPhone.
+- **My Bubble** (`my-bubble`): your own message, the accent at 42% over the page (18% in light, `my-bubble-light`). It follows the accent setting.
 - **Graphite Composer** (`graphite-composer`): the composer body; deliberately one step lighter than the surface so the input reads as the object on screen.
 - **Elevated / Hover** (`graphite-elevated`, `graphite-hover`): translucent white overlays for active nav rows, inline code, secondary buttons (elevated) and every hover state (hover).
 - **Hairline / Strong Hairline** (`graphite-border`, `graphite-border-strong`): dividers, pill outlines, menu edges; the strong step for focused composer, open pills and form fields.
@@ -234,7 +250,7 @@ A near-achromatic shell with one cool brand pair held in reserve.
 - **Danger** (`danger`), **OK** (`ok`), **Warn** (`warn`): used as tints (12-24% fills, 35-50% borders) for error chips, the destructive button, toast edges, the edit banner, and the attachment budget meter when it runs high. Never as large solid fields.
 
 ### Named Rules
-**The Three Moments Rule.** The brand gradient appears only on the moon mark, the send button, and live state (the streaming dot and the thinking-level fill). Focus and toggled state use the plain accent at tint strength. Every other surface, icon, and heading stays graphite.
+**The Three Moments Rule.** The brand gradient appears only on the moon mark, the send button, and live state (the streaming dot and the thinking-level fill). Focus, toggled state and your own bubble use the plain accent at tint strength. Every other surface, icon, and heading stays graphite.
 
 **The No Gradient Type Rule.** Text is always a flat colour. The `.grad-text` hook inherits colour on purpose; do not reintroduce `background-clip: text`.
 
@@ -334,7 +350,7 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 
 ### Messages
 - **Assistant:** no avatar, no bubble; full-width 16px/1.7 text in a 768px column, action buttons (32px, 8px radius, muted) always visible underneath.
-- **User:** right-aligned bubble in `graphite-bubble`, 22px radius, max min(76%, 560px). Attached images sit above it at 168px tall (120px when several), 16px radius, zoom cursor.
+- **User:** right-aligned bubble in `my-bubble`, 22px radius, max min(76%, 560px). Attached images sit above it at 168px tall (120px when several), 16px radius, zoom cursor.
 - **Streaming:** a 9px gradient dot pulsing beside a 14.5px secondary status line.
 
 ### Inputs / Fields
@@ -350,6 +366,13 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **Sheets** (`css/account.css`): Usage, Plans and Keyboard shortcuts open in a native `<dialog>` (22px radius, Pop shadow; bottom sheet under 560px). Plans is a four-card grid; Pro is marked with an accent-tinted border, the current plan with an elevated fill.
 - **Welcome line**: typed in once per empty chat, one line per time of day, characters already laid out so nothing reflows; zero-width accent caret that fades after typing. Reduced motion shows it whole.
 
+### Phones (`css/phone.css`)
+
+`js/mobile.js` sets `<html data-ui="phone">` on phones and tablets. It is the desktop shell tuned for one thumb, and it looks like the iPhone apps. It replaced Liquid Glass (`css/glass.css`: colour orbs behind see-through panels), which made the phone website look like a different product.
+- **Touch:** every row and action is at least 44px tall (40px for icon actions under an answer and the composer's tools).
+- **Empty chat:** the greeting sits in the open space and the four suggestions form a 2x2 grid just above the composer.
+- **Settings:** grouped lists on a raised card, 52px rows, 20px radius.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -358,11 +381,12 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **Do** build every new screen from the role variables in `css/themes.css` so all themes and accent palettes keep working.
 - **Do** make phone text fields at least 16px and pad every bezel-facing edge with `env(safe-area-inset-*)`.
 - **Do** collapse composer tools to 36px icon circles under 560px rather than letting the composer grow a third row.
-- **Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers).
+- **Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers, the phone tab bar).
 
 ### Don't:
 - **Don't** put gradient fills on text, headings, icons or ordinary buttons; the primary button is inverted text colour, not the gradient.
 - **Don't** add glow halos or blurred colour orbs behind content.
 - **Don't** reintroduce a themed visual world in place of the standard layout without asking the owner.
 - **Don't** hard-code hex values in component CSS; the Lumina Code terminal's fixed dark palette is the one deliberate exception.
+- **Don't** give phones a second look: no colour orbs, shine or see-through panels.
 - **Don't** load a web display font; the system UI stack is the identity.

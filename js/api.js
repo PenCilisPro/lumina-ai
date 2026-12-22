@@ -60,10 +60,12 @@
     if (!flags.noReasoning && level) body.reasoning_effort = level.effort;
     body.max_tokens = opts.maxTokens || LM.config.maxTokens;
     if (opts.web_search) body.web_search = true;
+    /* Lumina Bot: what to look up, and results worded for a chat or a call (older servers ignore both) */
+    if (opts.web_search && opts.search_query) { body.search_query = opts.search_query; body.search_style = opts.search_style || "chat"; }
     if (opts.deep_think) body.deep_think = true;
     if (opts.connectors) body.connectors = true;
     /* memory across chats: the server adds saved facts unless the user turned it off */
-    if (opts.memory) body.memory = true;
+    if (opts.memory) body.memory = opts.memory === "read" ? "read" : true; /* "read": use what's saved, save nothing new */
     /* the server keeps writing this reply without the page (js/replies.js) */
     if (opts.reply) body.reply = opts.reply;
     if (opts.agent) body.agent = true;

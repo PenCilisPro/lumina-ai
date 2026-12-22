@@ -9,13 +9,14 @@ struct ReplyLifecycle: ViewModifier {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
     @Environment(AccountState.self) private var account
+    @Environment(ImagesStore.self) private var images
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
             .task {
-                Connectivity.shared.onBack = { store.resume(auth: auth, account: account) }
-                store.resume(auth: auth, account: account)
+                Connectivity.shared.onBack = { store.resume(auth: auth, account: account, images: images) }
+                store.resume(auth: auth, account: account, images: images)
                 ReplyNotes.registerIfAllowed()
                 if let id = AppDelegate.tappedChat { open(id) }
                 #if DEBUG
@@ -27,7 +28,7 @@ struct ReplyLifecycle: ViewModifier {
                 #endif
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { store.resume(auth: auth, account: account) }
+                if phase == .active { store.resume(auth: auth, account: account, images: images) }
                 if phase != .active { store.leave(auth: auth) }
             }
             .onReceive(NotificationCenter.default.publisher(for: ReplyNotes.open)) { note in

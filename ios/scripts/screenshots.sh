@@ -53,13 +53,60 @@ shot() { # theme screen [extra launch arguments]
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
   xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme "$theme" "$@" >/dev/null
   # the greeting types itself in and sheets slide up: let them settle
-  sleep 6
+  # (SETTLE: longer on a slow Mac)
+  sleep "${SETTLE:-6}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
   echo "captured ${screen}-${theme}"
 }
 
+# Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
+# "only" box). Finishes in a few minutes instead of the full run.
+if [ -n "${ONLY:-}" ]; then
+  for theme in midnight light; do
+    for screen in $ONLY; do shot "$theme" "$screen"; done
+  done
+  exit 0
+fi
+
+# Five small features (Dec 22). First, so they're captured even if a later
+# step runs long. The checks print what failed; "SELFTEST PASS" is needed.
+mkdir -p "$OUT/small-features"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+for theme in lumina-dark light; do
+  for screen in lock settings-lock settings-appearance settings-chat read-aloud; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/small-features/${screen}-${theme}.png"
+  done
+done
+# Changing the app icon for real: iOS's note about it, then the Home Screen.
+shot lumina-dark icon-live
+mv "$OUT/icon-live-lumina-dark.png" "$OUT/small-features/"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+sleep 3
+xcrun simctl io "$UDID" screenshot --type=png "$OUT/small-features/icon-live-home-screen.png" || true
+ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -LuminaScreen "$OUT/small-features" || true
+
+# Claude Duet-style Settings (Dec 21) and the + menu with its pages and the
+# / skills list (Dec 22), in every theme. First, so they're
+# captured even if a later step runs long.
+mkdir -p "$OUT/duet"
+for theme in lumina-dark midnight light; do
+  for screen in settings settings-appearance attach attach-more attach-model attach-skills slash; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
+  done
+done
 for screen in welcome chat attach models drawer settings; do
   shot lumina-dark "$screen"
+done
+# Activity rows, commands, files, the mic and calls (Dec 22).
+mkdir -p "$OUT/activity"
+for theme in midnight light; do
+  for screen in chat-activity chat-activity-open chat-command chat-files mic call call-listening call-languages; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/activity/${screen}-${theme}.png"
+  done
 done
 # Memory (Dec 21): Settings › Memory and a reply with "Memory updated".
 mkdir -p "$OUT/memory"

@@ -483,6 +483,21 @@ on("desktop:openPath", function (e, p) {
   return shell.openPath(full);
 });
 
+/* Lumina Bot: an event you clicked Add on, opened in the calendar app to save.
+   Only a calendar file is written, under a name chosen here. */
+on("desktop:openEvent", async function (e, text) {
+  text = String(text || "");
+  if (text.length > 20000 || !/^BEGIN:VCALENDAR\r\n[\s\S]*END:VCALENDAR\r\n$/.test(text)) throw new Error("Not a calendar event");
+  const dir = fs.mkdtempSync(path.join(app.getPath("temp"), "lumina-event-"));
+  const file = path.join(dir, "event.ics");
+  fs.writeFileSync(file, text);
+  const err = await shell.openPath(file);
+  if (err) throw new Error(err);
+  return true;
+});
+/* a click on one of the bot's notifications brings the window back from the tray */
+on("desktop:show", function () { showWindow(); return true; });
+
 /* error tracking: main-process exceptions and crashed processes (lib/errors.js) */
 errors.install(app);
 
@@ -494,6 +509,8 @@ if (!app.requestSingleInstanceLock()) {
     if (argv.indexOf("--background") >= 0) return;     /* already running */
     showWindow();
   });
+  /* Windows shows a page's notifications (Lumina Bot's reminders) only for a named app; same id as the installer's */
+  if (process.platform === "win32") app.setAppUserModelId("ai.lumina.desktop");
   app.whenReady().then(function () {
     secrets.init(app.getPath("userData"));
     google.init(app.getPath("userData"));

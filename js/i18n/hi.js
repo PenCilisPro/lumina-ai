@@ -390,7 +390,6 @@ LM.i18n.register("hi", {
  "Lumina couldn't finish this reply": "Lumina यह जवाब पूरा नहीं कर सका",
  "You're offline. You can read your chats, and messages send when you're back.": "आप ऑफ़लाइन हैं। आप अपनी चैट पढ़ सकते हैं, और संदेश ऑनलाइन आने पर भेजे जाएँगे।",
  "Get a notification when a reply is ready, even with Lumina closed?": "Lumina बंद होने पर भी जवाब तैयार होने की सूचना पाएँ?",
- "Not now": "अभी नहीं",
  "Turn on": "चालू करें",
  "Notifications are on.": "सूचनाएँ चालू हैं।",
  "Tell me when a reply is ready": "जवाब तैयार होने पर मुझे बताएँ",

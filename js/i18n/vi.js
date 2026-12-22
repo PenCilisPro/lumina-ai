@@ -389,7 +389,6 @@ LM.i18n.register("vi", {
  "Lumina couldn't finish this reply": "Lumina không thể hoàn thành câu trả lời này",
  "You're offline. You can read your chats, and messages send when you're back.": "Bạn đang ngoại tuyến. Bạn vẫn đọc được các cuộc trò chuyện, và tin nhắn sẽ gửi khi có mạng.",
  "Get a notification when a reply is ready, even with Lumina closed?": "Nhận thông báo khi có câu trả lời, kể cả khi Lumina đã đóng?",
- "Not now": "Để sau",
  "Turn on": "Bật",
  "Notifications are on.": "Thông báo đang bật.",
  "Tell me when a reply is ready": "Báo cho tôi khi có câu trả lời",

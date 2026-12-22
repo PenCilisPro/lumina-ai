@@ -96,7 +96,7 @@ struct CodeModel: Identifiable, Hashable {
 
     static let all: [CodeModel] = [
         CodeModel(key: "code", name: "Lumina Code 1.0", id: "lumina-code",
-                  summary: "Build, debug, refactor and explain code", tagline: "agentic coding assistant",
+                  summary: "Build, debug, refactor and explain code", tagline: "builds, fixes and explains code",
                   placeholder: "Ask Lumina Code…"),
         CodeModel(key: "fast", name: "Lumina Code Fast 1.0", id: "lumina-code-fast",
                   summary: "Quicker answers for small edits and questions", tagline: "fast coding assistant",

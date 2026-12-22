@@ -177,6 +177,7 @@ struct CompanionEditor: View {
         NavigationStack {
             ScrollViewReader { proxy in
             Form {
+                Group {
                 Section {
                     HStack {
                         Spacer()
@@ -186,10 +187,10 @@ struct CompanionEditor: View {
                     .listRowBackground(Color.clear)
                 }
                 Section("Name") {
-                    TextField("Name", text: $name)
+                    TextField("Name", text: $name, prompt: .hint("Name"))
                 }
                 Section {
-                    TextField("Who are they? How do they talk?", text: $vibe, axis: .vertical)
+                    TextField("Who are they? How do they talk?", text: $vibe, prompt: .hint("Who are they? How do they talk?"), axis: .vertical)
                         .lineLimit(3...8)
                 } header: {
                     Text("Vibe")
@@ -234,6 +235,8 @@ struct CompanionEditor: View {
                     }
                     .padding(.vertical, 4)
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .task {
@@ -297,8 +300,9 @@ struct GroupEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Name") {
-                    TextField("The crew", text: $name)
+                    TextField("The crew", text: $name, prompt: .hint("The crew"))
                 }
                 Section {
                     ForEach(companions.all) { c in
@@ -327,6 +331,8 @@ struct GroupEditor: View {
                 } footer: {
                     Text("Each message you send gets one reply from every companion in the group, in turn, then they wait for you. That's 2 to 4 replies per message, and each one counts toward your daily limit.")
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .navigationTitle(group == nil ? "New group chat" : "Edit group chat")

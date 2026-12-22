@@ -17,8 +17,10 @@ final class Outbox {
         var deepThink: Bool
         var connectors: Bool
         var systemPrompt: String
+        /// Needs the app itself: it may make a file or an image, or run a command.
+        var runsHere: Bool?
 
-        init(id: String, conversation: String, message: String, options o: ConversationStore.Options) {
+        init(id: String, conversation: String, message: String, options o: ConversationStore.Options, runsHere: Bool = false) {
             self.id = id
             self.conversation = conversation
             self.message = message
@@ -28,6 +30,7 @@ final class Outbox {
             deepThink = o.deepThink
             connectors = o.connectors
             systemPrompt = o.systemPrompt
+            self.runsHere = runsHere
         }
 
         var options: ConversationStore.Options {
@@ -76,10 +79,11 @@ extension ConversationStore {
     }
 
     /// On start, when the app comes back, and when the connection returns.
-    func resume(auth: AuthService, account: AccountState) {
+    func resume(auth: AuthService, account: AccountState, images: ImagesStore) {
         guard !DemoMode.isOn else { return }
         lastAuth = auth
         lastAccount = account
+        lastImages = images
         if locked { load(); outbox.reload() }
         guard !locked else { return }
         BackgroundReplies.shared.handedOver = false
@@ -138,6 +142,7 @@ extension ConversationStore {
             guard row.ended else { return }
             n.pending = nil
             n.error = nil
+            n.steps?.end(row.status == "done" ? .done : .failed)
             if r.memoryUpdated { n.memoryUpdated = true }
             if r.cut { n.cut = true }
             if r.cancelled { n.stopped = true }
@@ -160,7 +165,10 @@ extension ConversationStore {
         guard !isStreaming, !locked, Connectivity.shared.isOnline, let auth = lastAuth, let account = lastAccount else { return }
         let next = pendingMessages.filter { isWaitingHere($0.message) }.min { $0.message.createdAt < $1.message.createdAt }
         guard let next, let item = outbox.items[next.message.replyId!] else { return }
-        startReply(in: next.conversation, options: item.options, auth: auth, account: account, again: next.message)
+        var options = item.options
+        options.tools = .of(account)
+        options.images = lastImages
+        startReply(in: next.conversation, options: options, auth: auth, account: account, again: next.message)
     }
 
     /// Online, but Lumina can't be reached: try again by itself.
@@ -214,9 +222,10 @@ extension ConversationStore {
     func leave(auth: AuthService) {
         guard !DemoMode.isOn, !locked, !BackgroundReplies.shared.handedOver else { return }
         var waiting = pendingMessages.filter { $0.message.pending == "sent" }
-        if let c = streamingID, let id = streamingMessageID, let m = message(id) { waiting.append((c, m)) }
+        if let c = streamingID, let id = streamingMessageID, let m = message(id), m.pending == "sent", m.replyId != nil { waiting.append((c, m)) }
         let queued = pendingMessages.compactMap { p in p.message.replyId.flatMap { isWaitingHere(p.message) ? outbox.items[$0] : nil } }
-        guard !waiting.isEmpty || !queued.isEmpty else { return }
+            .filter { $0.runsHere != true }
+        guard isStreaming || !waiting.isEmpty || !queued.isEmpty else { return }
         BackgroundReplies.shared.handedOver = true
 
         let extra = ExtraTime()

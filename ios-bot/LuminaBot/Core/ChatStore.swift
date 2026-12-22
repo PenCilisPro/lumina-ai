@@ -36,9 +36,21 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var reported: Bool? = nil
     /// In a group chat: the companion who wrote this reply.
     var speaker: String? = nil
+    /// Not something either of you said: a note between two tasks (TaskTalk),
+    /// shown as a row in the chats of both.
+    var between: TaskNote? = nil
     /// Said on a call (the call's id in CallLog). The chat shows these as one
     /// "Call" row that opens the transcript.
     var call: String? = nil
+    /// You sent this while the companion was still answering: it waits, and
+    /// the next reply answers it (with anything else sent meanwhile).
+    var queued: Bool? = nil
+    /// On a reply: the to-dos it added and ticked off, by id, so asking for
+    /// a new version can take them back instead of adding them twice.
+    var todosAdded: [String]? = nil
+    var todosDone: [String]? = nil
+    /// What was looked up for this reply: web searches and connectors.
+    var steps: [ActivityStep]? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -66,7 +78,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
 
     init(role: Role, text: String, raw: String, createdAt: Date = Date(), checkIn: String? = nil,
          notes: [String]? = nil, attachments: [Attachment]? = nil, proposals: [DeviceProposal]? = nil,
-         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil, call: String? = nil) {
+         reaction: String? = nil, replyTo: Quote? = nil, speaker: String? = nil, call: String? = nil,
+         queued: Bool? = nil) {
+        self.queued = queued
         self.speaker = speaker
         self.call = call
         self.reaction = reaction
@@ -92,7 +106,13 @@ final class ChatStore {
     private(set) var talking = false
     /// When the last reply finished, for the avatar's happy face.
     private(set) var finishedAt: Date? = nil
+    /// The server is searching the web for this reply ("Looking it up").
+    private(set) var lookingUp = false
     private var task: Task<Void, Never>? = nil
+    /// Replies to start once the one in progress ends, one per chat: what
+    /// you sent while the companion was still answering. Like Claude Duet,
+    /// you can keep typing; one reply then answers everything that waited.
+    @ObservationIgnored private var nextUp: [(thread: String, run: () -> Void)] = []
     /// The phone's Calendar, Reminders and alarms; set by RootView.
     var device: DeviceStore? = nil
     /// The VM's live screen (VMScreenSheet), opened from the + sheet, a
@@ -120,36 +140,75 @@ final class ChatStore {
 
     init() {
         if demo {
-            threads["lumi"] = DemoMode.screen == "home" ? [] :
-                (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
-                    (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
-                        : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
-                            : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages()))))
+            switch DemoMode.screen {
+            case "home": threads["lumi"] = []
+            case "activity": threads["lumi"] = DemoMode.activityMessages()
+            case "device": threads["lumi"] = DemoMode.deviceMessages()
+            case "runs", "screen-task", "vm-screen": threads["lumi"] = DemoMode.runMessages()
+            case "call-actions": threads["lumi"] = DemoMode.callActionMessages()
+            case "checkin": threads["lumi"] = DemoMode.checkInMessages()
+            case "search", "search-jump": threads["lumi"] = DemoMode.searchMessages()
+            default: threads["lumi"] = DemoMode.messages()
+            }
             threads["demo-group"] = DemoMode.groupMessages()
+            threads.merge(DemoMode.taskChats()) { $1 }
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
             threads = saved
+            // The app closed while another task was being asked.
+            for (cid, list) in saved where list.contains(where: { $0.between?.state == .waiting }) {
+                threads[cid] = list.map { m in
+                    guard m.between?.state == .waiting else { return m }
+                    var m = m
+                    m.between?.state = .failed
+                    return m
+                }
+            }
         }
     }
 
     func messages(_ companionID: String) -> [BotMessage] { threads[companionID] ?? [] }
 
+    #if DEBUG
+    /// Screenshot mode only: SelfTest sets up a chat to check.
+    func demoSet(_ list: [BotMessage], in cid: String) {
+        guard demo else { return }
+        threads[cid] = list
+    }
+    #endif
+
     /// Screenshot mode, send-demo: send a message and stream a made-up reply,
     /// to record the send, typing and reply animations. No network.
-    func demoSend(_ text: String, to cid: String) {
-        guard demo, !generating else { return }
+    func demoSend(_ text: String, to cid: String, answer: String? = nil, searching: Bool = false) {
+        guard demo else { return }
+        if generating {
+            // Sent while the reply is still being written: it waits its turn.
+            threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text, queued: true))
+            schedule(cid) { [weak self] in
+                self?.clearQueued(in: cid)
+                self?.demoReply(in: cid, answer: "And yes, the gym can wait till tomorrow. Your legs will thank you.", searching: false)
+            }
+            return
+        }
         threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text))
+        demoReply(in: cid, answer: answer ?? "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.",
+                  searching: searching)
+    }
+
+    private func demoReply(in cid: String, answer: String, searching: Bool) {
         let reply = BotMessage(role: .assistant, text: "", raw: "")
         threads[cid, default: []].append(reply)
         generating = true
-        let words = "Love that. Start with the invoice while your coffee's hot, it's ten minutes, then the dentist call at six and you're done for the day.".split(separator: " ")
+        lookingUp = searching
         Task { [weak self] in
             // The dots while it's written, then the whole reply at once.
-            try? await Task.sleep(for: .seconds(2.2))
-            self?.edit(reply.id, in: cid) { $0.text = words.joined(separator: " ") }
+            try? await Task.sleep(for: .seconds(searching ? 3.2 : 2.2))
+            self?.lookingUp = false
+            self?.edit(reply.id, in: cid) { $0.text = answer; $0.raw = answer }
             self?.generating = false
             self?.talking = false
             self?.finishedAt = Date()
+            self?.runNext()
         }
     }
 
@@ -169,7 +228,41 @@ final class ChatStore {
         persist()
     }
 
-    func stop() { task?.cancel() }
+    /// Stop the reply in progress. Anything you sent meanwhile stays in the
+    /// chat, unanswered, and goes with your next message.
+    func stop() {
+        task?.cancel()
+        nextUp.removeAll()
+        for cid in threads.keys where threads[cid]?.contains(where: { $0.queued == true }) == true { clearQueued(in: cid) }
+    }
+
+    /// Run `run` once the reply in progress ends (replacing what this chat
+    /// had waiting, so the newest settings and context are used).
+    private func schedule(_ thread: String, _ run: @escaping () -> Void) {
+        if let i = nextUp.firstIndex(where: { $0.thread == thread }) { nextUp[i].run = run }
+        else { nextUp.append((thread, run)) }
+    }
+
+    /// Start the next waiting reply, if any chat has messages waiting.
+    private func runNext() {
+        guard !generating else { return }
+        while !nextUp.isEmpty {
+            let next = nextUp.removeFirst()
+            guard threads[next.thread]?.contains(where: { $0.queued == true }) == true else { continue }
+            next.run()
+            return
+        }
+    }
+
+    private func clearQueued(in cid: String) {
+        guard var list = threads[cid] else { return }
+        for i in list.indices where list[i].queued != nil { list[i].queued = nil }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Messages waiting for the next reply in this chat.
+    func waiting(_ cid: String) -> Int { threads[cid]?.filter { $0.queued == true }.count ?? 0 }
 
     /// Under a reply after which the server saved something to memory.
     nonisolated static var memoryNote: String { String(localized: "Saved to memory") }
@@ -189,38 +282,90 @@ final class ChatStore {
 
     func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
               language: String? = nil, callID: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
-              settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        guard !generating else { return }
+              settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState, task: TodoItem? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty else { return }
-        let cid = companion.id
+        // A to-do's own chat, or the companion's.
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
+        if generating {
+            // Calls and check-ins take turns as before. A typed message waits
+            // in the chat and the next reply answers it.
+            guard !voice, checkIn == nil, callID == nil else { return }
+            var list = threads[cid] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
+                                   replyTo: replyTo, queued: true))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[cid] = list
+            persist()
+            schedule(cid) { [weak self] in
+                guard let self else { return }
+                let said = (self.threads[cid] ?? []).filter { $0.queued == true }.map(\.raw)
+                    .filter { !$0.isEmpty }.joined(separator: "\n")
+                self.clearQueued(in: cid)
+                self.startReply(said: said, followUp: true, companion: companion, settings: settings, todos: todos,
+                                auth: auth, account: account, task: task)
+            }
+            return
+        }
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
         var list = threads[cid] ?? []
         list.append(BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments,
                                replyTo: replyTo, call: callID))
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[cid] = list
+        startReply(said: trimmed, checkIn: checkIn, voice: voice, language: language, callID: callID,
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
+    }
+
+    /// The companion's reply to everything up to the end of the chat.
+    /// `said` is what you just said (for connectors, the search and the
+    /// note a call leaves); `followUp` marks messages that waited while the
+    /// last reply was written.
+    /// `task` is the to-do whose chat this is, and `asked` the question to
+    /// another task whose answer set this reply off (TaskTalk).
+    private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
+                            language: String? = nil, callID: String? = nil, insteadOf old: String? = nil,
+                            companion: Companion,
+                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+                            task given: TodoItem? = nil, asked: TaskNote? = nil) {
+        guard !generating else { return }
+        let cid = given.map { TaskTalk.thread($0.id) } ?? companion.id
+        // As it is now: it may have been renamed or made private since.
+        let about = given.map { a in todos.items.first { $0.id == a.id } ?? a }
+        var list = threads[cid] ?? []
 
         // History: everything that went well, newest last.
         // Photos go as images (the server switches to its vision model) and
         // files as text, built the same way as the main app.
-        let history = list.filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
+        // What waits for the reply after this one isn't part of it.
+        let history = list.filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
         let asChat = history.map { m in
-            ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
+            if let note = m.between, let about { return ChatMessage(role: .user, content: note.history(in: about.id)) }
+            return ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
         }
         var system = Self.systemPrompt(companion, todos: todos, device: device,
-                                       canReact: !voice && Self.canReact(in: list))
-        if let skill = BotSkill.key(settings.skill) {
+                                       canReact: !voice && Self.canReact(in: list), task: about)
+        let others = about.map { TaskTalk.shared.others(than: $0, todos: todos, chat: self) } ?? []
+        if let about { system += TaskTalk.prompt(about, others: others, afterAnswer: asked != nil) }
+        if about == nil, let skill = BotSkill.key(settings.skill) {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name, personality and texting voice while you use it; use structure like steps or lists only when the content needs it, and keep using the to-do markers above."
         }
         if voice {
             system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm or a timer. Proposals wait in the chat after the call with an Add button, so say it's in the chat for them to tap Add."
             system += Self.spokenLanguageNote(language)
         }
+        if followUp {
+            system += "\n\nThey sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said."
+        }
+        if let old, !old.isEmpty {
+            system += "\n\nThey asked for a different version of your last reply. It was: \"\(old.prefix(600))\" Answer their message again, taking a different angle or wording. Don't mention that this is a second try."
+        }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
 
         let reply = BotMessage(role: .assistant, text: "", raw: "", call: callID)
-        list.append(reply)
+        // Above anything you sent while another task was being asked.
+        list.insert(reply, at: list.firstIndex { $0.queued == true } ?? list.endIndex)
         threads[cid] = list
         generating = true
         talking = false
@@ -237,14 +382,34 @@ final class ChatStore {
         // them only when the message sounds like it needs a connected app,
         // and never on a call or a check-in.
         let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
-            && !voice && checkIn == nil && Self.needsConnectors(trimmed)
+            && !voice && checkIn == nil && asked == nil && Self.needsConnectors(trimmed)
         // Memory (MemoryStore): what you've told any companion. A chat can
         // save new facts from your message; a call or a check-in only reads.
-        let memoryUse: ChatMemory = (voice || checkIn != nil) ? .read : .use
+        // A second version of a reply only reads: the first one already saved.
+        // Memory is read in every chat, so a private task saves nothing to it,
+        // and neither does a reply set off by another task.
+        let memoryUse: ChatMemory = (voice || checkIn != nil || old != nil || asked != nil || about?.keepPrivate == true) ? .read : .use
+        // Recent facts (a new model, a price, a score, the news): the model's
+        // own knowledge is months old, so the server searches the web first
+        // and the reply is written from what it finds.
+        let search = checkIn == nil && asked == nil && Self.needsWebSearch(trimmed)
         task = Task { [weak self] in
             guard let self else { return }
             let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
-                                          connectors: useConnectors, memory: memoryUse, auth: auth,
+                                          webSearch: search, connectors: useConnectors, memory: memoryUse,
+                                          search: search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil,
+                                          auth: auth,
+                                          onStatus: { s in
+                                              if s == "searching_web" { self.lookingUp = true }
+                                              if s == "search_done" { self.lookingUp = false }
+                                          },
+                                          onActivity: { s, info in
+                                              self.edit(reply.id, in: cid) { m in
+                                                  var steps = m.steps ?? []
+                                                  steps.follow(s, info, at: 0)
+                                                  m.steps = steps.isEmpty ? nil : steps
+                                              }
+                                          },
                                           onProgress: { p in
                                               // In the chat the reply shows up whole once it's
                                               // written, with the typing dots until then. Only a
@@ -257,13 +422,27 @@ final class ChatStore {
                                           })
             let parsed = ActionParser.parse(r.text)
             var notes: [String] = []
+            var added: [String] = [], done: [String] = []
             var proposals: [DeviceProposal] = []
             if r.error == nil && !r.cancelled {
-                notes = self.apply(parsed.actions, todos: todos)
+                // Another task's answer can't tick anything off your list.
+                let allowed = asked == nil ? parsed.actions : parsed.actions.filter { if case .done = $0 { return false } else { return true } }
+                (notes, added, done) = self.apply(allowed, todos: todos)
                 proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
                     .prefix(6).map { $0 }
             }
-            let shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+            var passed: [TaskNote] = []
+            if let about, r.error == nil, !r.cancelled {
+                // One deleted while this was written can't be reached any more.
+                let here = others.filter { o in todos.items.contains { $0.id == o.id } }
+                passed = self.betweenTasks(parsed.actions, from: about, others: here, mayAsk: asked == nil)
+            }
+            var shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+            // Only markers, no words: say what happened.
+            if shown.isEmpty, let first = passed.first {
+                shown = first.kind == .ask ? String(localized: "Let me check with “\(first.to.title)”.")
+                                           : String(localized: "Passed that on to “\(first.to.title)”.")
+            }
             if r.error == nil && !r.cancelled && !voice, let emoji = parsed.actions.compactMap({ a -> String? in
                 if case let .react(e) = a { return e } else { return nil }
             }).first {
@@ -273,20 +452,24 @@ final class ChatStore {
             // companion added or proposed goes in a message of its own after it.
             let fromCall = callID != nil && (!notes.isEmpty || !proposals.isEmpty)
             self.edit(reply.id, in: cid) { m in
+                m.steps?.end(r.error == nil && !r.cancelled ? .done : .failed)
                 m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
                 m.text = voice ? Self.joinLines(shown) : shown
                 if !fromCall, !notes.isEmpty { m.notes = notes }
+                m.todosAdded = added.isEmpty ? nil : added
+                m.todosDone = done.isEmpty ? nil : done
                 if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
                 if !fromCall, !proposals.isEmpty { m.proposals = proposals }
                 if r.cancelled {
                     if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
                 } else if let e = r.error {
                     m.error = APIError.reply(e)
-                } else if parsed.text.isEmpty && notes.isEmpty && proposals.isEmpty {
+                } else if shown.isEmpty && notes.isEmpty && proposals.isEmpty {
                     m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
                 }
             }
             if fromCall { self.postCallActions(notes: notes, proposals: proposals, said: trimmed, in: cid) }
+            self.post(passed, after: reply.id, in: cid)
             if r.error == nil && !r.cancelled {
                 account.noteMessage(model)
                 self.finishedAt = Date()
@@ -294,8 +477,17 @@ final class ChatStore {
             }
             self.generating = false
             self.talking = false
+            self.lookingUp = false
             self.task = nil
             self.persist()
+            if let about, let question = passed.first(where: { $0.kind == .ask }) {
+                // The other task answers, then this one replies with it.
+                self.askTask(question, from: about, companion: companion, settings: settings, todos: todos,
+                             auth: auth, account: account)
+            } else if !r.cancelled {
+                // Anything you sent while this was written gets its reply now.
+                self.runNext()
+            }
             // The server is the source of truth (it may also have refunded a
             // failed reply, or the main app may have spent some): read it back.
             await account.refresh(auth: auth)
@@ -320,13 +512,126 @@ final class ChatStore {
     }
 
     /// Resend the last request after an error.
-    func retry(companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        guard !generating, var list = threads[companion.id], let last = list.last, last.error != nil else { return }
+    func retry(companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+               task: TodoItem? = nil) {
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
+        guard !generating, var list = threads[cid], let last = list.last, last.error != nil else { return }
         list.removeLast()
+        if let task, let note = list.last?.between, note.kind == .ask, note.from.id == task.id {
+            // The other task did answer; only the reply that uses it failed.
+            threads[cid] = list
+            startReply(said: "", companion: companion, settings: settings, todos: todos, auth: auth, account: account,
+                       task: task, asked: note)
+            return
+        }
         guard let ask = list.last, ask.role == .user else { return }
         list.removeLast()
-        threads[companion.id] = list
-        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        threads[cid] = list
+        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
+    }
+
+    // MARK: - Redo and edit
+
+    /// The newest exchange: what you last said (one message, or several sent
+    /// in a row) and what came back. Only this one can be redone or edited:
+    /// a companion's chat is one long thread, and going back further would
+    /// throw away everything said since.
+    private func lastExchange(_ cid: String) -> (asks: Range<Int>, replies: Range<Int>)? {
+        guard !generating, let list = threads[cid],
+              let last = list.lastIndex(where: { $0.role == .user }), list[last].call == nil else { return nil }
+        var first = last
+        while first > 0, list[last].checkIn == nil, list[first - 1].role == .user,
+              list[first - 1].call == nil, list[first - 1].checkIn == nil { first -= 1 }
+        let replies = (last + 1)..<list.count
+        // Something it started on the phone or the VM is still going.
+        guard !list[replies].contains(where: { ($0.proposals ?? []).contains { $0.status == .working } }) else { return nil }
+        // One to one there's one reply; more after it (a check-in that came
+        // later) stays, so the exchange before it is closed.
+        guard replies.count <= 1 || list[replies].allSatisfy({ $0.speaker != nil }) else { return nil }
+        return (first..<(last + 1), replies)
+    }
+
+    /// Whether this reply can be written again.
+    func canRedo(_ id: String, in cid: String) -> Bool {
+        guard let e = lastExchange(cid), let list = threads[cid] else { return false }
+        return list[e.replies].contains { $0.id == id }
+    }
+
+    /// Whether this message of yours can still be changed.
+    func canEdit(_ id: String, in cid: String) -> Bool {
+        guard let e = lastExchange(cid), let list = threads[cid] else { return false }
+        return list[e.asks].contains { $0.id == id && $0.checkIn == nil }
+    }
+
+    /// Takes replies off the end of the chat, with what they did to your list
+    /// and the emoji they put on your message. What you added to Calendar,
+    /// Reminders or Clock stays: you tapped Add on that yourself.
+    func rewind(from i: Int, in cid: String, todos: TodoStore) {
+        guard var list = threads[cid], i < list.count else { return }
+        let dropped = Array(list[i...])
+        list.removeSubrange(i...)
+        for m in dropped.reversed() {
+            for id in m.todosAdded ?? [] where todos.items.contains(where: { $0.id == id && !$0.done }) { todos.delete(id) }
+            for id in m.todosDone ?? [] where todos.items.contains(where: { $0.id == id && $0.done }) { todos.toggle(id) }
+        }
+        if let u = list.lastIndex(where: { $0.role == .user }),
+           let who = list[u].botReactor, dropped.contains(where: { $0.speaker == nil || $0.speaker == who }) {
+            list[u].botReaction = nil
+            list[u].botReactor = nil
+        }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Ask for another version of the last reply.
+    func redo(_ id: String, companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState,
+              task: TodoItem? = nil) {
+        let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
+        guard canRedo(id, in: cid), let e = lastExchange(cid), let list = threads[cid] else { return }
+        let asked = list[e.asks], old = list[e.replies.lowerBound].text
+        rewind(from: e.replies.lowerBound, in: cid, todos: todos)
+        if demo { demoReply(in: cid, answer: DemoMode.redoneText, searching: false); return }
+        startReply(said: asked.map(\.raw).joined(separator: "\n"), checkIn: asked.last?.checkIn, insteadOf: old,
+                   companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
+    }
+
+    /// Change what you said; the reply to it is written again.
+    func edit(_ id: String, text: String, adding files: [Attachment] = [], companion: Companion, settings: BotSettings,
+              todos: TodoStore, auth: AuthService, account: AccountState) {
+        let cid = companion.id
+        guard let e = lastExchange(cid), change(id, to: text, adding: files, in: cid, todos: todos) else { return }
+        if demo { demoReply(in: cid, answer: DemoMode.editedReplyText, searching: false); return }
+        let said = (threads[cid] ?? [])[e.asks].map(\.raw).joined(separator: "\n")
+        startReply(said: said, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
+    /// In a group, from this reply on: whoever spoke before it keeps their line.
+    func redoGroup(_ id: String, group: BotGroup, members: [Companion], settings: BotSettings, todos: TodoStore,
+                   auth: AuthService, account: AccountState) {
+        guard canRedo(id, in: group.id), let i = threads[group.id]?.firstIndex(where: { $0.id == id }) else { return }
+        rewind(from: i, in: group.id, todos: todos)
+        runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+    }
+
+    func editGroup(_ id: String, text: String, adding files: [Attachment] = [], group: BotGroup, members: [Companion],
+                   settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard change(id, to: text, adding: files, in: group.id, todos: todos) else { return }
+        runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+    }
+
+    /// The change itself: the replies go, the message says the new thing.
+    private func change(_ id: String, to text: String, adding files: [Attachment], in cid: String, todos: TodoStore) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canEdit(id, in: cid), let e = lastExchange(cid),
+              let m = threads[cid]?.first(where: { $0.id == id }), !t.isEmpty || m.hasAttachments || !files.isEmpty else { return false }
+        rewind(from: e.replies.lowerBound, in: cid, todos: todos)
+        edit(id, in: cid) { m in
+            m.text = t
+            m.raw = t
+            if !files.isEmpty { m.attachments = (m.attachments ?? []) + files }
+        }
+        persist()
+        return true
     }
 
     /// What a call added or proposed, as a chat message with the line you
@@ -353,6 +658,29 @@ final class ChatStore {
         persist()
     }
 
+    /// A message about something that changes: a new AI model or phone, a
+    /// price, a score, the weather, the news, or an ask to look something
+    /// up. The model's own knowledge is months old, so these go through a
+    /// web search first. Plain chat doesn't (it would only slow it down).
+    nonisolated static func needsWebSearch(_ text: String) -> Bool {
+        let t = " " + text.lowercased() + " "
+        guard text.count >= 6 else { return false }
+        let asks = ["latest", "newest", "news", "benchmark", "release date", "released", "came out", "come out",
+                    "announced", "launch", "price of", "how much is", "how much does", "how much are", "stock price",
+                    "weather", "forecast", "score", "who won", "result of", "results of", "standings",
+                    "look up", "look it up", "search for", "search it", "google it", "check online", "pull up",
+                    "is it out", "out yet", "does it exist", "exist yet",
+                    "ล่าสุด", "ข่าว", "ราคา", "เปิดตัว", "ออกแล้ว", "ผลบอล", "ผลการแข่ง", "สภาพอากาศ", "พยากรณ์",
+                    "ค้นหา", "หาให้หน่อย", "เช็คให้", "มีหรือยัง"]
+        if asks.contains(where: { t.contains($0) }) { return true }
+        // A product with a version number: "sonnet 5.6", "gpt-6", "iphone 18".
+        let product = #"\b(gpt|o\d|claude|sonnet|opus|haiku|fable|gemini|llama|grok|deepseek|qwen|mistral|kimi|nemotron|iphone|ipad|ios|macos|android|pixel|galaxy|windows|playstation|xbox|rtx|switch)[\s-]?\d"#
+        if t.range(of: product, options: .regularExpression) != nil { return true }
+        // A year that's recent enough for the model not to know it well.
+        let year = Calendar.current.component(.year, from: Date())
+        return (year - 1...year + 1).contains { t.contains(String($0)) }
+    }
+
     /// Words that point at a connected app (mail, calendar, repos, docs...).
     /// Connector replies don't stream, so plain chat skips them.
     static func needsConnectors(_ text: String) -> Bool {
@@ -367,22 +695,25 @@ final class ChatStore {
         return names.contains { t.contains($0) } || words.contains { t.contains($0) }
     }
 
-    private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> [String] {
-        var notes: [String] = []
+    /// What it did, in words for the chat, and the ids of the to-dos it touched.
+    private func apply(_ actions: [ActionParser.Action], todos: TodoStore) -> (notes: [String], added: [String], done: [String]) {
+        var notes: [String] = [], added: [String] = [], done: [String] = []
         for a in actions.prefix(8) {
             switch a {
             case let .add(title, due, allDay):
                 let item = todos.add(title: title, due: due, allDay: allDay, remind: due != nil, byCompanion: true)
+                added.append(item.id)
                 notes.append(String(localized: "Added: ") + item.title + (item.dueText.map { " · " + $0 } ?? ""))
             case let .done(title):
                 if let item = todos.complete(matching: title) {
+                    done.append(item.id)
                     notes.append(String(localized: "Done: ") + item.title)
                 }
-            case .propose, .react:
+            case .propose, .react, .tell, .ask:
                 continue
             }
         }
-        return notes
+        return (notes, added, done)
     }
 
     /// Add (or Run) or Not now on a proposal. Only a tap on Add touches the
@@ -411,6 +742,7 @@ final class ChatStore {
             }
             var q = p
             q.status = .declined
+            if stopScreen { q.ms = p.startedAt.map { Int(Date().timeIntervalSince($0) * 1000) } }
             set(q)
             return
         }
@@ -418,22 +750,30 @@ final class ChatStore {
         busy.status = .working
         busy.detail = nil
         busy.output = nil
+        busy.ms = nil
+        let began = Date()
+        busy.startedAt = began
+        let took = { Int(Date().timeIntervalSince(began) * 1000) }
         switch p.kind {
         case .vm:
             set(busy)
-            Task { set(await Self.runOnVM(busy, auth: auth)) }
+            Task {
+                var done = await Self.runOnVM(busy, auth: auth)
+                done.ms = took()
+                set(done)
+            }
         case .screen:
             set(busy)
             screenTasks[proposalID] = Task { [weak self] in
                 guard let self else { return }
-                let done = await self.runOnScreen(busy, auth: auth, model: model) { q in set(q) }
+                var done = await self.runOnScreen(busy, auth: auth, model: model) { q in set(q) }
+                done.ms = took()
                 // Stop already marked it; a late finish doesn't undo that.
                 if !Task.isCancelled { set(done) }
                 self.screenTasks[proposalID] = nil
                 self.screenNote = ""
             }
         case .shortcut:
-            busy.startedAt = Date()
             set(busy)
             guard let url = Self.shortcutURL(busy) else {
                 busy.status = .failed
@@ -461,12 +801,12 @@ final class ChatStore {
         var q = p
         guard RunnerClient.isConfigured else {
             q.status = .failed
-            q.detail = String(localized: "No VM is set up for Lumina Bot.")
+            q.detail = String(localized: "Lumina's computer isn't set up yet.")
             return q
         }
         guard let auth, let token = try? await auth.validAccessToken() else {
             q.status = .failed
-            q.detail = String(localized: "Sign in to Lumina to use your VM.")
+            q.detail = String(localized: "Sign in to Lumina to use its computer.")
             return q
         }
         let id = "bot-" + String(p.id.filter { $0.isLetter || $0.isNumber }.prefix(40))
@@ -494,16 +834,16 @@ final class ChatStore {
                              update: @escaping (DeviceProposal) -> Void) async -> DeviceProposal {
         var q = p
         func fail(_ why: String) -> DeviceProposal { q.status = .failed; q.detail = why; return q }
-        guard RunnerClient.isConfigured else { return fail(String(localized: "No VM is set up for Lumina Bot.")) }
+        guard RunnerClient.isConfigured else { return fail(String(localized: "Lumina's computer isn't set up yet.")) }
         guard let auth, let token = try? await auth.validAccessToken() else {
-            return fail(String(localized: "Sign in to Lumina to use your VM."))
+            return fail(String(localized: "Sign in to Lumina to use its computer."))
         }
         let info: RunnerInfo
         do { info = try await RunnerClient.info(token: token) } catch {
-            return fail(String(localized: "Your VM isn't available: ") + APIError.describe(error))
+            return fail(String(localized: "Lumina's computer isn't available: ") + APIError.describe(error))
         }
         guard info.screen == true else {
-            return fail(String(localized: "Your VM's runner has no screen yet. Update it with runner/setup.sh."))
+            return fail(String(localized: "Lumina's computer needs an update before it can use a screen."))
         }
         screenNote = String(localized: "Lumi is using the screen. Watch, or take control.")
         showScreen = true
@@ -591,6 +931,136 @@ final class ChatStore {
         return false
     }
 
+    // MARK: - Between tasks (TaskTalk)
+
+    /// The notes a reply in a task's chat asks for, within the limits: two
+    /// things told, one question. A question to a task you haven't talked in
+    /// has nobody to answer it, so it fails here and costs nothing.
+    private func betweenTasks(_ actions: [ActionParser.Action], from task: TodoItem, others: [TaskRef],
+                              mayAsk: Bool) -> [TaskNote] {
+        guard !others.isEmpty else { return [] }
+        let me = TaskNote.End(id: task.id, title: task.title)
+        var tells: [TaskNote] = [], asks: [TaskNote] = []
+        for a in actions {
+            switch a {
+            case let .tell(name, text):
+                guard tells.count < TaskTalk.maxTells, let to = TaskTalk.find(name, in: others) else { continue }
+                // Already told: don't say it twice.
+                let known = messages(TaskTalk.thread(to.id)).compactMap(\.between)
+                    .contains { $0.kind == .tell && $0.from.id == task.id && $0.text == text }
+                guard !known, !tells.contains(where: { $0.to.id == to.id && $0.text == text }) else { continue }
+                tells.append(TaskNote(kind: .tell, from: me, to: .init(id: to.id, title: to.title), text: text))
+            case let .ask(name, text):
+                guard mayAsk, asks.isEmpty, let to = TaskTalk.find(name, in: others) else { continue }
+                var q = TaskNote(kind: .ask, from: me, to: .init(id: to.id, title: to.title), text: text, state: .waiting)
+                if !to.hasChat {
+                    q.state = .failed
+                    q.problem = String(localized: "You haven't talked about that task yet, so there's nothing to ask.")
+                }
+                asks.append(q)
+            default: continue
+            }
+        }
+        return tells + asks
+    }
+
+    /// Puts notes under the reply that sent them, and each thing told in the
+    /// other task's chat too.
+    private func post(_ notes: [TaskNote], after reply: String, in cid: String) {
+        guard !notes.isEmpty, var list = threads[cid], let i = list.firstIndex(where: { $0.id == reply }) else { return }
+        list.insert(contentsOf: notes.map(Self.row), at: i + 1)
+        threads[cid] = list
+        for n in notes where n.kind == .tell { deliver(n) }
+        persist()
+    }
+
+    private static func row(_ note: TaskNote) -> BotMessage {
+        var m = BotMessage(role: .assistant, text: note.summary, raw: note.summary, createdAt: note.at)
+        m.between = note
+        return m
+    }
+
+    /// The copy in the chat of the task a note was sent to.
+    private func deliver(_ note: TaskNote) {
+        let to = TaskTalk.thread(note.to.id)
+        var list = threads[to] ?? []
+        list.append(Self.row(note))
+        if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+        threads[to] = list
+    }
+
+    /// The companion in the other task answers the question (one message of
+    /// the daily limit), then the one that asked replies to you (another).
+    /// Neither can ask again, so it always ends here.
+    private func askTask(_ note: TaskNote, from task: TodoItem, companion: Companion, settings: BotSettings,
+                         todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard !generating, note.state == .waiting, let other = todos.items.first(where: { $0.id == note.to.id }) else {
+            runNext()
+            return
+        }
+        let here = TaskTalk.thread(task.id)
+        let payload = TaskTalk.askPayload(note, about: other, history: messages(TaskTalk.thread(other.id)), companion: companion)
+        let model = settings.model
+        generating = true
+        self.task = Task { [weak self] in
+            guard let self else { return }
+            let r = await ReplyRunner.run(messages: payload, model: model, effort: .low, auth: auth, onProgress: { _ in })
+            let answer = TaskTalk.clean(ActionParser.visible(r.text))
+            var done = note
+            if r.error == nil, !r.cancelled, !answer.isEmpty {
+                done.state = .done
+                done.answer = answer
+                account.noteMessage(model)
+            } else {
+                done.state = .failed
+                done.problem = r.cancelled ? String(localized: "You stopped it before it answered.")
+                    : r.error.map { APIError.reply($0).title } ?? String(localized: "No answer came back.")
+            }
+            if let row = self.messages(here).first(where: { $0.between?.id == note.id }) {
+                self.edit(row.id, in: here) { m in
+                    m.between = done
+                    m.text = done.summary
+                    m.raw = done.summary
+                }
+            }
+            self.generating = false
+            self.task = nil
+            // Either task may have been deleted while it was answering.
+            let stillThere = Set(todos.items.map(\.id)).isSuperset(of: [task.id, other.id])
+            if done.state == .done, stillThere {
+                self.deliver(done)
+                self.persist()
+                self.startReply(said: "", companion: companion, settings: settings, todos: todos, auth: auth,
+                                account: account, task: task, asked: done)
+            } else {
+                self.persist()
+                if !r.cancelled { self.runNext() }
+                await account.refresh(auth: auth)
+            }
+        }
+    }
+
+    /// You opened this task's chat: its notes aren't new any more.
+    func markSeen(task id: String) {
+        let cid = TaskTalk.thread(id)
+        guard var list = threads[cid], !TaskTalk.unseen(id, self).isEmpty else { return }
+        for i in list.indices where list[i].between?.incoming(in: id) == true { list[i].between?.seen = true }
+        threads[cid] = list
+        persist()
+    }
+
+    /// Deleted to-dos take their chats with them.
+    func forgetTasks(_ ids: Set<String>) {
+        for id in ids {
+            let cid = TaskTalk.thread(id)
+            guard let list = threads[cid] else { continue }
+            nextUp.removeAll { $0.thread == cid }
+            if !demo { AttachmentStore.remove(list.flatMap { ($0.attachments ?? []).map(\.id) }) }
+            threads[cid] = nil
+        }
+        persist()
+    }
+
     // MARK: - Group chats
 
     /// Send to a group: every companion in it answers once, in order, each
@@ -601,9 +1071,24 @@ final class ChatStore {
     func sendGroup(_ text: String, attachments: [Attachment] = [], group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
                    voice: Bool = false, language: String? = nil, callID: String? = nil,
                    settings: BotSettings, auth: AuthService, account: AccountState) {
-        guard !generating else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
+        if generating {
+            // As in a one-to-one chat: a typed message waits for the round to end.
+            // The companions still to speak in this round already see it.
+            guard !voice, callID == nil else { return }
+            var list = threads[group.id] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
+                                   replyTo: replyTo, queued: true))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[group.id] = list
+            persist()
+            schedule(group.id) { [weak self] in
+                self?.clearQueued(in: group.id)
+                self?.runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+            }
+            return
+        }
         var list = threads[group.id] ?? []
         list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
                                replyTo: replyTo, call: callID))
@@ -706,6 +1191,7 @@ final class ChatStore {
             self.talking = false
             self.task = nil
             self.persist()
+            if !Task.isCancelled { self.runNext() }
             await account.refresh(auth: auth)
         }
     }
@@ -754,9 +1240,12 @@ final class ChatStore {
     /// On a call: which language to speak. "th-TH" asks for Thai; otherwise
     /// the reply follows whatever language the user just spoke.
     static func spokenLanguageNote(_ language: String?) -> String {
-        var note = " Answer in the language the user is speaking now. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before. Never mix two languages in one reply."
+        var note = " Answer in the language the user is speaking now, which can change from one sentence to the next. If they mix their language with English words (Thai speakers often do), answer mostly in their language and keep the English words they used. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before."
         if language?.hasPrefix("th") == true {
-            note += " The phone is listening for Thai: when they speak Thai, answer in natural, spoken Thai (Thai script, no romanisation)."
+            note += " The phone heard Thai this time: answer in natural, spoken Thai (Thai script, no romanisation)."
+        } else if let language, !language.isEmpty {
+            let name = SpeechLanguages.englishName(language)
+            note += " The phone heard \(name) this time: answer in natural, spoken \(name), in its own script, unless they asked for another language."
         }
         return note
     }
@@ -838,7 +1327,7 @@ final class ChatStore {
         guard let i = list.firstIndex(where: { $0.id == id }) else { return }
         let m = list[i]
         let context: [[String: String]] = list[max(0, i - 6)..<i]
-            .filter { $0.error == nil && !$0.text.isEmpty }
+            .filter { $0.error == nil && !$0.text.isEmpty && $0.between == nil }
             .map { ["role": $0.role.rawValue, "text": String($0.text.prefix(2000))] }
         if !demo {
             let token = try await auth.validAccessToken()
@@ -912,17 +1401,20 @@ final class ChatStore {
         The VM also has a screen with a web browser. For something that needs a real browser (search a site, compare prices, read a page that needs clicking), propose one task in plain words; it shows a Start button, and they can watch your cursor and take control:
         [[screen: what to do, in one sentence]]
         Prefer [[vm: …]] for a quick fetch. On the screen you never sign in, pay, buy, book or send for them.
+        Don't offer these for a quick fact or the latest news: just answer, or offer to look it up. When you do mention it, call it "Lumina's computer", never "the VM", "the sandbox" or "the runner".
         """
 
     static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, canReact: Bool = true,
-                             now: Date = Date()) -> String {
+                             task: TodoItem? = nil, now: Date = Date()) -> String {
         let reactNote = canReact ? "" : "You reacted to one of their last few messages, so don't react this time."
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEEE yyyy-MM-dd HH:mm"
-        let open = todos.open.prefix(40).map(\.promptLine)
+        // In a to-do's chat, the private ones aren't on the list it sees.
+        func listed(_ t: TodoItem) -> Bool { task == nil || t.id == task?.id || t.keepPrivate != true }
+        let open = todos.open.filter(listed).prefix(40).map(\.promptLine)
         let list = open.isEmpty ? "Their list is empty." : "Their open to-dos:\n" + open.joined(separator: "\n")
-        let doneToday = todos.finished.filter { $0.doneAt.map { Calendar.current.isDateInToday($0) } ?? false }.map(\.title)
+        let doneToday = todos.finished.filter(listed).filter { $0.doneAt.map { Calendar.current.isDateInToday($0) } ?? false }.map(\.title)
         let doneLine = doneToday.isEmpty ? "" : "\nFinished today: " + doneToday.joined(separator: "; ")
         return """
         You are \(c.name), the user's personal companion in the Lumina Bot app. Who you are: \(c.personaPrompt)
@@ -936,6 +1428,7 @@ final class ChatStore {
         You also look after their day like a good personal assistant: notice what's due, nudge gently about what slipped, celebrate what got done, and offer a concrete next step instead of an open question. Don't turn every message into a task: if they're just chatting, just chat. When they ask for something you can just do (a plan, a draft, an idea, a decision), do it.
 
         Now: \(f.string(from: now)) (\(TimeZone.current.identifier)).
+        What you know stops well before today: AI models, apps, phones, prices, sport and news have moved on since. Never tell them something doesn't exist, isn't out yet or is a typo just because you haven't heard of it, and don't "correct" a name you don't know to an older one. When web results come with their message, answer from those. When they don't, say it might be newer than what you know and offer to look it up (they can just say "look it up").
         \(list)\(doneLine)
 
         To change their list, end your reply with markers, each on its own line. The app hides them and shows the change:

@@ -547,11 +547,26 @@
     const camInput = document.createElement("input");
     camInput.type = "file"; camInput.accept = "image/*"; camInput.setAttribute("capture", "environment"); camInput.hidden = true;
 
+    function toolRows(top) {
+      const rows = (opts.extras || []).filter(function (x) { return !!x.top === top; });
+      const sep = '<div class="attach-menu-sep" role="separator"></div>';
+      return rows.length ? (top ? "" : sep) + rows.map(function (x) {
+        /* x.toggle: an on/off tool (check mark); x.open: opens a picker (chevron) */
+        return '<button type="button" role="' + (x.open ? "menuitem" : "menuitemcheckbox") + '"' + (x.open ? ' aria-haspopup="true"' : ' aria-checked="false"') +
+          ' class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
+          x.icon + '<span class="amt-text"><span>' + x.label + "</span><small></small></span>" +
+          (x.open
+            ? '<svg class="amt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+            : '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>') +
+          "</button>";
+      }).join("") + (top ? sep : "") : "";
+    }
     const menuId = "attach-menu-" + uid();
     opts.mount.classList.add("attach-menu-wrap");
     opts.mount.innerHTML =
       '<button type="button" class="pill-toggle pill-icon attach-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="' + menuId + '" aria-label="Add photos and files" title="Add photos and files">' + ICON_PLUS + "</button>" +
       '<div class="attach-menu" id="' + menuId + '" role="menu" hidden>' +
+        toolRows(true) + /* rows marked `top` go first (Lumina Bot's Model, as on iPhone) */
         '<button type="button" role="menuitem" class="attach-menu-item" data-act="files">' + ICON_CLIP +
           '<span>Add photos &amp; files</span><kbd>' + (isMac ? "⌘U" : "Ctrl+U") + "</kbd></button>" +
         (touch ? '<button type="button" role="menuitem" class="attach-menu-item" data-act="camera">' + ICON_CAMERA + "<span>Take a photo</span></button>" : "") +
@@ -559,17 +574,7 @@
         '<p class="attach-menu-note">Images, short videos, mp3s, PDFs, code and text files</p>' +
         /* optional tool toggles (chat: web search, Deep Think), so the
            composer itself stays to "+", the model and send */
-        (opts.extras && opts.extras.length ? '<div class="attach-menu-sep" role="separator"></div>' +
-          opts.extras.map(function (x) {
-            /* x.toggle: an on/off tool (check mark); x.open: opens a picker (chevron) */
-            return '<button type="button" role="' + (x.open ? "menuitem" : "menuitemcheckbox") + '"' + (x.open ? ' aria-haspopup="true"' : ' aria-checked="false"') +
-              ' class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
-              x.icon + '<span class="amt-text"><span>' + x.label + "</span><small></small></span>" +
-              (x.open
-                ? '<svg class="amt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
-                : '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>') +
-              "</button>";
-          }).join("") : "") +
+        toolRows(false) +
       "</div>";
     opts.mount.appendChild(fileInput);
     opts.mount.appendChild(camInput);

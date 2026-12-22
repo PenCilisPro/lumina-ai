@@ -1,3 +1,7 @@
+// Both iPhone apps carry this file and it must be the same in each:
+// ios/Lumina/Views/Theme.swift and ios-bot/LuminaBot/Shared/Theme.swift.
+// The colors match css/themes.css. test/one-look.test.js checks both.
+
 import SwiftUI
 import UIKit
 
@@ -23,11 +27,11 @@ enum Theme {
     ]
 
     private static let palettes: [String: Palette] = [
-        "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0x9b9b9b, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
-        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x76767c, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
-        "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x62857f, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
-        "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x7670a3, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
-        "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x6e6e6e, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
+        "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0xa3a3a3, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
+        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x8e8e94, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
+        "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x7fa39c, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
+        "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x9089be, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
+        "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x696969, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
     ]
 
     /// The chosen palette and accent live in an observable object, so every
@@ -86,8 +90,15 @@ enum Theme {
         LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    /// The user's bubble: the accent mixed into the background.
-    static var bubble: Color { Color(hex: mix(accentA, palette.background, palette.dark ? 0.18 : 0.12)) }
+    /// Your own message, in every Lumina app: the accent mixed into the
+    /// background, strong enough to stand out from it (css/themes.css --bubble).
+    static var bubble: Color { Color(hex: mix(accentA, palette.background, palette.dark ? 0.42 : 0.18)) }
+    /// Tags and links inside your own bubble, where the plain accent is too dim.
+    static var onBubble: Color { Color(hex: palette.dark ? mix(accentA, 0xffffff, 0.35) : mix(accentA, 0x000000, 0.7)) }
+
+    /// The hint in an empty text box. The system's own is about 2:1 on these
+    /// backgrounds; this one is at least 4.5:1 in every theme.
+    static var placeholder: Color { muted }
 
     /// Text on the send button (inverse of the theme).
     static var onText: Color { palette.dark ? .black : .white }
@@ -96,14 +107,6 @@ enum Theme {
         func ch(_ v: UInt32, _ s: UInt32) -> Double { Double((v >> s) & 0xff) }
         func m(_ s: UInt32) -> UInt32 { UInt32((ch(a, s) * t + ch(b, s) * (1 - t)).rounded()) }
         return (m(16) << 16) | (m(8) << 8) | m(0)
-    }
-}
-
-extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xff) / 255,
-                  green: Double((hex >> 8) & 0xff) / 255,
-                  blue: Double(hex & 0xff) / 255)
     }
 }
 
@@ -172,6 +175,39 @@ struct DuetGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// The tab bar's surface in both apps: solid, so a photo or a list behind it
+/// never tints it or shows through, with a thin rim and a soft shadow.
+struct BarSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background { Capsule(style: .continuous).fill(Theme.raised) }
+            .overlay { Capsule(style: .continuous).strokeBorder(Theme.edge, lineWidth: 1).allowsHitTesting(false) }
+            .shadow(color: .black.opacity(Theme.isDark ? 0.3 : 0.1), radius: 12, y: 6)
+    }
+}
+
+/// The page fading out under the floating tab bar, so rows end softly
+/// instead of running into it. Sits behind the bar, on top of the page.
+struct BarFade: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
+                               .init(color: Theme.background.opacity(0.94), location: 0.5),
+                               .init(color: Theme.background, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .frame(height: BarMetrics.height + 14)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One tab bar for both apps and the phone website (css/phone.css).
+enum BarMetrics {
+    static let height: CGFloat = 58
+    static let slot: CGFloat = 76
+    static let inset: CGFloat = 5
+}
+
 /// The composer's and menus' glass: now the same Claude Duet-style glass as
 /// the tab bar (the name is kept so call sites don't change).
 struct QuietGlass<S: InsettableShape>: ViewModifier {
@@ -196,6 +232,8 @@ extension View {
     func duetGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
         modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
     }
+
+    func barSurface() -> some View { modifier(BarSurface()) }
 
     /// A round, outlined icon button like the composer's +.
     func circleButton(active: Bool = false, size: CGFloat = 36) -> some View {
@@ -307,6 +345,13 @@ extension View {
     func themedRows() -> some View {
         listRowBackground(Theme.surface)
     }
+}
+
+extension Text {
+    /// The hint in an empty text box: `TextField("Name", text: $name, prompt: .hint("Name"))`.
+    /// The system's default is too faint on these backgrounds.
+    static func hint(_ key: LocalizedStringKey) -> Text { Text(key).foregroundStyle(Theme.placeholder) }
+    static func hint(verbatim text: String) -> Text { Text(verbatim: text).foregroundStyle(Theme.placeholder) }
 }
 
 /// The Lumina crescent logo, drawn like the website's SVG.

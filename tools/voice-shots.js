@@ -2,7 +2,7 @@
 /* Checks voice chat (js/voice.js) in real Chrome and takes screenshots and a
    screen recording, for review. Run by .github/workflows/voice-screenshots.yml:
 
-     node tools/voice-shots.js <out-dir> <speech.wav>
+     node tools/voice-shots.js <out-dir> <speech.wav> [<thai.wav>]
 
    Serves a copy of the site with Supabase switched off and answers
    /api/chat with a canned reply, so no account or model is used.
@@ -25,6 +25,7 @@ const ROOT = path.resolve(__dirname, "..");
 const OUT = path.resolve(process.argv[2] || "shots");
 const WAV = process.argv[3] ? path.resolve(process.argv[3]) : "";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+const THAI = process.argv[4] ? path.resolve(process.argv[4]) : "";
 const results = { checks: [] };
 
 function check(name, ok, detail) {
@@ -264,6 +265,19 @@ async function desktopWhisper(base) {
     results.whisperTranscript = heard;
     check("desktop app: Whisper turned the microphone audio into a message", /\b(and so|fellow americ|ask not|your country)/i.test(heard), heard);
     await page.click(".vc-end").catch(function () {});
+    /* Lumina Bot's calls listen for Thai and English at once: the same model
+       has to tell which one it hears (16 kHz mono files) */
+    if (THAI) {
+      const hear = function (file) {
+        const b = fs.readFileSync(file), at = b.indexOf("data") + 8;
+        const pcm = Array.from(new Int16Array(b.buffer.slice(b.byteOffset + at, b.byteOffset + at + ((b.length - at) & ~1))));
+        return page.evaluate(function (x) { return LM.voice._hear(Float32Array.from(x, function (v) { return v / 32768; }), "en-US", true); }, pcm);
+      };
+      const th = await hear(THAI), en = await hear(WAV);
+      results.automaticLanguage = { thai: th, english: en };
+      check("automatic language: Thai is heard as Thai", th.lang === "th-TH" && /[\u0E00-\u0E7F]{4}/.test(th.text), th);
+      check("automatic language: English is heard as English", en.lang === "en-US" && /country/i.test(en.text), en);
+    }
     await ctx.close();
   } finally {
     await browser.close();

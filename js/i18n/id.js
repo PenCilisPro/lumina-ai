@@ -382,7 +382,6 @@ LM.i18n.register("id", {
  "Lumina couldn't finish this reply": "Lumina tidak bisa menyelesaikan balasan ini",
  "You're offline. You can read your chats, and messages send when you're back.": "Kamu sedang offline. Kamu tetap bisa membaca obrolan, dan pesan terkirim saat kamu kembali.",
  "Get a notification when a reply is ready, even with Lumina closed?": "Dapatkan notifikasi saat balasan siap, meski Lumina ditutup?",
- "Not now": "Nanti saja",
  "Turn on": "Aktifkan",
  "Notifications are on.": "Notifikasi aktif.",
  "Tell me when a reply is ready": "Beri tahu saya saat balasan siap",
