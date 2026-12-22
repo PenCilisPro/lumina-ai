@@ -76,6 +76,7 @@ jobs:
           git init -q -b shots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json   # pictures don't need a Vercel build
           git add -A
           git commit -qm "Offline check for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
