@@ -289,6 +289,9 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
         return URLSession(configuration: c, delegate: self, delegateQueue: nil)
     }()
 
+    /// The app has handed its replies over, and hasn't been back since.
+    @MainActor var handedOver = false
+
     /// Reconnects to requests made before the app was closed.
     func wake() { _ = session }
 
@@ -352,7 +355,10 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let data = received.removeValue(forKey: task.taskIdentifier) ?? Data()
-        guard error == nil, let job = Self.job(task) else { return }
+        guard error == nil, let job = Self.job(task) else {
+            if let error { NSLog("Lumina background reply: %@", String(describing: error)) }
+            return
+        }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
         let bearer = task.originalRequest?.value(forHTTPHeaderField: "Authorization") ?? ""
         if job.sending {

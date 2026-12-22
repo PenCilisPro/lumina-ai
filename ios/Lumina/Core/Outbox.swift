@@ -82,6 +82,7 @@ extension ConversationStore {
         lastAccount = account
         if locked { load(); outbox.reload() }
         guard !locked else { return }
+        BackgroundReplies.shared.handedOver = false
         BackgroundReplies.shared.cancelAll()       // from here on the app does it itself
         ServerReplies.flushStops(auth: auth)
         let known = Set(conversations.flatMap { $0.messages.compactMap(\.replyId) })
@@ -207,13 +208,16 @@ extension ConversationStore {
     }
 
     /// The app leaves the screen: iOS gives it a few seconds to finish, and
-    /// keeps the rest of the waiting and sending for later.
+    /// keeps the rest of the waiting and sending for later. Called while the
+    /// app is only inactive: what's started once it's in the background, iOS
+    /// puts off for as long as it likes.
     func leave(auth: AuthService) {
-        guard !DemoMode.isOn, !locked else { return }
+        guard !DemoMode.isOn, !locked, !BackgroundReplies.shared.handedOver else { return }
         var waiting = pendingMessages.filter { $0.message.pending == "sent" }
         if let c = streamingID, let id = streamingMessageID, let m = message(id) { waiting.append((c, m)) }
         let queued = pendingMessages.compactMap { p in p.message.replyId.flatMap { isWaitingHere(p.message) ? outbox.items[$0] : nil } }
         guard !waiting.isEmpty || !queued.isEmpty else { return }
+        BackgroundReplies.shared.handedOver = true
 
         let extra = ExtraTime()
         Task {
@@ -231,7 +235,7 @@ extension ConversationStore {
                     }
                 }
             }
-            while isStreaming, extra.isOn { try? await Task.sleep(for: .seconds(0.5)) }
+            while isStreaming, extra.isOn, BackgroundReplies.shared.handedOver { try? await Task.sleep(for: .seconds(0.5)) }
             extra.end()
         }
     }
