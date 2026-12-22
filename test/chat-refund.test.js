@@ -18,6 +18,7 @@ test.afterEach(function () {
   mock.refundMissing = false;
   delete process.env.LUMINA_UPSTREAM_DEADLINE_MS;
   delete process.env.LUMINA_UPSTREAM_IDLE_MS;
+  delete process.env.LUMINA_UPSTREAM_SILENCE_MS;
 });
 
 let n = 0;
@@ -139,11 +140,23 @@ test("a stream that breaks after answer tokens keeps its charge", async function
 test("a stream that goes quiet before answering is cut and refunded", async function (t) {
   const req = await serve(t, chat);
   const tok = token();
-  process.env.LUMINA_UPSTREAM_IDLE_MS = "50";
+  process.env.LUMINA_UPSTREAM_SILENCE_MS = "50";
   mock.nvidia = function () { return sse([delta({ role: "assistant" }), "HANG"]); };
   const r = await send(req, tok, { stream: true });
-  assert.match(r.text, /upstream_error/);
+  assert.equal(r.status, 504);
+  assert.equal(JSON.parse(r.text).error.code, "upstream_timeout");
   assert.equal(used(tok), 0);
+});
+
+test("a stream that goes quiet part way is ended, not left open", async function (t) {
+  const req = await serve(t, chat);
+  const tok = token();
+  process.env.LUMINA_UPSTREAM_IDLE_MS = "50";
+  mock.nvidia = function () { return sse([delta({ content: "half" }), "HANG"]); };
+  const r = await send(req, tok, { stream: true });
+  assert.match(r.text, /half/);
+  assert.match(r.text, /upstream_error/);
+  assert.equal(used(tok), COMET);
 });
 
 test("past the deadline before NVIDIA answers: 504, refunded", async function (t) {
@@ -167,7 +180,7 @@ test("past the deadline before NVIDIA answers: 504, refunded", async function (t
 test("the client leaving mid-stream keeps the charge", async function (t) {
   const req = await serve(t, chat);
   const tok = token();
-  mock.nvidia = function () { return sse([delta({ role: "assistant" }), "HANG"]); };
+  mock.nvidia = function () { return sse([delta({ content: "half" }), "HANG"]); };
   const r = await req("/api/chat", { token: tok, body: { model: "lumina-comet", messages: MSG, stream: true } });
   const reader = r.body.getReader();
   await reader.read();

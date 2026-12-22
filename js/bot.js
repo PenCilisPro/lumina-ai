@@ -148,6 +148,15 @@
 
   function skillPrompt() { return LM.skillsUI ? LM.skillsUI.promptFor("bot") : ""; }
 
+  /* A message that was held after it had been tried keeps its reply id: the
+     server may be answering it already, and then it isn't asked (or counted)
+     twice. Not when you've written more since: that needs a new answer. */
+  function askId(t, asked) {
+    const id = asked && asked.askId;
+    t.messages.forEach(function (x) { if (x.askId && x !== asked) LM.replies.stop(x.askId); delete x.askId; });
+    return id || LM.replies.uuid();
+  }
+
   /* One companion answers the end of its chat.
      o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message
      `again`: an unfinished message to pick up from the server */
@@ -161,7 +170,7 @@
     const lives = !o.call && !o.checkIn;
     m.streaming = true;
     if (o.call) m.call = o.call;
-    if (lives && !again) { m.replyId = LM.replies.uuid(); m.pending = "sent"; }
+    if (lives && !again) { m.replyId = askId(t, asked); m.pending = "sent"; }
     if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
     let raw = "", saved = false, slot = null;
     const err = await writing(t, t.id, async function (me) {
@@ -182,7 +191,7 @@
     delete m.streaming;
     delete m.lookingUp;
     delete m.pending;
-    if (err === "waiting" && lives) { hold(t, m); return m; }
+    if (err === "waiting" && lives) { hold(t, m, LM.replies.supported()); return m; }
     const parsed = C.parseActions(C.tidy(raw, !skill));
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
@@ -302,10 +311,10 @@
   let holdTimer = 0;
   const all = function () { return S.data.bots.concat(S.data.groups); };
   const isHeld = function (m) { return m.held; };
-  function hold(t, m) {
+  function hold(t, m, tried) {
     t.messages = t.messages.filter(function (x) { return x !== m; });
     const mine = lastAsk(t);
-    if (mine) mine.held = true;
+    if (mine) { mine.held = true; if (tried && m.replyId) mine.askId = m.replyId; }
     S.save();
     if (shown(t)) render(); else refresh();
     soon();

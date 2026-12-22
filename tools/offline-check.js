@@ -14,6 +14,7 @@
 "use strict";
 process.env.LUMINA_REPLY_BEAT_MS = "250";
 process.env.LUMINA_REPLY_NOTIFY_MS = "1500";
+process.env.LUMINA_UPSTREAM_SILENCE_MS = "6000";
 
 const fs = require("fs");
 const os = require("os");
@@ -61,16 +62,18 @@ async function backend() {
     ["20261201000000_lumina_usage.sql", "20261202010000_lumina_conversations.sql", "20261222000000_lumina_replies.sql"], [UID]);
   const env = load({ SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test" });
   const base = globalThis.fetch;
-  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0 };
+  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0, silent: [], firstMs: 0 };
 
-  env.mock.nvidia = function (payload) {
+  env.mock.nvidia = function (payload, n, init) {
     state.calls.push(payload);
+    /* takes the message and never says a word */
+    if (state.silent.indexOf(payload.model) >= 0) return new Promise(function (_, no) { init.signal.addEventListener("abort", function () { no(init.signal.reason); }); });
     const enc = new TextEncoder();
     let i = 0, off = false;
     return new Response(new ReadableStream({
       pull: async function (c) {
         if (i >= WORDS.length) { c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); return; }
-        await wait(state.wordMs);
+        await wait(i ? state.wordMs : state.firstMs || state.wordMs);
         if (off) return;
         c.enqueue(enc.encode("data: " + JSON.stringify({ choices: [{ index: 0, delta: { content: (i ? " " : "") + WORDS[i++] } }] }) + "\n\n"));
       },
@@ -151,7 +154,7 @@ async function backend() {
     cut: function (down) { if (down) server.close(); sockets.forEach((s) => s.destroy()); },
     back: function () { return new Promise((r) => server.listen(port, "127.0.0.1", r)); },
     rows: function () { return JSON.parse(db.sql("select coalesce(json_agg(r order by created_at), '[]') from lumina_replies r;").join("\n")); },
-    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.waits = 0; state.wordMs = 250; },
+    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.waits = 0; state.wordMs = 250; state.firstMs = 0; state.silent = []; env.shared.clearOverloaded(); },
     close: function () { sockets.forEach((s) => s.destroy()); server.close(); cleanup.forEach((f) => f()); }
   });
 }
@@ -396,6 +399,31 @@ async function web(b) {
     b.cut();
     await until(async () => (await theirs()) === 3 && FULL_RE.test(await botLast()) && (await done()), "the reply after the connection dropped");
     check("Lumina Bot loses the connection mid-reply: the reply still arrives whole", b.calls.length === 3, b.calls.length);
+
+    /* dropped before the first word: the server has the message, the page can't know */
+    b.firstMs = 4000;
+    await say("are you still there");
+    await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the next reply to start");
+    b.cut();
+    await until(async () => (await theirs()) === 4 && FULL_RE.test(await botLast()) && (await done()), "the reply after dropping early", 40000);
+    check("Lumina Bot loses the connection before the first word: still one model call", b.calls.length === 4 && b.rows().length === 4, { calls: b.calls.length, rows: b.rows().length });
+    b.firstMs = 0;
+
+    const flash = require("../server/shared").MODELS["lumina-flash"];
+    b.silent = [flash.id];
+    await say("hello?");
+    await until(async () => (await theirs()) === 5 && FULL_RE.test(await botLast()) && (await done()), "the backup's reply");
+    const who = b.calls.slice(-2).map((c) => c.model);
+    check("Lumina Bot, the AI says nothing: the backup answers", who[0] === flash.id && who[1] === flash.fallbackId, who);
+    b.silent = [flash.id, flash.fallbackId];
+    await say("anyone?");
+    await page.waitForSelector("#bot-thread .bm-error [data-retry]", { timeout: 20000 });
+    check("Lumina Bot, no AI answers: the typing ends with a message and Try again", (await done()) && (await page.$$("#bot-thread .bm-dots")).length === 0);
+    await shot(page, "bot-no-answer");
+    b.silent = [];
+    await page.click("#bot-thread .bm-error [data-retry]");
+    await until(async () => FULL_RE.test(await botLast()) && (await done()) && !(await page.$("#bot-thread .bm-error")), "the reply after Try again", 30000);
+    check("Lumina Bot: Try again works once the AI is back", true);
 
     await say("stop this one");
     await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the fourth reply to start");
