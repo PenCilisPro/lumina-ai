@@ -20,7 +20,8 @@ final class BotSettings {
     var checkInOn: Bool { didSet { save("checkInOn", checkInOn) } }
     /// Minutes after midnight.
     var checkInMinutes: Int { didSet { save("checkInMinutes", checkInMinutes) } }
-    /// What you speak on calls: "auto" (the phone's languages), "en-US" or "th-TH".
+    /// What you speak on calls: "auto" (Thai and English at once, whichever
+    /// you speak, even mixed), "en-US" or "th-TH" (that one only).
     var callLanguage: String { didSet { save("callLanguage", callLanguage) } }
 
     // Sound
@@ -38,12 +39,13 @@ final class BotSettings {
     var haptics: Bool { didSet { save("haptics", haptics) } }
 
     static let callLanguages: [(id: String, name: String)] = [
-        ("auto", "Automatic"), ("en-US", "English"), ("th-TH", "ไทย (Thai)")
+        ("auto", "Automatic (Thai + English)"), ("en-US", "English only"), ("th-TH", "ไทย (Thai only)")
     ]
 
-    /// The language calls listen for. Automatic picks Thai when Thai is one
-    /// of the phone's languages (Settings > General > Language & Region),
-    /// otherwise the phone's own language.
+    /// The language calls start out favouring (and dictation listens in).
+    /// On Automatic a call listens for this and English or Thai together:
+    /// Thai first when Thai is one of the phone's languages (Settings >
+    /// General > Language & Region), otherwise the phone's own language.
     var resolvedCallLanguage: String {
         if callLanguage != "auto" { return callLanguage }
         if Locale.preferredLanguages.contains(where: { $0.lowercased().hasPrefix("th") }) { return "th-TH" }

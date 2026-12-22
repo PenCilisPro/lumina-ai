@@ -149,3 +149,18 @@ sleep 6
 xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null || true
 sleep 4
 xcrun simctl io "$UDID" screenshot --type=png "$OUT/island-compact-real.png" && echo "captured island-compact-real"
+
+# Dec 22: a second message sent while Lumi is still replying (it waits, then
+# one reply answers it), a question about something new answered from a web
+# search ("Looking it up"), replies written in from the top, and a call on
+# Automatic hearing Thai with English in it.
+mkdir -p "$OUT/dec22"
+for theme in midnight light; do
+  record "$theme" send-queue 11 || true
+  record "$theme" search-demo 9 || true
+  mv "$OUT/send-queue-${theme}.mp4" "$OUT/search-demo-${theme}.mp4" "$OUT/dec22/" 2>/dev/null || true
+done
+for theme in midnight light; do
+  shot "$theme" call-auto
+  mv "$OUT/call-auto-${theme}.png" "$OUT/dec22/" || true
+done

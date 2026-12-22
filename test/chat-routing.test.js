@@ -13,7 +13,18 @@ const MSG = [{ role: "user", content: "hi" }];
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const DEFAULT_NVIDIA = mock.nvidia;
 
-function last() { return mock.nvidiaCalls[mock.nvidiaCalls.length - 1]; }
+function raw() { return mock.nvidiaCalls[mock.nvidiaCalls.length - 1]; }
+/* the request as the tests below expect it: without the date note every
+   chat now carries (its own test is in chat-validation.test.js) */
+function last() {
+  const p = raw();
+  if (!p || !Array.isArray(p.messages)) return p;
+  const note = /(^|\n\n)Today's date is \d{4}-\d\d-\d\d \(UTC\)\. [^\n]*$/;
+  const messages = p.messages.map(function (m) {
+    return m.role === "system" && typeof m.content === "string" ? Object.assign({}, m, { content: m.content.replace(note, "") }) : m;
+  }).filter(function (m) { return !(m.role === "system" && m.content === ""); });
+  return Object.assign({}, p, { messages: messages });
+}
 function system(p) { return p.messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n"); }
 
 async function send(req, body) {
