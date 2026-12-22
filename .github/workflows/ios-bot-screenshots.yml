@@ -68,8 +68,13 @@ jobs:
           path: shots
           if-no-files-found: warn
 
-      - name: Keep the shots on screenshots/${{ github.ref_name }}
-        if: github.event_name != 'pull_request'
+      # Pull requests from this repository keep theirs too, on
+      # screenshots/<branch>-bot, so they never overwrite the main app's
+      # shots for the same branch (iOS screenshots uses screenshots/<branch>).
+      - name: Keep the shots on a screenshots/ branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          SHOTS_BRANCH: ${{ github.event_name == 'pull_request' && format('screenshots/{0}-bot', github.head_ref) || format('screenshots/{0}', github.ref_name) }}
         run: |
           cd shots
           git init -q -b shots
@@ -77,7 +82,9 @@ jobs:
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Keep these picture pushes from using up Vercel's daily deployments.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A
           git commit -qm "Lumina Bot screenshots for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
-            "shots:refs/heads/screenshots/${{ github.ref_name }}"
+            "shots:refs/heads/$SHOTS_BRANCH"
