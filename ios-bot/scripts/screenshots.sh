@@ -82,7 +82,7 @@ for theme in midnight light; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/between-tasks/${screen}-${theme}.png"
   done
-  record "$theme" task-demo 14 || true
+  record "$theme" task-demo 19 || true
   mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
 done
 
