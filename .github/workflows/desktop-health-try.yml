@@ -1,0 +1,43 @@
+# Measures the desktop app built from this branch beside the published one
+# (investigation branch only).
+name: Desktop health try
+on:
+  push:
+    branches: ["check/mic-freeze"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [new]
+        scenario: [call, early, speed]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          a=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=thai-speech" --jq '[.artifacts[]|select(.expired|not)][0].id')
+          mkdir -p speech && gh api "repos/${{ github.repository }}/actions/artifacts/$a/zip" > t.zip && 7z x -y -ospeech t.zip >/dev/null
+          curl -sSfL -o speech/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.49.1
+          if [ "${{ matrix.app }}" = new ]; then
+            (cd desktop && npm ci --no-audit --no-fund && npm run prepare-web && npx electron-builder --win dir --x64 --publish never -c.win.extraResources= | tail -3) || true
+            ls desktop/out/win-unpacked | head -40
+          else
+            gh release download desktop-v${{ matrix.app }} -p "*.zip" -O l.zip && mkdir -p desktop/out/win-unpacked && 7z x -y -odesktop/out/win-unpacked l.zip >/dev/null
+          fi
+      - shell: bash
+        run: node tools/desktop-health.js desktop/out/win-unpacked/Lumina.exe ${{ matrix.scenario }} health speech/jfk.wav speech/thai.wav
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-${{ matrix.app }}-${{ matrix.scenario }}
+          path: health
