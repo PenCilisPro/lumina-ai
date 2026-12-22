@@ -115,6 +115,8 @@ struct CodeView: View {
             Text(verbatim: "✦ Lumina Code")
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
+                .lineLimit(1)
+                .fixedSize()
             Text(verbatim: "v1.0 · " + model.tagline)
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(Self.termDim)

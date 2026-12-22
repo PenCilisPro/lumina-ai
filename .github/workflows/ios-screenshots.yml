@@ -59,6 +59,7 @@ jobs:
       - name: Capture screens
         env:
           ONLY: ${{ inputs.only }}
+          SETTLE: ${{ inputs.machine == 'macos-15-intel' && '30' || '6' }}
         run: ios/scripts/screenshots.sh build/Debug-iphonesimulator/Lumina.app shots
 
       - uses: actions/upload-artifact@v4
