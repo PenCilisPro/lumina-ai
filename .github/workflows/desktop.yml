@@ -17,6 +17,7 @@ on:
       - "assets/**"
       - "*.html"
       - "tools/build.js"
+      - "tools/desktop-health.js"
       - "rust/**"
       - ".github/workflows/desktop.yml"
 
@@ -56,6 +57,27 @@ jobs:
             desktop/out/*.zip
             desktop/out/latest.yml
           if-no-files-found: error
+      # The real app, started before anyone gets it: it must open, keep
+      # answering, let go of the microphone and its memory, come back when its
+      # page is ended, and quit when its page hangs (an update installs then).
+      - name: Start the app and watch it
+        shell: bash
+        run: |
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.49.1
+          for s in clean old mic crash quit; do
+            node tools/desktop-health.js desktop/out/win-unpacked/Lumina.exe $s health > health-$s.log 2>&1 &
+            pids[${#pids[@]}]=$!
+          done
+          bad=0
+          for p in "${pids[@]}"; do wait $p || bad=1; done
+          for s in clean old mic crash quit; do echo "== $s"; grep -vE '^ +\{"s"' health-$s.log; done
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Lumina-health
+          path: health
+          if-no-files-found: warn
       # A Release gives a plain download link (github.com/<repo>/releases)
       # and is where installed copies look for updates (latest.yml).
       - name: Publish release

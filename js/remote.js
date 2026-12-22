@@ -30,7 +30,8 @@
   const listeners = [];
 
   function esc(s) { return LM.ui.escapeHtml(String(s == null ? "" : s)); }
-  function client() { return LM.auth && LM.auth.isConfigured && LM.auth.isConfigured() ? LM.auth.getClient() : null; }
+  /* a promise for the signed-in client, or null */
+  function client() { return LM.auth && LM.auth.isConfigured && LM.auth.isConfigured() ? LM.auth.getClient() : Promise.resolve(null); }
   function online(d) { return !!d && d.accepting && Date.now() - Date.parse(d.last_seen) < ONLINE_MS; }
 
   /* ---------------- where Code runs ---------------- */
@@ -52,7 +53,7 @@
   function folderOf(d, id) { return d ? (d.folders || []).find(function (f) { return f.id === id; }) : null; }
 
   async function loadDevices(force) {
-    const c = client();
+    const c = await client();
     if (!c) { loadErr = "Sign in to see your computers."; return devices; }
     if (!force && Date.now() - lastLoad < 5000) return devices;
     lastLoad = Date.now();
@@ -235,7 +236,7 @@
 
   /* o: { sess, text, model, mode, output, appendAssistant, schedule, renderInto, save, sysLine, signal } */
   async function run(o) {
-    const c = client();
+    const c = await client();
     if (!c) throw new Error("Sign in to send work to your computer.");
     const t = target();
     await loadDevices(true);
@@ -263,7 +264,7 @@
      session was opened: the computer keeps working, and opening this session
      again picks the task back up). o.signal stops the work itself.        */
   async function follow(o) {
-    const c = client();
+    const c = await client();
     /* reattaching: drop what was drawn last time, the events replay from the start */
     o.sess.messages = o.sess.messages.filter(function (m) { return !(m.remoteTask === o.taskId && m.detached); });
     const msg = { role: "assistant", content: "", streaming: true, remoteTask: o.taskId, steps: [] };
@@ -345,7 +346,7 @@
     if (!sess || !sess.remote || !sess.remote.taskId) return false;
     const last = sess.messages[sess.messages.length - 1];
     if (last && last.role === "assistant" && last.remoteTask === sess.remote.taskId && !last.streaming && !last.detached) return false;
-    const c = client();
+    const c = await client();
     if (!c) return false;
     const r = await c.from("lumina_remote_tasks").select("status").eq("id", sess.remote.taskId).maybeSingle();
     return !!(r.data && ["queued", "running", "waiting"].indexOf(r.data.status) >= 0);
