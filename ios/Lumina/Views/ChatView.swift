@@ -162,7 +162,7 @@ struct ChatView: View {
     private func startCall() {
         guard call == nil, !store.isStreaming else { return }
         hideKeyboard()
-        let c = LumiCall(language: VoiceLanguage.pick(recent: lastWritten))
+        let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
         c.onUtterance = { sayOnCall($0) }
         callChat = router.chatID
         router.inCall = true

@@ -253,7 +253,7 @@ struct ComposerView: View {
                 .transition(.iconSwap(reduceMotion: reduceMotion))
             } else {
                 SendButton(canSend: canSend, isStreaming: streaming,
-                           onSend: { dictation.stop(); onSend() },
+                           onSend: { dictation.cancel(); onSend() },
                            onStop: { if demoStreaming { demoStreaming = false } else { onStop() } })
                     .transition(.iconSwap(reduceMotion: reduceMotion))
             }
@@ -265,13 +265,13 @@ struct ComposerView: View {
             let base = draftBeforeMic.trimmingCharacters(in: .whitespacesAndNewlines)
             draft = base.isEmpty ? said : base + " " + said
         }
-        .onDisappear { dictation.stop() }
+        .onDisappear { dictation.cancel() }
     }
 
     private func toggleMic() {
-        if dictation.listening { dictation.stop(); return }
+        if dictation.listening { Task { await dictation.stop() }; return }
         draftBeforeMic = draft
-        Task { await dictation.start(language: VoiceLanguage.pick(recent: lastWritten)) }
+        Task { await dictation.start(recent: lastWritten) }
     }
 
     /// Settings › General › Return key sends: a Return typed at the end of

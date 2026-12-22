@@ -13611,6 +13611,16 @@
         }
       }
     },
+    "More languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาอื่น"
+          }
+        }
+      }
+    },
     "More models": {
       "localizations": {
         "bn": {

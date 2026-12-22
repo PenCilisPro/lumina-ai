@@ -1,39 +1,10 @@
 import AVFoundation
-import NaturalLanguage
 import Observation
-import Speech
-
-/// Which language the mic and calls listen in. Apple's recognizer follows
-/// one language at a time, so this picks the one you're most likely to speak:
-/// what you chose on a call, else what you last wrote in the chat, else the
-/// iPhone's own.
-enum VoiceLanguage {
-    static let key = "set.voiceLanguage"
-
-    static func pick(recent: String? = nil) -> String {
-        if let saved = UserDefaults.standard.string(forKey: key) { return saved }
-        let own = Locale.preferredLanguages.first ?? "en-US"
-        if let recent, let written = guess(recent), written == "th-TH" || own.hasPrefix("th") { return written }
-        return own.hasPrefix("th") ? "th-TH" : own.hasPrefix("en") ? (own.contains("-") ? own : "en-US") : own
-    }
-
-    static func guess(_ text: String) -> String? {
-        if text.unicodeScalars.contains(where: { (0x0E00...0x0E7F).contains($0.value) }) { return "th-TH" }
-        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
-        return letters.count >= 4 && letters.allSatisfy { $0.isASCII } ? "en-US" : nil
-    }
-
-    /// "ไทย", "English"
-    static func name(_ id: String) -> String {
-        let code = String(id.prefix(2))
-        return (Locale(identifier: id).localizedString(forLanguageCode: code) ?? code).capitalized
-    }
-}
 
 /// A voice call with Lumi inside the chat, all on the phone (a slimmer
-/// version of ios-bot/LuminaBot/Core/VoiceCall.swift): Apple's recognizer
-/// turns what you say into text, it goes into the chat like any message, and
-/// the phone's voice reads the reply. A pause of about a second ends your
+/// version of ios-bot/LuminaBot/Core/VoiceCall.swift): SpeechEars turns what
+/// you say into text, it goes into the chat like any message, and the phone
+/// reads the reply, each stretch in a voice for its own language. A pause of about a second ends your
 /// turn; tapping Lumi while it talks cuts it off.
 @MainActor
 @Observable
@@ -54,23 +25,25 @@ final class LumiCall: NSObject {
     /// What Lumi is saying.
     private(set) var saying = ""
     private(set) var startedAt = Date()
+    /// The language you spoke last.
     private(set) var language: String
+    /// Automatic: listening in more than one language at once.
+    private(set) var auto = VoiceLanguage.choice == VoiceLanguage.auto
     var muted = false {
         didSet {
             guard muted != oldValue else { return }
-            if muted { stopListening() } else if phase == .listening { listen() }
+            if muted { if phase == .listening { stopListening() } } else if phase == .listening { listen() }
         }
     }
     /// Sends what you said; set by the chat.
     @ObservationIgnored var onUtterance: (String) -> Void = { _ in }
 
-    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored private var ears: SpeechEars?
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
-    @ObservationIgnored private var recognizer: SFSpeechRecognizer?
-    @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
-    @ObservationIgnored private var recognition: SFSpeechRecognitionTask?
     @ObservationIgnored private var silence: Task<Void, Never>?
-    @ObservationIgnored private var tapInstalled = false
+    /// Parts of the reply still to be read (Thai and English are read as
+    /// separate parts, each in its own voice).
+    @ObservationIgnored private var unread = 0
     private static let pause: Duration = .milliseconds(1300)
 
     init(language: String) {
@@ -97,18 +70,27 @@ final class LumiCall: NSObject {
 
     func start() async {
         if DemoMode.isOn { await playDemo(); return }
-        let speech = await Self.askSpeech()
-        let mic = await AVAudioApplication.requestRecordPermission()
+        let allowed = await SpeechEars.allowed()
         guard phase == .starting else { return }
-        guard speech == .authorized, mic else {
+        guard allowed else {
             phase = .failed(String(localized: "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings."))
             return
         }
-        guard let r = SFSpeechRecognizer(locale: Locale(identifier: language)) ?? SFSpeechRecognizer(), r.isAvailable else {
+        let e = SpeechEars(language: language, auto: auto)
+        guard e.available else {
             phase = .failed(String(localized: "Speech recognition isn't available right now."))
             return
         }
-        recognizer = r
+        e.onHeard = { [weak self] text in
+            guard let self, self.phase == .listening else { return }
+            self.heard = text
+            self.waitForPause()
+        }
+        e.onStopped = { [weak self] in
+            guard let self, self.phase == .listening else { return }
+            if self.heard.isEmpty { self.listenSoon() } else { self.finishTurn() }
+        }
+        ears = e
         do {
             // Not .voiceChat: it turns the phone's own playback way down. The
             // call takes turns, so it doesn't need echo cancelling.
@@ -134,79 +116,37 @@ final class LumiCall: NSObject {
         }
     }
 
-    /// Listen in another language from your next sentence on, and remember it.
-    func switchLanguage(to id: String) {
-        guard id != language else { return }
-        language = id
-        UserDefaults.standard.set(id, forKey: VoiceLanguage.key)
+    /// Automatic, or one language only, from your next sentence on. Kept
+    /// for the mic and the next call too.
+    func listen(in choice: String) {
+        VoiceLanguage.choice = choice
+        auto = choice == VoiceLanguage.auto
+        if !auto { language = choice }
         guard !DemoMode.isOn else { return }
-        recognizer = SFSpeechRecognizer(locale: Locale(identifier: id)) ?? recognizer
+        ears?.use(language: language, auto: auto)
         if phase == .listening { listen() }
     }
 
     // MARK: - Listening
 
     private func listen() {
-        guard phase != .ended, !DemoMode.isOn, let recognizer else { return }
+        guard phase != .ended, !DemoMode.isOn, let ears else { return }
         stopListening()
         heard = ""
         phase = .listening
         guard !muted else { return }
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        req.addsPunctuation = true
-        request = req
-        let input = engine.inputNode
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0), block: Self.feeder(req))
-        tapInstalled = true
-        engine.prepare()
-        do { try engine.start() } catch {
-            stopListening()
+        do { try ears.start() } catch {
             phase = .failed(String(localized: "Couldn't use the microphone."))
-            return
         }
-        recognition = recognizer.recognitionTask(with: req, resultHandler: Self.handler { [weak self] text, final, failed in
-            guard let self, self.request === req else { return }
-            if let text, !text.isEmpty {
-                self.heard = text
-                self.waitForPause()
-            }
-            if final || (failed && !self.heard.isEmpty) {
-                self.finishTurn()
-            } else if failed {
-                // Nothing said for a while: the recognizer gives up, so listen again.
-                self.listenSoon()
-            }
-        })
     }
 
+    /// Nothing said for a while: the recognizers give up, so listen again.
     private func listenSoon() {
         stopListening()
         silence = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self, self.phase == .listening else { return }
             self.listen()
-        }
-    }
-
-    /// Built outside the main actor: the audio engine calls it on its own thread.
-    private nonisolated static func feeder(_ req: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
-        { buffer, _ in req.append(buffer) }
-    }
-
-    private nonisolated static func handler(_ onMain: @escaping @MainActor (String?, Bool, Bool) -> Void)
-        -> (SFSpeechRecognitionResult?, Error?) -> Void {
-        { result, error in
-            let text = result?.bestTranscription.formattedString
-            let final = result?.isFinal ?? false
-            let failed = error != nil
-            Task { @MainActor in onMain(text, final, failed) }
-        }
-    }
-
-    private nonisolated static func askSpeech() async -> SFSpeechRecognizerAuthorizationStatus {
-        await withCheckedContinuation { c in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
     }
 
@@ -220,24 +160,25 @@ final class LumiCall: NSObject {
     }
 
     private func finishTurn() {
-        guard phase == .listening else { return }
-        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
-        stopListening()
-        guard !text.isEmpty else { listen(); return }
+        guard phase == .listening, let ears else { return }
+        silence?.cancel()
+        silence = nil
         phase = .thinking
         saying = ""
-        onUtterance(text)
+        Task {
+            let text = await ears.finish()
+            guard phase == .thinking else { return }
+            language = ears.language
+            guard !text.isEmpty else { listen(); return }
+            heard = text
+            onUtterance(text)
+        }
     }
 
     private func stopListening() {
         silence?.cancel()
         silence = nil
-        if engine.isRunning { engine.stop() }
-        if tapInstalled { engine.inputNode.removeTap(onBus: 0); tapInstalled = false }
-        request?.endAudio()
-        request = nil
-        recognition?.cancel()
-        recognition = nil
+        ears?.stop()
     }
 
     // MARK: - Speaking
@@ -253,7 +194,13 @@ final class LumiCall: NSObject {
         let outs = s.currentRoute.outputs.map(\.portType)
         // The loudspeaker, unless headphones or a car are connected.
         if outs.isEmpty || outs.contains(.builtInReceiver) { try? s.overrideOutputAudioPort(.speaker) }
-        synth.speak(Self.utterance(spoken, language: language))
+        let parts = SpeechEars.segments(spoken, fallback: String(language.prefix(2)))
+        unread = parts.count
+        for (i, part) in parts.enumerated() {
+            let u = Self.utterance(part.text, lang: part.lang)
+            if i == 0 { u.preUtteranceDelay = 0.08 }
+            synth.speak(u)
+        }
     }
 
     /// Tap Lumi while it talks: stop and listen.
@@ -263,21 +210,17 @@ final class LumiCall: NSObject {
         listen()
     }
 
-    fileprivate func doneSpeaking() {
-        if phase == .speaking { listen() }
+    fileprivate func doneUtterance() {
+        unread -= 1
+        if unread <= 0, phase == .speaking { listen() }
     }
 
-    /// Lumi's voice: soft, a touch slower and brighter, in the language the
-    /// reply is written in.
-    private static func utterance(_ text: String, language: String) -> AVSpeechUtterance {
+    /// Lumi's voice: soft, a touch slower and brighter.
+    private static func utterance(_ text: String, lang: String) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: text)
-        let r = NLLanguageRecognizer()
-        r.processString(text)
-        let lang = r.dominantLanguage?.rawValue ?? String(language.prefix(2))
-        u.voice = voice(for: lang) ?? AVSpeechSynthesisVoice(language: language)
+        u.voice = voice(for: lang)
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
         u.pitchMultiplier = 1.05
-        u.preUtteranceDelay = 0.08
         return u
     }
 
@@ -328,6 +271,6 @@ final class LumiCall: NSObject {
 
 extension LumiCall: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.doneSpeaking() }
+        Task { @MainActor in self.doneUtterance() }
     }
 }
