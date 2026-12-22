@@ -199,7 +199,8 @@ async function askModel(opts, existing, message) {
       const r = await fetch(opts.nvidiaBase + "/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + opts.key },
-        body: JSON.stringify(Object.assign({ model: models[i] }, body)),
+        /* no thinking: it would use up max_tokens before the answer */
+        body: JSON.stringify(Object.assign({ model: models[i] }, body, require("./shared").thinkingFields(models[i], "off"))),
         signal: AbortSignal.timeout(EXTRACT_MS)
       });
       if (!r.ok) continue;

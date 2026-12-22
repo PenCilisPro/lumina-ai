@@ -338,6 +338,9 @@ function upstreamId(key, fallback) {
 }
 
 const REASONING_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+/* The last one to be asked, for every model: large, and up while GLM, Kimi
+   and the small Nemotron were all silent (2026-12-22). */
+const STEADY_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 const MODELS = {
   /* Every model has a backup upstream of the same size or larger, used
@@ -345,7 +348,11 @@ const MODELS = {
      ever see the Lumina name, never which upstream answered. */
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: "z-ai/glm-5.3-flash", reasoning: false },
-  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "flash", maxTemperature: 0.7, quick: true },
+  /* Flash ran on nemotron-3.5-bolt-e4b until that stopped answering at
+     NVIDIA (2026-12-21, silent on every message). Lightning is bigger, only
+     3B of it works at a time, and it was the quickest to its first word of
+     the free models an outside monitor watches (nimstats, 2026-12-22). */
+  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-lightning-30b-a3b"), fallbackId: STEADY_MODEL, reasoning: false, persona: "flash", maxTemperature: 0.7, quick: true },
   /* Eclipse runs on GLM 5.3 Flash; if that upstream errors or isn't
      available, the same request is retried on the smaller reasoning
      model, so Eclipse never just fails. */
@@ -375,6 +382,37 @@ const MODELS = {
   "lumina-guard":     { label: "Lumina Guard 1.0", id: upstreamId("GUARD", "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: REASONING_MODEL,
                         reasoning: true, persona: "guard", minTokens: 12000 }
 };
+
+/* ---------------- how long a model may think ----------------
+   NVIDIA's Nemotron models (and GLM) think before every answer unless the
+   request says not to, and those thoughts come first: a "hi" waited for a
+   page of them. So each request says how much, from the effort slider:
+
+              Low    Medium   High   Extra High, Deep Thinking
+     most     off    off      mid    high
+     thinkers low    mid      high   high      (Eclipse, Guard, Code's agent)
+
+   low and mid use a model's own short way of thinking. Where it has none,
+   low doesn't think and mid does. Calls and check-ins always ask for Low. */
+function thinkingLevel(thinker, effort, deep) {
+  if (deep || effort === "xhigh") return "high";
+  if (thinker) return effort === "low" ? "low" : effort === "high" ? "high" : "mid";
+  return effort === "high" ? "mid" : "off";
+}
+/* -> the request fields that ask `model` for that much; {} when it has no such switch */
+function thinkingFields(model, level) {
+  const on = level === "mid" || level === "high", short = level === "low" || level === "mid";
+  if (/nemotron-3\.5-super/.test(model)) {
+    const f = { chat_template_kwargs: { enable_thinking: level !== "off" } };
+    if (short) f.reasoning_effort = "low";
+    return f;
+  }
+  if (/nemotron-3-ultra/.test(model)) {
+    return { chat_template_kwargs: short ? { enable_thinking: true, medium_effort: true } : { enable_thinking: on } };
+  }
+  if (/nemotron-3|\/glm-/.test(model)) return { chat_template_kwargs: { enable_thinking: on } };
+  return {};
+}
 
 /* Effort for models without a native reasoning_effort control: the
    slider still changes behaviour through a short system instruction.
@@ -911,20 +949,22 @@ function upstreamDeadlineMs() {
   if (v > 0) return v;
   return process.env.VERCEL ? 170000 : 0;
 }
-/* Upstream models that answered 429/503 recently. Kept per function
-   instance (warm instances are reused), so a busy model costs one 15 s
-   wait per instance per OVERLOAD_MS instead of one per request. */
-const OVERLOAD_MS = 2 * 60 * 1000;
-const overloadedUntil = new Map();
-function markOverloaded(model) { overloadedUntil.set(model, Date.now() + OVERLOAD_MS); }
-function isOverloaded(model) {
-  const until = overloadedUntil.get(model);
-  if (!until) return false;
-  if (until > Date.now()) return true;
-  overloadedUntil.delete(model);
-  return false;
+/* Upstream models that were busy, silent or overtaken by their backup just
+   now. They are asked last until the pause is over, so a model that is down
+   costs one wait, not one per message. The pause doubles while it keeps
+   failing, and an answer ends it. Kept per function instance (warm ones are
+   reused): a new instance finds out for itself, which costs hedgeMs. */
+const PAUSE_MS = 2 * 60 * 1000;
+const PAUSE_MAX_MS = 16 * 60 * 1000;
+const paused = new Map();   /* model -> { until, ms } */
+function markOverloaded(model) {
+  const p = paused.get(model);
+  if (p && p.until > Date.now()) return;
+  const ms = p ? Math.min(p.ms * 2, PAUSE_MAX_MS) : PAUSE_MS;
+  paused.set(model, { until: Date.now() + ms, ms: ms });
 }
-function clearOverloaded() { overloadedUntil.clear(); }
+function isOverloaded(model) { const p = paused.get(model); return !!p && p.until > Date.now(); }
+function clearOverloaded() { paused.clear(); }
 
 function upstreamIdleMs() {
   const v = Number(process.env.LUMINA_UPSTREAM_IDLE_MS);
@@ -938,11 +978,21 @@ function upstreamIdleMs() {
    15 s in NVIDIA's queue, so the small Flash model, which normally starts
    within a second or two, is given up on a little before that. A whole
    (not streamed) answer only shows up when it's finished, so it gets longer. */
+function isQuick(model) { return Object.keys(MODELS).some(function (k) { return MODELS[k].quick && MODELS[k].id === model; }); }
 function silenceMs(model, streamed) {
   const v = Number(process.env.LUMINA_UPSTREAM_SILENCE_MS);
   if (v > 0) return v;
-  const quick = Object.keys(MODELS).some(function (k) { return MODELS[k].quick && MODELS[k].id === model; });
+  const quick = isQuick(model);
   return streamed ? (quick ? 12000 : 60000) : (quick ? 40000 : 90000);
+}
+/* A model that hasn't shown a first word by now gets company: the next one is
+   asked too, and whoever starts first writes the answer. Only slow moments
+   cost a second call (NVIDIA counts calls a minute, not words). */
+function hedgeMs(model, streamed) {
+  const v = Number(process.env.LUMINA_HEDGE_MS);
+  if (v > 0) return v;
+  const quick = isQuick(model);
+  return streamed ? (quick ? 2500 : 8000) : (quick ? 10000 : 30000);
 }
 const SILENT = { error: { message: "The model took too long to answer. Try again; this message didn't use any of your limit.", code: "upstream_timeout" } };
 
@@ -1018,6 +1068,73 @@ function startedWriting(text) {
   });
 }
 
+/* who to ask for a model, in order: itself, its backup, the steady one.
+   Those on a pause go last, and still get a try if nobody else answers. */
+function candidates(picked) {
+  const all = [picked.id, picked.fallbackId, STEADY_MODEL].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+  return all.filter(function (m) { return !isOverloaded(m); }).concat(all.filter(isOverloaded));
+}
+
+const TRY_NEXT = [400, 404, 410, 422, 429, 500, 502, 503, 504];
+
+/* Asks the models in `list` until one starts to answer; the others are let go.
+   ask(model, signal) -> Response, which resolves at the first word (or the
+   whole of a JSON answer). A refusal passes the turn on at once, silence
+   after hedgeMs. note(model, why, next) hears about each one that was passed.
+   -> { model, res }, a refusal too when everyone refused; throws only when
+   nobody could be reached. */
+async function firstToAnswer(list, streamed, signal, ask, note) {
+  const running = new Map();   /* model -> { promise, abort } */
+  let at = 0, last = null, lastErr = null;
+  const letGo = function (but) { running.forEach(function (r, m) { if (m !== but) r.abort.abort(new Error("overtaken")); }); };
+  const start = function () {
+    const model = list[at++], abort = new AbortController();
+    const stop = function () { abort.abort(signal.reason); };
+    if (signal.aborted) stop(); else signal.addEventListener("abort", stop, { once: true });
+    running.set(model, { abort: abort, promise: ask(model, abort.signal).then(
+      function (res) { return { model: model, res: res }; },
+      function (err) { return { model: model, err: err }; }) });
+    return model;
+  };
+  let newest = start();
+  for (;;) {
+    let timer = null;
+    const racers = Array.from(running.values()).map(function (r) { return r.promise; });
+    if (at < list.length) racers.push(new Promise(function (r) { timer = setTimeout(r, hedgeMs(newest, streamed), null); }));
+    const got = await Promise.race(racers);
+    clearTimeout(timer);
+    if (!got) {                                     /* quiet for too long: company */
+      note(newest, "said nothing for " + hedgeMs(newest, streamed) / 1000 + " s", list[at], null);
+      newest = start();
+      continue;
+    }
+    running.delete(got.model);
+    if (got.res && got.res.ok) {
+      /* those asked before it and still silent are slow today */
+      running.forEach(function (r, m) { if (list.indexOf(m) < list.indexOf(got.model)) markOverloaded(m); });
+      letGo(got.model);
+      paused.delete(got.model);
+      return got;
+    }
+    if (signal.aborted) { letGo(); throw got.err || signal.reason; }
+    if (got.err) { lastErr = got.err; markOverloaded(got.model); }
+    else {
+      last = got;
+      if ([429, 503, 504].indexOf(got.res.status) >= 0) markOverloaded(got.model);
+      if (TRY_NEXT.indexOf(got.res.status) < 0) { letGo(); return got; }   /* our key was refused, say: the others would too */
+    }
+    if (at < list.length) {
+      const why = got.err ? "" : (await got.res.text().catch(function () { return ""; })).slice(0, 200);
+      if (!got.err) last = { model: got.model, res: new Response(why, { status: got.res.status, headers: got.res.headers }) };
+      note(got.model, got.err ? "unreachable: " + (got.err.message || got.err) : upstreamWhy(got.res.status, why), list[at], got.err || null);
+      newest = start();
+    } else if (!running.size) {
+      if (last) return last;
+      throw lastErr;
+    }
+  }
+}
+
 /* stop: an optional AbortSignal that ends the reply early (server/replies.js) */
 async function answerChat(parsed, res, cors, key, account, bill, stop) {
   const deadlineMs = upstreamDeadlineMs();
@@ -1067,6 +1184,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   if (target.reasoning && parsed.reasoning_effort) {
     payload.reasoning_effort = parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
   }
+  const level = thinkingLevel(target.reasoning || !!parsed.agent, parsed.reasoning_effort, !!parsed.deep_think);
   if (!parsed.agent && !target.reasoning && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
     injectSystemPrompt(payload, EFFORT_PROMPTS[parsed.reasoning_effort]);
   }
@@ -1100,8 +1218,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       mem = await require("./memory").prepare({
         supa: SUPA, account: account, messages: rawMessages, key: key, nvidiaBase: NVIDIA_BASE,
         readOnly: parsed.memory === "read",
-        model: process.env.LUMINA_MEMORY_MODEL || MODELS["lumina-flash"].fallbackId,
-        fallbackModel: MODELS["lumina-flash"].id
+        model: process.env.LUMINA_MEMORY_MODEL || MODELS["lumina-flash"].id,
+        fallbackModel: MODELS["lumina-flash"].fallbackId
       });
     } catch (e) { mem = null; }
     if (mem && mem.block) {
@@ -1160,6 +1278,49 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     }
   }
 
+  /* one model's try at `body`, with its own way of being told how much to
+     think. Something it doesn't take (tools, thinking) is left out and asked
+     again here, so the client never re-sends (which would count twice).
+     textTools false: the caller deals with refused tools itself. */
+  function askWith(body, textTools) {
+    return async function (model, sig) {
+      let p = Object.assign({}, body, { model: model });
+      let extras = thinkingFields(model, level);
+      if (extras.chat_template_kwargs) delete p.reasoning_effort;
+      const call = function () {
+        return fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": p.stream ? "text/event-stream" : "application/json",
+            "Authorization": "Bearer " + key
+          },
+          body: JSON.stringify(Object.assign({}, p, extras))
+        }, sig, silenceMs(model, p.stream));
+      };
+      let r = await call();
+      for (let i = 0; i < 2 && (r.status === 400 || r.status === 422); i++) {
+        const txt = await r.text();
+        if ((extras.chat_template_kwargs || extras.reasoning_effort || p.reasoning_effort) && /reasoning|effort|thinking|template/i.test(txt)) {
+          extras = {};
+          delete p.reasoning_effort;
+        } else if (p.tools && textTools !== false && /tool|function/i.test(txt)) {
+          console.warn("[lumina] " + model + " refused tools (" + txt.slice(0, 160) + "); using the text tool format");
+          p = Object.assign({}, p, { messages: p.messages.slice() });
+          toTextToolProtocol(p);
+        } else return new Response(txt, { status: r.status, headers: r.headers });
+        r = await call();
+      }
+      return r;
+    };
+  }
+  function passed(place) {
+    return function (model, why, next, err) {
+      console.warn("[lumina] " + parsed.model + ": " + model + " " + why + "; asking " + next);
+      sink.add({ name: err ? "ModelUnreachable" : "ModelFallback", message: model + " " + why + "; asked " + next }, place + parsed.model, { level: "warning" });
+    };
+  }
+
   /* connectors (GitHub, Google, MCP): a tool loop instead of one call.
      Returns false when the user has none, and the normal call runs. */
   if (parsed.connectors && !vision) {
@@ -1168,20 +1329,9 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
         account: account, model: parsed.model, payload: payload, res: res, bill: bill,
         sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
         callUpstream: async function (body) {
-          const call = function () {
-            return fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
-              body: JSON.stringify(body)
-            }, signal, silenceMs(body.model, false));
-          };
-          if (picked.fallbackId && isOverloaded(body.model)) body.model = picked.fallbackId;
-          const r = await call();
-          if (!r.headers.get("X-Lumina-Silent") || !picked.fallbackId || body.model === picked.fallbackId) return r;
-          markOverloaded(body.model);
-          sink.add({ name: "ModelFallback", message: body.model + " said nothing; used " + picked.fallbackId }, "chat:connectors " + parsed.model, { level: "warning" });
-          body.model = picked.fallbackId;
-          return call();
+          const got = await firstToAnswer(candidates(picked), false, signal, askWith(body, false), passed("chat:connectors "));
+          body.model = got.model;
+          return got.res;
         }
       });
       if (handled) { if (mem) await mem.settle(); return; }
@@ -1192,79 +1342,11 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     }
   }
 
-  /* the primary said it was overloaded moments ago: don't queue behind it
-     again (NVIDIA holds an overloaded request 15 s before the 503) */
-  let skippedPrimary = null;
-  if (!vision && picked.fallbackId && isOverloaded(payload.model)) {
-    skippedPrimary = payload.model;
-    payload.model = picked.fallbackId;
-  }
-
-  function callUpstream() {
-    return fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": payload.stream ? "text/event-stream" : "application/json",
-        "Authorization": "Bearer " + key
-      },
-      body: JSON.stringify(payload)
-    }, signal, silenceMs(payload.model, payload.stream));
-  }
-
   let upstream;
   try {
-    try {
-      upstream = await callUpstream();
-    } catch (netErr) {
-      if (vision || !picked.fallbackId || payload.model === picked.fallbackId || signal.aborted) throw netErr;
-      console.warn("[lumina] " + parsed.model + ": " + payload.model + " unreachable; using " + picked.fallbackId);
-      sink.add({ name: "ModelUnreachable", message: payload.model + " unreachable (" + (netErr && netErr.message || netErr) + "); used " + picked.fallbackId }, "chat:upstream " + parsed.model, { level: "warning" });
-      payload.model = picked.fallbackId;
-      upstream = await callUpstream();
-    }
-    /* a model that refuses function calling: same request, tools as text */
-    if ((upstream.status === 400 || upstream.status === 422) && payload.tools) {
-      const txt = await upstream.text();
-      if (/tool|function/i.test(txt)) {
-        console.warn("[lumina] " + payload.model + " refused tools (" + txt.slice(0, 160) + "); using the text tool format");
-        toTextToolProtocol(payload);
-        upstream = await callUpstream();
-      } else {
-        upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
-      }
-    }
-    /* some models reject reasoning_effort — retry here without it, so the
-       client never re-sends (which would count the message twice) */
-    if ((upstream.status === 400 || upstream.status === 422) && payload.reasoning_effort) {
-      const txt = await upstream.text();
-      if (/reasoning|effort/i.test(txt)) {
-        delete payload.reasoning_effort;
-        upstream = await callUpstream();
-      } else {
-        upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
-      }
-    }
-    /* the primary upstream is unavailable (retired, unknown, overloaded):
-       run the same request on the model's fallback instead of failing */
-    if (!vision && picked.fallbackId && payload.model !== picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
-      const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
-      if ([429, 503, 504].indexOf(upstream.status) >= 0) markOverloaded(payload.model);
-      console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
-      sink.add({ name: "ModelFallback", message: payload.model + " " + upstreamWhy(upstream.status, why) + "; used " + picked.fallbackId }, "chat:upstream " + parsed.model, { level: "warning" });
-      payload.model = picked.fallbackId;
-      upstream = await callUpstream();
-    }
-    /* the primary was skipped as busy, and now the backup is busy too: the
-       primary may have recovered, so it gets one more try before we give up */
-    if (skippedPrimary && [429, 503, 504].indexOf(upstream.status) >= 0) {
-      const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
-      markOverloaded(payload.model);
-      console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); trying " + skippedPrimary + " again");
-      sink.add({ name: "ModelFallback", message: payload.model + " " + upstreamWhy(upstream.status, why) + "; tried " + skippedPrimary + " again" }, "chat:upstream " + parsed.model, { level: "warning" });
-      payload.model = skippedPrimary;
-      upstream = await callUpstream();
-    }
+    const got = await firstToAnswer(vision ? [payload.model] : candidates(picked), payload.stream, signal, askWith(payload), passed("chat:upstream "));
+    payload.model = got.model;
+    upstream = got.res;
     /* every model we tried said no: say which, so the logs show why the
        person saw an error (this used to fail without a trace) */
     if (!upstream.ok) {
@@ -1378,6 +1460,9 @@ module.exports = {
   MODELS: MODELS,
   clearOverloaded: clearOverloaded,
   silenceMs: silenceMs,
+  hedgeMs: hedgeMs,
+  thinkingLevel: thinkingLevel,
+  thinkingFields: thinkingFields,
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,

@@ -140,7 +140,9 @@ fn models_match_node_shared() {
     let src = std::fs::read_to_string(repo("server/shared.js")).unwrap();
     let reasoning = Regex::new(r#"const REASONING_MODEL = "([^"]+)";"#).unwrap().captures(&src).unwrap()[1].to_string();
     assert_eq!(reasoning, models::REASONING_MODEL, "REASONING_MODEL");
-    let resolve = |v: &str| if v == "REASONING_MODEL" { reasoning.clone() } else { v.trim_matches('"').to_string() };
+    let steady = Regex::new(r#"const STEADY_MODEL = "([^"]+)";"#).unwrap().captures(&src).unwrap()[1].to_string();
+    assert_eq!(steady, models::STEADY_MODEL, "STEADY_MODEL");
+    let resolve = |v: &str| if v == "REASONING_MODEL" { reasoning.clone() } else if v == "STEADY_MODEL" { steady.clone() } else { v.trim_matches('"').to_string() };
 
     let block = src.split("const MODELS = {").nth(1).unwrap().split("\n};").next().unwrap();
     let block = Regex::new(r"(?s)/\*.*?\*/").unwrap().replace_all(block, "");
@@ -163,4 +165,31 @@ fn models_match_node_shared() {
         assert_eq!(field(body, "minTokens").map(|v| v.parse::<u64>().unwrap()), m.min_tokens, "{key} min tokens");
     }
     assert_eq!(seen.len(), models::MODELS.len(), "model count: Node has {seen:?}");
+}
+
+/// The same answer as thinkingLevel/thinkingFields in server/shared.js, asked of node itself.
+#[test]
+fn thinking_matches_node_shared() {
+    let ids = [models::STEADY_MODEL, models::REASONING_MODEL, "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-lightning-30b-a3b", "z-ai/glm-5.3-flash", "openai/gpt-oss-120b"];
+    let js = format!(
+        "const s=require({});const o=[];for(const t of [false,true])for(const e of ['','low','medium','high','xhigh'])for(const d of [false,true])for(const m of {})o.push(s.thinkingFields(m,s.thinkingLevel(t,e,d)));console.log(JSON.stringify(o))",
+        serde_json::to_string(&repo("server/shared.js")).unwrap(), serde_json::to_string(&ids).unwrap()
+    );
+    let out = std::process::Command::new("node").args(["-e", &js]).output().unwrap();
+    let want: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap();
+    let mut got = vec![];
+    for thinker in [false, true] {
+        for effort in ["", "low", "medium", "high", "xhigh"] {
+            for deep in [false, true] {
+                for m in ids {
+                    let mut p = serde_json::Map::new();
+                    p.insert("model".into(), m.into());
+                    models::set_thinking(&mut p, models::thinking_level(thinker, effort, deep));
+                    p.remove("model");
+                    got.push(serde_json::Value::Object(p));
+                }
+            }
+        }
+    }
+    assert_eq!(got, want);
 }

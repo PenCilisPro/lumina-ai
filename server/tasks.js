@@ -424,7 +424,7 @@ async function complete(task) {
       method: "POST",
       signal: ctrl.signal,
       headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(Object.assign({}, payload, shared.thinkingFields(payload.model, shared.thinkingLevel(picked.reasoning, "medium", false))))
     });
   }
 }

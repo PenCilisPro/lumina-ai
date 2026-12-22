@@ -3,9 +3,11 @@
 use crate::config::env;
 use once_cell::sync::Lazy;
 use regex::Regex;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 pub const REASONING_MODEL: &str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+/// Large, and up while the small Nemotron, GLM and Kimi were silent (2026-12-22).
+pub const STEADY_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 pub const MAX_IMAGES: usize = 4;
 
 #[derive(Clone, Debug)]
@@ -35,8 +37,8 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
         Model { fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), ..m("lumina-comet", "Lumina Comet 1.0", upstream("COMET", "nvidia/nemotron-3.5-lightning-30b-a3b")) },
         Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora", "Lumina Aurora 1.0", upstream("AURORA", "nvidia/nemotron-3-ultra-550b-a55b")) },
         Model {
-            fallback_id: Some("nvidia/nemotron-3.5-lightning-30b-a3b"), persona: Some("flash"), max_temperature: Some(0.7),
-            ..m("lumina-flash", "Lumina Flash 1.5", upstream("FLASH", "nvidia/nemotron-3.5-bolt-e4b"))
+            fallback_id: Some(STEADY_MODEL), persona: Some("flash"), max_temperature: Some(0.7),
+            ..m("lumina-flash", "Lumina Flash 1.5", upstream("FLASH", "nvidia/nemotron-3.5-lightning-30b-a3b"))
         },
         // Eclipse runs on GLM 5.3 Flash; on error the same request is retried
         // on the smaller reasoning model (same as server/shared.js).
@@ -70,6 +72,41 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
 
 pub fn model(key: &str) -> Option<&'static Model> {
     MODELS.iter().find(|m| m.key == key)
+}
+
+/// How long a model may think before it answers (`thinkingLevel` in server/shared.js).
+pub fn thinking_level(thinker: bool, effort: &str, deep: bool) -> &'static str {
+    match (deep || effort == "xhigh", thinker, effort) {
+        (true, _, _) => "high",
+        (_, true, "low") => "low",
+        (_, true, "high") => "high",
+        (_, true, _) => "mid",
+        (_, false, "high") => "mid",
+        _ => "off",
+    }
+}
+
+/// The request fields that ask `model` for that much (`thinkingFields`).
+/// Replaces whatever an earlier model in the same request was asked.
+pub fn set_thinking(payload: &mut Map<String, Value>, level: &str) {
+    let model = payload.get("model").and_then(|m| m.as_str()).unwrap_or("").to_string();
+    payload.remove("chat_template_kwargs");
+    let on = level == "mid" || level == "high";
+    let short = level == "low" || level == "mid";
+    let kwargs = if model.contains("nemotron-3.5-super") {
+        json!({ "enable_thinking": level != "off" })
+    } else if model.contains("nemotron-3-ultra") && short {
+        json!({ "enable_thinking": true, "medium_effort": true })
+    } else if model.contains("nemotron-3") || model.contains("/glm-") {
+        json!({ "enable_thinking": on })
+    } else {
+        return;
+    };
+    payload.remove("reasoning_effort");
+    if short && model.contains("nemotron-3.5-super") {
+        payload.insert("reasoning_effort".into(), json!("low"));
+    }
+    payload.insert("chat_template_kwargs".into(), kwargs);
 }
 
 pub fn effort_prompt(effort: &str) -> Option<&'static str> {
