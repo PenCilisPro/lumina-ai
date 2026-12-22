@@ -468,9 +468,12 @@ async function desktop(b) {
   });
   await quit();
 
+  const asked = () => b.calls.map((c) => c.messages.filter((m) => m.role === "user").map((m) => m.content));
   await scenario("desktop: quit", async function () {
-    b.reset();
     let { app, page } = await launch();
+    /* only now: Chrome writes its storage every few seconds, so the app killed above may have to
+       read its last reply from the server again, and a wiped server would make it ask twice */
+    await wait(1500); b.reset();
     await page.evaluate(() => LM.chat.newChat());
     await type(page, "count for me");
     await said(page, /two/, "two words");
@@ -479,7 +482,7 @@ async function desktop(b) {
     ({ app, page } = await launch());
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
-    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", b.rows()[0].meta);
+    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { meta: b.rows()[0].meta, asked: asked() });
 
     /* the network goes away while the computer still thinks it's online */
     await page.evaluate(() => LM.chat.newChat());
@@ -489,7 +492,7 @@ async function desktop(b) {
     await shot(page, "desktop-offline");
     await b.back();
     await said(page, FULL_RE, "the reply once Lumina can be reached", 60000);
-    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === 2, b.calls.length);
+    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === 2, asked());
   });
   await quit();
   check("desktop: no script errors", errors.length === 0, errors.slice(0, 5));
