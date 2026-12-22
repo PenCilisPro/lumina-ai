@@ -40,6 +40,7 @@ struct LockSettings: View {
 
     var body: some View {
         Form {
+            Group {
             Section {
                 Toggle(isOn: Binding(get: { lock.isOn }, set: { on in Task { await lock.setOn(on) } })) {
                     Text(verbatim: lock.title)
@@ -56,6 +57,8 @@ struct LockSettings: View {
                     Text("Asks for Face ID when you open Lumina Bot or come back to it. Your iPhone's passcode always works too, so you can't get locked out.\n\nWith the lock on, your chats are hidden in the app switcher, the daily check-in's notification doesn't show what it says, and a call's captions stay off the Lock Screen. Reminders still show their title.")
                 }
             }
+            }
+            .themedRows()
         }
         .scrollContentBackground(.hidden)
         .background(AmbientBackground())

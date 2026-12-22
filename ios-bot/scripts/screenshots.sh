@@ -49,6 +49,15 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
+# Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
+# "only" box). Finishes in a few minutes instead of the full run.
+if [ -n "${ONLY:-}" ]; then
+  for theme in midnight light; do
+    for screen in $ONLY; do shot "$theme" "$screen"; done
+  done
+  exit 0
+fi
+
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"

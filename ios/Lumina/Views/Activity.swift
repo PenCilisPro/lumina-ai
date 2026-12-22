@@ -65,8 +65,8 @@ struct ActivityStep: Codable, Identifiable, Equatable {
                 : state == .failed ? String(localized: "Couldn't run the command") : String(localized: "Ran a command")
         case .screen:
             if state == .denied { return String(localized: "Stopped using the screen") }
-            return now ? String(localized: "Using your VM's screen")
-                : state == .failed ? String(localized: "Couldn't finish on the screen") : String(localized: "Used your VM's screen")
+            return now ? String(localized: "Using Lumina's computer")
+                : state == .failed ? String(localized: "Couldn't finish on the screen") : String(localized: "Used Lumina's computer")
         case .connector:
             let name = subject.isEmpty ? String(localized: "your connectors") : subject
             return now ? String(localized: "Using \(name)") : String(localized: "Used \(name)")

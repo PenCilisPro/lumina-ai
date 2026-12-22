@@ -45,7 +45,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var nav = nav
-        // The system tab bar is hidden: an icon-only glass bar sits on top
+        // The system tab bar is hidden: an icon-only bar sits on top
         // instead (BotTabBar), like Claude Duet's.
         TabView(selection: $nav.tab) {
             HomeView()
@@ -57,6 +57,9 @@ struct RootView: View {
             SettingsView()
                 .modifier(BarRoom(hidden: keyboardUp))
                 .tag(BotTab.you)
+        }
+        .overlay(alignment: .bottom) {
+            if !keyboardUp { BarFade() }
         }
         .overlay(alignment: .bottom) {
             if !keyboardUp {
@@ -161,7 +164,7 @@ private struct BarRoom: ViewModifier {
     }
 }
 
-/// The tab bar: three icons, no text, in one glass capsule, with a lighter
+/// The tab bar: three icons, no text, in one solid capsule, with a lighter
 /// lens under the chosen tab that slides across. Icons are in the text color
 /// (white in dark themes, near-black in Light); the chosen one is filled and
 /// full strength, the others dimmed. VoiceOver reads each tab's name.
@@ -174,9 +177,9 @@ struct BotTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var lens
 
-    static let height: CGFloat = 58
-    private static let slot: CGFloat = 76
-    private static let inset: CGFloat = 5
+    static let height = BarMetrics.height
+    private static let slot = BarMetrics.slot
+    private static let inset = BarMetrics.inset
     private let tabs: [BotTab] = [.bot, .tasks, .you]
 
     var body: some View {
@@ -185,11 +188,7 @@ struct BotTabBar: View {
         }
         .padding(.horizontal, Self.inset)
         .frame(height: Self.height)
-        .background(glass)
-        .overlay {
-            Capsule(style: .continuous).strokeBorder(rim, lineWidth: 0.75).allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(Theme.isDark ? 0.32 : 0.1), radius: 18, y: 8)
+        .barSurface()
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.28), value: selected)
         .sensoryFeedback(trigger: selected) { _, _ in settings.haptics ? .selection : nil }
         .accessibilityElement(children: .contain)
@@ -209,7 +208,7 @@ struct BotTabBar: View {
                 }
                 Image(systemName: icon(t, active: active))
                     .font(.system(size: 21, weight: active ? .semibold : .regular))
-                    .foregroundStyle(Theme.text.opacity(active ? 1 : 0.55))
+                    .foregroundStyle(Theme.text.opacity(active ? 1 : 0.62))
                     .overlay(alignment: .topTrailing) {
                         if count > 0 {
                             Text(verbatim: count > 99 ? "99+" : "\(count)")
@@ -245,18 +244,6 @@ struct BotTabBar: View {
         case .bot: return "Bot"
         case .tasks: return "Tasks"
         case .you: return "You"
-        }
-    }
-
-    @ViewBuilder private var glass: some View {
-        if #available(iOS 26.0, *) {
-            Color.clear
-                .glassEffect(.regular.tint(Theme.raised.opacity(Theme.isDark ? 0.86 : 0.72)), in: Capsule(style: .continuous))
-        } else {
-            ZStack {
-                Capsule(style: .continuous).fill(.ultraThinMaterial)
-                Capsule(style: .continuous).fill(Theme.raised.opacity(Theme.isDark ? 0.9 : 0.8))
-            }
         }
     }
 

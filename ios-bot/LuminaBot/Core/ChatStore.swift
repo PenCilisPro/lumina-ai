@@ -741,12 +741,12 @@ final class ChatStore {
         var q = p
         guard RunnerClient.isConfigured else {
             q.status = .failed
-            q.detail = String(localized: "No VM is set up for Lumina Bot.")
+            q.detail = String(localized: "Lumina's computer isn't set up yet.")
             return q
         }
         guard let auth, let token = try? await auth.validAccessToken() else {
             q.status = .failed
-            q.detail = String(localized: "Sign in to Lumina to use your VM.")
+            q.detail = String(localized: "Sign in to Lumina to use its computer.")
             return q
         }
         let id = "bot-" + String(p.id.filter { $0.isLetter || $0.isNumber }.prefix(40))
@@ -774,16 +774,16 @@ final class ChatStore {
                              update: @escaping (DeviceProposal) -> Void) async -> DeviceProposal {
         var q = p
         func fail(_ why: String) -> DeviceProposal { q.status = .failed; q.detail = why; return q }
-        guard RunnerClient.isConfigured else { return fail(String(localized: "No VM is set up for Lumina Bot.")) }
+        guard RunnerClient.isConfigured else { return fail(String(localized: "Lumina's computer isn't set up yet.")) }
         guard let auth, let token = try? await auth.validAccessToken() else {
-            return fail(String(localized: "Sign in to Lumina to use your VM."))
+            return fail(String(localized: "Sign in to Lumina to use its computer."))
         }
         let info: RunnerInfo
         do { info = try await RunnerClient.info(token: token) } catch {
-            return fail(String(localized: "Your VM isn't available: ") + APIError.describe(error))
+            return fail(String(localized: "Lumina's computer isn't available: ") + APIError.describe(error))
         }
         guard info.screen == true else {
-            return fail(String(localized: "Your VM's runner has no screen yet. Update it with runner/setup.sh."))
+            return fail(String(localized: "Lumina's computer needs an update before it can use a screen."))
         }
         screenNote = String(localized: "Lumi is using the screen. Watch, or take control.")
         showScreen = true
@@ -1211,7 +1211,7 @@ final class ChatStore {
         The VM also has a screen with a web browser. For something that needs a real browser (search a site, compare prices, read a page that needs clicking), propose one task in plain words; it shows a Start button, and they can watch your cursor and take control:
         [[screen: what to do, in one sentence]]
         Prefer [[vm: …]] for a quick fetch. On the screen you never sign in, pay, buy, book or send for them.
-        Don't offer these for a quick fact or the latest news: just answer, or offer to look it up. When you do mention it, call it their cloud computer, never "the VM", "the sandbox" or "the runner".
+        Don't offer these for a quick fact or the latest news: just answer, or offer to look it up. When you do mention it, call it "Lumina's computer", never "the VM", "the sandbox" or "the runner".
         """
 
     static func systemPrompt(_ c: Companion, todos: TodoStore, device: DeviceStore? = nil, canReact: Bool = true,

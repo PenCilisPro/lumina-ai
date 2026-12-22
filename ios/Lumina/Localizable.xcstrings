@@ -28631,32 +28631,12 @@
         }
       }
     },
-    "Used your VM's screen": {
-      "localizations": {
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ใช้หน้าจอ VM ของคุณแล้ว"
-          }
-        }
-      }
-    },
     "Using %@": {
       "localizations": {
         "th": {
           "stringUnit": {
             "state": "translated",
             "value": "กำลังใช้ %@"
-          }
-        }
-      }
-    },
-    "Using your VM's screen": {
-      "localizations": {
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "กำลังใช้หน้าจอ VM ของคุณ"
           }
         }
       }
@@ -28687,6 +28667,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "การเชื่อมต่อของคุณ"
+          }
+        }
+      }
+    },
+    "Using Lumina's computer": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังใช้คอมพิวเตอร์ของ Lumina"
+          }
+        }
+      }
+    },
+    "Used Lumina's computer": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้คอมพิวเตอร์ของ Lumina แล้ว"
           }
         }
       }

@@ -113,7 +113,7 @@ struct ChatSearchView: View {
     private var box: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-            TextField("Search chats", text: $query)
+            TextField("Search chats", text: $query, prompt: .hint("Search chats"))
                 .focused($focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()

@@ -7,6 +7,10 @@ name: iOS screenshots
 # Nothing is signed or released.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these screens, separated by spaces (empty: all)"
+        default: ""
   push:
     branches: [ios-quiet-standard, ios-before-shots, ios-theme-everywhere]
     paths: ["ios/**", ".github/workflows/ios-screenshots.yml"]
@@ -48,6 +52,8 @@ jobs:
           tail -n 5 build.log
 
       - name: Capture screens
+        env:
+          ONLY: ${{ inputs.only }}
         run: ios/scripts/screenshots.sh build/Debug-iphonesimulator/Lumina.app shots
 
       - uses: actions/upload-artifact@v4

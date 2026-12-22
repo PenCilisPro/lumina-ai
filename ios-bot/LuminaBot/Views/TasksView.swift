@@ -10,6 +10,7 @@ struct TasksView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 if todos.items.isEmpty {
                     Section {
                         VStack(spacing: 8) {
@@ -41,6 +42,8 @@ struct TasksView: View {
                         }
                     }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .background(AmbientBackground())
@@ -112,7 +115,6 @@ struct TasksView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { editing = item }
-        .listRowBackground(Theme.elevated)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { todos.delete(item.id) } label: { Label("Delete", systemImage: "trash") }
         }
@@ -141,7 +143,8 @@ struct TodoEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What needs doing?", text: $title, axis: .vertical)
+                Group {
+                TextField("What needs doing?", text: $title, prompt: .hint("What needs doing?"), axis: .vertical)
                     .focused($focused)
                 Section {
                     Toggle("Due", isOn: $hasDue.animation())
@@ -164,6 +167,8 @@ struct TodoEditor: View {
                         }
                     }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .navigationTitle(item == nil ? "New to-do" : "Edit to-do")

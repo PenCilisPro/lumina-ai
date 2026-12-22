@@ -80,3 +80,16 @@ test("people never read developer words or the computer's address in the Code ta
     assert.doesNotMatch(shown, /\bagentic\b|ts\.net/i, p);
   });
 });
+
+test("the iPhone apps say \"Lumina's computer\" too", function () {
+  const walk = function (d) {
+    return fs.readdirSync(path.join(__dirname, "..", d), { withFileTypes: true }).flatMap(function (e) {
+      return e.isDirectory() ? walk(d + "/" + e.name) : e.name.endsWith(".swift") ? [d + "/" + e.name] : [];
+    });
+  };
+  walk("ios/Lumina").concat(walk("ios-bot/LuminaBot")).forEach(function (p) {
+    const code = read(p).split("\n").filter(function (l) { return !/^\s*\/\//.test(l) && l.indexOf("replacingOccurrences") < 0; }).join("\n");
+    assert.doesNotMatch(code, /"[^"\n]*\b(your|this) VM('s)?\b(?! has)/i, p);
+    assert.doesNotMatch(code, /agentic/, p);
+  });
+});

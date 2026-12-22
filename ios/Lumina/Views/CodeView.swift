@@ -129,7 +129,7 @@ struct CodeView: View {
                         .foregroundStyle(code.showScreen ? Theme.accent : Self.termDim)
                         .frame(width: 32, height: 32)
                 }
-                .accessibilityLabel("Show your VM's screen")
+                .accessibilityLabel("Show Lumina's screen")
             }
             Button {
                 code.command("/clear", settings: settings)
@@ -182,10 +182,10 @@ struct CodeView: View {
                 .font(.system(size: 14, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
             if code.usesVM {
-                Text(verbatim: "Runs on your VM (\(RunnerClient.baseURL?.host ?? "")) in /workspace.")
-                Text("Commands and edits ask first · /screen shows the VM's screen · /vm shows limits · /reset wipes the workspace.")
+                Text("Lumina works on its own computer and asks before it changes anything.")
+                Text("/screen shows what Lumina is doing · /reset starts over with no files.")
             } else {
-                Text("Your agentic coding assistant — build, debug, refactor, explain.")
+                Text("Ask Lumina Code to build, fix or explain something.")
                 Text("Type / for commands · switch models from the status bar below.")
             }
         }
@@ -197,7 +197,7 @@ struct CodeView: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent.opacity(0.35), lineWidth: 1))
     }
 
-    /// "Run command on your VM (bash)" with Allow / Always / Deny.
+    /// "Run command on Lumina's computer" with Allow / Always / Deny.
     private func approvalCard(_ a: PendingApproval) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: "? " + a.title)
@@ -386,7 +386,7 @@ struct CodeView: View {
                 .font(.system(size: 15, weight: .bold, design: .monospaced))
                 .foregroundStyle(Theme.accent)
                 .frame(height: 36)
-            TextField(model.placeholder, text: $input, axis: .vertical)
+            TextField(model.placeholder, text: $input, prompt: Text(verbatim: model.placeholder).foregroundStyle(Self.termDim), axis: .vertical)
                 .font(.system(size: 14.5, design: .monospaced))
                 .foregroundStyle(Self.termText)
                 .tint(Theme.accent)

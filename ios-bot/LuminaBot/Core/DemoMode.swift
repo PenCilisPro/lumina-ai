@@ -220,7 +220,7 @@ enum DemoMode {
         var speed = DeviceProposal(kind: .vm, title: "curl -so /dev/null -w '%{time_total}s' https://lumina-ai-sooty-nine.vercel.app")
         speed.status = .working
         speed.startedAt = now.addingTimeInterval(-12)
-        var first = BotMessage(role: .assistant, text: "No incidents on Vercel's side. Tap Run and I'll check your site from your VM.",
+        var first = BotMessage(role: .assistant, text: "No incidents on Vercel's side. Tap Run and I'll check your site.",
                                raw: "", createdAt: ago(3), proposals: [ping])
         first.steps = [looked]
         return [
@@ -243,7 +243,7 @@ enum DemoMode {
         flights.output = "● screen: screenshot\n● screen: click 640,88\n● screen: type “google flights bangkok tokyo”\n● screen: key enter\n● screen: click 742,496"
         let screenTask: [BotMessage] = ["screen-task", "vm-screen"].contains(screen) ? [
             BotMessage(role: .user, text: "can you find me the cheapest flight bkk to tokyo next friday", raw: "", createdAt: ago(1)),
-            BotMessage(role: .assistant, text: "Ooh, Tokyo! I'll look on your VM's browser, tap Start and you can watch me.",
+            BotMessage(role: .assistant, text: "Ooh, Tokyo! I'll look for flights, tap Start and you can watch me.",
                        raw: "", createdAt: ago(1), proposals: [flights])
         ] : []
         return [
@@ -251,7 +251,7 @@ enum DemoMode {
             BotMessage(role: .assistant, text: "On it, tap Run and it'll start in Music.", raw: "", createdAt: ago(20),
                        proposals: [playlist]),
             BotMessage(role: .user, text: "is my website up? lumina-ai-sooty-nine.vercel.app", raw: "", createdAt: ago(2)),
-            BotMessage(role: .assistant, text: "I'll check it from your VM. Tap Run and I'll tell you what it says.",
+            BotMessage(role: .assistant, text: "I'll check it. Tap Run and I'll tell you what it says.",
                        raw: "", createdAt: ago(1), proposals: [
                         DeviceProposal(kind: .vm, title: "curl -sI https://lumina-ai-sooty-nine.vercel.app | head -1")
                        ])

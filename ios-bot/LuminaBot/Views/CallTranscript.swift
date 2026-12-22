@@ -94,6 +94,7 @@ struct CallHistoryView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 if calls.isEmpty {
                     Text("No calls yet. Tap the phone button at the top of the chat to start one.")
                         .foregroundStyle(Theme.muted)
@@ -124,6 +125,8 @@ struct CallHistoryView: View {
                     }
                     .foregroundStyle(Theme.text)
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .background(AmbientBackground())

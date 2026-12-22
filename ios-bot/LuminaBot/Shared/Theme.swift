@@ -183,6 +183,39 @@ struct DuetGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// The tab bar's surface in both apps: solid, so a photo or a list behind it
+/// never tints it or shows through, with a thin rim and a soft shadow.
+struct BarSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background { Capsule(style: .continuous).fill(Theme.raised) }
+            .overlay { Capsule(style: .continuous).strokeBorder(Theme.edge, lineWidth: 1).allowsHitTesting(false) }
+            .shadow(color: .black.opacity(Theme.isDark ? 0.3 : 0.1), radius: 12, y: 6)
+    }
+}
+
+/// The page fading out under the floating tab bar, so rows end softly
+/// instead of running into it. Sits behind the bar, on top of the page.
+struct BarFade: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
+                               .init(color: Theme.background.opacity(0.94), location: 0.5),
+                               .init(color: Theme.background, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .frame(height: BarMetrics.height + 14)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One tab bar for both apps and the phone website (css/phone.css).
+enum BarMetrics {
+    static let height: CGFloat = 58
+    static let slot: CGFloat = 76
+    static let inset: CGFloat = 5
+}
+
 /// The composer's and menus' glass: now the same Claude Duet-style glass as
 /// the tab bar (the name is kept so call sites don't change).
 struct QuietGlass<S: InsettableShape>: ViewModifier {
@@ -207,6 +240,8 @@ extension View {
     func duetGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
         modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
     }
+
+    func barSurface() -> some View { modifier(BarSurface()) }
 
     /// A round, outlined icon button like the composer's +.
     func circleButton(active: Bool = false, size: CGFloat = 36) -> some View {
@@ -318,6 +353,13 @@ extension View {
     func themedRows() -> some View {
         listRowBackground(Theme.surface)
     }
+}
+
+extension Text {
+    /// The hint in an empty text box: `TextField("Name", text: $name, prompt: .hint("Name"))`.
+    /// The system's default is too faint on these backgrounds.
+    static func hint(_ key: LocalizedStringKey) -> Text { Text(key).foregroundStyle(Theme.placeholder) }
+    static func hint(verbatim text: String) -> Text { Text(verbatim: text).foregroundStyle(Theme.placeholder) }
 }
 
 /// The Lumina crescent logo, drawn like the website's SVG.

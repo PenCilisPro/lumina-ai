@@ -107,12 +107,10 @@ struct SettingsView: View {
         // leaves you on Appearance.
         NavigationStack(path: $nav.settingsPath) {
             Form {
-                // The profile card: your name and plan, like Claude Duet's.
+                Group {
+                // The profile card: your name and plan. It opens Account.
                 Section {
                     NavigationLink(value: SettingsPage.account) { profileCard }
-                }
-                Section {
-                    NavigationLink(value: SettingsPage.account) { row("Account", icon: "person", value: account.planInfo.label) }
                 }
                 Section {
                     Button { showCompanions = true } label: {
@@ -151,11 +149,13 @@ struct SettingsView: View {
                 Section {
                     NavigationLink(value: SettingsPage.about) { row("About", icon: "info.circle", value: appVersion) }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .background(AmbientBackground())
             .navigationTitle("You")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: SettingsPage.self) { page in
                 Group {
                     switch page {
@@ -217,12 +217,10 @@ struct SettingsView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                if account.loaded && !account.local {
-                    Text(verbatim: planSummary)
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(1)
-                }
+                Text(verbatim: planSummary)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 6)
@@ -266,7 +264,7 @@ struct SettingsView: View {
 
     /// The pages below share the list's look.
     private func page<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {
-        Form { content() }
+        Form { Group { content() }.themedRows() }
             .scrollContentBackground(.hidden)
             .background(AmbientBackground())
             .navigationTitle(title)

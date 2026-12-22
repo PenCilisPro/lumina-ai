@@ -89,16 +89,16 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .reminder: String(localized: "Add to Reminders")
         case .alarm: String(localized: "Set an alarm")
         case .timer: String(localized: "Start a timer")
-        case .vm: String(localized: "Run on your VM")
+        case .vm: String(localized: "Run a command")
         case .shortcut: String(localized: "Run a shortcut")
-        case .screen: String(localized: "Use your VM's screen")
+        case .screen: String(localized: "Use Lumina's computer")
         }
     }
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
-        if kind == .vm { return String(localized: "In your VM's sandbox") }
-        if kind == .screen { return String(localized: "In your VM's browser · you can watch or take over") }
+        if kind == .vm { return String(localized: "On Lumina's computer") }
+        if kind == .screen { return String(localized: "In a browser on Lumina's computer · you can watch or take over") }
         if kind == .shortcut {
             guard let input, !input.isEmpty else { return String(localized: "No input") }
             return String(localized: "Input: ") + input

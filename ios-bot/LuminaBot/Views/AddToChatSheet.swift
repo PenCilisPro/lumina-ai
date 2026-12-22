@@ -92,7 +92,7 @@ struct AddMenu: View {
                 }
                 if let onScreen {
                     if !inGroup { AddMenuRowLine() }
-                    AddMenuRow(title: "Your VM's screen", icon: "display") { onScreen() }
+                    AddMenuRow(title: "Lumina's screen", icon: "display") { onScreen() }
                 }
             } else {
                 AddMenuRow(title: "Show more", icon: "ellipsis") { showTools = true }

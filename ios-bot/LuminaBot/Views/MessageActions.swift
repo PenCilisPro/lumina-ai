@@ -110,7 +110,7 @@ struct MessageActionsOverlay: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(mine ? Theme.bubble : Theme.raised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(mine ? Theme.bubble : Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .frame(maxWidth: 320, alignment: mine ? .trailing : .leading)
     }
 
@@ -276,6 +276,7 @@ struct ReportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section {
                     Text(verbatim: message.text)
                         .font(.system(size: 14))
@@ -298,7 +299,7 @@ struct ReportSheet: View {
                     }
                 }
                 Section {
-                    TextField("Add details (optional)", text: $note, axis: .vertical)
+                    TextField("Add details (optional)", text: $note, prompt: .hint("Add details (optional)"), axis: .vertical)
                         .lineLimit(2...5)
                 } footer: {
                     Text("The reply, your note and the few messages before it go to the Lumina team to review. It's not sent to \(companionName), and the chat stays on your phone.")
@@ -306,6 +307,8 @@ struct ReportSheet: View {
                 if let error {
                     Section { Text(verbatim: error).foregroundStyle(Theme.danger).font(.system(size: 14)) }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Report reply")

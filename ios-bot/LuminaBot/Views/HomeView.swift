@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The companion's screen: the avatar on top (large when the chat is new,
-/// small once you're talking), today's card, the conversation and the
-/// message box.
+/// The companion's screen. An empty chat is a quiet hello: the companion,
+/// one line, what's on today and two suggestions. Once you're talking, the
+/// companion sits small in the header and the chat gets the whole screen.
 struct HomeView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
+    @Environment(NavState.self) private var nav
 
     @State private var draft = DemoMode.screen == "slash" ? "/" : ""
     /// The mic beside Send types what you say into the box; nothing sends on its own.
@@ -142,13 +143,13 @@ struct HomeView: View {
                         // stays quick, and a streaming reply redraws one row.
                         LazyVStack(spacing: 14) {
                             if messages.isEmpty {
-                                stage(size: 210)
+                                hello
                                 if group == nil {
-                                    TodayCard(onBrief: { checkIn("morning") })
+                                    TodayCard { nav.tab = .tasks }
                                         .padding(.horizontal, 16)
+                                        .padding(.top, 10)
                                 }
                             } else {
-                                stage(size: 118)
                                 ForEach(items) { item in
                                   switch item {
                                   case .call(let id, let lines):
@@ -214,7 +215,7 @@ struct HomeView: View {
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                     .task(id: jump) { await show(jump, proxy) }
                 }
-                if !chat.generating && !focused && group == nil { chips }
+                if messages.isEmpty && !focused && group == nil { chips }
                 VStack(spacing: 0) {
                     if !mentionMatches.isEmpty { mentionBar }
                     if editing != nil {
@@ -388,7 +389,15 @@ struct HomeView: View {
         HStack(spacing: 10) {
             Button { showCompanions = true } label: {
                 HStack(spacing: 6) {
-                    if group != nil { GroupFaces(members: members, size: 24) }
+                    if group != nil {
+                        GroupFaces(members: members, size: 24)
+                    } else if !messages.isEmpty {
+                        // Its face still shows what it's doing: listening, thinking, talking.
+                        AvatarView(companion: companion, mood: mood, size: 36)
+                            .padding(.trailing, 2)
+                            .accessibilityHidden(true)
+                            .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                    }
                     Text(verbatim: title).font(.system(size: 19, weight: .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
@@ -427,32 +436,28 @@ struct HomeView: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 4)
+        .animation(reduceMotion ? nil : Motion.settle, value: messages.isEmpty)
     }
 
-    private func stage(size: CGFloat) -> some View {
-        VStack(spacing: 6) {
+    /// An empty chat: the companion (or the group's faces) and one line.
+    private var hello: some View {
+        VStack(spacing: 14) {
             if group != nil {
-                HStack(spacing: -size * 0.18) {
+                HStack(spacing: -16) {
                     ForEach(members) { m in
-                        AvatarView(companion: m, mood: groupMood(m), size: size * 0.62)
+                        AvatarView(companion: m, mood: groupMood(m), size: 88)
                     }
                 }
             } else {
-                AvatarView(companion: companion, mood: mood, size: size)
+                AvatarView(companion: companion, mood: mood, size: 132)
             }
-            Text(group == nil && companion.id == LumiCharacter.id ? LumiCharacter.caption(mood) : mood.caption)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.muted)
-                .contentTransition(.opacity)
-            if messages.isEmpty {
-                Text(greeting)
-                    .font(.system(size: 22, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-                    .padding(.top, 4)
-            }
+            Text(greeting)
+                .font(.system(size: 22, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
         }
-        .padding(.top, 4)
+        .padding(.top, 36)
+        .padding(.bottom, 8)
     }
 
     /// In a group, the one writing right now talks; the others listen.
@@ -476,20 +481,23 @@ struct HomeView: View {
         }
     }
 
+    /// Two suggestions that fit the time of day. The rest is in the ⋯ menu,
+    /// and what's on your list is in the card above.
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        HStack(spacing: 8) {
+            if Calendar.current.component(.hour, from: Date()) < 17 {
                 chip("Plan my day", "sun.max") { checkIn("morning") }
-                chip("What's on my list?", "checklist") { send(String(localized: "What's on my list?")) }
-                chip("Remind me to…", "bell") {
-                    draft = String(localized: "Remind me to ")
-                    focused = true
-                }
+            } else {
                 chip("How was today?", "moon.stars") { checkIn("evening") }
             }
-            .padding(.horizontal, 16)
+            chip("Remind me to…", "bell") {
+                draft = String(localized: "Remind me to ")
+                focused = true
+            }
         }
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
     }
 
     private func chip(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -592,7 +600,7 @@ struct HomeView: View {
                 .environment(account)
             }
 
-            TextField(String(localized: "Message \(title)"), text: $draft, axis: .vertical)
+            TextField(String(localized: "Message \(title)"), text: $draft, prompt: .hint("Message \(title)"), axis: .vertical)
             .lineLimit(1...6)
             .focused($focused)
             .font(.system(size: 16))
@@ -1000,52 +1008,53 @@ struct HomeView: View {
     }
 }
 
-/// What's on today, shown before the first message.
+/// What's on today, shown before the first message. Tap it to open Tasks.
 private struct TodayCard: View {
     @Environment(TodoStore.self) private var todos
-    @Environment(BotSettings.self) private var settings
-    let onBrief: () -> Void
+    let onOpen: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Today").font(.system(size: 15, weight: .semibold))
-                Spacer()
-                if let next = settings.nextCheckIn() {
-                    Label(next.formatted(date: .omitted, time: .shortened),
-                          systemImage: "bubble.left")
-                        .font(.system(size: 13))
+        let due = todos.overdue + todos.today
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Today").font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    if due.count > 3 {
+                        Text(verbatim: "\(due.count)")
+                            .font(.system(size: 13, weight: .medium)).monospacedDigit()
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.muted)
-                        .accessibilityLabel(Text("Next check-in at \(next.formatted(date: .omitted, time: .shortened))"))
                 }
-            }
-            let items = Array((todos.overdue + todos.today).prefix(3))
-            if items.isEmpty {
-                Text("Nothing due today. Tell me what's on your mind and I'll keep track of it.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                ForEach(items) { item in
-                    HStack(spacing: 10) {
-                        Image(systemName: "circle")
-                            .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.accent)
-                        Text(verbatim: item.title).font(.system(size: 15)).lineLimit(1)
-                        Spacer()
-                        if let d = item.dueText {
-                            Text(verbatim: d)
-                                .font(.system(size: 13))
-                                .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.muted)
+                if due.isEmpty {
+                    Text("Nothing due today.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(due.prefix(3)) { item in
+                        HStack(spacing: 10) {
+                            Image(systemName: "circle")
+                                .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.accent)
+                            Text(verbatim: item.title).font(.system(size: 15)).lineLimit(1)
+                            Spacer()
+                            if let d = item.dueText {
+                                Text(verbatim: d)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.muted)
+                            }
                         }
                     }
                 }
             }
-            Button(action: onBrief) {
-                Label("Plan my day", systemImage: "sparkles")
-            }
-            .buttonStyle(PrimaryButtonStyle())
+            .padding(16)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .padding(16)
-        .card()
+        .buttonStyle(PressableStyle())
+        .accessibilityHint(Text("Opens Tasks"))
     }
 }
 
@@ -1083,14 +1092,14 @@ struct MessageRow: View {
 
     /// The bubble's hold gesture: only on finished, error-free messages.
     private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
-    /// "@Nova" in the accent colour.
+    /// "@Nova" in the accent colour, light enough to read on your bubble.
     static func tagged(_ text: String) -> AttributedString {
         var a = AttributedString(text)
         guard text.contains("@") else { return a }
         var from = text.startIndex
         while let r = text.range(of: #"@[\p{L}\p{N}]+"#, options: .regularExpression, range: from..<text.endIndex) {
             if let lo = AttributedString.Index(r.lowerBound, within: a), let hi = AttributedString.Index(r.upperBound, within: a) {
-                a[lo..<hi].foregroundColor = Theme.accent
+                a[lo..<hi].foregroundColor = Theme.onBubble
                 a[lo..<hi].font = .system(size: 16, weight: .semibold)
             }
             from = r.upperBound
@@ -1157,8 +1166,11 @@ struct MessageRow: View {
             .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
         } else {
             HStack(alignment: .top, spacing: 8) {
-                AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
-                    .padding(.top, 2)
+                // One to one, the header already shows who this is.
+                if showName {
+                    AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
+                        .padding(.top, 2)
+                }
                 VStack(alignment: .leading, spacing: 6) {
                     if showName {
                         Text(verbatim: companion.name)
@@ -1185,7 +1197,7 @@ struct MessageRow: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(Theme.companionBubble(companion),
+                        .background(Theme.companionBubble(companion, inGroup: showName),
                                     in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
@@ -1404,9 +1416,9 @@ struct ProposalCard: View {
         case .reminder: String(localized: "Added to Reminders")
         case .alarm: String(localized: "Alarm set")
         case .timer: String(localized: "Timer started")
-        case .vm: proposal.detail.map { String(localized: "Ran on your VM · ") + $0 } ?? String(localized: "Ran on your VM")
+        case .vm: proposal.detail.map { String(localized: "Done · ") + $0 } ?? String(localized: "Done")
         case .shortcut: String(localized: "Shortcut finished")
-        case .screen: String(localized: "Done on your VM's screen")
+        case .screen: String(localized: "Done on Lumina's computer")
         }
     }
 }

@@ -6,6 +6,10 @@ name: Lumina Bot iOS screenshots
 # a branch named screenshots/<branch>. Nothing is signed or released.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these screens, separated by spaces (empty: all)"
+        default: ""
   push:
     branches: [ios-bot-app]
     paths: ["ios-bot/**", ".github/workflows/ios-bot-screenshots.yml"]
@@ -47,6 +51,8 @@ jobs:
           tail -n 5 build.log
 
       - name: Capture screens
+        env:
+          ONLY: ${{ inputs.only }}
         run: ios-bot/scripts/screenshots.sh build/Debug-iphonesimulator/LuminaBot.app shots
 
       - uses: actions/upload-artifact@v4

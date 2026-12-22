@@ -277,6 +277,9 @@ struct RootView: View {
         }
         .background { AmbientBackground() }
         .overlay(alignment: .bottom) {
+            if !keyboardUp { BarFade() }
+        }
+        .overlay(alignment: .bottom) {
             if !keyboardUp {
                 LiquidTabBar(tabs: AppTab.allCases,
                              selected: router.tab,
