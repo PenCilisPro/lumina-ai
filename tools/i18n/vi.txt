@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Không có kết nối. Tin nhắn sẽ tự gửi khi bạn có mạng trở lại.
+647|Đang chờ gửi. Lumina sẽ tự thử lại.
+648|Đang chờ gửi từ thiết bị khác của bạn.
+649|Không gửi
+650|Đang lấy câu trả lời này…
+651|Không có kết nối. Lumina vẫn đang viết và câu trả lời sẽ có ở đây khi bạn quay lại.
+652|Lumina vẫn đang viết. Bạn có thể đóng ứng dụng.
+653|Câu trả lời này bị cắt ngắn.
+654|Câu trả lời này bị gián đoạn
+655|Lumina đã bị đóng trước khi viết xong. Hãy thử lại.
+656|Lumina không thể hoàn thành câu trả lời này
+657|Bạn đang ngoại tuyến. Bạn vẫn đọc được các cuộc trò chuyện, và tin nhắn sẽ gửi khi có mạng.
+658|Nhận thông báo khi có câu trả lời, kể cả khi Lumina đã đóng?
+659|Bật
+660|Thông báo đang bật.
+661|Báo cho tôi khi có câu trả lời
+662|Câu trả lời vẫn được viết xong khi Lumina đã đóng. Nhận thông báo khi có câu trả lời.
+663|Để nhận trên iPhone, hãy thêm Lumina vào Màn hình chính (Chia sẻ, rồi Thêm vào MH chính) và mở từ đó.
+664|Thông báo của Lumina đang bị chặn. Hãy cho phép trong cài đặt trình duyệt hoặc hệ thống trước.
+665|Lumina đang trả lời
+666|Câu trả lời mới

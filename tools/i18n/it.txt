@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Nessuna connessione. Verrà inviato da solo quando torni online.
+647|In attesa di invio. Lumina continua a riprovare da solo.
+648|In attesa di essere inviato dal tuo altro dispositivo.
+649|Non inviare
+650|Recupero di questa risposta…
+651|Nessuna connessione. Lumina sta ancora scrivendo e la risposta sarà qui al tuo ritorno.
+652|Lumina sta ancora scrivendo. Puoi chiudere l'app.
+653|Questa risposta è stata troncata.
+654|Questa risposta è stata interrotta
+655|Lumina è stato chiuso prima di finire. Riprova.
+656|Lumina non è riuscito a completare questa risposta
+657|Sei offline. Puoi leggere le tue chat e i messaggi partiranno quando torni online.
+658|Vuoi una notifica quando una risposta è pronta, anche con Lumina chiuso?
+659|Attiva
+660|Le notifiche sono attive.
+661|Avvisami quando una risposta è pronta
+662|Le risposte vengono completate anche quando Lumina è chiuso. Ricevi una notifica quando una è pronta.
+663|Per riceverle su iPhone, aggiungi Lumina alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.
+664|Le notifiche sono bloccate per Lumina. Consentile prima nelle impostazioni del browser o del sistema.
+665|Lumina sta rispondendo
+666|Nuova risposta

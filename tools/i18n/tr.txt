@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Bağlantı yok. Tekrar çevrimiçi olduğunda kendiliğinden gönderilir.
+647|Gönderilmeyi bekliyor. Lumina kendiliğinden denemeye devam ediyor.
+648|Diğer cihazından gönderilmeyi bekliyor.
+649|Gönderme
+650|Bu yanıt alınıyor…
+651|Bağlantı yok. Lumina hâlâ yazıyor, döndüğünde yanıt burada olacak.
+652|Lumina hâlâ yazıyor. Uygulamayı kapatabilirsin.
+653|Bu yanıt yarıda kesildi.
+654|Bu yanıt kesintiye uğradı
+655|Lumina bitirmeden kapatıldı. Tekrar dene.
+656|Lumina bu yanıtı tamamlayamadı
+657|Çevrimdışısın. Sohbetlerini okuyabilirsin, mesajlar döndüğünde gönderilir.
+658|Lumina kapalıyken bile bir yanıt hazır olduğunda bildirim almak ister misin?
+659|Aç
+660|Bildirimler açık.
+661|Yanıt hazır olduğunda bana haber ver
+662|Lumina kapalıyken de yanıtlar tamamlanır. Biri hazır olduğunda bildirim al.
+663|iPhone'da almak için Lumina'yı Ana Ekran'a ekle (Paylaş, ardından Ana Ekrana Ekle) ve oradan aç.
+664|Lumina için bildirimler engellenmiş. Önce tarayıcı veya sistem ayarlarından izin ver.
+665|Lumina yanıtlıyor
+666|Yeni yanıt

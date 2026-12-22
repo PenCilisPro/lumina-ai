@@ -66,6 +66,8 @@
     if (opts.connectors) body.connectors = true;
     /* memory across chats: the server adds saved facts unless the user turned it off */
     if (opts.memory) body.memory = opts.memory === "read" ? "read" : true; /* "read": use what's saved, save nothing new */
+    /* the server keeps writing this reply without the page (js/replies.js) */
+    if (opts.reply) body.reply = opts.reply;
     if (opts.agent) body.agent = true;
     if (opts.tools && opts.tools.length) body.tools = opts.tools;
     return body;
@@ -105,6 +107,7 @@
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let ended = false;   /* "[DONE]" came: the whole answer is here */
     for (;;) {
       const step = await reader.read();
       if (step.done) break;
@@ -115,10 +118,12 @@
         buffer = buffer.slice(nl + 1);
         if (line.indexOf("data:") !== 0) continue;
         const data = line.slice(5).trim();
+        if (data === "[DONE]") ended = true;
         if (!data || data === "[DONE]") continue;
         try { onData(JSON.parse(data)); } catch (e) { /* ignore keep-alive fragments */ }
       }
     }
+    return ended;
   }
 
   function httpError(status, body) {
@@ -158,9 +163,18 @@
     if (!res.ok) {
       let text = "";
       try { text = await res.text(); } catch (e) { /* ignore */ }
+      /* the desktop app's own answer when it can't reach Lumina (desktop/main.js) */
+      if (res.status === 502 && errorCode(text) === " (unreachable)") {
+        const e = new Error("network");
+        e.kind = "network";
+        e.cause = "desktop: unreachable";
+        throw e;
+      }
       /* 5xx: the server or the model failed (limits and plans are 4xx) */
       if (res.status >= 500) reportReplyFailure(opts, "HTTP " + res.status + errorCode(text));
-      throw httpError(res.status, text);
+      const e = httpError(res.status, text);
+      e.owned = !!(res.headers && res.headers.get("X-Lumina-Reply"));   /* the server recorded how it ended */
+      throw e;
     }
     return res;
   }
@@ -200,8 +214,10 @@
           if (!flags.noTemperature && /temperature/.test(msg)) {
             flags.noTemperature = true; changed = true;
           }
-          if (changed) continue;
+          /* the reply id is spent on the first try */
+          if (changed) { opts = Object.assign({}, opts, { reply: null }); continue; }
         }
+        if (e.owned && opts.reply && opts.onOwned) opts.onOwned(true);
         throw e;
       }
 
@@ -248,7 +264,9 @@
         flushCalls();
         return;
       }
-      await readSSE(res, function (json) {
+      const owned = !!(res.headers && res.headers.get("X-Lumina-Reply"));
+      if (opts.reply && opts.onOwned) opts.onOwned(owned);
+      const ended = await readSSE(res, function (json) {
         const t = extractDelta(json);
         if (t) opts.onDelta(t);
         const r = extractReasoning(json);
@@ -259,7 +277,7 @@
         if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status, json);
       });
       flushCalls();
-      return;
+      return { ended: ended };
     }
   }
 

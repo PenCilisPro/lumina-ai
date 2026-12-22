@@ -54,6 +54,29 @@
     ], "ai", "responseLength");
   }
 
+  /* Notifications for finished replies (js/replies.js). On an iPhone the
+     browser only offers them to the Home Screen app. */
+  function initReplyNotify() {
+    const R = LM.replies, row = $("row-reply-notify"), box = $("chk-reply-notify"), help = $("reply-notify-help");
+    if (!R || !row) return;
+    function paint() {
+      const st = R.pushStatus();
+      row.hidden = st === "unsupported";
+      box.disabled = st === "ios-install" || st === "denied";
+      box.checked = R.pushOn();
+      if (st === "ios-install") help.textContent = "To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.";
+      if (st === "denied") help.textContent = "Notifications are blocked for Lumina. Allow them in your browser or system settings first.";
+    }
+    paint();
+    box.addEventListener("change", function () {
+      const want = box.checked;
+      box.disabled = true;
+      R.setPush(want).then(function (on) {
+        if (on === want) savedToast();
+      }).catch(function (e) { ui.toast(e.message || "Couldn't turn on notifications.", "error"); }).then(paint);
+    });
+  }
+
   /* ---------------- population ---------------- */
 
   function populate() {
@@ -215,6 +238,7 @@
 
   function init() {
     buildDropdowns();
+    initReplyNotify();
     bindAppearance();
     bindAI();
     bindChat();

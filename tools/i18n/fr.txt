@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Pas de connexion. L'envoi se fera tout seul dès que vous serez de nouveau en ligne.
+647|En attente d'envoi. Lumina réessaie tout seul.
+648|En attente d'envoi depuis votre autre appareil.
+649|Ne pas envoyer
+650|Récupération de cette réponse…
+651|Pas de connexion. Lumina continue d'écrire et la réponse sera ici à votre retour.
+652|Lumina écrit encore. Vous pouvez fermer l'application.
+653|Cette réponse a été écourtée.
+654|Cette réponse a été interrompue
+655|Lumina a été fermé avant la fin. Réessayez.
+656|Lumina n'a pas pu terminer cette réponse
+657|Vous êtes hors ligne. Vous pouvez lire vos discussions, et les messages partiront à votre retour.
+658|Recevoir une notification quand une réponse est prête, même si Lumina est fermé ?
+659|Activer
+660|Les notifications sont activées.
+661|Me prévenir quand une réponse est prête
+662|Les réponses se terminent même quand Lumina est fermé. Recevez une notification quand l'une d'elles est prête.
+663|Pour les recevoir sur iPhone, ajoutez Lumina à l'écran d'accueil (Partager, puis Sur l'écran d'accueil) et ouvrez-le depuis là.
+664|Les notifications sont bloquées pour Lumina. Autorisez-les d'abord dans les réglages du navigateur ou du système.
+665|Lumina répond
+666|Nouvelle réponse

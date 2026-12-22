@@ -51,36 +51,72 @@
     return P.canModel(m) ? m : FLASH;
   }
 
-  /* o: { system, turns, search, connectors, memory, voice, signal, onStatus, onText } -> { text, memorySaved } */
+  /* o: { system, turns, search, connectors, memory, voice, signal, reply, onOwned, onStatus, onText }
+     -> { text, memorySaved, cut: the server goes on writing it without us } */
   async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
     const messages = await LM.attach.buildMessages(o.turns);
     messages.unshift({ role: "system", content: o.system });
-    const out = { text: "", memorySaved: false };
-    await LM.ai.stream({
+    const out = { text: "", memorySaved: false, cut: false };
+    const got = await LM.ai.stream({
       messages: messages, model: model, thinking: "light", temperature: LM.storage.getSettings().ai.temperature,
       maxTokens: LM.config.maxTokens, stream: true, signal: o.signal,
       web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
-      connectors: !!o.connectors, memory: o.memory,
+      connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
       onStatus: function (s) {
+        if (s === "continues") out.cut = true;
         if (s === "memory_updated") out.memorySaved = true;
         if (o.onStatus) o.onStatus(s);
       },
       onDelta: function (d) { out.text += d; if (o.onText) o.onText(out.text); }
     });
-    if (LM.account) LM.account.noteMessage(model, !!out.text);
+    if (got && got.ended === false) out.cut = true;
+    if (LM.account && !(o.reply && out.cut)) LM.account.noteMessage(model, !!out.text);
     return out;
   }
 
-  /* runs fn with the one reply slot taken: abort, time limit and errors in one place */
-  async function writing(t, who, fn) {
-    const me = run = { thread: t, who: who, controller: new AbortController(), stopped: false, talking: false };
-    let late = false;
-    const limit = setTimeout(function () { late = true; me.controller.abort(); }, LM.config.requestTimeout);
+  /* A one-to-one reply goes on without the page (js/replies.js): `m` carries
+     replyId and `pending` until it has its answer. `again`: the server has
+     had it since before this page opened, so only read it. */
+  async function kept(t, m, me, o, again) {
+    const R = LM.replies;
+    let owned = !!again;
+    if (!again) {
+      try {
+        const r = await ask(Object.assign({}, o, {
+          reply: { id: m.replyId, conversation: t.id, title: t.name, app: "bot", source: R.source() },
+          onOwned: function (yes) { owned = yes; R.noteSupport(yes); }
+        }));
+        me.owned = owned;
+        if (!owned || !r.cut) return r;
+      } catch (err) {
+        if (me.stopped || !(owned || /"reply_exists"/.test(err.body || "") || (me.late && R.supported()))) throw err;
+      }
+    }
+    me.owned = true;
+    me.patient();
+    const row = await R.follow(m.replyId, function (r) { if (r.content) o.onText(r.content); }, me.controller.signal);
+    if (row && row.content) o.onText(row.content);
+    if (row && row.status === "stopped") me.stopped = true;
+    if (me.stopped) throw Object.assign(new Error("stopped"), { name: "AbortError" });
+    if (!row) throw Object.assign(new Error("gone"), { friendly: { title: tr("This reply was interrupted"), detail: tr("Lumina was closed before it finished. Try again.") } });
+    if (row.status === "failed") throw Object.assign(new Error("failed"), { friendly: { title: tr("Lumina couldn't finish this reply"), detail: row.error || tr("Try again. This message didn't use any of your limit.") } });
+    return { text: row.content || "", memorySaved: false };
+  }
+
+  /* runs fn with the one reply slot taken: abort, time limit and errors in one place
+     -> null, "stopped", "waiting" (it never left: sent when the connection is back) or an error */
+  async function writing(t, who, fn, replyId) {
+    const me = run = { thread: t, who: who, controller: new AbortController(), stopped: false, talking: false, late: false, replyId: replyId };
+    const limit = setTimeout(function () { me.late = true; me.controller.abort(); }, LM.config.requestTimeout);
+    /* the server is writing: no time limit, only the Stop button */
+    me.patient = function () { clearTimeout(limit); if (me.late) { me.late = false; me.controller = new AbortController(); } };
     refresh();
     try { await fn(me); return null; }
     catch (err) {
-      if (err.name === "AbortError" && me.stopped && !late) return "stopped";
+      if (err.name === "AbortError" && me.stopped && !me.late) return "stopped";
+      if (err.friendly) return err.friendly;
+      if (err.kind === "network" && !callHost && (LM.replies.supported() || LM.replies.offline())) return "waiting";
       /* a plan that ran out: back to Flash, which every plan has */
       if (err.body && /plan_required/.test(err.body) && S.prefs().model !== FLASH) S.setPref({ model: FLASH });
       return (err.luminaDescribe || LM.ai.describeError(err)).friendly;
@@ -113,20 +149,25 @@
   function skillPrompt() { return LM.skillsUI ? LM.skillsUI.promptFor("bot") : ""; }
 
   /* One companion answers the end of its chat.
-     o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message */
-  async function answer(t, o) {
+     o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message
+     `again`: an unfinished message to pick up from the server */
+  async function answer(t, o, again) {
     o = o || {};
     const asked = lastAsk(t), said = asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.call && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP);
-    const m = { id: C.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true };
+    const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
+    const lives = !o.call && !o.checkIn;
+    m.streaming = true;
     if (o.call) m.call = o.call;
-    S.push(t, m);
-    addRow(t, m);
-    let raw = "", saved = false;
+    if (lives && !again) { m.replyId = LM.replies.uuid(); m.pending = "sent"; }
+    if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
+    let raw = "", saved = false, slot = null;
     const err = await writing(t, t.id, async function (me) {
-      const r = await ask({
+      slot = me;
+      const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
+      const r = await send({
         system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages) }), skill,
           o.followUp ? C.FOLLOW_UP : "", o.call ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
         turns: history.map(function (x) { return { role: x.role, content: C.forModel(x), attachments: x.attachments }; }),
@@ -137,9 +178,11 @@
       });
       raw = r.text;
       saved = r.memorySaved;
-    });
+    }, m.replyId);
     delete m.streaming;
     delete m.lookingUp;
+    delete m.pending;
+    if (err === "waiting" && lives) { hold(t, m); return m; }
     const parsed = C.parseActions(C.tidy(raw, !skill));
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
@@ -158,6 +201,7 @@
     if (!err) landed(o.call);
     t.updatedAt = Date.now();
     S.save();
+    if (lives && slot.owned) LM.replies.ended({ id: m.replyId, conversation: "", title: t.name, body: m.content, ok: !m.error });
     updateRow(t, m, true);
     refresh();
     return m;
@@ -206,6 +250,7 @@
         saved = r.memorySaved;
       });
       delete m.streaming;
+      if (err === "waiting") { hold(g, m); return false; }
       const parsed = C.parseActions(raw);
       m.raw = m.content = C.tidy(C.groupVisible(raw, c.name));
       if (o.call) m.content = C.joinLines(m.content);
@@ -248,7 +293,46 @@
   function stop() {
     if (!run) return;
     run.stopped = true;
+    if (run.replyId) LM.replies.stop(run.replyId);
     run.controller.abort();
+  }
+
+  /* ---------- without a connection ----------
+     `held` on your message: it waits here and goes out by itself. */
+  let holdTimer = 0;
+  const all = function () { return S.data.bots.concat(S.data.groups); };
+  const isHeld = function (m) { return m.held; };
+  function hold(t, m) {
+    t.messages = t.messages.filter(function (x) { return x !== m; });
+    const mine = lastAsk(t);
+    if (mine) mine.held = true;
+    S.save();
+    if (shown(t)) render(); else refresh();
+    soon();
+  }
+  /* not offline, but the server can't be reached: look again in a while */
+  function soon() { clearTimeout(holdTimer); if (!LM.replies.offline()) holdTimer = setTimeout(resume, 15000); }
+
+  /* unfinished replies and held messages: on start, and when the connection returns */
+  async function resume() {
+    if (!els.view) return;
+    if (run || callHost) { soon(); return; }
+    for (const t of all()) {
+      const m = t.messages.find(function (x) { return x.pending; });
+      if (m && !run) await LM.replies.lock(m.replyId, function () { return answer(t, {}, m); });
+    }
+    for (const t of all()) {
+      const mine = t.messages.find(isHeld);
+      if (!mine || LM.replies.offline()) continue;
+      if (run || callHost) { soon(); return; }
+      await LM.replies.lock("held-" + mine.id, function () {
+        t.messages.forEach(function (x) { delete x.held; });
+        S.save();
+        if (shown(t)) render();
+        return reply(t);
+      });
+    }
+    await answerWaiting();
   }
 
   /* ================= sending ================= */
@@ -257,11 +341,11 @@
     if (run) {
       m.queued = true;
       if (waiting.indexOf(t) < 0) waiting.push(t);
-    }
+    } else if (LM.replies.offline()) m.held = true;
     S.push(t, m);
     S.seen();
     addRow(t, m);
-    if (m.queued) return Promise.resolve();
+    if (m.queued || m.held) return Promise.resolve();
     return reply(t);
   }
 
@@ -493,6 +577,7 @@
           (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
         (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + te("Looking it up") + "</span></p>" : "") +
         (m.queued ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
+        (m.held && !frozen ? '<p class="bm-small">' + icon("clock") + te("No connection. This sends by itself when you're back online.") + "</p>" : "") +
         (m.reported ? '<p class="bm-small">' + icon("flag") + te("Reported") + "</p>" : "") +
         (m.notes || []).map(function (n) {
           const inner = icon(n.kind === "memory" ? "bulb" : n.kind === "done" ? "check" : "plus") + esc(n.text);
@@ -1007,6 +1092,7 @@
       }
     });
 
+    window.addEventListener("online", resume);
     P.bind(els.pane, function (sub) { showPage("you", sub); }, function () { return ui.page === "tasks"; });
     S.onChange(function (what) {
       if (what === "todos") P.syncTodo();
@@ -1034,7 +1120,7 @@
   }
 
   LM.bot = {
-    init: init, onVisible: onVisible, stop: stop, openFiles: function () { if (ui.tray) ui.tray.open(); },
+    init: init, onVisible: onVisible, stop: stop, start: resume, /* once signed in */ openFiles: function () { if (ui.tray) ui.tray.open(); },
     /* for the other bot files */
     messageEl: messageEl, userName: userName, voiceOf: voiceOf, remove: remove, showCompanions: showCompanions,
     clearAll: function () { stop(); S.data.bots.concat(S.data.groups).forEach(S.clearThread); ui.shownFor = null; showPage("chat"); }

@@ -643,3 +643,24 @@ Back to companions
 Done
 Connectors
 That to-do was deleted.
+No connection. This sends by itself when you're back online.
+Waiting to send. Lumina keeps trying by itself.
+Waiting to be sent from your other device.
+Don't send
+Getting this reply…
+No connection. Lumina is still writing this and it'll be here when you're back.
+Lumina is still writing this. You can close the app.
+This reply was cut short.
+This reply was interrupted
+Lumina was closed before it finished. Try again.
+Lumina couldn't finish this reply
+You're offline. You can read your chats, and messages send when you're back.
+Get a notification when a reply is ready, even with Lumina closed?
+Turn on
+Notifications are on.
+Tell me when a reply is ready
+Replies finish even when Lumina is closed. Get a notification when one is ready.
+To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home Screen) and open it from there.
+Notifications are blocked for Lumina. Allow them in your browser or system settings first.
+Lumina is replying
+New reply

@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Tidak ada koneksi. Ini terkirim sendiri saat kamu kembali online.
+647|Menunggu dikirim. Lumina terus mencoba sendiri.
+648|Menunggu dikirim dari perangkatmu yang lain.
+649|Jangan kirim
+650|Mengambil balasan ini…
+651|Tidak ada koneksi. Lumina masih menulis dan balasannya akan ada di sini saat kamu kembali.
+652|Lumina masih menulis. Kamu boleh menutup aplikasi.
+653|Balasan ini terpotong.
+654|Balasan ini terhenti
+655|Lumina ditutup sebelum selesai. Coba lagi.
+656|Lumina tidak bisa menyelesaikan balasan ini
+657|Kamu sedang offline. Kamu tetap bisa membaca obrolan, dan pesan terkirim saat kamu kembali.
+658|Dapatkan notifikasi saat balasan siap, meski Lumina ditutup?
+659|Aktifkan
+660|Notifikasi aktif.
+661|Beri tahu saya saat balasan siap
+662|Balasan tetap selesai meski Lumina ditutup. Dapatkan notifikasi saat balasan siap.
+663|Untuk mendapatkannya di iPhone, tambahkan Lumina ke Layar Utama (Bagikan, lalu Tambahkan ke Layar Utama) dan buka dari sana.
+664|Notifikasi untuk Lumina diblokir. Izinkan dulu di pengaturan browser atau sistem.
+665|Lumina sedang membalas
+666|Balasan baru

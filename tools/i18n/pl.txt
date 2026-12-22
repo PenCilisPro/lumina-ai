@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Brak połączenia. Wyśle się samo, gdy wrócisz do sieci.
+647|Czeka na wysłanie. Lumina sama ponawia próby.
+648|Czeka na wysłanie z Twojego drugiego urządzenia.
+649|Nie wysyłaj
+650|Pobieranie tej odpowiedzi…
+651|Brak połączenia. Lumina nadal pisze, a odpowiedź będzie tu, gdy wrócisz.
+652|Lumina nadal pisze. Możesz zamknąć aplikację.
+653|Ta odpowiedź została ucięta.
+654|Ta odpowiedź została przerwana
+655|Lumina została zamknięta przed ukończeniem. Spróbuj ponownie.
+656|Lumina nie mogła dokończyć tej odpowiedzi
+657|Jesteś offline. Możesz czytać czaty, a wiadomości wyślą się, gdy wrócisz.
+658|Otrzymać powiadomienie, gdy odpowiedź będzie gotowa, nawet przy zamkniętej Luminie?
+659|Włącz
+660|Powiadomienia są włączone.
+661|Powiadom mnie, gdy odpowiedź będzie gotowa
+662|Odpowiedzi kończą się nawet wtedy, gdy Lumina jest zamknięta. Otrzymaj powiadomienie, gdy któraś będzie gotowa.
+663|Aby otrzymywać je na iPhonie, dodaj Luminę do ekranu początkowego (Udostępnij, potem Do ekranu początkowego) i otwieraj ją stamtąd.
+664|Powiadomienia dla Luminy są zablokowane. Najpierw zezwól na nie w ustawieniach przeglądarki lub systemu.
+665|Lumina odpowiada
+666|Nowa odpowiedź

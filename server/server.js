@@ -125,6 +125,7 @@ const STATIC_ROUTES = [
   "/js/bot-pages.js", "js/bot-pages.js",
   "/js/bot-emoji.js", "js/bot-emoji.js",
   "/js/sync.js", "js/sync.js",
+  "/js/replies.js", "js/replies.js",
   "/js/remote.js", "js/remote.js",
   "/js/computer-settings.js", "js/computer-settings.js",
   "/js/tasks.js", "js/tasks.js",

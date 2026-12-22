@@ -643,3 +643,24 @@
 643|Done
 644|Connectors
 645|That to-do was deleted.
+646|Keine Verbindung. Wird automatisch gesendet, sobald du wieder online bist.
+647|Wartet auf das Senden. Lumina versucht es von selbst weiter.
+648|Wartet darauf, von deinem anderen Gerät gesendet zu werden.
+649|Nicht senden
+650|Antwort wird geladen…
+651|Keine Verbindung. Lumina schreibt noch weiter, und die Antwort ist hier, wenn du zurück bist.
+652|Lumina schreibt noch. Du kannst die App schließen.
+653|Diese Antwort wurde vorzeitig beendet.
+654|Diese Antwort wurde unterbrochen
+655|Lumina wurde geschlossen, bevor die Antwort fertig war. Versuche es erneut.
+656|Lumina konnte diese Antwort nicht fertigstellen
+657|Du bist offline. Du kannst deine Chats lesen, und Nachrichten werden gesendet, wenn du zurück bist.
+658|Benachrichtigung erhalten, wenn eine Antwort fertig ist, auch wenn Lumina geschlossen ist?
+659|Einschalten
+660|Benachrichtigungen sind an.
+661|Bescheid geben, wenn eine Antwort fertig ist
+662|Antworten werden auch fertig, wenn Lumina geschlossen ist. Erhalte eine Benachrichtigung, wenn eine bereit ist.
+663|Um sie auf dem iPhone zu erhalten, füge Lumina zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffne es von dort.
+664|Benachrichtigungen sind für Lumina blockiert. Erlaube sie zuerst in den Browser- oder Systemeinstellungen.
+665|Lumina antwortet
+666|Neue Antwort

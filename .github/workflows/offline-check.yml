@@ -1,0 +1,66 @@
+# Closes Lumina and cuts its connection for real, in Chrome and in the
+# desktop app (tools/offline-check.js): replies must finish on the server,
+# messages written offline must go out later, once. Everything runs on the
+# machine itself: nothing real is signed in to and no model is called.
+name: Offline check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "js/replies.js"
+      - "js/chat.js"
+      - "js/bot.js"
+      - "js/api.js"
+      - "js/sync.js"
+      - "js/storage.js"
+      - "sw.js"
+      - "server/replies.js"
+      - "supabase/migrations/*_lumina_replies.sql"
+      - "desktop/main.js"
+      - "desktop/preload.js"
+      - "tools/offline-check.js"
+      - ".github/workflows/offline-check.yml"
+
+permissions:
+  contents: write  # only to push the screenshots/offline-<app> branches
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - name: Desktop app
+        if: matrix.app == 'desktop'
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npm run prepare-web
+      - run: xvfb-run -a node tools/offline-check.js ${{ matrix.app }} shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-check-${{ matrix.app }}
+          path: shots
+      - name: Keep the shots on screenshots/offline-${{ matrix.app }}-${{ github.event.number || github.run_id }}
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true   # only pictures
+        run: |
+          cd shots
+          git init -q -b shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json   # pictures don't need a Vercel build
+          git add -A
+          git commit -qm "Offline check for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "shots:refs/heads/screenshots/offline-${{ matrix.app }}-${{ github.event.number || github.run_id }}"

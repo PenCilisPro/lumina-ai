@@ -11,8 +11,6 @@
     conversation: null,
     generating: false,
     controller: null,
-    userAborted: false,
-    timedOut: false,
     editingMessageId: null,
     modelDD: null,
     skillDD: null,
@@ -189,6 +187,9 @@
     LM.attach.openViewer(msg && (msg.attachments || []).find(function (a) { return a.id === attId; }));
   }
 
+  /* messages are left alone by js/i18n.js, so Lumina's own notes in them are translated here */
+  function tr(s) { return ui.escapeHtml(LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s); }
+
   function buildAssistantInner(msg) {
     let html = "";
 
@@ -222,6 +223,17 @@
         "</div>";
     }
 
+    /* waiting for a connection, here or on the device it was written on */
+    if (msg.pending === "queued" && !msg.streaming) {
+      const mine = !!R.box.get(msg.replyId);
+      html += '<div class="reply-wait msg-queued" role="status"><span>' + tr(mine
+        ? (R.offline() ? "No connection. This sends by itself when you're back online." : "Waiting to send. Lumina keeps trying by itself.")
+        : "Waiting to be sent from your other device.") + "</span>" +
+        (mine ? '<button type="button" class="msg-wait-btn" data-action="cancel-queued" data-id="' + msg.id + '">' + tr("Don't send") + "</button>" : "") + "</div>";
+    } else if (msg.pending === "sent" && !msg.streaming) {
+      html += '<div class="thinking-status" role="status"><span class="thinking-dot"></span> ' + tr("Getting this reply…") + "</div>";
+    }
+
     /* generic thinking pulse before anything arrives */
     if (msg.streaming && !msg.content && !msg.reasoning && !msg.statusText) {
       html +=
@@ -237,6 +249,14 @@
       html += LM.markdown.render(msg.content);
     }
 
+    if (msg.streaming && msg.connectionLost) {
+      html += '<div class="reply-wait" role="status"><span>' + tr(R.offline()
+        ? "No connection. Lumina is still writing this and it'll be here when you're back."
+        : "Lumina is still writing this. You can close the app.") + "</span></div>";
+    }
+    if (msg.cut && !msg.streaming) {
+      html += '<div class="stopped-note">' + tr("This reply was cut short.") + "</div>";
+    }
     if (msg.stopped && !msg.streaming) {
       html += '<div class="stopped-note">Generation stopped.</div>';
     }
@@ -244,8 +264,8 @@
     if (msg.error) {
       html +=
         '<div class="msg-error" role="alert">' +
-          "<strong>" + ui.escapeHtml(msg.error.title) + "</strong>" +
-          "<p>" + ui.escapeHtml(msg.error.detail) + "</p>" +
+          "<strong>" + tr(msg.error.title) + "</strong>" +
+          "<p>" + tr(msg.error.detail) + "</p>" +
           (msg.error.action === "upgrade" ? '<button type="button" class="btn btn-primary msg-error-cta" data-upgrade>See plans</button>' : "") +
           (msg.errorTech && msg.error.action !== "upgrade" ? '<details class="error-details"><summary>Details</summary><pre>' + ui.escapeHtml(msg.errorTech) + "</pre></details>" : "") +
         "</div>";
@@ -261,7 +281,7 @@
       fadeNewText(contentEl, msg);
       if (!msg.streaming) setTimeout(function () { fades.delete(msg.id); }, FADE_MS);
     }
-    footEl.innerHTML = msg.streaming ? "" : actionsHtml(msg);
+    footEl.innerHTML = msg.streaming || msg.pending ? "" : actionsHtml(msg);
   }
 
   /* ================= fade-in streaming =================
@@ -273,7 +293,7 @@
      restarting or popping in.                                         */
   const FADE_MS = 650;
   const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
-  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .katex-mathml";
+  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .reply-wait, .katex-mathml";
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fadeNewText(contentEl, msg) {
@@ -489,7 +509,7 @@
       note.innerHTML = 'Backend not configured — set <code>backend.chatUrl</code> in js/config.js or in <a href="settings.html">Settings → API</a>.';
       note.classList.add("warn");
     } else {
-      note.textContent = "";
+      note.textContent = R.offline() ? "You're offline. You can read your chats, and messages send when you're back." : "";
       note.classList.remove("warn");
     }
   }
@@ -501,6 +521,7 @@
     chat.conversation = null;
     chat.pendingProjectId = null;  /* js/projects.js sets it for "New chat in this project" */
     renderAll();
+    syncComposer();
     updateModelControls();
     els.input.value = "";
     autoGrow();
@@ -512,12 +533,13 @@
   }
 
   function openConversation(id) {
-    if (chat.generating) stopGeneration();
     const conv = LM.storage.getConversation(id);
     if (!conv) return;
     cancelEdit();
     chat.conversation = conv;
+    fresh.delete(id);
     renderAll();
+    syncComposer();
     updateModelControls();
     if (LM.app) { LM.app.setActiveConversation(id); LM.app.closeDrawer(); }
     if (LM.projects) LM.projects.refreshChip();
@@ -571,54 +593,204 @@
     const attachments = await chat.tray.take();
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
     if (attachments.length) userMsg.attachments = attachments;
+    prune(conv);          /* a message still waiting to go out: one reply answers both */
     conv.messages.push(userMsg);
 
     if (settings().chat.autoName && (conv.messages.length === 1 || conv.title === "New Chat")) {
       conv.title = LM.markdown.titleFrom(text || attachments[0].name, 48);
     }
     persist();
-    appendMessageEl(userMsg);
+    if (els.messages.querySelector(".msg-queued")) renderAll(); else appendMessageEl(userMsg);
     els.input.value = "";
     autoGrow();
     refreshSendButton();
     await runAssistant();
   }
 
-  async function runAssistant() {
+  /* ================= writing a reply =================
+     One reply at a time per chat; other chats carry on meanwhile. The
+     server owns the reply (js/replies.js), so closing the page, switching
+     chats or losing the connection doesn't end it: only Stop does.
+
+     A reply that isn't finished is marked on its message, which is saved
+     and synced like any other:
+       replyId   the server's id for it
+       pending   "sent"    the server has it (or had it when this was saved)
+                 "queued"  waiting on this device for a connection
+     Whichever device looks next replaces the mark with the finished text. */
+  const R = LM.replies;
+  const runs = new Map();          /* conversation id -> { conv, msg, entry, ... } */
+  const fresh = new Set();         /* chats with a reply you haven't opened yet */
+  const FOREIGN_GIVE_UP = 15 * 60 * 1000;
+  let retryTimer = 0;
+  let retries = 0;
+
+  function runOf(conv) { return conv ? runs.get(conv.id) || null : null; }
+  function isOpen(conv) { return !!(conv && chat.conversation && chat.conversation.id === conv.id); }
+  function hasConnectors() { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } }
+
+  /* the composer shows Stop only for the chat that is open */
+  function syncComposer() {
+    const run = runOf(chat.conversation);
+    chat.controller = run ? run.controller : null;
+    setGenerating(!!run);
+  }
+
+  function runAssistant() {
     const conv = chat.conversation;
-    if (!conv) return;
-    const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true };
+    if (!conv || runOf(conv)) return Promise.resolve();
+    prune(conv);
+    const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: R.uuid(), pending: "sent" };
     conv.messages.push(aiMsg);
-    const el = appendMessageEl(aiMsg);
-    setGenerating(true);
-
-    chat.userAborted = false;
-    chat.timedOut = false;
-    chat.controller = new AbortController();
-    const timeoutId = setTimeout(function () {
-      chat.timedOut = true;
-      chat.controller.abort();
-    }, LM.config.requestTimeout);
-
+    const entry = {
+      id: aiMsg.replyId, conv: conv.id, msg: aiMsg.id, at: Date.now(), sent: false, tried: false,
+      opts: {
+        model: LM.ai.resolveModelId(conv.model || currentModelName()), thinking: currentThinking(),
+        web_search: !!chat.webSearch, deep_think: !!chat.deepThink, connectors: hasConnectors()
+      }
+    };
+    appendMessageEl(aiMsg);
     chat._stickBottom = true;
+    return drive(conv, aiMsg, entry);
+  }
+
+  /* messages were cut out of the chat (edit, resend, regenerate, another
+     message before the last one went out): forget what was queued for them */
+  function prune(conv) {
+    conv.messages = conv.messages.filter(function (m) { return !(m.pending === "queued" && R.box.get(m.replyId)); });
+    R.box.all().forEach(function (e) {
+      if (e.conv !== conv.id || conv.messages.some(function (m) { return m.id === e.msg; })) return;
+      R.box.drop(e.id);
+      if (e.tried) R.stop(e.id);
+    });
+  }
+
+  /* Runs one reply to its end, or until it has to wait for a connection.
+     entry.foreign: another device sent it, this page only reads it.   */
+  function drive(conv, msg, entry) {
+    if (runs.has(conv.id)) return Promise.resolve();
+    const run = { conv: conv, msg: msg, entry: entry, controller: new AbortController(), userStopped: false, busyTries: 0 };
+    runs.set(conv.id, run);
+    msg.streaming = true;
+    if (!entry.foreign) R.box.put(entry);
+    if (isOpen(conv)) { refreshMessageEl(msg); syncComposer(); }
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+    return R.lock(entry.id, async function () {
+      let next = entry.sent ? "follow" : "send";
+      let resent = false;
+      while (next === "send" || next === "follow") {
+        if (next === "send") next = await sendOnce(run);
+        else {
+          next = await followOnce(run);
+          if (next === "gone" && !entry.foreign && R.supported() && !resent) { resent = true; next = "send"; }
+        }
+      }
+      if (next === "gone") {
+        if (entry.foreign && Date.now() - msg.createdAt < FOREIGN_GIVE_UP) { release(run); return; }
+        msg.error = { title: "This reply was interrupted", detail: "Lumina was closed before it finished. Try again." };
+        finish(run, true);
+      }
+    }).catch(function (e) {
+      console.error("[lumina] reply", e);
+    }).then(function () {
+      if (runs.get(conv.id) === run) release(run);      /* another tab has it */
+    });
+  }
+
+  /* let go of a reply without ending it */
+  function release(run) {
+    runs.delete(run.conv.id);
+    delete run.msg.streaming;
+    delete run.msg.statusText;
+    delete run.msg.connectionLost;
+    if (isOpen(run.conv)) { refreshMessageEl(run.msg); syncComposer(); }
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+  }
+
+  /* no connection: keep the message and send it when there is one */
+  function queue(run) {
+    run.entry.sent = false;
+    R.box.put(run.entry);
+    run.msg.pending = "queued";
+    run.msg.content = "";
+    delete run.msg.reasoning;
+    release(run);
+    saveChat(run.conv);
+    retryLater();
+    return "queued";
+  }
+  function retryLater() {
+    clearTimeout(retryTimer);
+    if (R.offline()) return;        /* the "online" event does it */
+    retryTimer = setTimeout(resume, Math.min(60000, 5000 * Math.pow(2, retries++)));
+  }
+
+  function saveChat(conv) {
+    if (LM.storage.getConversation(conv.id) && settings().chat.saveHistory) LM.storage.saveConversation(conv);
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+  }
+
+  /* fromServer: the text came from the server's copy, so another device may
+     have written the same thing already (see storage.settleConversation) */
+  function finish(run, fromServer) {
+    const conv = run.conv, msg = run.msg;
+    runs.delete(conv.id);
+    R.box.drop(run.entry.id);
+    delete msg.pending;
+    delete msg.statusText;
+    msg.streaming = false;
+    delete msg.connectionLost;
+    if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || msg.createdAt);
+    if (!isOpen(conv) && !msg.stopped) fresh.add(conv.id);
+    if (isOpen(conv)) { syncComposer(); refreshMessageEl(msg); scrollToBottom(); }
+    /* deleted while it was being written: stays deleted */
+    if (!LM.storage.getConversation(conv.id)) { if (LM.app) LM.app.refreshSidebar(); return "end"; }
+    if (fromServer) LM.storage.settleConversation(conv);
+    else saveChat(conv);
+    if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+    if (run.owned || fromServer) R.ended({ id: run.entry.id, conversation: conv.id, title: conv.title, body: msg.content, ok: !msg.error });
+    if (document.hidden && run.owned) askWhenBack = conv.id;
+    return "end";
+  }
+
+  /* -> "end" | "follow" | "queued" */
+  async function sendOnce(run) {
+    const conv = run.conv, aiMsg = run.msg, entry = run.entry, o = entry.opts;
+    if (R.offline()) return queue(run);
+    const known = R.supported();
+    aiMsg.pending = "sent";
+    aiMsg.content = "";
+    delete aiMsg.error;
+    entry.sent = true;
+    entry.tried = true;
+    R.box.put(entry);
+    saveChat(conv);
+
+    let timedOut = false;
+    let continues = false;
+    let upstreamError = false;
+    const timeoutId = setTimeout(function () { timedOut = true; run.controller.abort(); }, LM.config.requestTimeout);
     try {
-      const payload = await LM.ai.buildPayload(conv, settings());
-      aiMsg.via = describeReaders(payload);
+      const at = conv.messages.indexOf(aiMsg);
+      const payload = await LM.ai.buildPayload(Object.assign({}, conv, { messages: conv.messages.slice(0, at < 0 ? undefined : at) }), settings());
+      aiMsg.via = describeReaders(conv, payload);
       if (aiMsg.via) scheduleStreamRender(aiMsg);
-      await LM.ai.stream({
+      const got = await LM.ai.stream({
         messages: payload,
-        model: LM.ai.resolveModelId(conv.model || currentModelName()),
-        thinking: currentThinking(),
+        model: o.model,
+        thinking: o.thinking,
         temperature: settings().ai.temperature,
         maxTokens: LM.config.maxTokens,
         stream: !!settings().ai.streaming,
-        web_search: !!chat.webSearch,
-        deep_think: !!chat.deepThink,
+        web_search: o.web_search,
+        deep_think: o.deep_think,
         /* Settings → Connectors: only sent while something is connected */
-        connectors: (function () { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } })(),
+        connectors: o.connectors,
         /* Settings → Memory: the server checks whether it's on for this account */
         memory: true,
-        signal: chat.controller.signal,
+        reply: { id: entry.id, conversation: conv.id, title: conv.title, app: "chat", source: R.source() },
+        signal: run.controller.signal,
+        onOwned: function (yes) { run.owned = yes; R.noteSupport(yes); retries = 0; },
         onDelta: function (t) {
           if (!aiMsg.content && aiMsg.reasoning) {
             aiMsg.thinkMs = Date.now() - (aiMsg.thinkStart || aiMsg.createdAt);
@@ -626,7 +798,7 @@
           aiMsg.content += t;
           aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
-          if (chat.onVoiceDelta) chat.onVoiceDelta(t);
+          if (chat.onVoiceDelta && isOpen(conv)) chat.onVoiceDelta(t);
         },
         onReason: function (t) {
           if (!aiMsg.reasoning) aiMsg.thinkStart = Date.now();
@@ -641,19 +813,20 @@
             aiMsg.tools = (aiMsg.tools || []).concat(String((raw && raw.tool) || "")).slice(-20);
           }
           else if (s === "tools_done" && aiMsg.tools && aiMsg.tools.length) {
-            const used = aiMsg.tools.filter(function (t, i, a) { return t && a.indexOf(t) === i; });
-            aiMsg.via = (aiMsg.via ? aiMsg.via + " · " : "") + "Used " + used.slice(0, 4).join(", ") + (used.length > 4 ? " and " + (used.length - 4) + " more" : "");
+            noteTools(aiMsg);
             aiMsg.statusText = null;
           }
-          else if (s === "upstream_error") aiMsg.upstreamError = true;
+          else if (s === "continues") continues = true;
+          else if (s === "upstream_error") upstreamError = true;
           else if (s === "memory_updated") aiMsg.memoryUpdated = true;
           else aiMsg.statusText = null;
           scheduleStreamRender(aiMsg);
         }
       });
-      aiMsg.streaming = false;
-      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(conv.model || currentModelName()), !!aiMsg.content);
-      if (!aiMsg.content && aiMsg.upstreamError && !aiMsg.error) {
+      /* the server is still at it, or the answer was cut short on its way here */
+      if (run.owned && !upstreamError && (continues || (got && got.ended === false))) return "follow";
+      if (LM.account) LM.account.noteMessage(o.model, !!aiMsg.content);
+      if (!aiMsg.content && upstreamError) {
         aiMsg.error = {
           title: "The backend reported an error mid-request.",
           detail: "The AI provider failed while streaming. Try again — you can also regenerate this response."
@@ -664,44 +837,202 @@
         aiMsg.errorTech = "Backend stream ended without any text deltas.";
       }
     } catch (err) {
-      aiMsg.streaming = false;
-      if (err.name === "AbortError" && chat.userAborted && !chat.timedOut) {
+      if (run.userStopped) {
         aiMsg.stopped = true;
         if (!aiMsg.content) {
           aiMsg.error = { title: "Generation stopped", detail: "You stopped this response before any text was generated." };
         }
-      } else {
-        const d = err.luminaDescribe || LM.ai.describeError(err);
-        aiMsg.error = d.friendly;
-        aiMsg.errorTech = d.tech;
+        return finish(run);
       }
+      if (run.owned) return "follow";                               /* the connection dropped part way */
+      const code = replyCode(err);
+      if (code === "reply_exists") { run.owned = true; return "follow"; }
+      /* the same id again is safe where the server keeps replies */
+      if (code === "try_again" && run.busyTries++ < 3) {
+        await R.pause(1500 * run.busyTries, run.controller.signal);
+        return run.userStopped ? finish(run) : "send";
+      }
+      if (err.kind === "network" && (R.offline() || known)) return queue(run);
+      if (code === "too_many_replies" && entry.waited) return queue(run);
+      if (timedOut && known) return "follow";
+      const d = err.luminaDescribe || LM.ai.describeError(err);
+      aiMsg.error = d.friendly;
+      aiMsg.errorTech = d.tech;
     } finally {
       clearTimeout(timeoutId);
-      chat.controller = null;
-      if (aiMsg.reasoning && !aiMsg.thinkMs) {
-        aiMsg.thinkMs = Date.now() - (aiMsg.thinkStart || aiMsg.createdAt);
+      if (timedOut && !run.userStopped) run.controller = new AbortController();
+      if (isOpen(conv)) chat.controller = run.controller;
+    }
+    return finish(run);
+  }
+
+  function replyCode(err) {
+    try { return String(JSON.parse(err.body).error.code || ""); } catch (e) { return ""; }
+  }
+
+  function noteTools(msg) {
+    const used = (msg.tools || []).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+    if (!used.length) return;
+    msg.via = (msg.via ? msg.via + " · " : "") + "Used " + used.slice(0, 4).join(", ") + (used.length > 4 ? " and " + (used.length - 4) + " more" : "");
+  }
+
+  /* reads the reply from the server until it has ended. -> "end" | "gone" */
+  async function followOnce(run) {
+    const msg = run.msg;
+    msg.connectionLost = true;
+    msg.streaming = true;
+    if (isOpen(run.conv)) refreshMessageEl(msg);
+    const row = await R.follow(run.entry.id, function (r) {
+      let voice = "";
+      if (r.content && r.content.length > msg.content.length) {
+        if (r.content.indexOf(msg.content) === 0) voice = r.content.slice(msg.content.length);
+        msg.content = r.content;
       }
-      aiMsg.statusText = null;
-      setGenerating(false);
-      refreshMessageEl(aiMsg);
-      conv.updatedAt = Date.now();
-      persist();
-      scrollToBottom();
+      if (r.reasoning && r.reasoning.length > (msg.reasoning || "").length) msg.reasoning = r.reasoning;
+      scheduleStreamRender(msg);
+      if (voice && chat.onVoiceDelta && isOpen(run.conv)) chat.onVoiceDelta(voice);
+    }, run.controller.signal);
+    if (run.userStopped) {
+      msg.stopped = true;
+      if (!msg.content) msg.error = { title: "Generation stopped", detail: "You stopped this response before any text was generated." };
+      return finish(run, true);
+    }
+    if (!row) return "gone";
+    take(msg, row);
+    if (LM.account && !run.entry.foreign) LM.account.noteMessage(run.entry.opts.model, !!msg.content);
+    return finish(run, true);
+  }
+
+  /* a finished row becomes the message */
+  function take(msg, row) {
+    const meta = row.meta || {};
+    if (row.content) msg.content = row.content;
+    if (row.reasoning) msg.reasoning = row.reasoning;
+    if (meta.memory) msg.memoryUpdated = true;
+    if (meta.tools && meta.tools.length && !msg.tools) { msg.tools = meta.tools; noteTools(msg); }
+    if (meta.cut) msg.cut = true;
+    delete msg.error;
+    if (row.status === "stopped") {
+      msg.stopped = true;
+      if (!msg.content) msg.error = { title: "Generation stopped", detail: "You stopped this response before any text was generated." };
+    } else if (row.status === "failed") {
+      msg.error = { title: "Lumina couldn't finish this reply", detail: row.error || "Try again. This message didn't use any of your limit." };
+      msg.errorTech = row.error_code || "";
     }
   }
 
-  function describeReaders(payload) {
-    const msgs = chat.conversation.messages;
+  /* Picks up everything left unfinished: on start, after each sync, and
+     when the connection returns. */
+  let resuming = false;
+  async function resume() {
+    if (resuming || !settings()) return;
+    resuming = true;
+    try {
+      R.flushStops();
+      R.box.all().forEach(function (e) {         /* its chat was deleted */
+        if (runs.has(e.conv) || LM.storage.getConversation(e.conv)) return;
+        R.box.drop(e.id);
+        if (e.tried) R.stop(e.id);
+      });
+      const others = [];
+      const mine = [];
+      LM.storage.listConversations().forEach(function (conv) {
+        if (runs.has(conv.id)) return;
+        conv.messages.forEach(function (msg) {
+          if (!msg || !msg.pending) return;
+          const entry = R.box.get(msg.replyId);
+          if (entry) mine.push({ conv: conv, msg: msg, entry: entry });
+          else if (msg.replyId) others.push({ conv: conv, msg: msg });
+        });
+      });
+      mine.sort(function (a, b) { return a.entry.at - b.entry.at; });
+      /* two at a time: a plan only allows so many replies at once */
+      const waiting = mine.filter(function (x) { return x.entry.sent || !R.offline(); });
+      const work = function () {
+        const x = waiting.shift();
+        if (!x) return Promise.resolve();
+        if (!x.entry.sent) x.entry.waited = true;
+        return drive(x.conv, x.msg, x.entry).then(work);
+      };
+      Promise.all([work(), work()]);
+      if (others.length && !R.offline()) await settleOthers(others);
+    } catch (e) { /* offline or signed out: the next sync tries again */ }
+    finally { resuming = false; }
+  }
+
+  /* replies another device asked for */
+  async function settleOthers(list) {
+    const rows = await R.rows(list.map(function (x) { return x.msg.replyId; }));
+    list.forEach(function (x) {
+      if (runs.has(x.conv.id) || !x.msg.pending) return;
+      const row = rows[x.msg.replyId];
+      if (row && row.status === "running" || isOpen(x.conv) && row) {
+        drive(x.conv, x.msg, { id: x.msg.replyId, conv: x.conv.id, msg: x.msg.id, sent: true, foreign: true });
+        return;
+      }
+      if (row) take(x.msg, row);
+      else if (x.msg.pending === "sent" && Date.now() - x.msg.createdAt > FOREIGN_GIVE_UP) {
+        x.msg.error = { title: "This reply was interrupted", detail: "Lumina was closed before it finished. Try again." };
+      } else return;
+      delete x.msg.pending;
+      LM.storage.settleConversation(x.conv);
+      if (isOpen(x.conv)) refreshMessageEl(x.msg); else fresh.add(x.conv.id);
+      if (LM.app) LM.app.refreshSidebar();
+    });
+  }
+
+  /* a queued message you'd rather not send */
+  function cancelQueued(messageId) {
+    const conv = chat.conversation;
+    const msg = conv && conv.messages.find(function (m) { return m.id === messageId; });
+    if (!msg || msg.pending !== "queued") return;
+    const entry = R.box.get(msg.replyId);
+    R.box.drop(msg.replyId);
+    if (entry && entry.tried) R.stop(msg.replyId);
+    conv.messages = conv.messages.filter(function (m) { return m !== msg; });
+    renderAll();
+    persist();
+  }
+
+  /* offered once: a reply ended while Lumina was in the background */
+  let askWhenBack = null;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (runs.size && LM.storage.getSettings()) LM.storage.keep(); return; }
+    if (askWhenBack && R.shouldAsk() && els.notify) els.notify.hidden = false;
+    askWhenBack = null;
+  });
+  window.addEventListener("pagehide", function () { if (runs.size) LM.storage.keep(); });
+  window.addEventListener("online", function () { retries = 0; resume(); updateApiNote(); });
+  window.addEventListener("offline", updateApiNote);
+
+  /* open a chat from a notification or a link: #chat=<id> */
+  async function openLinked(id) {
+    if (!id) { if (LM.app) LM.app.switchView("bot"); return; }      /* Lumina Bot's chats have no address */
+    if (LM.app && document.body.dataset.view !== "chat") LM.app.switchView("chat");
+    if (!LM.storage.getConversation(id) && LM.sync) await LM.sync.pull();
+    if (LM.storage.getConversation(id)) openConversation(id);
+    resume();
+  }
+  function checkHash() {
+    const m = /^#chat=([^&]+)/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    openLinked(decodeURIComponent(m[1]));
+  }
+
+  function describeReaders(conv, payload) {
+    const msgs = conv.messages;
     let lastUser = null;
     for (let i = msgs.length - 1; i >= 0; i--) { if (msgs[i].role === "user") { lastUser = msgs[i]; break; } }
     return LM.attach.describeReaders(lastUser, payload);
   }
 
   function stopGeneration() {
-    if (chat.controller) {
-      chat.userAborted = true;
-      chat.controller.abort();
-    }
+    const run = runOf(chat.conversation);
+    if (!run || run.userStopped) return;
+    run.userStopped = true;
+    R.stop(run.entry.id);
+    run.controller.abort();
   }
 
   function regenerate(messageId) {
@@ -788,6 +1119,8 @@
     }
     const attBtn = e.target.closest("[data-att-open]");
     if (attBtn) { openViewer(attBtn.dataset.msg, attBtn.dataset.attOpen); return; }
+    const waitBtn = e.target.closest("[data-action='cancel-queued']");
+    if (waitBtn) { cancelQueued(waitBtn.dataset.id); return; }
     const actionBtn = e.target.closest(".msg-action");
     if (!actionBtn) return;
     const id = actionBtn.dataset.id;
@@ -929,7 +1262,8 @@
       skillChipLabel: document.getElementById("skill-chip-label"),
       editBanner: document.getElementById("edit-banner"),
       editCancel: document.getElementById("edit-cancel"),
-      apiNote: document.getElementById("api-note")
+      apiNote: document.getElementById("api-note"),
+      notify: document.getElementById("reply-notify")
     };
 
     /* model + effort picker (top bar) */
@@ -1060,6 +1394,21 @@
       updateModelControls();
     });
 
+    els.notify.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-notify]");
+      if (!b) return;
+      els.notify.hidden = true;
+      if (b.dataset.notify !== "on") { R.dontAsk(); return; }
+      R.setPush(true).then(function (on) {
+        if (on) ui.toast("Notifications are on.", "ok"); else R.dontAsk();
+      }).catch(function (err) { ui.toast(err.message || "Couldn't turn on notifications.", "error"); });
+    });
+    window.addEventListener("hashchange", checkHash);
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
+      if (e.data && e.data.type === "lumina-chat" && e.data.id) openLinked(String(e.data.id));
+    });
+    if (window.luminaDesktop && window.luminaDesktop.onOpenChat) window.luminaDesktop.onOpenChat(function (id) { openLinked(String(id)); });
+
     updateModelControls();
     updateThinkingControl();
     updateSkillControl();
@@ -1099,6 +1448,12 @@
   chat.openConversation = openConversation;
   chat.stopGeneration = stopGeneration;
   chat.updateApiNote = updateApiNote;
+  chat.resume = resume;
+  chat.openLinked = openLinked;
+  /* after sign-in: pick up what was left, then the chat a notification named */
+  chat.start = function () { resume(); checkHash(); };
+  chat.isRunning = function (id) { return runs.has(id); };
+  chat.isFresh = function (id) { return fresh.has(id); };
   chat.isActive = function (id) { return !!(chat.conversation && chat.conversation.id === id); };
 
   LM.chat = chat;

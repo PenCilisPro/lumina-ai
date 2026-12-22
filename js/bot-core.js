@@ -143,9 +143,10 @@
     };
   }
 
-  /* messages a reload cut off mid-reply */
+  /* messages a reload cut off mid-reply. One the server is still writing
+     (`pending`) stays, and js/bot.js picks it up again. */
   function settle(messages) {
-    return messages.filter(function (m) { return !(m.role === "assistant" && m.streaming && !m.content); })
+    return messages.filter(function (m) { return !(m.role === "assistant" && m.streaming && !m.content && !m.pending); })
       .map(function (m) { delete m.streaming; delete m.queued; return m; });
   }
 
@@ -381,7 +382,7 @@
     return "(Replying to " + who + ": \"" + q.text + "\")\n" + body;
   }
 
-  function usable(m) { return !m.error && !m.streaming && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length)); }
+  function usable(m) { return !m.error && !m.streaming && !m.pending && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length)); }
 
   /* not if it (or anyone) reacted to one of your last four messages */
   function canReact(messages) {

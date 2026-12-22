@@ -524,6 +524,32 @@
   font-style: italic;
 }
 
+/* a reply waiting for a connection, or going on without this page */
+.reply-wait, .reply-notify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.reply-wait { margin-top: 6px; }
+.reply-notify { justify-content: center; padding: 8px 12px 0; }
+.reply-wait[hidden], .reply-notify[hidden] { display: none; }
+.msg-wait-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  padding: 5px 13px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.msg-wait-btn:hover { background: var(--bg-hover); }
+.msg-wait-btn.on { border-color: var(--accent-primary); }
+
 /* ================= error cards ================= */
 
 .msg-error {

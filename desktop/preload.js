@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   authGoogle: call("desktop:authGoogle"),
   authCancel: call("desktop:authCancel"),
   openPath: call("desktop:openPath"),
+  /* a chat reply finished while the window was away (js/replies.js) */
+  replyDone: call("desktop:replyDone"),
+  onOpenChat: function (cb) { ipcRenderer.on("desktop:openChat", function (e, id) { cb(id); }); },
   /* Lumina Bot: an event in the calendar app; the window, from a notification */
   openEvent: call("desktop:openEvent"),
   show: call("desktop:show"),
