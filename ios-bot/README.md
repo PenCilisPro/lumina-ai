@@ -187,7 +187,14 @@ An optional prompt for ChatGPT, if you want one:
 > Avoid: text, borders, robot heads, antennas, human or anime faces, photo
 > realism and busy detail.
 
-## Run it on your iPhone (free Apple ID)
+## Install from a Windows PC (no Mac, free Apple ID)
+
+The same steps as Lumina, with `LuminaBot.ipa`: see
+[ios/README.md](../ios/README.md), "Install from a Windows PC". In
+Sideloadly, don't turn on the option that removes app extensions. Calls on
+the Dynamic Island and the Control Center button live in one.
+
+## Run it on your iPhone with a Mac (free Apple ID)
 
 1. Open `ios-bot/LuminaBot.xcodeproj` in Xcode 26 or newer.
 2. Target **LuminaBot** → **Signing & Capabilities**: pick your Personal

@@ -39,7 +39,44 @@ saved to the account (Library > Images) once
 they stay on the device.
 Lumina Bot is its own app now, in `ios-bot/`.
 
-## Install on your own iPhone (free Apple ID)
+## Install from a Windows PC (no Mac, free Apple ID)
+
+GitHub's Macs build the app into a file, `Lumina.ipa`, and
+[Sideloadly](https://sideloadly.io) signs it with your Apple ID and puts it
+on your iPhone. Sideloadly isn't made by Apple and asks for your Apple ID
+password, so a spare Apple ID is the safer choice. The iPhone needs iOS 17
+or newer.
+
+**Get the file:** on GitHub, open Actions → **iPhone files** → **Run
+workflow**. When the run is done, open it and download **Lumina** (and
+**LuminaBot**) under Artifacts. You need to be signed in to GitHub. Unzip
+the download to get the `.ipa`. Artifacts are kept for 30 days.
+
+**Install it:**
+
+1. Install iTunes and iCloud from Apple's website. If you have the
+   Microsoft Store versions, remove those first. Then install Sideloadly
+   from sideloadly.io.
+2. Plug in the iPhone, unlock it and tap **Trust**.
+3. Open Sideloadly, drag in the `.ipa`, enter the Apple ID and press
+   **Start**.
+4. On the iPhone, open Settings → General → VPN & Device Management and
+   trust your Apple ID. If the app asks for Developer Mode, turn it on in
+   Settings → Privacy & Security → Developer Mode; the iPhone restarts.
+
+**After that:** a free Apple ID's install stops opening after 7 days. Leave
+Sideloadly's automatic refresh on and it renews the app when the PC is on
+and the iPhone is on the same Wi-Fi or plugged in. For a newer version,
+install the new `.ipa` over the old one with the same Apple ID, and your
+chats stay. Deleting the app first deletes what's only on the phone.
+
+**Apple's limits for a free Apple ID:** 3 installed apps per iPhone and 10
+App IDs in 7 days. Lumina uses one App ID; Lumina Bot uses two, because its
+Dynamic Island and Control Center part counts separately. Push
+notifications from the server aren't available, so a reply that finishes
+long after you closed the app may only show up when you open it again.
+
+## Install on your own iPhone with a Mac (free Apple ID)
 
 1. Install Xcode 26 or newer from the Mac App Store (the tab bar uses
    iOS 26 Liquid Glass; the app still runs on iOS 17+, with frosted
