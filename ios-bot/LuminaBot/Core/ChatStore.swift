@@ -135,12 +135,15 @@ final class ChatStore {
 
     init() {
         if demo {
-            threads["lumi"] = DemoMode.screen == "home" ? [] :
-                (DemoMode.screen == "device" ? DemoMode.deviceMessages() :
-                    (["runs", "screen-task", "vm-screen"].contains(DemoMode.screen) ? DemoMode.runMessages()
-                        : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
-                            : (["search", "search-jump"].contains(DemoMode.screen) ? DemoMode.searchMessages()
-                                : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages())))))
+            switch DemoMode.screen {
+            case "home": threads["lumi"] = []
+            case "device": threads["lumi"] = DemoMode.deviceMessages()
+            case "runs", "screen-task", "vm-screen": threads["lumi"] = DemoMode.runMessages()
+            case "call-actions": threads["lumi"] = DemoMode.callActionMessages()
+            case "checkin": threads["lumi"] = DemoMode.checkInMessages()
+            case "search", "search-jump": threads["lumi"] = DemoMode.searchMessages()
+            default: threads["lumi"] = DemoMode.messages()
+            }
             threads["demo-group"] = DemoMode.groupMessages()
         } else if let data = try? Data(contentsOf: fileURL),
                   let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
