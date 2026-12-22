@@ -53,7 +53,8 @@ shot() { # theme screen [extra launch arguments]
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
   xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen "$screen" -set.theme "$theme" "$@" >/dev/null
   # the greeting types itself in and sheets slide up: let them settle
-  sleep 6
+  # (SETTLE: longer on a slow Mac)
+  sleep "${SETTLE:-6}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
   echo "captured ${screen}-${theme}"
 }

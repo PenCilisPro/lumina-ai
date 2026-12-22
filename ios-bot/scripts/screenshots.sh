@@ -43,8 +43,8 @@ shot() { # theme screen
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
   xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
-  # let sheets slide up and the avatar settle
-  sleep 6
+  # let sheets slide up and the avatar settle (SETTLE: longer on a slow Mac)
+  sleep "${SETTLE:-6}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
   echo "captured ${screen}-${theme}"
 }
