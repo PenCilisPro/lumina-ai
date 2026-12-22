@@ -376,3 +376,270 @@ Search sessions
 No Lumina Code sessions yet.
 New session (/clear)
 Start a new session
+Morning, {name}. What's the one thing for today?
+Morning, {name}. The moon's off duty, but I'm not. What's first?
+Afternoon, {name}. Anything I can take off your plate?
+Hey {name}. How's the day treating you?
+Hey {name}, the sky's getting dark. Want to wrap up today?
+Evening, {name}. My favourite part of the day. How did it go?
+Late one, {name}. What's keeping you up?
+Still up, {name}? Me too. I'll keep the light on.
+Morning, {name}. What's first?
+Hey {name}, how's the day going?
+Evening, {name}. Want to wrap up today?
+Still up, {name}? I'm here.
+Alarm
+Timer
+Tomorrow
+all day
+{n} hour
+{n} hours
+{n} minute
+{n} minutes
+{n} second
+{n} seconds
+{n} sec
+{n} min
+there
+Companion
+Added: {title}
+Done: {title}
+Saved to memory
+Stopped
+You stopped {name} mid-reply.
+No reply
+{name} went quiet. Try sending that again.
+From our call, when you said “{quote}”. Click Add to keep it:
+From our call, when you said “{quote}”:
+In the chat after the call: {what}
+Still reading your files. One moment.
+{name} is typing…
+typing…
+a little moon
+always up for a chat
+{name} is here. Say hi to everyone.
+Daily check-in
+Mark done
+Mark not done
+Nothing due today. Tell me what's on your mind and I'll keep track of it.
+Plan my day
+Message {name}
+Message
+Messages
+Stop
+Send (answered next)
+Say hi
+Call
+You
+Tasks
+Group chats
+No companions match “{q}”.
+{name} reacted {emoji}
+You reacted {emoji}
+React with {emoji}
+Calendar event
+Opened in your calendar app
+Saved as a calendar file
+Timer started
+Alarm set
+Not added
+Add
+Not now
+React
+Reply
+More
+Looking it up
+Waiting for the round to end
+{name} answers this next
+Reported
+Try again
+{n} lines · Click to read the transcript
+{n} lines
+More emoji
+Copied
+Couldn't copy
+Report
+Reported. Thank you.
+Replying to {name}
+yourself
+Cancel reply
+That time has already passed.
+Couldn't open your calendar app.
+Stop dictating
+Dictate
+Tag {name}
+Delete {name}?
+This deletes the whole conversation too.
+Clear this chat?
+This deletes your conversation with {name} on this computer.
+Clear
+Morning brief
+Morning check-in
+Evening check-in
+Call history
+Clear this chat
+{n} reminders are due
+Reminder: {title}
+Timer done
+Lumina wasn't running at that time.
+Model
+Used when you ask about your apps
+Off
+What's on my list?
+Remind me to
+Remind me to…
+How was today?
+New companion
+New group chat
+Added by your companion
+Add a to-do
+Your list is empty
+Add something here, or tell your companion "remind me to…" and it lands here.
+Edit to-do
+New to-do
+What needs doing?
+When
+You'll get a notification at 9:00 that day, if Lumina is open.
+You'll get a notification at that time, if Lumina is open.
+{model} needs a paid plan.
+Back
+Last one: {day}
+{day}: nothing worth saying, so no message
+{day}: skipped, you had just talked
+{day}: skipped, Lumina wasn't open at that time
+Paused after three you didn't open. Say anything in the chat to start again.
+Time
+Once a day at most, {name} texts you first, using what Lumina remembers about you and your list. If there's nothing worth saying, it skips the day. It also skips a day you've just talked, and stops after three you didn't open.
+Lumina has to be running at that time. Closing the window keeps it in the tray; quitting doesn't.
+This page has to be open at that time. The desktop app keeps running in the background, so it works better there.
+Turn on notifications
+Notifications are blocked. Allow them for Lumina in your browser or system settings.
+Automatic
+None installed
+Hear {name}
+Voice and sound
+Calls
+Call language
+Automatic (Thai and English)
+Automatic (Thai + English)
+English only
+Automatic listens for Thai and English and answers in the one you just spoke.
+Speaking speed
+Voice volume
+Voices
+These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.
+Sound
+Call sounds
+Sound when a reply arrives
+Ringtone
+Alarms and timers
+They ring while Lumina is running, so don't count on one to wake you if this computer sleeps.
+No alarms or timers
+Ask your companion: "set a timer for 10 minutes".
+Privacy
+Terms
+Your companions are AI, and they can be wrong. Chats, companions and your list stay on this computer; messages go to Lumina's server to get a reply. Memory is kept in your Lumina account.
+Clear all chats
+Clear all chats?
+This deletes every conversation with your companions and groups on this computer. Your companions and to-do list stay.
+Flash is quick and on the free plan; bigger models need Pro and use your daily limit faster.
+Memory
+Use a photo
+Change photo
+Remove photo
+Vibe
+Face
+Colour
+Colour {n}
+Couldn't read that picture. Try a JPG or PNG.
+The crew
+Who's in it ({n} of {max})
+Each message you send gets one reply from every companion in the group, in turn, then they wait for you. That's 2 to 4 replies per message, and each one counts toward your daily limit.
+Nothing was said on this call.
+Nothing was said
+No calls yet. Click the phone button at the top of the chat to start one.
+Report reply
+What's wrong with it?
+Harmful or unsafe
+Wrong or made up
+Rude or inappropriate
+Something else
+Add details (optional)
+The reply, your note and the few messages before it go to the Lumina team to review. It's not sent to {name}, and the chat stays on this computer.
+Reports aren't switched on yet. Please try again later.
+Couldn't send the report. Please try again.
+Hi, I'm Lumi
+A little moon who lives in your computer.
+I notice the small stuff you tell me and bring it back up later.
+Finish something and it's one more star. I keep count.
+I'm a night owl, so I'm around when the day gets quiet.
+Hi, Lumi
+Prefer someone else? Pick another companion or make your own any time.
+Due
+All day
+Remind me
+Overdue
+Upcoming
+Anytime
+Search emoji
+No emoji found
+Recently used
+Couldn't load the emoji. Check your connection and try again.
+Storage is full, so new messages may not be saved. Clear a chat you don't need.
+Glowing quietly
+All ears…
+Hmm, thinking…
+Talking…
+One more star!
+Up late with you
+Here with you
+Listening…
+Done!
+Moonbeam
+Pebble
+Firefly
+Phone line
+Smileys
+Hearts
+People
+Animals
+Food
+Activities
+Travel
+Objects
+Symbols
+Classic
+Dots
+Big eyes
+Cat
+Joyful
+Calm
+Wink
+Sparkle
+In love
+Boxy
+Wide
+Fang
+One eye
+Lashes
+Surprised
+Cheeky
+Freckles
+Serious
+Shades
+Shy
+Moon
+The on-device speech model couldn't run. Check your connection and try again.
+Couldn't load the speech model. Check your connection and try again.
+Lumina can't use the microphone. Check that it's allowed.
+Getting the speech model ready. The first time downloads about 80 MB.
+Mute
+Unmute
+End
+Companions
+New companion or group chat
+Search companions
+Back to companions
+Done
+Connectors
+That to-do was deleted.

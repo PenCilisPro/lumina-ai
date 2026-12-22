@@ -100,7 +100,7 @@ test("js/runner.js turns refusals into plain errors", async function () {
     const none = browser({ runnerUrl: r.url }, "").LM.runner;
     await assert.rejects(none.info(), /Sign in to Lumina/);
     const down = browser({ runnerUrl: "http://127.0.0.1:1" }, "good-token-good-token-1").LM.runner;
-    await assert.rejects(down.info(), /Couldn't reach your VM/);
+    await assert.rejects(down.info(), /^Error: Couldn't reach Lumina's computer. Is it on/);
   } finally { r.close(); }
 });
 

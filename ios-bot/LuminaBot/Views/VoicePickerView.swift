@@ -41,6 +41,7 @@ struct VoicePickerView: View {
 
     var body: some View {
         List {
+            Group {
             Section {
                 row(title: String(localized: "Automatic"),
                     detail: String(localized: "The best voice on your iPhone"),
@@ -63,6 +64,8 @@ struct VoicePickerView: View {
             } footer: {
                 Text("For more voices, and more natural ones, download them in iPhone Settings > Accessibility > Spoken Content > Voices. New voices show up here.")
             }
+            }
+            .themedRows()
         }
         .scrollContentBackground(.hidden)
         .background(AmbientBackground())

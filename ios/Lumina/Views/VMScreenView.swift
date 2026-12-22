@@ -25,7 +25,7 @@ struct VMScreenSheet<Footer: View>: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Your VM's screen")
+                    Text("Lumina's screen")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.white)
                     if !note.isEmpty {
@@ -64,7 +64,7 @@ struct VMScreenSheet<Footer: View>: View {
                 } else {
                     VStack(spacing: 10) {
                         ProgressView().tint(.white)
-                        Text("Starting your VM's screen…")
+                        Text("Turning on Lumina's screen…")
                             .font(.system(size: 13))
                             .foregroundStyle(.white.opacity(0.6))
                     }
@@ -81,7 +81,7 @@ struct VMScreenSheet<Footer: View>: View {
             do { url = try await load().url } catch {
                 let s = APIError.describe(error)
                 problem = s.contains("404")
-                    ? String(localized: "This VM's runner is too old for a screen. Update it with runner/setup.sh, then try again.")
+                    ? String(localized: "Lumina's computer needs an update before it can show its screen.")
                     : s
             }
         }

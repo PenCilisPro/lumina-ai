@@ -14,6 +14,9 @@ import Foundation
 ///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
 /// and now and then reacts to your message:
 ///   [[react: 😂]]
+/// In a to-do's own chat it can also reach the chats of other to-dos (TaskTalk):
+///   [[tell: #2 | The trip is 14 to 18 January]]
+///   [[ask: #2 | Which dates are we going?]]
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
@@ -22,12 +25,16 @@ enum ActionParser {
         case propose(DeviceProposal)
         /// An emoji on your latest message, like a tapback.
         case react(String)
+        /// Pass a fact on to another task's chat.
+        case tell(task: String, text: String)
+        /// Ask another task's chat a question.
+        case ask(task: String, text: String)
     }
 
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|tell|ask)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -57,6 +64,11 @@ enum ActionParser {
                 let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)
                 actions.append(.propose(DeviceProposal(kind: .shortcut, title: first,
                                                        input: input.isEmpty ? nil : String(input.prefix(2000)))))
+            case "tell", "ask":
+                // Everything after the first "|" is the note.
+                let text = TaskTalk.clean(fields.dropFirst().joined(separator: " | "))
+                guard !text.isEmpty else { continue }
+                actions.append(kind == "tell" ? .tell(task: first, text: text) : .ask(task: first, text: text))
             case "react":
                 // One emoji, nothing else.
                 guard first.count == 1, let ch = first.first,

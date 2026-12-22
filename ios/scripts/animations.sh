@@ -75,3 +75,6 @@ record anim-chips 14
 record anim-plus 11
 record anim-send 12
 record anim-copy 12
+# Lumi popping up for a call, and an activity row counting.
+record call-demo 11
+record chat-activity 8

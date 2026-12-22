@@ -2,9 +2,11 @@ import SwiftUI
 import UIKit
 
 extension Theme {
-    /// A companion's bubble: the theme's grey with a faint wash of the
-    /// companion's own colour, so each one in a group is easy to tell apart.
-    static func companionBubble(_ c: Companion) -> Color {
+    /// A companion's bubble: the theme's neutral grey, as in every Lumina app
+    /// (DESIGN.md, "One look"). In a group it gets a faint wash of the
+    /// companion's own colour, so each one is easy to tell apart.
+    static func companionBubble(_ c: Companion, inGroup: Bool) -> Color {
+        guard inGroup else { return surface }
         let a = Companion.colors[abs(c.color) % Companion.colors.count].a
         return Color(hex: mix(a, palette.bubble, isDark ? 0.16 : 0.10))
     }

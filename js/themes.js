@@ -33,7 +33,7 @@
     root.setAttribute("data-custom-theme", a.theme === "custom" ? "true" : "false");
 
     root.setAttribute("data-accent", a.accent || "blue");
-    root.setAttribute("data-bg", a.background || "gradient");
+    root.setAttribute("data-bg", a.background || "solid");
     root.setAttribute("data-msgstyle", a.messageStyle || "bubbles");
     root.setAttribute("data-sidebar", a.sidebarStyle || "glass");
     root.setAttribute("data-fontsize", a.fontSize || "medium");

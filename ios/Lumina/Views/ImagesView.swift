@@ -89,7 +89,7 @@ struct ImagesView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("Describe your image", text: $prompt, axis: .vertical)
+            TextField("Describe your image", text: $prompt, prompt: .hint("Describe your image"), axis: .vertical)
                 .lineLimit(3...6)
                 .font(.system(size: 16))
                 .focused($focused)

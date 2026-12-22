@@ -446,7 +446,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: top left;
 }
@@ -634,7 +634,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 14px 16px 12px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: bottom left;
 }
@@ -1055,7 +1055,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   animation: ctxIn 0.14s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
@@ -1102,7 +1102,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 .modal-card {
   width: min(430px, 94vw);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 22px;
@@ -1155,7 +1155,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   max-width: min(440px, 90vw);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
   font-size: 13.5px;
@@ -1422,7 +1422,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: bottom left;
 }
@@ -1448,11 +1448,6 @@ body[data-view="bot"] .topbar-model { display: none; }
 .attach-menu-item kbd { font: 500 12px/1 var(--font-sans); color: var(--text-muted); }
 .attach-menu-note { margin: 4px 10px 6px; font-size: 12px; color: var(--text-muted); }
 .attach-menu-wrap.open .attach-btn { background: var(--bg-hover); }
-
-/* bot composer: + on the left of the hint */
-#bot-composer-area .composer-bottom { justify-content: flex-start; }
-#bot-composer-area .bot-hint { flex: 1; min-width: 0; }
-@media (max-width: 560px) { #bot-composer-area .bot-hint { display: none; } #bot-send { margin-left: auto; } }
 
 /* ================= Lumina Code: tray + button in the terminal ================= */
 
@@ -1682,13 +1677,6 @@ body[data-view="bot"] .topbar-model { display: none; }
   .space-btn.titled #space-name { display: none; }
   .space-btn.titled .top-title { display: inline-flex; }
 }
-
-:root[data-ui="glass"] .tabbar {
-  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
-  border-color: var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-rim), 0 12px 34px color-mix(in srgb, #000 30%, transparent);
-}
-:root[data-ui="glass"] .tab-pill { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   .tab-pill, .tabbar, .tab .icon { transition: none; }

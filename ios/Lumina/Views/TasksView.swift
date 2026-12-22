@@ -304,11 +304,11 @@ struct TaskEditor: View {
         NavigationStack {
             Form {
                 Section("Name") {
-                    TextField("Morning briefing", text: $t.title)
+                    TextField("Morning briefing", text: $t.title, prompt: .hint("Morning briefing"))
                 }
                 .themedRows()
                 Section("What should Lumina do?") {
-                    TextField("Summarize today's top AI news in five bullet points.", text: $t.prompt, axis: .vertical)
+                    TextField("Summarize today's top AI news in five bullet points.", text: $t.prompt, prompt: .hint("Summarize today's top AI news in five bullet points."), axis: .vertical)
                         .lineLimit(4...10)
                 }
                 .themedRows()

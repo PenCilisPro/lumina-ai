@@ -13,7 +13,18 @@ const MSG = [{ role: "user", content: "hi" }];
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const DEFAULT_NVIDIA = mock.nvidia;
 
-function last() { return mock.nvidiaCalls[mock.nvidiaCalls.length - 1]; }
+function raw() { return mock.nvidiaCalls[mock.nvidiaCalls.length - 1]; }
+/* the request as the tests below expect it: without the date note every
+   chat now carries (its own test is in chat-validation.test.js) */
+function last() {
+  const p = raw();
+  if (!p || !Array.isArray(p.messages)) return p;
+  const note = /(^|\n\n)Today's date is \d{4}-\d\d-\d\d \(UTC\)\. [^\n]*$/;
+  const messages = p.messages.map(function (m) {
+    return m.role === "system" && typeof m.content === "string" ? Object.assign({}, m, { content: m.content.replace(note, "") }) : m;
+  }).filter(function (m) { return !(m.role === "system" && m.content === ""); });
+  return Object.assign({}, p, { messages: messages });
+}
 function system(p) { return p.messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n"); }
 
 async function send(req, body) {
@@ -301,4 +312,17 @@ test("streams pass through byte for byte", async function (t) {
   assert.equal(r.headers.get("content-type"), "text/event-stream");
   assert.equal(last().stream, true);
   assert.equal(r.text, sse);
+});
+
+test("chat_tools: the app's own tools go along, and the persona stays", async function (t) {
+  const req = await serve(t, chat);
+  const tools = [{ type: "function", function: { name: "make_file", parameters: { type: "object", properties: { name: {} } } } }];
+  await send(req, { model: "lumina-flash", chat_tools: true, tools: tools, messages: MSG });
+  assert.equal(last().tools[0].function.name, "make_file");
+  assert.equal(last().tool_choice, "auto");
+  assert.match(system(last()), /Lumina Flash 1\.5/);
+  await send(req, { model: "lumina-flash", tools: tools, messages: MSG });
+  assert.equal(last().tools, undefined, "tools are ignored without the flag");
+  await send(req, { model: "lumina-flash", chat_tools: true, tools: tools, messages: [{ role: "user", content: [{ type: "text", text: "x" }, { type: "image_url", image_url: { url: PNG } }] }] });
+  assert.equal(last().tools, undefined, "the vision model gets none");
 });

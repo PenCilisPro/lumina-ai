@@ -10,9 +10,12 @@ import Observation
 /// it out. Then it listens again. A pause of about a second ends your turn;
 /// tapping the companion while it talks cuts it off.
 ///
-/// It listens in one language (`language`, from Settings > Calls): Apple's
-/// recognizer can't follow Thai and English at once. Replies are read in
-/// the voice of whatever language they're written in. In a group call each
+/// Automatic (Settings > Calls): Apple's recognizer can't follow Thai and
+/// English at once, so two recognizers listen to the same audio, one Thai
+/// and one English, and the turn goes with the one that was surer of what
+/// it heard. Nothing to switch mid-call. With a fixed language it listens
+/// in that one only. Replies are read stretch by stretch: Thai in a Thai
+/// voice, English sentences in an English voice. In a group call each
 /// companion's line is queued and read in turn, each in its own voice, and
 /// the call listens again once the whole round has been read.
 @MainActor
@@ -32,7 +35,27 @@ final class VoiceCall: NSObject {
     /// How loud your voice is, about 0 to 1, while it listens. For the
     /// sound wave on the Dynamic Island.
     private(set) var level: Float = 0
-    var muted = false { didSet { muted ? stopListening() : resumeListening() } }
+    /// Muting while the turn is being decided lets that turn go through.
+    var muted = false { didSet { if muted { if deciding == nil { stopListening() } } else { resumeListening() } } }
+
+    /// The Face ID lock covers the call: the mic is off and nobody talks,
+    /// until it's unlocked and the call picks up where it was.
+    var held = false {
+        didSet {
+            guard held != oldValue, phase != .ended, !DemoMode.isOn else { return }
+            if held {
+                if phase == .speaking { synth.pauseSpeaking(at: .immediate) }
+                if deciding == nil { stopListening() }
+            } else if phase == .speaking {
+                synth.continueSpeaking()
+            } else if phase == .thinking, !queue.isEmpty {
+                let next = queue.removeFirst()
+                speak(next.text, as: next.speaker)
+            } else if phase == .listening {
+                listen()
+            }
+        }
+    }
 
     /// Who is talking right now (a companion id).
     private(set) var speaker: String
@@ -43,9 +66,12 @@ final class VoiceCall: NSObject {
     /// Sends what you said; set by the call screen.
     var onUtterance: (String) -> Void = { _ in }
 
-    /// The recognizer's language, like "th-TH". Changes when you tap the
-    /// language button or say "speak English" / "พูดภาษาไทย" on the call.
+    /// The language you spoke last, like "th-TH" (in Automatic, what was
+    /// detected). Changes when you pick one on the call or say "speak
+    /// English" / "พูดภาษาไทย".
     private(set) var language: String
+    /// Listening for Thai and English at once.
+    private(set) var auto: Bool
     /// From Settings > Sound.
     var speed: Double = 1
     var volume: Double = 1
@@ -55,18 +81,29 @@ final class VoiceCall: NSObject {
     private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
-    private var recognizer: SFSpeechRecognizer?
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var recognition: SFSpeechRecognitionTask?
+    /// The languages Automatic listens for (Settings, or the call's menu).
+    private(set) var autoLanguages: [String]
+    /// One per language it listens in (up to three on Automatic).
+    private var recognizers: [(locale: String, recognizer: SFSpeechRecognizer)] = []
+    /// This turn's recognizers, all fed the same audio (SpeechLanguages.swift).
+    private var ears: SpeechEars?
     private var silence: Task<Void, Never>?
+    /// The pause ended your turn: the recognizers finish what they heard,
+    /// then this picks one.
+    private var deciding: Task<Void, Never>?
     private var tapInstalled = false
+    /// Utterances of the line being read that haven't finished yet (a mixed
+    /// Thai and English line is read as several, each in its own voice).
+    private var pendingUtterances = 0
 
     /// How long a pause ends your turn.
     private static let pause: Duration = .milliseconds(1300)
 
-    init(companionID: String, language: String) {
+    init(companionID: String, language: String, auto: Bool = false, autoLanguages: [String] = []) {
         self.speaker = companionID
         self.language = language
+        self.auto = auto
+        self.autoLanguages = autoLanguages
         super.init()
         synth.delegate = self
         if ["call-ringing", "call-demo"].contains(DemoMode.screen) {
@@ -75,6 +112,11 @@ final class VoiceCall: NSObject {
             phase = .speaking
             startedAt = Date().addingTimeInterval(-83)
             switch DemoMode.screen {
+            case "call-auto":
+                // Thai with English in it, heard without switching anything.
+                self.language = "th-TH"
+                heard = "พรุ่งนี้มี meeting กับ client กี่โมงนะ"
+                saying = "สิบโมงเช้าค่ะ เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย"
             case "call-thai":
                 heard = "วันนี้ควรทำอะไรก่อนดี"
                 saying = "เริ่มจากใบแจ้งหนี้ของใหม่ก่อนเลย ค้างมาจากเมื่อวาน ใช้แค่สิบนาที แล้วค่อยโทรหาหมอฟันตอนหกโมงเย็น"
@@ -99,12 +141,12 @@ final class VoiceCall: NSObject {
             phase = .failed(String(localized: "Calls need the microphone and speech recognition. You can turn them on for Lumina Bot in Settings."))
             return
         }
-        guard let r = SFSpeechRecognizer(locale: Locale(identifier: language)) else {
+        makeRecognizers()
+        guard !recognizers.isEmpty else {
             phase = .failed(String(localized: "This iPhone can't recognise that language. Pick another one in Settings > Calls."))
             return
         }
-        recognizer = r
-        guard r.isAvailable else {
+        guard recognizers.contains(where: { $0.recognizer.isAvailable }) else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
         }
@@ -135,12 +177,30 @@ final class VoiceCall: NSObject {
         listen()
     }
 
-    /// Listen in another language from your next sentence on.
+    /// The languages this call listens in now.
+    var listening: [String] { SpeechLanguages.listening(saved: autoLanguages, preferred: language, auto: auto) }
+
+    private func makeRecognizers() {
+        recognizers = SpeechEars.recognizers(listening)
+    }
+
+    /// Listen in another language from your next sentence on. In Automatic
+    /// this only says which language to favour when it's a close call.
     func switchLanguage(to id: String) {
         guard id != language else { return }
         language = id
+        guard !DemoMode.isOn, !auto else { return }
+        makeRecognizers()
+        if phase == .listening { listen() }
+    }
+
+    /// Picked on the call: Automatic (and which languages), or one language only.
+    func setMode(auto on: Bool, language id: String? = nil, languages: [String]? = nil) {
+        if let id { language = id }
+        if let languages { autoLanguages = languages }
+        auto = on
         guard !DemoMode.isOn else { return }
-        recognizer = SFSpeechRecognizer(locale: Locale(identifier: id)) ?? recognizer
+        makeRecognizers()
         if phase == .listening { listen() }
     }
 
@@ -176,6 +236,7 @@ final class VoiceCall: NSObject {
         phase = .ended
         queue = []
         stopListening()
+        pendingUtterances = 0
         synth.stopSpeaking(at: .immediate)
         if !DemoMode.isOn {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -187,16 +248,20 @@ final class VoiceCall: NSObject {
     // MARK: - Listening
 
     private func listen() {
-        guard phase != .ended, !muted, !DemoMode.isOn, let recognizer else { return }
+        guard phase != .ended, !muted, !DemoMode.isOn else { return }
+        // The mic opens once the app is unlocked (see `held`).
+        guard !held else { phase = .listening; return }
         stopListening()
+        let turn = SpeechEars(recognizers)
+        guard !turn.isEmpty else {
+            phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
+            return
+        }
         heard = ""
-        let req = SFSpeechAudioBufferRecognitionRequest()
-        req.shouldReportPartialResults = true
-        req.addsPunctuation = true
-        request = req
+        ears = turn
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.feeder(req) { [weak self] v in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: turn.tapBlock { [weak self] v in
             Task { @MainActor in self?.level = v }
         })
         tapInstalled = true
@@ -207,41 +272,17 @@ final class VoiceCall: NSObject {
         }
         if phase == .speaking || phase == .thinking, haptics { Feedback.tap(.soft) }
         phase = .listening
-        recognition = recognizer.recognitionTask(with: req, resultHandler: Self.handler { [weak self] text, final, failed in
-            guard let self, self.request === req else { return }
-            if let text, !text.isEmpty {
-                self.heard = text
-                self.waitForPause()
+        turn.start { [weak self, weak turn] in
+            guard let self, let turn, self.ears === turn else { return }
+            if let guess = turn.best(preferred: self.language), guess.text != self.heard {
+                self.heard = guess.text
+                if self.phase == .listening { self.waitForPause() }
             }
-            if final || (failed && !self.heard.isEmpty) { self.finishTurn() }
-        })
-    }
-
-    /// Built outside the main actor: the audio engine calls it on its own thread.
-    private nonisolated static func feeder(_ req: SFSpeechAudioBufferRecognitionRequest,
-                                           level: @escaping @Sendable (Float) -> Void) -> AVAudioNodeTapBlock {
-        var count = 0
-        return { buffer, _ in
-            req.append(buffer)
-            count += 1
-            // About five times a second: the loudness of this buffer.
-            guard count % 8 == 0, let data = buffer.floatChannelData?[0] else { return }
-            let n = Int(buffer.frameLength)
-            guard n > 0 else { return }
-            var sum: Float = 0
-            for i in 0..<n { sum += data[i] * data[i] }
-            level(min(1, (sum / Float(n)).squareRoot() * 8))
-        }
-    }
-
-    /// Speech recognition calls back on its own queue; hop to the main actor.
-    private nonisolated static func handler(_ onMain: @escaping @MainActor (String?, Bool, Bool) -> Void)
-        -> (SFSpeechRecognitionResult?, Error?) -> Void {
-        { result, error in
-            let text = result?.bestTranscription.formattedString
-            let final = result?.isFinal ?? false
-            let failed = error != nil
-            Task { @MainActor in onMain(text, final, failed) }
+            if self.deciding != nil {
+                if turn.allDone { self.decide() }
+            } else if self.phase == .listening, turn.allDone, !self.heard.isEmpty {
+                self.finishTurn()
+            }
         }
     }
 
@@ -262,24 +303,54 @@ final class VoiceCall: NSObject {
 
     private func finishTurn() {
         guard phase == .listening else { return }
-        let text = heard.trimmingCharacters(in: .whitespacesAndNewlines)
+        silence?.cancel()
+        silence = nil
+        if let ears, ears.count > 1, !ears.allDone {
+            // Let each recognizer finish (that's when it says how sure it
+            // is), for a moment at most, then pick.
+            closeMic()
+            phase = .thinking
+            saying = ""
+            deciding = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                self?.decide()
+            }
+            return
+        }
+        decide()
+    }
+
+    /// The turn is over: send what was heard, in the language it was heard in.
+    private func decide() {
+        guard let ears, !ears.isEmpty, phase == .listening || phase == .thinking else { return }
+        let best = ears.best(preferred: language)
         stopListening()
+        let text = (best?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { listen(); return }
+        heard = text
+        if let l = best?.locale { language = l }
         if let asked = Self.requestedLanguage(in: text) { switchLanguage(to: asked) }
         phase = .thinking
         saying = ""
         onUtterance(text)
     }
 
+    /// The mic off and the audio ended; the recognizers may still finish.
+    private func closeMic() {
+        if engine.isRunning { engine.stop() }
+        if tapInstalled { engine.inputNode.removeTap(onBus: 0); tapInstalled = false }
+        ears?.endAudio()
+    }
+
     private func stopListening() {
         silence?.cancel()
         silence = nil
-        if engine.isRunning { engine.stop() }
-        if tapInstalled { engine.inputNode.removeTap(onBus: 0); tapInstalled = false }
-        request?.endAudio()
-        request = nil
-        recognition?.cancel()
-        recognition = nil
+        deciding?.cancel()
+        deciding = nil
+        closeMic()
+        ears?.cancel()
+        ears = nil
     }
 
     private func resumeListening() {
@@ -303,7 +374,7 @@ final class VoiceCall: NSObject {
             if phase == .thinking, queue.isEmpty, !moreComing { listen() }
             return
         }
-        if phase == .speaking {
+        if phase == .speaking || held {
             queue.append((spoken, who))
         } else {
             speak(spoken, as: who)
@@ -316,7 +387,9 @@ final class VoiceCall: NSObject {
         speaker = who
         saying = spoken
         phase = .speaking
-        synth.speak(Self.utterance(spoken, as: who, language: language, speed: speed, volume: volume))
+        let parts = Self.utterances(spoken, as: who, language: language, languages: listening, speed: speed, volume: volume)
+        pendingUtterances = parts.count
+        for u in parts { synth.speak(u) }
     }
 
     /// Tap while it talks: stop everyone and listen. The call screen also
@@ -325,12 +398,19 @@ final class VoiceCall: NSObject {
         guard phase == .speaking || phase == .thinking else { return }
         queue = []
         moreComing = false
+        pendingUtterances = 0
         synth.stopSpeaking(at: .immediate)
         listen()
     }
 
+    fileprivate func doneUtterance() {
+        pendingUtterances -= 1
+        if pendingUtterances <= 0 { doneSpeaking() }
+    }
+
     fileprivate func doneSpeaking() {
         guard phase == .speaking else { return }
+        pendingUtterances = 0
         if !queue.isEmpty {
             let next = queue.removeFirst()
             speak(next.text, as: next.speaker)
@@ -341,11 +421,26 @@ final class VoiceCall: NSObject {
         }
     }
 
+    /// A line read in stretches, each in a voice for its own language (see
+    /// `segments`), with a breath before the first and after the last.
+    static func utterances(_ spoken: String, as who: String, language: String, languages: [String] = [],
+                           speed: Double, volume: Double) -> [AVSpeechUtterance] {
+        let languages = languages.isEmpty ? [language] : languages
+        let parts = SpeechLanguages.segments(spoken, languages: languages)
+        guard parts.count > 1 else { return [utterance(spoken, as: who, language: language, speed: speed, volume: volume)] }
+        return parts.enumerated().map { i, part in
+            let u = utterance(part.text, as: who, language: language, speed: speed, volume: volume, lang: part.lang)
+            u.preUtteranceDelay = i == 0 ? 0.08 : 0
+            u.postUtteranceDelay = i == parts.count - 1 ? 0.3 : 0.05
+            return u
+        }
+    }
+
     /// A line in this companion's voice, at the speed and volume from Settings > Sound.
     static func utterance(_ spoken: String, as who: String, language: String,
-                          speed: Double, volume: Double) -> AVSpeechUtterance {
+                          speed: Double, volume: Double, lang: String? = nil) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: spoken)
-        u.voice = voice(for: spoken, as: who, language: language)
+        u.voice = lang.map { voice(as: who, language: $0) } ?? voice(for: spoken, as: who, language: language)
         let (rate, pitch) = style(for: who, thai: u.voice?.language.hasPrefix("th") == true)
         u.rate = min(AVSpeechUtteranceMaximumSpeechRate,
                      max(AVSpeechUtteranceMinimumSpeechRate, rate * Float(min(1.3, max(0.7, speed)))))
@@ -450,12 +545,11 @@ final class VoiceCall: NSObject {
         UserDefaults.standard.set(all, forKey: chosenKey)
     }
 
-    /// A voice in the reply's own language (Thai for Thai, and so on).
+    /// A voice in the line's own language: any Thai letters mean Thai (an
+    /// English voice skips Thai entirely); otherwise English or the call's
+    /// own language, never a guess like Dutch for a short English line.
     private static func voice(for text: String, as who: String, language: String) -> AVSpeechSynthesisVoice? {
-        let r = NLLanguageRecognizer()
-        if language.hasPrefix("th") { r.languageHints = [.thai: 0.7, .english: 0.3] }
-        r.processString(text)
-        let lang = r.dominantLanguage?.rawValue ?? String(language.prefix(2))
+        let lang = SpeechLanguages.segments(text, languages: [language]).first?.lang ?? String(language.prefix(2))
         return voice(as: who, language: lang)
     }
 
@@ -473,7 +567,7 @@ final class VoiceCall: NSObject {
 
 extension VoiceCall: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.doneSpeaking() }
+        Task { @MainActor in self.doneUtterance() }
     }
 }
 

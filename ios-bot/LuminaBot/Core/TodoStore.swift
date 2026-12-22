@@ -15,6 +15,9 @@ struct TodoItem: Codable, Identifiable, Equatable {
     var done = false
     var doneAt: Date? = nil
     var createdAt = Date()
+    /// Its chat keeps to itself: other tasks can't see it, ask it or be told
+    /// anything from it (TaskTalk).
+    var keepPrivate: Bool? = nil
 
     init(title: String, due: Date?, allDay: Bool, remind: Bool, byCompanion: Bool) {
         self.title = title

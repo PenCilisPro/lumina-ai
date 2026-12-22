@@ -985,6 +985,7 @@ async function chatWithTools(o) {
       let args = {};
       try { args = JSON.parse((c.function && c.function.arguments) || "{}") || {}; } catch (e) { args = {}; }
       const out = await kit.run(name, args);
+      send({ lumina_status: "tool_done", tool: kit.labels[name] || name });
       messages.push({ role: "tool", tool_call_id: c.id, content: out || "(empty result)" });
     }
   }
