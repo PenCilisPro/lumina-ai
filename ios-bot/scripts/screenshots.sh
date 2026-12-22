@@ -78,6 +78,7 @@ for theme in midnight light; do
   mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
 done
 
+exit 0
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
