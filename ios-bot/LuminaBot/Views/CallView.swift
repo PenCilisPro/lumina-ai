@@ -313,8 +313,7 @@ struct CallView: View {
                 call.setMode(auto: true, languages: picked)
             }
             .presentationDetents([.medium, .large])
-            .preferredColorScheme(Theme.scheme)
-            .tint(Theme.accent)
+            .themedSheet()
         }
     }
 
