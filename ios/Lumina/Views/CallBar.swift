@@ -144,6 +144,7 @@ struct CallBar: View {
         .sheet(isPresented: $choosingLanguages) {
             CallLanguagesView(selected: set) { call.listen(in: VoiceLanguage.auto, languages: $0) }
                 .presentationDetents([.medium, .large])
+                .themedSheet()
         }
     }
 
