@@ -1,0 +1,76 @@
+name: iPhone files
+
+# Builds both iPhone apps (ios/ and ios-bot/) for a real iPhone and packs
+# each into an .ipa: Lumina.ipa and LuminaBot.ipa. They aren't signed. A
+# tool such as Sideloadly signs them with your own Apple ID when it installs
+# them (ios/README.md, "Install from a Windows PC").
+#
+# Run it from Actions > iPhone files > Run workflow. The files are at the
+# bottom of the finished run, under Artifacts, for 30 days.
+on:
+  workflow_dispatch:
+  push:
+    branches: [iphone-files]
+    paths: ["ios/**", "ios-bot/**", ".github/workflows/iphone-files.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-files-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: Lumina, folder: ios }
+          - { target: LuminaBot, folder: ios-bot }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode (the apps use the iOS 26 SDK)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - name: Build ${{ matrix.target }} for a real iPhone
+        run: |
+          xcodebuild -project ${{ matrix.folder }}/${{ matrix.target }}.xcodeproj \
+            -target ${{ matrix.target }} -configuration Release -sdk iphoneos -arch arm64 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            SYMROOT="$PWD/build" build > build.log 2>&1 || {
+              grep -E "error:" build.log | sort -u | head -n 80
+              tail -n 40 build.log
+              exit 1
+            }
+          tail -n 3 build.log
+
+      - name: Check it and pack the .ipa
+        run: |
+          APP="build/Release-iphoneos/${{ matrix.target }}.app"
+          # The app and anything inside it that runs (Lumina Bot has a widget).
+          for bundle in "$APP" "$APP"/PlugIns/*.appex; do
+            [ -d "$bundle" ] || continue
+            read_key() { plutil -extract "$1" raw -o - "$bundle/Info.plist"; }
+            bin="$bundle/$(read_key CFBundleExecutable)"
+            echo "$(basename "$bundle"): $(read_key CFBundleIdentifier) $(read_key CFBundleShortVersionString) ($(read_key CFBundleVersion)), iOS $(read_key MinimumOSVersion)+"
+            [ "$(lipo -archs "$bin")" = arm64 ] || { echo "::error::$bin isn't arm64 only"; exit 1; }
+            xcrun vtool -show-build "$bin" | grep -q 'platform IOS$' || { echo "::error::$bin isn't built for a real iPhone"; exit 1; }
+          done
+          mkdir -p Payload out
+          ditto "$APP" "Payload/${{ matrix.target }}.app"
+          zip -qry "out/${{ matrix.target }}.ipa" Payload
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: out/${{ matrix.target }}.ipa
+          if-no-files-found: error
+          retention-days: 30
