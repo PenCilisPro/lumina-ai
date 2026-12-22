@@ -93,10 +93,10 @@ const CATALOG = [
   { id: "workos", cat: "dev", label: "WorkOS", url: "https://mcp.workos.com/mcp", desc: "Organizations, users and single sign-on", color: "#6363F1" },
   { id: "browserless", cat: "dev", label: "Browserless", url: "https://mcp.browserless.io/mcp", desc: "Open pages, take screenshots and make PDFs", color: "#3B7DDD" },
   { id: "typesense", cat: "dev", label: "Typesense Cloud", url: "https://cloud.typesense.org/mcp/v1", desc: "Search clusters and collections", color: "#D52783" },
-  { id: "openai-docs", cat: "dev", label: "OpenAI Docs", url: "https://developers.openai.com/mcp", desc: "Search OpenAI's developer docs", color: "#10A37F" },
+  { id: "openai-docs", cat: "dev", label: "OpenAI Docs", url: "https://developers.openai.com/mcp", desc: "Search OpenAI's developer docs. No sign-in", color: "#10A37F", open: true },
   { id: "nuxt", cat: "dev", label: "Nuxt", url: "https://nuxt.com/mcp", desc: "Nuxt docs, modules and guides. No sign-in", color: "#00DC82", open: true },
-  { id: "astro", cat: "dev", label: "Astro Docs", url: "https://mcp.docs.astro.build/mcp", desc: "Search the Astro docs", color: "#BC52EE" },
-  { id: "svelte", cat: "dev", label: "Svelte", url: "https://mcp.svelte.dev/mcp", desc: "Svelte docs and code checks", color: "#FF3E00" },
+  { id: "astro", cat: "dev", label: "Astro Docs", url: "https://mcp.docs.astro.build/mcp", desc: "Search the Astro docs. No sign-in", color: "#BC52EE", open: true },
+  { id: "svelte", cat: "dev", label: "Svelte", url: "https://mcp.svelte.dev/mcp", desc: "Svelte docs and code checks. No sign-in", color: "#FF3E00", open: true },
   { id: "langfuse-docs", cat: "dev", label: "Langfuse Docs", url: "https://langfuse.com/api/mcp", desc: "Search the Langfuse docs. No sign-in", color: "#E5484D", open: true },
 
   { id: "notion", cat: "productivity", label: "Notion", url: "https://mcp.notion.com/mcp", desc: "Pages, databases and notes", color: "#787774" },
@@ -163,7 +163,7 @@ const CATALOG = [
   { id: "apify", cat: "search", label: "Apify", url: "https://mcp.apify.com", desc: "Collect data from websites", color: "#97D700" },
   { id: "zyte", cat: "search", label: "Zyte", url: "https://mcp.zyte.com/v1/mcp", desc: "Fetch pages and pull out their data", color: "#B02CCE" },
   { id: "deepl", cat: "search", label: "DeepL", url: "https://mcp.deepl.com/v1/mcp", desc: "Translate and rephrase text", color: "#0F6FB5" },
-  { id: "wolfram", cat: "search", label: "Wolfram", url: "https://agenttools.wolfram.com/mcp", desc: "Maths, science and curated facts", color: "#DD1100" },
+  { id: "wolfram", cat: "search", label: "Wolfram", url: "https://agenttools.wolfram.com/mcp", desc: "Maths, science and curated facts. No sign-in", color: "#DD1100", open: true },
   { id: "openalex", cat: "search", label: "OpenAlex", url: "https://mcp.openalex.org/mcp", desc: "Research papers, citations and authors", color: "#C5403B" },
   { id: "scite", cat: "search", label: "Scite", url: "https://api.scite.ai/mcp", desc: "What research papers say about a claim", color: "#2C7BE5" },
   { id: "trivago", cat: "search", label: "trivago", url: "https://mcp.trivago.com/mcp", desc: "Compare hotels and prices. No sign-in", color: "#E32851", open: true }
@@ -513,6 +513,20 @@ function wellKnown(base, name) {
   return out;
 }
 
+/* Some services (Clerk, Firestore) let anyone connect and see the list of
+   tools, and only ask for a sign-in when a tool is used. Saved like that, a
+   connection looks fine and then fails every time. So for a service in our
+   own list that isn't marked open, see whether it has a sign-in to offer. */
+async function offersSignIn(mcpUrl) {
+  const entry = CATALOG.find(function (c) { return c.url === mcpUrl; });
+  if (!entry || entry.open) return false;
+  for (const url of wellKnown(mcpUrl, "oauth-protected-resource")) {
+    const prm = await getJSON(url);
+    if (prm && Array.isArray(prm.authorization_servers) && prm.authorization_servers.length) return true;
+  }
+  return false;
+}
+
 /* -> { authorize, token, client_id, client_secret, scope, resource } */
 async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app, cimdUrl) {
   const resource = (function () { const u = new URL(mcpUrl); u.hash = ""; return u.toString(); })();
@@ -793,6 +807,7 @@ async function api(method, query, body, authHeader, headers) {
       try {
         const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
         const tools = await s.listTools();
+        if (!token && await offersSignIn(url)) throw Object.assign(new Error("It needs a sign-in."), { status: 401, wwwAuth: "" });
         const row = await insertRow({ user_id: account.id, kind: "mcp", label: label, url: url, account: toolSummary(tools), secret: seal(token) }, replaceFor("mcp", url));
         return { status: 200, body: { connector: publicView(row) } };
       } catch (e) {

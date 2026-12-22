@@ -877,10 +877,10 @@ Sign-in apps, users and domains
 Organizations, users and single sign-on
 Open pages, take screenshots and make PDFs
 Search clusters and collections
-Search OpenAI's developer docs
+Search OpenAI's developer docs. No sign-in
 Nuxt docs, modules and guides. No sign-in
-Search the Astro docs
-Svelte docs and code checks
+Search the Astro docs. No sign-in
+Svelte docs and code checks. No sign-in
 Search the Langfuse docs. No sign-in
 Pages, databases and notes
 Bases, tables and records
@@ -940,7 +940,7 @@ Web search and page reading
 Collect data from websites
 Fetch pages and pull out their data
 Translate and rephrase text
-Maths, science and curated facts
+Maths, science and curated facts. No sign-in
 Research papers, citations and authors
 What research papers say about a claim
 Compare hotels and prices. No sign-in
