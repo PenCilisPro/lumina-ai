@@ -179,14 +179,12 @@ extension ChatStore {
         flush()
         guard !demo, !locked, let l = live else { return }
         let current = ticket
-        let held = threads.keys.compactMap { cid in
+        let held = threads.keys.compactMap { cid -> Companion? in
             heldMessage(cid) == nil ? nil : l.companions.all.first { $0.id == cid }
         }
         guard current != nil || !held.isEmpty else { return }
 
-        var job = UIBackgroundTaskIdentifier.invalid
-        let end = { if job != .invalid { UIApplication.shared.endBackgroundTask(job); job = .invalid } }
-        job = UIApplication.shared.beginBackgroundTask(withName: "reply", expirationHandler: end)
+        let extra = ExtraTime()
         Task {
             if ServerReplies.supported {
                 // Offline the old token has to do; if it runs out first, the message goes out at the next start.
@@ -200,8 +198,8 @@ extension ChatStore {
                     }
                 }
             }
-            while ticket != nil, job != .invalid { try? await Task.sleep(for: .seconds(0.5)) }
-            end()
+            while ticket != nil, extra.isOn { try? await Task.sleep(for: .seconds(0.5)) }
+            extra.end()
         }
     }
 
