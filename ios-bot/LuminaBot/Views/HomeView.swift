@@ -771,6 +771,7 @@ struct HomeView: View {
 
     /// Quote a message above the composer (hold menu's Reply, or a swipe left).
     private func startReply(to m: BotMessage) {
+        if editing != nil { cancelEdit() }
         let who: String? = m.role == .assistant ? speaker(of: m).name : nil
         withAnimation(.spring(duration: 0.3)) {
             replying = .init(id: m.id, role: m.role, text: String(m.text.prefix(200)), name: who)
