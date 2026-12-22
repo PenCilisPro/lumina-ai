@@ -71,6 +71,8 @@ for theme in midnight light; do
     mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
   done
 done
+# A message written without a connection
+for theme in midnight light; do shot "$theme" chat-waiting; done
 # Lumi working on the VM's screen, and the live screen sheet.
 for screen in screen-task vm-screen; do
   shot midnight "$screen"

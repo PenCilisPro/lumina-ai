@@ -90,14 +90,26 @@ final class CompanionStore {
             if DemoMode.screen.hasPrefix("group") && DemoMode.screen != "group-edit" { activeGroupID = "demo-group" }
             return
         }
-        if let data = try? Data(contentsOf: fileURL),
-           let saved = try? JSONDecoder().decode([Companion].self, from: data) {
-            custom = saved
-        }
-        if let data = try? Data(contentsOf: groupsURL),
-           let saved = try? JSONDecoder().decode([BotGroup].self, from: data) {
-            groups = saved
-        }
+        load()
+    }
+
+    /// iOS started the app while the phone is locked (a background refresh):
+    /// your companions can't be read yet, so nothing is saved over them.
+    private var locked = false
+    @ObservationIgnored private var loading = false
+
+    /// Read them again once the phone is unlocked.
+    func loadIfLocked() { if locked { load() } }
+
+    private func load() {
+        let files = [fileURL, groupsURL].map { (url: $0, data: try? Data(contentsOf: $0)) }
+        locked = files.contains { $0.data == nil && FileManager.default.fileExists(atPath: $0.url.path) }
+        guard !locked else { return }
+        loading = true
+        defer { loading = false }
+        if let data = files[0].data, let saved = try? JSONDecoder().decode([Companion].self, from: data) { custom = saved }
+        if let data = files[1].data, let saved = try? JSONDecoder().decode([BotGroup].self, from: data) { groups = saved }
+        activeID = UserDefaults.standard.string(forKey: "bot.companion") ?? "lumi"
         activeGroupID = UserDefaults.standard.string(forKey: "bot.group")
         if !all.contains(where: { $0.id == activeID }) { activeID = "lumi" }
         if let g = activeGroupID, !groups.contains(where: { $0.id == g }) { activeGroupID = nil }
@@ -173,7 +185,7 @@ final class CompanionStore {
     }
 
     private func save() {
-        guard !demo else { return }
+        guard !demo, !locked, !loading else { return }
         UserDefaults.standard.set(activeID, forKey: "bot.companion")
         UserDefaults.standard.set(activeGroupID, forKey: "bot.group")
         if let data = try? JSONEncoder().encode(groups) {

@@ -7,7 +7,7 @@ import Foundation
 /// session, fills the stores with sample data held in memory (nothing is
 /// written to disk, no notification is scheduled, nothing is sent), and
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
-/// settings, settings-bottom, settings-device, settings-memory, chat-memory, device, message-actions, reply,
+/// settings, settings-bottom, settings-device, settings-memory, chat-memory, chat-waiting, device, message-actions, reply,
 /// report, group, group-edit, attach, connectors,
 /// skills, models, call, todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
@@ -90,6 +90,16 @@ enum DemoMode {
     static func messages() -> [BotMessage] {
         let now = Date()
         func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        // chat-waiting: a message written without a connection.
+        if screen == "chat-waiting" {
+            var waiting = BotMessage(role: .user, text: "remind me to pack the charger tonight", raw: "", createdAt: ago(1), queued: true)
+            waiting.replyId = "demo-waiting"
+            return [
+                BotMessage(role: .user, text: "flight's at 7 tomorrow", raw: "", createdAt: ago(12)),
+                BotMessage(role: .assistant, text: "Early one. Bag by the door tonight and you'll thank yourself at 5.", raw: "", createdAt: ago(11)),
+                waiting
+            ]
+        }
         // chat-memory: something you said was saved to memory.
         if screen == "chat-memory" {
             return [

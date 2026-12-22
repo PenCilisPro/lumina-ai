@@ -164,7 +164,8 @@ struct HomeView: View {
                                                        chat.react("❤️", message: m.id, in: threadID)
                                                    }
                                                },
-                                               reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
+                                               reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
+                                               waitsForConnection: m.queued == true && !chat.generating, threadID: threadID)
                                         .equatable()
                                         .id(m.id)
                                         .transition(rowTransition(m))
@@ -786,6 +787,9 @@ struct MessageRow: View {
     var onDoubleTap: (() -> Void)? = nil
     /// The companion who reacted to your message, for its badge.
     var reactorName: String? = nil
+    /// Messages here wait for a connection, not for the reply before them.
+    var waitsForConnection = false
+    var threadID = 
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -849,7 +853,10 @@ struct MessageRow: View {
                             }
                             .padding(.bottom, message.reaction == nil && message.botReaction == nil ? 0 : 10)
                     }
-                    if message.queued == true {
+                    if message.queued == true && waitsForConnection {
+                        // The last one says it for all of them.
+                        if message.replyId != nil { HeldMessageNote(thread: threadID) }
+                    } else if message.queued == true {
                         // Sent while the companion was still answering.
                         Label(showName ? String(localized: "Waiting for the round to end")
                                        : String(localized: "\(companion.name) answers this next"),
@@ -1147,7 +1154,7 @@ extension MessageRow: Equatable {
     static func == (a: MessageRow, b: MessageRow) -> Bool {
         a.message == b.message && a.companion == b.companion && a.showName == b.showName
             && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
-            && a.lookingUp == b.lookingUp
+            && a.lookingUp == b.lookingUp && a.waitsForConnection == b.waitsForConnection
     }
 }
 

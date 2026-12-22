@@ -40,8 +40,20 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// "Call" row that opens the transcript.
     var call: String? = nil
     /// You sent this while the companion was still answering: it waits, and
-    /// the next reply answers it (with anything else sent meanwhile).
+    /// the next reply answers it (with anything else sent meanwhile). With a
+    /// `replyId` it waits for a connection instead.
     var queued: Bool? = nil
+    /// The id the server knows this reply by (ServerReplies). On the reply,
+    /// and on your last message until it's answered, so sending it again
+    /// can't be answered twice.
+    var replyId: String? = nil
+    /// "sent": the server is writing this reply, whether or not the app runs.
+    var pending: String? = nil
+
+    /// The empty bubble of a reply that went away with the app.
+    var isLost: Bool {
+        role == .assistant && text.isEmpty && raw.isEmpty && error == nil && pending == nil && notes == nil && proposals == nil
+    }
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -91,15 +103,23 @@ struct BotMessage: Codable, Identifiable, Equatable {
 @MainActor
 @Observable
 final class ChatStore {
-    private(set) var threads: [String: [BotMessage]] = [:]
-    private(set) var generating = false
+    var threads: [String: [BotMessage]] = [:]
+    var generating = false
     /// True from the first streamed word until the reply ends.
     private(set) var talking = false
     /// When the last reply finished, for the avatar's happy face.
     private(set) var finishedAt: Date? = nil
     /// The server is searching the web for this reply ("Looking it up").
     private(set) var lookingUp = false
-    private var task: Task<Void, Never>? = nil
+    var task: Task<Void, Never>? = nil
+    /// Replies that go on without the app: Core/ReplyResume.swift.
+    @ObservationIgnored var ticket: ReplyTicket? = nil
+    @ObservationIgnored var live: Live? = nil
+    @ObservationIgnored var retry: Task<Void, Never>? = nil
+    @ObservationIgnored var retries = 0
+    /// The chats can't be read yet: iOS started the app while the phone is
+    /// locked. Nothing is saved over them until they are.
+    private(set) var locked = false
     /// Replies to start once the one in progress ends, one per chat: what
     /// you sent while the companion was still answering. Like Claude Duet,
     /// you can keep typing; one reply then answers everything that waited.
@@ -123,7 +143,7 @@ final class ChatStore {
     static let historyCap = 30
     static let storeCap = 300
 
-    private let demo = DemoMode.isOn
+    let demo = DemoMode.isOn
     private let fileURL: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return dir.appendingPathComponent("companion-chats.json")
@@ -137,10 +157,17 @@ final class ChatStore {
                         : (DemoMode.screen == "call-actions" ? DemoMode.callActionMessages()
                             : (DemoMode.screen == "checkin" ? DemoMode.checkInMessages() : DemoMode.messages()))))
             threads["demo-group"] = DemoMode.groupMessages()
-        } else if let data = try? Data(contentsOf: fileURL),
-                  let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) {
-            threads = saved
+        } else {
+            load()
         }
+    }
+
+    func load() {
+        let file = try? Data(contentsOf: fileURL)
+        locked = file == nil && FileManager.default.fileExists(atPath: fileURL.path)
+        guard let data = file, let saved = try? JSONDecoder().decode([String: [BotMessage]].self, from: data) else { return }
+        // A check-in that arrived while the phone was locked stays.
+        threads = saved.merging(threads) { $0 + $1 }.mapValues { $0.filter { !$0.isLost } }
     }
 
     func messages(_ companionID: String) -> [BotMessage] { threads[companionID] ?? [] }
@@ -182,6 +209,7 @@ final class ChatStore {
 
     func clear(_ companionID: String) {
         stop()
+        letGo(companionID)
         if !demo { AttachmentStore.remove((threads[companionID] ?? []).flatMap { ($0.attachments ?? []).map(\.id) }) }
         threads[companionID] = []
         CallLog.shared.clear(thread: companionID)
@@ -190,6 +218,7 @@ final class ChatStore {
 
     func clearAll() {
         stop()
+        for cid in threads.keys { letGo(cid) }
         if !demo { AttachmentStore.removeAll() }
         threads = [:]
         CallLog.shared.clearAll()
@@ -199,20 +228,22 @@ final class ChatStore {
     /// Stop the reply in progress. Anything you sent meanwhile stays in the
     /// chat, unanswered, and goes with your next message.
     func stop() {
+        if let ticket, let live { ServerReplies.stop(ticket.id, auth: live.auth) }
         task?.cancel()
         nextUp.removeAll()
-        for cid in threads.keys where threads[cid]?.contains(where: { $0.queued == true }) == true { clearQueued(in: cid) }
+        // What waits for a connection keeps waiting.
+        for cid in threads.keys where threads[cid]?.contains(where: { $0.queued == true }) == true && !isHeld(cid) { clearQueued(in: cid) }
     }
 
     /// Run `run` once the reply in progress ends (replacing what this chat
     /// had waiting, so the newest settings and context are used).
-    private func schedule(_ thread: String, _ run: @escaping () -> Void) {
+    func schedule(_ thread: String, _ run: @escaping () -> Void) {
         if let i = nextUp.firstIndex(where: { $0.thread == thread }) { nextUp[i].run = run }
         else { nextUp.append((thread, run)) }
     }
 
     /// Start the next waiting reply, if any chat has messages waiting.
-    private func runNext() {
+    func runNext() {
         guard !generating else { return }
         while !nextUp.isEmpty {
             let next = nextUp.removeFirst()
@@ -222,7 +253,7 @@ final class ChatStore {
         }
     }
 
-    private func clearQueued(in cid: String) {
+    func clearQueued(in cid: String) {
         guard var list = threads[cid] else { return }
         for i in list.indices where list[i].queued != nil { list[i].queued = nil }
         threads[cid] = list
@@ -264,14 +295,16 @@ final class ChatStore {
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[cid] = list
             persist()
-            schedule(cid) { [weak self] in
-                guard let self else { return }
-                let said = (self.threads[cid] ?? []).filter { $0.queued == true }.map(\.raw)
-                    .filter { !$0.isEmpty }.joined(separator: "\n")
-                self.clearQueued(in: cid)
-                self.startReply(said: said, followUp: true, companion: companion, settings: settings, todos: todos,
-                                auth: auth, account: account)
-            }
+            scheduleReply(companion, settings: settings, todos: todos, auth: auth, account: account)
+            return
+        }
+        if !voice, checkIn == nil, callID == nil, !demo, !Connectivity.shared.isOnline {
+            // No connection: it waits in the chat and goes out by itself.
+            var list = threads[cid] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments, replyTo: replyTo))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[cid] = list
+            holdMessages(in: cid)
             return
         }
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
@@ -284,17 +317,22 @@ final class ChatStore {
                    companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
-    /// The companion's reply to everything up to the end of the chat.
-    /// `said` is what you just said (for connectors, the search and the
-    /// note a call leaves); `followUp` marks messages that waited while the
-    /// last reply was written.
-    private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
-                            language: String? = nil, callID: String? = nil, companion: Companion,
-                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
-        guard !generating else { return }
+    /// Answer this chat's waiting messages once nothing else is being written.
+    func scheduleReply(_ companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
         let cid = companion.id
-        var list = threads[cid] ?? []
+        schedule(cid) { [weak self] in
+            guard let self else { return }
+            let waiting = (self.threads[cid] ?? []).filter { $0.queued == true }
+            let said = waiting.map(\.raw).filter { !$0.isEmpty }.joined(separator: "\n")
+            self.clearQueued(in: cid)
+            self.startReply(said: said, followUp: waiting.last?.replyId == nil, companion: companion, settings: settings,
+                            todos: todos, auth: auth, account: account)
+        }
+    }
 
+    /// What the model is sent for the next reply in this chat.
+    func request(for list: [BotMessage], companion: Companion, settings: BotSettings, todos: TodoStore, voice: Bool = false,
+                 language: String? = nil, followUp: Bool = false) -> [[String: Any]] {
         // History: everything that went well, newest last.
         // Photos go as images (the server switches to its vision model) and
         // files as text, built the same way as the main app.
@@ -316,8 +354,30 @@ final class ChatStore {
         }
         var payload: [[String: Any]] = [["role": "system", "content": system]]
         payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
+        return payload
+    }
 
-        let reply = BotMessage(role: .assistant, text: "", raw: "", call: callID)
+    /// The companion's reply to everything up to the end of the chat.
+    /// `said` is what you just said (for connectors, the search and the
+    /// note a call leaves); `followUp` marks messages that waited while the
+    /// last reply was written.
+    private func startReply(said trimmed: String, followUp: Bool = false, checkIn: String? = nil, voice: Bool = false,
+                            language: String? = nil, callID: String? = nil, companion: Companion,
+                            settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState) {
+        guard !generating else { return }
+        let cid = companion.id
+        var list = threads[cid] ?? []
+
+        let payload = request(for: list, companion: companion, settings: settings, todos: todos, voice: voice,
+                              language: language, followUp: followUp)
+        // The server finishes this one even if the app is closed. A call and
+        // a check-in only make sense while you're here.
+        ticket = voice || checkIn != nil || callID != nil ? nil : claim(&list, for: companion, auth: auth)
+        let ticket = self.ticket
+
+        var reply = BotMessage(role: .assistant, text: "", raw: "", call: callID)
+        reply.replyId = ticket?.id
+        reply.pending = ticket == nil ? nil : "sent"
         list.append(reply)
         threads[cid] = list
         generating = true
@@ -328,7 +388,7 @@ final class ChatStore {
         // back to Flash, which every plan has, and the setting follows.
         if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
         let model = settings.model
-        let name = companion.name
+        let replyID = reply.id
         // Connectors: the server runs a tool loop over the user's connected
         // apps. It skips them for photos (the vision model has no tools).
         // They run without streaming, so the whole reply waits for them: use
@@ -345,72 +405,90 @@ final class ChatStore {
         let search = checkIn == nil && Self.needsWebSearch(trimmed)
         task = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
-                                          webSearch: search, connectors: useConnectors, memory: memoryUse,
-                                          search: search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil,
-                                          auth: auth,
-                                          onStatus: { s in
-                                              if s == "searching_web" { self.lookingUp = true }
-                                              if s == "search_done" { self.lookingUp = false }
-                                          },
-                                          onProgress: { p in
-                                              // In the chat the reply shows up whole once it's
-                                              // written, with the typing dots until then. Only a
-                                              // call shows its words as they come.
-                                              guard voice else { return }
-                                              if !p.text.isEmpty { self.talking = true }
-                                              self.edit(reply.id, in: cid) {
-                                                  $0.text = Self.joinLines(ActionParser.visible(p.text))
-                                              }
-                                          })
-            let parsed = ActionParser.parse(r.text)
-            var notes: [String] = []
-            var proposals: [DeviceProposal] = []
-            if r.error == nil && !r.cancelled {
-                notes = self.apply(parsed.actions, todos: todos)
-                proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
-                    .prefix(6).map { $0 }
+            let options = search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil
+            let onStatus: (String) -> Void = { s in
+                if s == "searching_web" { self.lookingUp = true }
+                if s == "search_done" { self.lookingUp = false }
             }
-            let shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
-            if r.error == nil && !r.cancelled && !voice, let emoji = parsed.actions.compactMap({ a -> String? in
-                if case let .react(e) = a { return e } else { return nil }
-            }).first {
-                self.botReact(emoji, by: companion.id, in: cid)
-            }
-            // On a call the chat folds the call into one row, so anything the
-            // companion added or proposed goes in a message of its own after it.
-            let fromCall = callID != nil && (!notes.isEmpty || !proposals.isEmpty)
-            self.edit(reply.id, in: cid) { m in
-                m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
-                m.text = voice ? Self.joinLines(shown) : shown
-                if !fromCall, !notes.isEmpty { m.notes = notes }
-                if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
-                if !fromCall, !proposals.isEmpty { m.proposals = proposals }
-                if r.cancelled {
-                    if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
-                } else if let e = r.error {
-                    m.error = APIError.reply(e)
-                } else if parsed.text.isEmpty && notes.isEmpty && proposals.isEmpty {
-                    m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
+            let onProgress: (ReplyResult) -> Void = { p in
+                // In the chat the reply shows up whole once it's
+                // written, with the typing dots until then. Only a
+                // call shows its words as they come.
+                guard voice else { return }
+                if !p.text.isEmpty { self.talking = true }
+                self.edit(replyID, in: cid) {
+                    $0.text = Self.joinLines(ActionParser.visible(p.text))
                 }
             }
-            if fromCall { self.postCallActions(notes: notes, proposals: proposals, said: trimmed, in: cid) }
-            if r.error == nil && !r.cancelled {
-                account.noteMessage(model)
-                self.finishedAt = Date()
-                if !voice { Feedback.replyArrived() }
+            let r: ReplyResult
+            if let ticket {
+                r = await ReplyRunner.runOwned(ticket, messages: payload, model: model, effort: .low,
+                                               webSearch: search, connectors: useConnectors, memory: memoryUse,
+                                               search: options, auth: auth, onStatus: onStatus, onProgress: onProgress)
+            } else {
+                r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
+                                          webSearch: search, connectors: useConnectors, memory: memoryUse,
+                                          search: options, auth: auth, onStatus: onStatus, onProgress: onProgress)
             }
-            self.generating = false
-            self.talking = false
-            self.lookingUp = false
-            self.task = nil
-            self.persist()
-            // Anything you sent while this was written gets its reply now.
-            if !r.cancelled { self.runNext() }
-            // The server is the source of truth (it may also have refunded a
-            // failed reply, or the main app may have spent some): read it back.
-            await account.refresh(auth: auth)
+            if r.waiting { self.hold(replyID, in: cid); self.retryLater(); return }
+            await self.complete(r, replyID, in: cid, said: trimmed, voice: voice, callID: callID, companion: companion,
+                                settings: settings, todos: todos, auth: auth, account: account)
         }
+    }
+
+    /// The end of a reply, streamed here or read from the server later: its
+    /// words, what it adds to your list, and what it proposes.
+    func complete(_ r: ReplyResult, _ replyID: String, in cid: String, said trimmed: String = "", voice: Bool = false,
+                  callID: String? = nil, companion: Companion, settings: BotSettings, todos: TodoStore, auth: AuthService,
+                  account: AccountState) async {
+        let parsed = ActionParser.parse(r.text)
+        var notes: [String] = []
+        var proposals: [DeviceProposal] = []
+        if r.error == nil && !r.cancelled {
+            notes = apply(parsed.actions, todos: todos)
+            proposals = parsed.actions.compactMap { if case let .propose(p) = $0 { return p } else { return nil } }
+                .prefix(6).map { $0 }
+        }
+        let name = companion.name
+        let shown = Natural.tidy(parsed.text, dashes: settings.skill == nil)
+        if r.error == nil && !r.cancelled && !voice, let emoji = parsed.actions.compactMap({ a -> String? in
+            if case let .react(e) = a { return e } else { return nil }
+        }).first {
+            botReact(emoji, by: companion.id, in: cid)
+        }
+        // On a call the chat folds the call into one row, so anything the
+        // companion added or proposed goes in a message of its own after it.
+        let fromCall = callID != nil && (!notes.isEmpty || !proposals.isEmpty)
+        edit(replyID, in: cid) { m in
+            m.pending = nil
+            m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
+            m.text = voice ? Self.joinLines(shown) : shown
+            if !fromCall, !notes.isEmpty { m.notes = notes }
+            if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
+            if !fromCall, !proposals.isEmpty { m.proposals = proposals }
+            if r.cancelled {
+                if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
+            } else if let e = r.error {
+                m.error = APIError.reply(e)
+            } else if parsed.text.isEmpty && notes.isEmpty && proposals.isEmpty {
+                m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
+            }
+        }
+        if fromCall { postCallActions(notes: notes, proposals: proposals, said: trimmed, in: cid) }
+        if r.error == nil && !r.cancelled {
+            account.noteMessage(settings.model)
+            finishedAt = Date()
+            if !voice { Feedback.replyArrived() }
+        }
+        endReply()
+        settle(replyID, r, in: cid, companion: companion, auth: auth)
+        persist()
+        if callID == nil { flush() }   // its to-dos are saved: never do this reply twice
+        // Anything you sent while this was written gets its reply now.
+        if !r.cancelled { if callID == nil { pickUp() } else { runNext() } }
+        // The server is the source of truth (it may also have refunded a
+        // failed reply, or the main app may have spent some): read it back.
+        await account.refresh(auth: auth)
     }
 
     /// The daily check-in (Core/DailyCheckIn.swift): the companion's own
@@ -737,8 +815,10 @@ final class ChatStore {
                    settings: BotSettings, auth: AuthService, account: AccountState) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
-        if generating {
-            // As in a one-to-one chat: a typed message waits for the round to end.
+        let offline = !demo && !Connectivity.shared.isOnline && !voice && callID == nil
+        if generating || offline {
+            // As in a one-to-one chat: a typed message waits for the round to end
+            // (or for a connection).
             // The companions still to speak in this round already see it.
             guard !voice, callID == nil else { return }
             var list = threads[group.id] ?? []
@@ -747,10 +827,8 @@ final class ChatStore {
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[group.id] = list
             persist()
-            schedule(group.id) { [weak self] in
-                self?.clearQueued(in: group.id)
-                self?.runRound(group: group, members: members, settings: settings, auth: auth, account: account)
-            }
+            if offline && !generating { holdMessages(in: group.id); return }
+            scheduleRound(group, members: members, settings: settings, auth: auth, account: account)
             return
         }
         var list = threads[group.id] ?? []
@@ -760,6 +838,16 @@ final class ChatStore {
         threads[group.id] = list
         runRound(group: group, members: members, voice: voice, language: language,
                  settings: settings, auth: auth, account: account)
+    }
+
+    func scheduleRound(_ group: BotGroup, members: [Companion], settings: BotSettings, auth: AuthService, account: AccountState) {
+        schedule(group.id) { [weak self] in
+            guard let self, var list = self.threads[group.id] else { return }
+            for i in list.indices where list[i].queued == true { list[i].replyId = nil }
+            self.threads[group.id] = list
+            self.clearQueued(in: group.id)
+            self.runRound(group: group, members: members, settings: settings, auth: auth, account: account)
+        }
     }
 
     /// After a failed group reply: drop it and let the rest of the round answer.
@@ -855,9 +943,18 @@ final class ChatStore {
             self.talking = false
             self.task = nil
             self.persist()
-            if !Task.isCancelled { self.runNext() }
+            if !Task.isCancelled { if voice { self.runNext() } else { self.pickUp() } }
             await account.refresh(auth: auth)
         }
+    }
+
+    /// Nothing is being written any more.
+    func endReply() {
+        generating = false
+        talking = false
+        lookingUp = false
+        task = nil
+        ticket = nil
     }
 
     /// The companions tagged with @Name in a message, in the order tagged.
@@ -1021,7 +1118,7 @@ final class ChatStore {
         persist()
     }
 
-    private func edit(_ id: String, in cid: String, _ change: (inout BotMessage) -> Void) {
+    func edit(_ id: String, in cid: String, _ change: (inout BotMessage) -> Void) {
         guard var list = threads[cid], let i = list.firstIndex(where: { $0.id == id }) else { return }
         change(&list[i])
         threads[cid] = list
@@ -1029,8 +1126,8 @@ final class ChatStore {
 
     /// Saves a moment later, off the main thread: a reply can save several
     /// times, and encoding every chat each time made typing and scrolling stutter.
-    private func persist() {
-        guard !demo else { return }
+    func persist() {
+        guard !demo, !locked else { return }
         saveTask?.cancel()
         let snapshot = threads
         let url = fileURL
@@ -1043,7 +1140,7 @@ final class ChatStore {
 
     /// Save now: the app is going to the background.
     func flush() {
-        guard !demo, let pending = saveTask else { return }
+        guard !demo, !locked, let pending = saveTask else { return }
         pending.cancel()
         saveTask = nil
         Self.write(threads, to: fileURL)

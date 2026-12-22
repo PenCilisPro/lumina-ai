@@ -57,6 +57,7 @@ enum LuminaAPI {
                            memory: ChatMemory = .off,
                            search: WebSearchOptions? = nil,
                            tools: [[String: Any]]? = nil,
+                           reply: ReplyTicket? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -91,10 +92,17 @@ enum LuminaAPI {
                     // Lumina Code on your VM (RunnerClient): the tools go to the
                     // model as function calling, like the desktop agent.
                     if let tools, !tools.isEmpty { body["agent"] = true; body["tools"] = tools }
+                    // The server owns this reply (ServerReplies).
+                    if let reply { body["reply"] = reply.body }
                     req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    if reply != nil {
+                        let owned = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Lumina-Reply") != nil
+                        if owned { continuation.yield(.status("reply_owned")) }
+                        else if status == 200 { continuation.yield(.status("reply_plain")) }
+                    }
                     guard (200..<300).contains(status) else {
                         var data = Data()
                         for try await byte in bytes {
@@ -108,6 +116,7 @@ enum LuminaAPI {
                     for try await line in bytes.lines {
                         guard line.hasPrefix("data:") else { continue }
                         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                        if payload == "[DONE]", reply != nil { continuation.yield(.status("reply_end")) }
                         if payload.isEmpty || payload == "[DONE]" { continue }
                         guard let data = payload.data(using: .utf8),
                               let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
@@ -176,13 +185,18 @@ struct ReplyResult {
     var memoryUpdated = false
     var error: Error? = nil
     var cancelled = false
+    /// Replies the server owns (ServerReplies): the text is the server's
+    /// copy; it was cut short there; or there was no connection to send it.
+    var fromServer = false
+    var cut = false
+    var waiting = false
 }
 
 enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
-                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, auth: AuthService,
+                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, reply: ReplyTicket? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var r = ReplyResult()
@@ -192,7 +206,7 @@ enum ReplyRunner {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
                                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                                              memory: memory, search: search, token: token)
+                                              memory: memory, search: search, reply: reply, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):

@@ -66,6 +66,8 @@ struct LuminaBotApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let openCheckIn = Notification.Name("luminabot.openCheckIn")
     static let openTasks = Notification.Name("luminabot.openTasks")
+    /// A chat opened from a reply's notification (Core/ReplyLifecycle.swift).
+    @MainActor static var tappedChat: String? = nil
     /// A tap that arrived before the screen was listening (cold start).
     @MainActor static var pendingCheckIn: String? = nil
     /// The daily check-in's words, from its notification.
@@ -81,7 +83,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound, .list])
+        // A finished reply is already in its chat.
+        let reply = notification.request.content.userInfo["lumina"] != nil
+        completionHandler(reply ? [] : [.banner, .sound, .list])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
@@ -92,7 +96,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let text = info["text"] as? String
         let slot = (info["slot"] as? Double).map { Date(timeIntervalSince1970: $0) }
         let companion = info["companion"] as? String
+        let chat = (info["lumina"] as? [String: Any])?["conversation"] as? String
         DispatchQueue.main.async {
+            if let chat {
+                AppDelegate.tappedChat = chat
+                NotificationCenter.default.post(name: ReplyNotes.open, object: chat)
+            }
             if let kind {
                 if let text, let slot, let companion {
                     AppDelegate.pendingCheckInInfo = (text, slot, companion)
