@@ -72,6 +72,23 @@ test("phones get the flat shared look, not a second design", function () {
   ["index.html", "settings.html", "login.html"].forEach(function (p) { assert.match(read(p), /css\/phone\.css/); });
 });
 
+test("the local server and the Tauri app send the right file for what the pages ask for", function () {
+  const root = path.join(__dirname, "..");
+  const node = Array.from(read("server/server.js").split("const STATIC_ROUTES = [")[1].split("];")[0].matchAll(/"(\/[^"]+)",\s*"([^"]+)"/g));
+  const rust = Array.from(read("rust/lumina-server/src/static_routes.rs").matchAll(/\("(\/[^"]+)",\s*"([^"]+)"\)/g));
+  [["server.js", node], ["static_routes.rs", rust]].forEach(function (x) {
+    const served = new Map(x[1].map(function (m) { return [m[1], m[2]]; }));
+    assert.ok(served.size > 40, x[0] + " list was read");
+    assert.equal(served.get("/css/phone.css"), "css/phone.css", x[0]);
+    ["index.html", "settings.html", "login.html", "landing.html"].forEach(function (p) {
+      Array.from(read(p).matchAll(/(?:src|href)="((?:css|js)\/[^"?]+)/g)).forEach(function (m) {
+        if (served.has("/" + m[1])) assert.equal(served.get("/" + m[1]), m[1], x[0] + ": wrong file for " + m[1]);
+        assert.ok(fs.existsSync(path.join(root, m[1])), m[1] + " is missing");
+      });
+    });
+  });
+});
+
 test("people never read developer words or the computer's address in the Code tab", function () {
   /* text in quotes; the model's own instructions in agent.js are not shown */
   ["index.html", "js/code.js", "js/runner.js"].forEach(function (p) {

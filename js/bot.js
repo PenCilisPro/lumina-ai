@@ -1,803 +1,1096 @@
-/* Lumina AI — Lumina Bot: your own bots, each one talks like a real person.
-   Create bots (name + personality + avatar color), chat with each in its own
-   persistent conversation. Same OpenAI-compatible backend contract as the
-   main chat; everything is stored locally in the browser. */
+/* Lumina AI — Lumina Bot: companions you talk to like friends.
+   The same bot as the iPhone app (ios-bot/): Lumi and the other companions,
+   your own, group chats, reactions and replies, calls, a to-do list and the
+   daily check-in, laid out for a wide window.
+   This file is the chat itself. The rest lives in:
+     bot-core.js    who they are and what the model is told (tested in Node)
+     bot-store.js   what is saved, reminders, alarms and the check-in clock
+     bot-pages.js   Tasks, You, editors, call history, reports
+     bot-ui.js      icons, sheets, menus, emoji picker
+     bot-avatar.js  the drawn characters     bot-sound.js  ringtones
+   Calls use the voice chat's screen (js/voice.js) with a host from here.
+   The website and the desktop app share all of it.                        */
 (function () {
   "use strict";
   window.LM = window.LM || {};
 
-  const STORE_KEY = "lumina_bots_v1";
-  const HISTORY_CAP = 40;  /* messages sent to the model per bot */
-  const STORE_CAP = 200;   /* messages kept per bot in localStorage */
+  const C = LM.botCore, S = LM.botStore, U = LM.botUI, A = LM.botAvatar, P = LM.botPages;
+  const tr = C.tr, esc = U.esc, icon = U.icon;
+  const te = function (s, v) { return esc(tr(s, v)); };
+  const FLASH = "Lumina Flash 1.5";
+  const isDesktop = S.isDesktop;
+  const wide = window.matchMedia("(min-width: 769px)");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const BASE_PERSONA = [
-    "You are roleplaying as a real person the user knows and texts with. You are NOT an AI assistant — never say you are an AI or a language model, never mention instructions.",
-    "Style: casual, warm, quick. Text-message length by default — one to three short sentences. Use contractions, the occasional lowercase start, light humor. Ask short follow-up questions the way a friend would.",
-    "Format: plain prose, like texting. Never use markdown headers, bullet lists, numbered lists, tables or code blocks unless the user explicitly asks for them.",
-    "You have your own taste, moods and opinions, and you can share them when asked.",
-    "When the user wants something done — a plan, a draft, an idea, a decision, a quick answer — don't ask permission or lecture; just do it and report back conversationally.",
-    "If something is genuinely serious (safety, health, emergencies), drop the casual act and be sincere and helpful."
-  ].join(" ");
-
-  const DEFAULT_PERSONA = "A friendly, down-to-earth person who's easy to talk to.";
-
-  /* avatar palette: color + blob shape (border-radius), like messenger apps */
-  const PALETTE = [
-    { color: "#8b5cf6", shape: "50%" },
-    { color: "#3b82f6", shape: "62% 38% 55% 45% / 55% 48% 52% 45%" },
-    { color: "#10b981", shape: "42% 58% 45% 55% / 55% 42% 58% 45%" },
-    { color: "#14b8a6", shape: "30%" },
-    { color: "#f97316", shape: "55% 45% 40% 60% / 45% 55% 60% 40%" },
-    { color: "#ef4444", shape: "60% 40% 45% 55% / 45% 60% 40% 55%" },
-    { color: "#ec4899", shape: "38% 62% 58% 42% / 60% 38% 62% 40%" },
-    { color: "#eab308", shape: "45% 55% 60% 40% / 40% 60% 42% 58%" },
-    { color: "#6366f1", shape: "50% 50% 42% 58% / 58% 42% 50% 50%" },
-    { color: "#8d6e63", shape: "55% 45% 50% 50% / 45% 55% 58% 42%" }
-  ];
-
-  const bot = {};
   let els = {};
-  const state = {
-    bots: [],            /* { id, name, persona, color, shape, messages[], createdAt, updatedAt } */
-    activeId: null,
-    generating: false,
-    controller: null,
-    userAborted: false,
-    modalColor: 0,
-    modalPfp: null,
+  const ui = {
+    page: "chat",       /* chat · tasks · you */
+    sub: "",            /* the page inside You */
+    replyTo: null,      /* the message quoted above the box */
+    cheerUntil: 0,
+    shownFor: null,     /* the chat on screen */
     stick: true
   };
+  /* the one reply being written: { thread, who, controller, stopped, talking } */
+  let run = null;
+  const waiting = [];   /* chats with messages sent while a reply was being written */
+  let callHost = null;  /* the call that is on */
 
-  /* ---------- persistence ---------- */
+  function userName() {
+    const n = (LM.account && LM.account.state.name) || "";
+    return n.split(" ")[0] || tr("there");
+  }
+  function thread() { return S.active(); }
+  function speakerOf(t, m) { return S.isGroup(t) ? S.companion(m.speaker) || { id: "", name: tr("Companion"), look: 19, face: 0 } : t; }
+  const later = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  function load() {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && Array.isArray(parsed.bots)) {
-        state.bots = parsed.bots;
-        state.bots.forEach(function (b) { b.messages.forEach(function (m) { delete m.streaming; }); });
-        state.activeId = parsed.activeId || (state.bots[0] && state.bots[0].id) || null;
-      }
-    } catch (e) {
-      state.bots = [];
-    }
-    if (!state.bots.length) seedDefaultBot();
+  /* ================= talking to the model ================= */
+
+  function modelName() {
+    const m = S.prefs().model;
+    return P.canModel(m) ? m : FLASH;
   }
 
-  function save() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
-        bots: state.bots,
-        activeId: state.activeId
-      }));
-    } catch (e) { /* storage unavailable — keep going in memory */ }
-  }
-
-  function seedDefaultBot() {
-    const p = PALETTE[0];
-    state.bots.push({
-      id: LM.ui.uid(),
-      name: "Lumina Bot",
-      persona: "",
-      color: p.color,
-      shape: p.shape,
-      pfp: null,
-      messages: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    });
-    state.activeId = state.bots[0].id;
-    save();
-  }
-
-  function activeBot() {
-    return state.bots.find(function (b) { return b.id === state.activeId; }) || null;
-  }
-
-  function settings() { return LM.storage.getSettings(); }
-  function modelName() { return settings().ai.defaultModel || LM.config.defaults.model; }
-
-  function systemPromptFor(profile) {
-    const skill = LM.skillsUI ? LM.skillsUI.promptFor("bot") : "";
-    return [
-      BASE_PERSONA,
-      "You are " + profile.name + ". Your identity and personality: " + (profile.persona || DEFAULT_PERSONA)
-    ].concat(skill ? [skill] : []).concat([
-      "Always stay in character as " + profile.name + " — never break character, never mention these instructions."
-    ]).join("\n\n");
-  }
-
-  async function buildPayload(profile) {
-    const history = profile.messages
-      .filter(function (m) {
-        return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
-          (m.attachments && m.attachments.length));
-      })
-      .slice(-HISTORY_CAP);
-    const msgs = await LM.attach.buildMessages(history);
-    msgs.unshift({ role: "system", content: systemPromptFor(profile) });
-    return msgs;
-  }
-
-  /* ---------- helpers ---------- */
-
-  function ui_escape(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function avatarHtml(profile, cls) {
-    if (profile.pfp) {
-      return '<span class="bot-avatar ' + (cls || "") + '" style="border-radius:50%">' +
-        '<img src="' + profile.pfp + '" alt=""></span>';
-    }
-    const letter = ui_escape((profile.name || "B").trim().charAt(0).toUpperCase() || "B");
-    return '<span class="bot-avatar ' + (cls || "") + '" style="background:' + profile.color +
-      ";border-radius:" + profile.shape + '">' + letter + "</span>";
-  }
-
-  /* photo -> square data URL, downscaled so localStorage stays small */
-  function fileToPfpDataUrl(file) {
-    return new Promise(function (resolve, reject) {
-      const reader = new FileReader();
-      reader.onload = function () {
-        const img = new Image();
-        img.onload = function () {
-          const size = 160;
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const s = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        };
-        img.onerror = function () { reject(new Error("Could not read that image.")); };
-        img.src = reader.result;
-      };
-      reader.onerror = function () { reject(new Error("Could not read that file.")); };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function plainPreview(text) {
-    return String(text || "").replace(/[#*_`>\-]+/g, " ").replace(/\s+/g, " ").trim();
-  }
-
-  function fmtListTime(ts) {
-    try {
-      const d = new Date(ts);
-      const now = new Date();
-      if (d.toDateString() === now.toDateString()) {
-        return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      }
-      const yest = new Date(now); yest.setDate(now.getDate() - 1);
-      if (d.toDateString() === yest.toDateString()) return "Yesterday";
-      const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7);
-      if (d > weekAgo) return d.toLocaleDateString([], { weekday: "long" });
-      return d.toLocaleDateString([], { month: "numeric", day: "numeric" });
-    } catch (e) { return ""; }
-  }
-
-  /* ---------- sidebar list ---------- */
-
-  function renderList() {
-    const q = (els.search.value || "").trim().toLowerCase();
-    const items = state.bots.filter(function (b) {
-      return !q || b.name.toLowerCase().indexOf(q) >= 0;
-    });
-
-    els.list.innerHTML = "";
-    if (!items.length) {
-      els.list.innerHTML = '<p class="bot-list-none">' +
-        (q ? "No bots match “" + ui_escape(q) + "”." : "No bots yet — create one!") + "</p>";
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    items.forEach(function (b) {
-      const last = b.messages.length ? b.messages[b.messages.length - 1] : null;
-      const preview = last
-        ? (last.role === "user" ? "You: " : "") + plainPreview(last.content).slice(0, 46)
-        : "Say hi — they're waiting.";
-
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "bot-item" + (b.id === state.activeId ? " active" : "");
-      item.dataset.id = b.id;
-      item.setAttribute("role", "listitem");
-      item.innerHTML =
-        avatarHtml(b, "bot-avatar-sm") +
-        '<span class="bot-item-main">' +
-          '<span class="bot-item-row">' +
-            '<span class="bot-item-name">' + ui_escape(b.name) + "</span>" +
-            '<span class="bot-item-time">' + ui_escape(fmtListTime(last ? last.createdAt : b.updatedAt)) + "</span>" +
-          "</span>" +
-          '<span class="bot-item-preview">' + ui_escape(preview) + "</span>" +
-        "</span>";
-      frag.appendChild(item);
-    });
-    els.list.appendChild(frag);
-  }
-
-  function selectBot(id) {
-    if (state.generating && state.activeId !== id) stop();
-    state.activeId = id;
-    save();
-    renderList();
-    renderChat();
-    els.view.classList.add("show-chat");
-  }
-
-  /* ---------- chat pane ---------- */
-
-  function renderChat() {
-    const profile = activeBot();
-    const has = !!profile;
-    els.head.hidden = !has;
-    els.empty.hidden = has;
-    els.composerArea.hidden = !has;
-    els.welcome.hidden = true; /* decided below */
-    els.messages.hidden = !has;
-
-    if (!has) {
-      els.messages.innerHTML = "";
-      return;
-    }
-
-    els.headAvatar.innerHTML = avatarHtml(profile, "bot-avatar-lg");
-    els.name.textContent = profile.name;
-    els.status.textContent = state.generating ? "typing…" : "always up for a chat";
-    els.status.classList.toggle("typing", state.generating);
-    els.input.placeholder = "Message " + profile.name + "...";
-    els.welcomeName.textContent = profile.name;
-    els.welcomeDesc.textContent =
-      "Talk to me like you'd text a friend — casual, quick, and when you want something done, I just do it.";
-
-    els.messages.innerHTML = "";
-    const hasMsgs = profile.messages.length > 0;
-    els.welcome.hidden = hasMsgs;
-    els.messages.hidden = !hasMsgs;
-    if (!hasMsgs) return;
-
-    const frag = document.createDocumentFragment();
-    profile.messages.forEach(function (m) { frag.appendChild(buildMessageEl(profile, m)); });
-    els.messages.appendChild(frag);
-    state.stick = true;
-    scrollToBottom(true);
-  }
-
-  function buildMessageEl(profile, msg) {
-    const wrap = document.createElement("div");
-    wrap.className = "msg msg-" + msg.role;
-    wrap.dataset.id = msg.id;
-
-    const avatar = msg.role === "assistant" ? '<div class="msg-avatar">' + avatarHtml(profile, "bot-avatar-msg") + "</div>" : "";
-    const meta = msg.role === "assistant" ? '<div class="msg-meta">' + ui_escape(profile.name) + "</div>" : "";
-
-    wrap.innerHTML =
-      '<div class="msg-row">' + avatar +
-        '<div class="msg-body">' + meta + '<div class="msg-content"></div></div>' +
-      "</div>";
-
-    const content = wrap.querySelector(".msg-content");
-    if (msg.role === "user") {
-      content.insertAdjacentHTML("beforeend", LM.attach.renderInMessage(msg));
-      if (msg.content) {
-        const div = document.createElement("div");
-        div.className = "user-text";
-        div.textContent = msg.content;
-        content.appendChild(div);
-      }
-    } else {
-      content.innerHTML = assistantInner(msg);
-    }
-    return wrap;
-  }
-
-  function tr(s) { return ui_escape(LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s); }
-
-  function assistantInner(msg) {
-    if (msg.streaming && !msg.content) {
-      return '<div class="thinking-status" role="status">' +
-        '<span class="thinking-dot"></span> typing<span class="dots"><span>.</span><span>.</span><span>.</span></span>' +
-        "</div>";
-    }
-    if (msg.pending === "queued" && !msg.streaming) {
-      return '<div class="reply-wait msg-queued" role="status"><span>' + tr("No connection. This sends by itself when you're back online.") + "</span></div>";
-    }
-    let html = msg.content ? LM.markdown.render(msg.content) : "";
-    if (msg.error) {
-      html += '<div class="msg-error" role="alert">' +
-        "<strong>" + tr(msg.error.title) + "</strong>" +
-        "<p>" + tr(msg.error.detail) + "</p></div>";
-    }
-    if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
-    return html;
-  }
-
-  function findMessageEl(id) {
-    return els.messages.querySelector('.msg[data-id="' + id + '"]');
-  }
-
-  function refreshMsg(profile, msg) {
-    const el = findMessageEl(msg.id);
-    if (el) {
-      const fresh = buildMessageEl(profile, msg);
-      fresh.classList.add("is-settled");
-      el.replaceWith(fresh);
-    }
-  }
-
-  function appendMsg(profile, msg) {
-    els.welcome.hidden = true;
-    els.messages.hidden = false;
-    els.messages.appendChild(buildMessageEl(profile, msg));
-    state.stick = true;
-    scrollToBottom(true);
-  }
-
-  let renderQueued = false;
-  function scheduleRender(profile, msg) {
-    if (renderQueued) return;
-    renderQueued = true;
-    requestAnimationFrame(function () {
-      renderQueued = false;
-      const el = findMessageEl(msg.id);
-      if (!el) return;
-      el.querySelector(".msg-content").innerHTML = assistantInner(msg);
-      if (state.stick) scrollToBottom(true);
-      if (msg.streaming) scheduleRender(profile, msg);
-    });
-  }
-
-  function scrollToBottom(force) {
-    if (force || state.stick) {
-      els.messages.scrollTop = els.messages.scrollHeight;
-    }
-  }
-
-  /* ---------- generation ---------- */
-
-  function setGenerating(on) {
-    state.generating = on;
-    els.composerArea.classList.toggle("generating", on);
-    const profile = activeBot();
-    if (profile) {
-      els.status.textContent = on ? "typing…" : "always up for a chat";
-      els.status.classList.toggle("typing", on);
-    }
-    refreshSendButton();
-    if (state.tray) state.tray.disable(on);
-    if (state.skills) state.skills.render();
-  }
-
-  /* Replies go on without the page (js/replies.js): the message carries
-     replyId and `pending` until it has its answer. "sent": the server has
-     it. "queued": it waits here for a connection. `again` picks one up.  */
-  async function runAssistant(profile, again) {
-    const R = LM.replies;
-    const aiMsg = again || { id: LM.ui.uid(), role: "assistant", content: "", createdAt: Date.now(), replyId: R.uuid() };
-    let follow = !!again && again.pending === "sent";
-    if (!again) {
-      /* still waiting to go out: one reply answers both messages */
-      profile.messages = profile.messages.filter(function (m) {
-        if (m.pending === "queued") R.stop(m.replyId);
-        return m.pending !== "queued";
-      });
-      profile.messages.push(aiMsg);
-    }
+  /* o: { system, turns, search, connectors, memory, voice, signal, reply, onOwned, onStatus, onText }
+     -> { text, memorySaved, cut: the server goes on writing it without us } */
+  async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
-    const known = R.supported();
-    const wait = function () { aiMsg.pending = "queued"; aiMsg.content = ""; };
-    if (!follow && R.offline()) {
-      wait();
-      save();
-      if (profile === activeBot()) renderChat();
-      renderList();
-      return;
-    }
-    aiMsg.streaming = true;
-    aiMsg.pending = "sent";
-    save();
-    if (profile === activeBot()) { if (again || els.messages.querySelector(".msg-queued")) renderChat(); else appendMsg(profile, aiMsg); }
-    setGenerating(true);
-
-    state.userAborted = false;
-    state.replyId = aiMsg.replyId;
-    state.controller = new AbortController();
-    let timedOut = false;
-    let owned = follow;
-    const timeoutId = follow ? 0 : setTimeout(function () {
-      timedOut = true;
-      state.controller.abort();
-    }, LM.config.requestTimeout);
-    const stopped = function () {
-      aiMsg.stopped = true;
-      if (!aiMsg.content) aiMsg.error = { title: "Stopped", detail: "You stopped " + profile.name + " mid-reply." };
-    };
-
-    try {
-      if (!follow) {
-        let continues = false;
-        const got = await LM.ai.stream({
-          messages: await buildPayload(Object.assign({}, profile, { messages: profile.messages.filter(function (m) { return m !== aiMsg; }) })),
-          model: model,
-          thinking: settings().ai.thinking || LM.config.defaults.thinking,
-          temperature: settings().ai.temperature,
-          maxTokens: LM.config.maxTokens,
-          stream: true,
-          reply: { id: aiMsg.replyId, conversation: profile.id, title: profile.name, app: "bot", source: R.source() },
-          signal: state.controller.signal,
-          onOwned: function (yes) { owned = yes; R.noteSupport(yes); },
-          onStatus: function (s) { if (s === "continues") continues = true; },
-          onDelta: function (t) {
-            aiMsg.content += t;
-            scheduleRender(profile, aiMsg);
-          }
-        });
-        follow = owned && (continues || !!(got && got.ended === false));
-        if (!follow && LM.account) LM.account.noteMessage(model, !!aiMsg.content);
-      }
-    } catch (err) {
-      if (err.name === "AbortError" && state.userAborted && !timedOut) stopped();
-      else if (owned || /"reply_exists"/.test(err.body || "") || (timedOut && known)) follow = true;
-      else if (err.kind === "network" && (known || R.offline())) wait();
-      else aiMsg.error = (err.luminaDescribe || LM.ai.describeError(err)).friendly;
-    }
-    clearTimeout(timeoutId);
-
-    if (follow) {
-      if (timedOut) state.controller = new AbortController();
-      const row = await R.follow(aiMsg.replyId, function (r) {
-        if (r.content && r.content.length > aiMsg.content.length) { aiMsg.content = r.content; scheduleRender(profile, aiMsg); }
-      }, state.controller.signal);
-      if (state.userAborted) stopped();
-      else if (!row) aiMsg.error = { title: "This reply was interrupted", detail: "Lumina was closed before it finished. Try again." };
-      else {
-        if (row.content) aiMsg.content = row.content;
-        if (row.status === "stopped") stopped();
-        if (row.status === "failed") aiMsg.error = { title: "Lumina couldn't finish this reply", detail: row.error || "Try again. This message didn't use any of your limit." };
-        owned = true;
-      }
-    }
-
-    aiMsg.streaming = false;
-    state.controller = null;
-    state.replyId = null;
-    setGenerating(false);
-    if (aiMsg.pending === "sent") {
-      delete aiMsg.pending;
-      if (!aiMsg.content && !aiMsg.error) aiMsg.error = { title: "No reply", detail: profile.name + " went quiet. Try sending that again." };
-      if (owned) R.ended({ id: aiMsg.replyId, conversation: "", title: profile.name, body: aiMsg.content, ok: !aiMsg.error });
-    } else setTimeout(resume, 15000);                    /* unreachable, but not offline */
-    refreshMsg(profile, aiMsg);
-    profile.updatedAt = Date.now();
-    save();
-    renderList(); /* refresh preview line in the sidebar */
+    const messages = await LM.attach.buildMessages(o.turns);
+    messages.unshift({ role: "system", content: o.system });
+    const out = { text: "", memorySaved: false, cut: false };
+    const got = await LM.ai.stream({
+      messages: messages, model: model, thinking: "light", temperature: LM.storage.getSettings().ai.temperature,
+      maxTokens: LM.config.maxTokens, stream: true, signal: o.signal,
+      web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
+      connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
+      onStatus: function (s) {
+        if (s === "continues") out.cut = true;
+        if (s === "memory_updated") out.memorySaved = true;
+        if (o.onStatus) o.onStatus(s);
+      },
+      onDelta: function (d) { out.text += d; if (o.onText) o.onText(out.text); }
+    });
+    if (got && got.ended === false) out.cut = true;
+    if (LM.account && !(o.reply && out.cut)) LM.account.noteMessage(model, !!out.text);
+    return out;
   }
 
-  /* unfinished replies: on start, and when the connection returns */
-  async function resume() {
-    for (const b of state.bots.slice()) {
-      const m = b.messages.find(function (x) { return x.pending; });
-      if (!m || state.generating || (m.pending === "queued" && LM.replies.offline())) continue;
-      await LM.replies.lock(m.replyId, function () { return runAssistant(b, m); });
+  /* A one-to-one reply goes on without the page (js/replies.js): `m` carries
+     replyId and `pending` until it has its answer. `again`: the server has
+     had it since before this page opened, so only read it. */
+  async function kept(t, m, me, o, again) {
+    const R = LM.replies;
+    let owned = !!again;
+    if (!again) {
+      try {
+        const r = await ask(Object.assign({}, o, {
+          reply: { id: m.replyId, conversation: t.id, title: t.name, app: "bot", source: R.source() },
+          onOwned: function (yes) { owned = yes; R.noteSupport(yes); }
+        }));
+        me.owned = owned;
+        if (!owned || !r.cut) return r;
+      } catch (err) {
+        if (me.stopped || !(owned || /"reply_exists"/.test(err.body || "") || (me.late && R.supported()))) throw err;
+      }
     }
+    me.owned = true;
+    me.patient();
+    const row = await R.follow(m.replyId, function (r) { if (r.content) o.onText(r.content); }, me.controller.signal);
+    if (row && row.content) o.onText(row.content);
+    if (row && row.status === "stopped") me.stopped = true;
+    if (me.stopped) throw Object.assign(new Error("stopped"), { name: "AbortError" });
+    if (!row) throw Object.assign(new Error("gone"), { friendly: { title: tr("This reply was interrupted"), detail: tr("Lumina was closed before it finished. Try again.") } });
+    if (row.status === "failed") throw Object.assign(new Error("failed"), { friendly: { title: tr("Lumina couldn't finish this reply"), detail: row.error || tr("Try again. This message didn't use any of your limit.") } });
+    return { text: row.content || "", memorySaved: false };
+  }
+
+  /* runs fn with the one reply slot taken: abort, time limit and errors in one place
+     -> null, "stopped", "waiting" (it never left: sent when the connection is back) or an error */
+  async function writing(t, who, fn, replyId) {
+    const me = run = { thread: t, who: who, controller: new AbortController(), stopped: false, talking: false, late: false, replyId: replyId };
+    const limit = setTimeout(function () { me.late = true; me.controller.abort(); }, LM.config.requestTimeout);
+    /* the server is writing: no time limit, only the Stop button */
+    me.patient = function () { clearTimeout(limit); if (me.late) { me.late = false; me.controller = new AbortController(); } };
+    refresh();
+    try { await fn(me); return null; }
+    catch (err) {
+      if (err.name === "AbortError" && me.stopped && !me.late) return "stopped";
+      if (err.friendly) return err.friendly;
+      if (err.kind === "network" && !callHost && (LM.replies.supported() || LM.replies.offline())) return "waiting";
+      /* a plan that ran out: back to Flash, which every plan has */
+      if (err.body && /plan_required/.test(err.body) && S.prefs().model !== FLASH) S.setPref({ model: FLASH });
+      return (err.luminaDescribe || LM.ai.describeError(err)).friendly;
+    } finally {
+      clearTimeout(limit);
+      if (run === me) run = null;
+    }
+  }
+
+  const lastAsk = function (t) { return t.messages.filter(function (m) { return m.role === "user"; }).pop(); };
+
+  /* what the reply asks for besides text -> { notes, proposals } */
+  function apply(t, c, actions) {
+    const notes = [], proposals = [];
+    actions.slice(0, 8).forEach(function (a) {
+      if (a.kind === "todo") {
+        const x = S.todos.add(a.title, a.due, a.allDay, !!a.due, true), due = C.todo.dueText(x);
+        notes.push({ kind: "added", text: tr("Added: {title}", { title: x.title }) + (due ? " · " + due : "") });
+      } else if (a.kind === "done") {
+        const x = S.todos.complete(a.title);
+        if (x) notes.push({ kind: "done", text: tr("Done: {title}", { title: x.title }) });
+      } else if (a.kind === "react") {
+        const m = lastAsk(t);
+        if (m && !m.checkIn && !m.call && !m.botReaction && C.canReact(t.messages)) { m.botReaction = a.emoji; m.botReactor = c.id; updateRow(t, m); }
+      } else if (a.kind === "propose") proposals.push(a.p);
+    });
+    return { notes: notes, proposals: proposals };
+  }
+
+  function skillPrompt() { return LM.skillsUI ? LM.skillsUI.promptFor("bot") : ""; }
+
+  /* One companion answers the end of its chat.
+     o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message
+     `again`: an unfinished message to pick up from the server */
+  async function answer(t, o, again) {
+    o = o || {};
+    const asked = lastAsk(t), said = asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
+    const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
+    const connectors = !o.call && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
+    const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP);
+    const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
+    const lives = !o.call && !o.checkIn;
+    m.streaming = true;
+    if (o.call) m.call = o.call;
+    if (lives && !again) { m.replyId = LM.replies.uuid(); m.pending = "sent"; }
+    if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
+    let raw = "", saved = false, slot = null;
+    const err = await writing(t, t.id, async function (me) {
+      slot = me;
+      const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
+      const r = await send({
+        system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages) }), skill,
+          o.followUp ? C.FOLLOW_UP : "", o.call ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
+        turns: history.map(function (x) { return { role: x.role, content: C.forModel(x), attachments: x.attachments }; }),
+        search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
+        connectors: connectors, voice: !!o.call, memory: o.call || o.checkIn ? "read" : true, signal: me.controller.signal,
+        onStatus: function (s) { m.lookingUp = s === "searching_web"; updateRow(t, m); },
+        onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } if (o.onText) o.onText(C.visible(x)); }
+      });
+      raw = r.text;
+      saved = r.memorySaved;
+    }, m.replyId);
+    delete m.streaming;
+    delete m.lookingUp;
+    delete m.pending;
+    if (err === "waiting" && lives) { hold(t, m); return m; }
+    const parsed = C.parseActions(C.tidy(raw, !skill));
+    /* a cut-off reply changes nothing on your list */
+    const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
+    m.raw = C.tidy(raw, !skill);
+    m.content = o.call ? C.joinLines(parsed.text) : parsed.text;
+    if (saved && !o.call) did.notes.push({ kind: "memory", text: tr("Saved to memory") });
+    const something = did.notes.length || did.proposals.length;
+    if (!o.call) {
+      if (did.notes.length) m.notes = did.notes;
+      if (did.proposals.length) m.proposals = did.proposals;
+    }
+    if (err === "stopped") { if (!m.content) m.error = { title: tr("Stopped"), detail: tr("You stopped {name} mid-reply.", { name: t.name }) }; }
+    else if (err) m.error = err;
+    else if (!m.content && !something) m.error = { title: tr("No reply"), detail: tr("{name} went quiet. Try sending that again.", { name: t.name }) };
+    if (o.call && something) afterCallNote(t, did, said, o.call);
+    if (!err) landed(o.call);
+    t.updatedAt = Date.now();
+    S.save();
+    if (lives && slot.owned) LM.replies.ended({ id: m.replyId, conversation: "", title: t.name, body: m.content, ok: !m.error });
+    updateRow(t, m, true);
+    refresh();
+    return m;
+  }
+
+  /* on a call the chat shows one row, so what the companion added or proposed
+     gets a message of its own */
+  function afterCallNote(t, did, said, callId) {
+    const quote = said.length > 140 ? said.slice(0, 140) + "…" : said;
+    const m = { id: C.uid(), role: "assistant", raw: "", createdAt: Date.now(), fromCall: callId,
+      content: did.proposals.length ? tr("From our call, when you said “{quote}”. Click Add to keep it:", { quote: quote }) : tr("From our call, when you said “{quote}”:", { quote: quote }) };
+    if (did.notes.length) m.notes = did.notes;
+    if (did.proposals.length) m.proposals = did.proposals;
+    S.push(t, m);
+    const first = did.notes.length ? did.notes[0].text : did.proposals[0].title;
+    LM.voice.notice(did.proposals.length ? tr("In the chat after the call: {what}", { what: first }) : first);
+    setTimeout(function () { LM.voice.notice(""); }, 4000);
+  }
+
+  function landed(onCall) {
+    ui.cheerUntil = Date.now() + 2500;
+    setTimeout(moods, 2600);
+    if (!onCall && S.prefs().replySound) LM.botSound.tick();
+  }
+
+  /* everyone in the group who hasn't answered yet, in turn.
+     o: { call, lang, onLine(text, id) } -> false when it was stopped or failed */
+  async function round(g, o) {
+    o = o || {};
+    const members = S.members(g), q = C.roundQueue(g.messages, members);
+    for (let i = 0; i < q.queue.length; i++) {
+      const c = q.queue[i];
+      const req = C.groupRequest(c, { members: members, group: g, you: userName(), history: g.messages, voice: !!o.call, language: o.lang,
+        tagged: q.tagged.length > 0, canReact: C.canReact(g.messages) });
+      const m = { id: C.uid(), role: "assistant", speaker: c.id, content: "", createdAt: Date.now(), streaming: true };
+      if (o.call) m.call = o.call;
+      S.push(g, m);
+      addRow(g, m);
+      if (o.onTurn) o.onTurn(c.id);
+      let raw = "", saved = false;
+      const err = await writing(g, c.id, async function (me) {
+        /* only the first answer may save to memory: the rest would save it again */
+        const r = await ask({ system: req.system, turns: req.turns, voice: !!o.call, memory: o.call || i ? "read" : true, signal: me.controller.signal,
+          onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } } });
+        raw = r.text;
+        saved = r.memorySaved;
+      });
+      delete m.streaming;
+      if (err === "waiting") { hold(g, m); return false; }
+      const parsed = C.parseActions(raw);
+      m.raw = m.content = C.tidy(C.groupVisible(raw, c.name));
+      if (o.call) m.content = C.joinLines(m.content);
+      if (!err) apply(g, c, parsed.actions.filter(function (a) { return a.kind === "react"; }));
+      if (saved && !o.call) m.notes = [{ kind: "memory", text: tr("Saved to memory") }];
+      if (err === "stopped") {
+        if (!m.content) g.messages = g.messages.filter(function (x) { return x !== m; });
+      } else if (err) m.error = err;
+      else if (!m.content) m.error = { title: tr("No reply"), detail: tr("{name} went quiet. Try sending that again.", { name: c.name }) };
+      S.save();
+      if (g.messages.indexOf(m) < 0) render(); else updateRow(g, m, true);
+      refresh();
+      if (err || m.error) return false;
+      landed(o.call);
+      if (o.onLine) o.onLine(m.content, c.id);
+      if (o.call && !callHost) return false; /* hung up */
+    }
+    return true;
+  }
+
+  /* a chat whose last word is yours gets its answer, then the next one waiting */
+  async function reply(t, o) {
+    const ok = S.isGroup(t) ? await round(t, o) : !(await answer(t, o)).error;
+    if (LM.account) LM.account.refresh();
+    await answerWaiting();
+    return ok;
+  }
+  /* what you sent meanwhile, in whichever chat, also after a stop or an error */
+  async function answerWaiting() {
+    const t = waiting.shift();
+    if (!t) return;
+    if (!hasQueued(t)) { await answerWaiting(); return; }
+    t.messages.forEach(function (m) { delete m.queued; });
+    S.save();
+    render();
+    await reply(t, S.isGroup(t) ? {} : { followUp: true });
+  }
+  function hasQueued(t) { return t.messages.some(function (m) { return m.queued; }); }
+
+  function stop() {
+    if (!run) return;
+    run.stopped = true;
+    if (run.replyId) LM.replies.stop(run.replyId);
+    run.controller.abort();
+  }
+
+  /* ---------- without a connection ----------
+     `held` on your message: it waits here and goes out by itself. */
+  let holdTimer = 0;
+  const all = function () { return S.data.bots.concat(S.data.groups); };
+  const isHeld = function (m) { return m.held; };
+  function hold(t, m) {
+    t.messages = t.messages.filter(function (x) { return x !== m; });
+    const mine = lastAsk(t);
+    if (mine) mine.held = true;
+    S.save();
+    if (shown(t)) render(); else refresh();
+    soon();
+  }
+  /* not offline, but the server can't be reached: look again in a while */
+  function soon() { clearTimeout(holdTimer); if (!LM.replies.offline()) holdTimer = setTimeout(resume, 15000); }
+
+  /* unfinished replies and held messages: on start, and when the connection returns */
+  async function resume() {
+    if (!els.view) return;
+    if (run || callHost) { soon(); return; }
+    for (const t of all()) {
+      const m = t.messages.find(function (x) { return x.pending; });
+      if (m && !run) await LM.replies.lock(m.replyId, function () { return answer(t, {}, m); });
+    }
+    for (const t of all()) {
+      const mine = t.messages.find(isHeld);
+      if (!mine || LM.replies.offline()) continue;
+      if (run || callHost) { soon(); return; }
+      await LM.replies.lock("held-" + mine.id, function () {
+        t.messages.forEach(function (x) { delete x.held; });
+        S.save();
+        if (shown(t)) render();
+        return reply(t);
+      });
+    }
+    await answerWaiting();
+  }
+
+  /* ================= sending ================= */
+
+  function submit(t, m) {
+    if (run) {
+      m.queued = true;
+      if (waiting.indexOf(t) < 0) waiting.push(t);
+    } else if (LM.replies.offline()) m.held = true;
+    S.push(t, m);
+    S.seen();
+    addRow(t, m);
+    if (m.queued || m.held) return Promise.resolve();
+    return reply(t);
   }
 
   async function send() {
-    if (state.generating) { stop(); return; }
-    const profile = activeBot();
-    if (!profile) return;
+    const t = thread();
+    if (!t) return;
     let text = els.input.value.trim();
+    if (!text && !ui.tray.count() && run) { stop(); return; }
+    if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
     /* "/skill-name your message": turn that skill on, send the rest */
-    const rest = state.skills ? state.skills.consume(text) : null;
-    if (rest !== null) {
-      text = rest;
-      els.input.value = text;
-      autoGrow();
-      refreshSendButton();
-    }
-    if (state.tray.busy()) { LM.ui.toast("Still reading your files — one moment.", "warn"); return; }
-    if (!text && !state.tray.count()) return;
-
-    const userMsg = { id: LM.ui.uid(), role: "user", content: text, createdAt: Date.now() };
-    const atts = await state.tray.take();
-    if (atts.length) userMsg.attachments = atts;
-    profile.messages.push(userMsg);
-    if (profile.messages.length > STORE_CAP) {
-      profile.messages = profile.messages.slice(-STORE_CAP);
-    }
-    profile.updatedAt = Date.now();
-    save();
-    appendMsg(profile, userMsg);
+    const rest = S.isGroup(t) ? null : ui.skills.consume(text);
+    if (rest !== null) { text = rest; els.input.value = text; }
+    if (ui.tray.busy()) { LM.ui.toast(tr("Still reading your files. One moment."), "warn"); return; }
+    if (!text && !ui.tray.count()) { autoGrow(); return; }
+    if (ui.mic) ui.mic.stop();
+    ui.micBase = null;
+    const quote = ui.replyTo;
     els.input.value = "";
+    setReply(null);
     autoGrow();
-    refreshSendButton();
-    await runAssistant(profile);
+    const files = await ui.tray.take();
+    const m = { id: C.uid(), role: "user", content: text, createdAt: Date.now() };
+    if (files.length) m.attachments = files;
+    if (quote) m.replyTo = quote;
+    submit(t, m);
   }
 
-  function stop() {
-    if (state.controller) {
-      state.userAborted = true;
-      if (state.replyId) LM.replies.stop(state.replyId);
-      state.controller.abort();
+  /* the chips and menu: "Plan my day" and "How was today?" */
+  function brief(kind) {
+    const t = thread();
+    if (run || S.isGroup(t)) return;
+    showPage("chat");
+    submit(t, { id: C.uid(), role: "user", content: tr(C.BRIEFS[kind].label), raw: C.BRIEFS[kind].ask, checkIn: kind, createdAt: Date.now() });
+  }
+  function say(text) { submit(thread(), { id: C.uid(), role: "user", content: text, createdAt: Date.now() }); }
+
+  /* drop the failed reply and ask again */
+  function retry(t) {
+    const last = t.messages[t.messages.length - 1];
+    if (run || !last || !last.error) return;
+    t.messages.pop();
+    S.save();
+    render();
+    if (lastAsk(t)) reply(t);
+  }
+
+  /* ================= the chat pane ================= */
+
+  function mood(c) {
+    const t = thread();
+    if (run && run.thread === t) {
+      if (run.who === c.id) return run.talking ? "talking" : "thinking";
+      return "listening";
     }
+    if (ui.cheerUntil > Date.now()) return "happy";
+    if (els.input && (els.input.value || document.activeElement === els.input && els.input.dataset.typed)) return "listening";
+    const h = new Date().getHours();
+    return h >= 23 || h < 5 ? "sleepy" : "idle";
+  }
+  function moods() {
+    const t = thread();
+    if (!t || !els.thread) return;
+    els.thread.querySelectorAll(".bot-stage [data-who]").forEach(function (x) { A.mood(x.firstElementChild, mood(S.companion(x.dataset.who))); });
+    const cap = els.thread.querySelector(".bot-caption");
+    if (cap) {
+      const lead = run && run.thread === t ? S.companion(run.who) : S.isGroup(t) ? S.members(t)[0] : t;
+      const s = C.caption(S.isGroup(t) ? "" : t.id, mood(lead));
+      if (cap.textContent !== s) cap.textContent = s;
+    }
+    els.status.textContent = statusText(t);
+    els.status.classList.toggle("typing", !!(run && run.thread === t));
+  }
+  function statusText(t) {
+    if (run && run.thread === t) return S.isGroup(t) ? tr("{name} is typing…", { name: S.companion(run.who).name }) : tr("typing…");
+    return S.isGroup(t) ? S.members(t).map(function (m) { return m.name; }).join(", ") : t.id === "lumi" ? tr("a little moon") : tr("always up for a chat");
   }
 
-  function deleteBot() {
-    const profile = activeBot();
-    const fileIds = [];
-    if (profile) profile.messages.forEach(function (m) { (m.attachments || []).forEach(function (a) { fileIds.push(a.id); }); });
-    if (!profile) return;
-    if (!window.confirm('Delete "' + profile.name + '" and the whole conversation?')) return;
-    if (state.generating) stop();
-    state.bots = state.bots.filter(function (b) { return b.id !== profile.id; });
-    LM.attach.removeStored(fileIds);
-    state.activeId = state.bots.length ? state.bots[0].id : null;
-    save();
+  function stageHtml(t, empty) {
+    const group = S.isGroup(t), size = empty ? 190 : 104;
+    const faces = (group ? S.members(t) : [t]).map(function (c) {
+      return '<span class="bot-face" data-who="' + c.id + '">' + A.html(c, group ? Math.round(size * 0.62) : size, { live: true, mood: mood(c) }) + "</span>";
+    }).join("");
+    return '<div class="bot-stage' + (empty ? " big" : "") + (group ? " group" : "") + '"><div class="bot-faces">' + faces + '</div><p class="bot-caption"></p>' +
+      (empty ? "<h2>" + esc(group ? tr("{name} is here. Say hi to everyone.", { name: t.name }) : C.greeting(t.id, userName())) + "</h2>" + (group ? "" : todayCard()) : "") + "</div>";
+  }
+
+  function todayCard() {
+    const b = S.todos.buckets(), items = b.overdue.concat(b.today).slice(0, 3);
+    return '<section class="bot-today" aria-label="' + te("Today") + '"><header><strong>' + te("Today") + "</strong>" +
+      (S.checkInOn() ? '<button type="button" class="bot-next" data-do="checkin" title="' + te("Daily check-in") + '">' + icon("chat") + esc(C.clock(C.nextSlot(S.prefs().checkInMinutes))) + "</button>" : "") + "</header>" +
+      (items.length ? "<ul>" + items.map(function (x) {
+        return '<li class="' + (C.todo.overdue(x) ? "late" : "") + '"><button type="button" class="td-check" data-tick="' + x.id + '" aria-label="' + te("Mark done") + '"></button><span>' + esc(x.title) + "</span><time>" + esc(C.todo.dueText(x)) + "</time></li>";
+      }).join("") + "</ul>" : "<p>" + te("Nothing due today. Tell me what's on your mind and I'll keep track of it.") + "</p>") +
+      '<button type="button" class="bot-primary" data-do="morning">' + icon("sparkle") + te("Plan my day") + "</button></section>";
+  }
+
+  const CHIPS = [["list", "What's on my list?", "list"], ["bell", "Remind me to…", "remind"], ["moon", "How was today?", "evening"]];
+
+  function render() {
+    const t = thread();
+    if (!t || !els.view) return;
+    const group = S.isGroup(t), empty = !t.messages.length;
+    els.headFace.innerHTML = (group ? S.members(t) : [t]).map(function (c) { return A.html(c, group ? 26 : 34); }).join("");
+    els.headFace.classList.toggle("group", group);
+    els.name.textContent = t.name;
+    els.input.placeholder = tr("Message {name}", { name: t.name });
+    ui.shownFor = t.id;
+    els.thread.innerHTML = "";
+    els.thread.classList.toggle("is-empty", empty);
+    els.thread.insertAdjacentHTML("beforeend", stageHtml(t, empty));
+    const done = {};
+    t.messages.forEach(function (m) {
+      if (m.call) {
+        if (done[m.call]) return;
+        done[m.call] = 1;
+        els.thread.appendChild(callRow(t, m.call));
+      } else els.thread.appendChild(messageEl(t, m));
+    });
+    const skill = document.getElementById("bot-skill-chip");
+    skill.classList.toggle("off", group);
+    A.paint(els.view);
+    refresh();
+    bottom(true);
+  }
+
+  /* everything that follows from the state but not from the messages */
+  function refresh() {
+    const t = thread();
+    if (!t || !els.view) return;
+    const typed = !!els.input.value.trim() || !!(ui.tray && ui.tray.count());
+    els.composer.classList.toggle("generating", !!run);
+    const stops = !!run && !typed;
+    els.send.classList.toggle("is-stop", stops);
+    els.send.disabled = !stops && (!typed || ui.tray.busy());
+    els.send.setAttribute("aria-label", tr(stops ? "Stop" : "Send message"));
+    els.send.title = tr(stops ? "Stop" : run ? "Send (answered next)" : "Send message");
+    if (ui.tray) ui.tray.disable(!!run);
+    els.call.disabled = !!run;
+    els.chips.hidden = !!run || S.isGroup(t) || typed;
+    const pct = LM.account && LM.account.usedPct ? LM.account.usedPct() : null;
+    els.used.textContent = pct === null || pct === undefined ? "" : pct + "%";
     renderList();
-    renderChat();
+    moods();
   }
 
-  /* ---------- create-bot modal ---------- */
-
-  function renderColorSwatches() {
-    els.modalColors.innerHTML = "";
-    PALETTE.forEach(function (p, i) {
-      const sw = document.createElement("button");
-      sw.type = "button";
-      sw.className = "bot-swatch" + (i === state.modalColor ? " selected" : "");
-      sw.style.background = p.color;
-      sw.style.borderRadius = p.shape;
-      sw.setAttribute("aria-label", "Avatar color " + (i + 1));
-      sw.addEventListener("click", function () {
-        state.modalColor = i;
-        renderColorSwatches();
-      });
-      els.modalColors.appendChild(sw);
+  function preview(t) {
+    const m = t.messages.filter(function (x) { return x.content || (x.attachments && x.attachments.length); }).pop();
+    if (!m) return S.isGroup(t) ? S.members(t).map(function (c) { return c.name; }).join(", ") : tr("Say hi");
+    if (m.call) return tr("Call") + " · " + P.callLength(t, m.call);
+    const text = m.content.replace(/[#*_`>]+/g, " ").replace(/\s+/g, " ").trim() || m.attachments[0].name;
+    const who = m.role === "user" ? tr("You") : S.isGroup(t) ? speakerOf(t, m).name : "";
+    return (who ? who + ": " : "") + text.slice(0, 80);
+  }
+  function listTime(t) {
+    const m = t.messages[t.messages.length - 1];
+    if (!m) return "";
+    const now = Date.now(), days = (C.startOfDay(now) - C.startOfDay(m.createdAt)) / C.DAY;
+    if (days < 0.5) return C.clock(m.createdAt);
+    if (days < 1.5) return tr("Yesterday");
+    return new Date(m.createdAt).toLocaleDateString(C.locale(), days < 6.5 ? { weekday: "short" } : { day: "numeric", month: "short" });
+  }
+  function renderList() {
+    const q = els.search.value.trim().toLowerCase(), on = ui.page === "chat" ? thread().id : "";
+    const fits = function (t) { return !q || t.name.toLowerCase().indexOf(q) >= 0; };
+    const item = function (t) {
+      const faces = S.isGroup(t) ? S.members(t).slice(0, 4).map(function (c) { return A.html(c, 24); }).join("") : A.html(t, 40);
+      return '<button type="button" role="listitem" class="bot-item' + (t.id === on ? " active" : "") + '" data-id="' + t.id + '"><span class="bot-item-face' + (S.isGroup(t) ? " group" : "") + '">' + faces + "</span>" +
+        '<span class="bot-item-main"><span class="bot-item-row"><span class="bot-item-name">' + esc(t.name) + '</span><span class="bot-item-time">' + esc(listTime(t)) + '</span></span><span class="bot-item-preview">' +
+        (run && run.thread === t ? "<em>" + te("typing…") + "</em>" : esc(preview(t))) + "</span></span></button>";
+    };
+    const bots = S.data.bots.filter(fits), groups = S.data.groups.filter(fits);
+    const html = (bots.length ? bots.map(item).join("") : "") + (groups.length ? '<h4 class="bot-list-label">' + te("Group chats") + "</h4>" + groups.map(item).join("") : "") ||
+      '<p class="bot-list-none">' + te("No companions match “{q}”.", { q: q }) + "</p>";
+    if (els.list.dataset.html !== html) { els.list.innerHTML = html; els.list.dataset.html = html; A.paint(els.list); }
+    const b = S.todos.buckets(), n = b.overdue.length + b.today.length;
+    els.tabs.querySelectorAll("[data-page]").forEach(function (x) {
+      x.setAttribute("aria-pressed", String(x.dataset.page === ui.page));
+      const badge = x.querySelector(".bot-badge");
+      if (badge) { badge.textContent = n > 99 ? "99+" : n; badge.hidden = !n; }
     });
   }
 
-  function openModal() {
-    state.modalColor = Math.floor(Math.random() * PALETTE.length);
-    state.modalPfp = null;
-    renderPfpPreview();
-    els.modalName.value = "";
-    els.modalPersona.value = "";
-    renderColorSwatches();
-    els.modal.hidden = false;
-    els.modalName.focus();
+  /* ---------- rows ---------- */
+
+  const TAG = /@[\p{L}\p{N}]+/gu;
+  const badge = function (e, who) { return '<span class="bm-badge" title="' + (who ? te("{name} reacted {emoji}", { name: who, emoji: e }) : te("You reacted {emoji}", { emoji: e })) + '">' + esc(e) + "</span>"; };
+  const PROPOSAL = { event: ["calendar", "Calendar event"], alarm: ["clock", "Alarm"], timer: ["clock", "Timer"] };
+
+  function proposalHtml(p) {
+    const k = PROPOSAL[p.kind];
+    const end = p.status === "added" ? icon("check") + te(p.kind === "event" ? (isDesktop ? "Opened in your calendar app" : "Saved as a calendar file") : p.kind === "timer" ? "Timer started" : "Alarm set")
+      : p.status === "declined" ? te("Not added") : "";
+    return '<div class="bm-card" data-proposal="' + p.id + '"><span class="bm-card-ic">' + icon(k[0]) + '</span><div><small>' + te(k[1]) + "</small><strong>" + esc(p.title) + "</strong><span>" + esc(C.proposalWhen(p)) + "</span>" +
+      (end ? '<p class="bm-card-end">' + end + "</p>" : '<div class="bm-card-go"><button type="button" class="bot-primary" data-add>' + te("Add") + '</button><button type="button" class="bot-ghost" data-skip>' + te("Not now") + "</button></div>") + "</div></div>";
   }
 
-  function renderPfpPreview() {
-    els.modalPfpPreview.innerHTML = state.modalPfp
-      ? '<img src="' + state.modalPfp + '" alt="">'
-      : "No photo";
-    els.modalPfpRemove.hidden = !state.modalPfp;
-    els.modalPfpBtn.textContent = state.modalPfp ? "Change photo" : "Add photo";
-  }
-
-  async function pickPfpFile(file, onDone) {
-    if (!file) return;
-    try {
-      onDone(await fileToPfpDataUrl(file));
-    } catch (e) {
-      window.alert(e.message || "Could not use that image.");
+  /* frozen: in a call's transcript, with nothing to press */
+  function messageEl(t, m, frozen) {
+    const el = document.createElement("div");
+    el.dataset.id = m.id;
+    if (m.checkIn) {
+      el.className = "bm bm-brief";
+      el.innerHTML = "<span>" + icon(m.checkIn === "evening" ? "moon" : "sun") + esc(m.content) + "</span>";
+      return el;
     }
+    const mine = m.role === "user", c = mine ? null : speakerOf(t, m);
+    el.className = "bm " + (mine ? "bm-me" : "bm-them") + (m.reaction || m.botReaction ? " has-badge" : "");
+    const quote = m.replyTo ? '<button type="button" class="bm-quote" data-jump="' + m.replyTo.id + '"><strong>' + esc(m.replyTo.role === "user" ? tr("You") : m.replyTo.name || t.name) + "</strong><span>" + esc(m.replyTo.text) + "</span></button>" : "";
+    let bubble = "";
+    if (mine) {
+      if (m.content) bubble = '<div class="bm-text">' + esc(m.content).replace(TAG, function (x) { return S.isGroup(t) ? "<b>" + x + "</b>" : x; }) + "</div>";
+    } else if (m.streaming) bubble = '<div class="bm-dots" role="status" aria-label="' + te("{name} is typing…", { name: c.name }) + '"><i></i><i></i><i></i></div>';
+    else if (m.content) bubble = '<div class="bm-text msg-content">' + LM.markdown.render(m.content) + "</div>";
+    const can = !frozen && !m.streaming && !m.error && m.content;
+    if (can) el.dataset.can = "1";
+    el.innerHTML =
+      (mine ? "" : '<span class="bm-face">' + A.html(c, 30) + "</span>") +
+      '<div class="bm-main">' + (c && S.isGroup(t) ? '<span class="bm-who">' + esc(c.name) + "</span>" : "") + quote +
+        (mine && m.attachments ? LM.attach.renderInMessage(m) : "") +
+        (bubble ? '<div class="bm-line"><div class="bm-bubble"' + (c ? ' style="--c:' + C.COLORS[c.look % C.COLORS.length][0] + '"' : "") + ">" + bubble +
+          (m.reaction || m.botReaction ? '<span class="bm-badges">' + (m.botReaction ? badge(m.botReaction, (S.companion(m.botReactor) || t).name) : "") + (m.reaction ? badge(m.reaction) : "") + "</span>" : "") + "</div>" +
+          (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
+        (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + te("Looking it up") + "</span></p>" : "") +
+        (m.queued ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
+        (m.held && !frozen ? '<p class="bm-small">' + icon("clock") + te("No connection. This sends by itself when you're back online.") + "</p>" : "") +
+        (m.reported ? '<p class="bm-small">' + icon("flag") + te("Reported") + "</p>" : "") +
+        (m.notes || []).map(function (n) { return '<p class="bm-note">' + icon(n.kind === "memory" ? "bulb" : n.kind === "done" ? "check" : "plus") + esc(n.text) + "</p>"; }).join("") +
+        (m.proposals || []).map(proposalHtml).join("") +
+        (m.error ? '<div class="bm-error" role="alert"><strong>' + esc(m.error.title) + "</strong><p>" + esc(m.error.detail) + "</p>" + (frozen ? "" : '<button type="button" class="bot-ghost" data-retry>' + te("Try again") + "</button>") + "</div>" : "") +
+      "</div>";
+    return el;
   }
 
-  function closeModal() {
-    els.modal.hidden = true;
+  function callRow(t, id) {
+    const el = document.createElement("div");
+    el.className = "bm bm-call";
+    el.innerHTML = '<button type="button" data-call="' + id + '"><span class="bc-ic">' + icon("phone") + "</span><span><strong>" + te("Call") + " · " + esc(P.callLength(t, id)) + "</strong><small>" +
+      te("{n} lines · Click to read the transcript", { n: P.callLines(t, id).length }) + "</small></span>" + icon("right") + "</button>";
+    return el;
   }
 
-  function createBot() {
-    const name = els.modalName.value.trim();
-    if (!name) { els.modalName.focus(); return; }
-    const p = PALETTE[state.modalColor] || PALETTE[0];
-    const profile = {
-      id: LM.ui.uid(),
-      name: name.slice(0, 32),
-      persona: els.modalPersona.value.trim().slice(0, 400),
-      color: p.color,
-      shape: p.shape,
-      pfp: state.modalPfp || null,
-      messages: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
-    state.bots.push(profile);
-    state.activeId = profile.id;
-    save();
-    closeModal();
-    renderList();
-    renderChat();
-    els.view.classList.add("show-chat");
+  const shown = function (t) { return ui.page === "chat" && ui.shownFor === t.id && thread() === t; };
+  function rowOf(m) { return els.thread.querySelector('.bm[data-id="' + m.id + '"]'); }
+  function addRow(t, m) {
+    if (!shown(t) || m.call) { refresh(); return; }
+    if (t.messages.length === 1 || els.thread.classList.contains("is-empty")) { render(); if (!calm.matches) { const r = rowOf(m); if (r) r.classList.add("is-new"); } return; }
+    const el = messageEl(t, m);
+    if (!calm.matches) el.classList.add("is-new");
+    els.thread.appendChild(el);
+    A.paint(el);
+    refresh();
+    bottom(true);
+  }
+  /* writeIn: the whole reply just arrived, so it writes itself in, top to bottom */
+  function updateRow(t, m, writeIn) {
+    if (!shown(t)) return;
+    const old = rowOf(m);
+    if (!old) return;
+    const el = messageEl(t, m), box = old.querySelector(".bm-bubble"), from = writeIn && box ? box.getBoundingClientRect() : null;
+    const near = ui.stick;
+    if (writeIn) ui.gliding = 0;
+    old.replaceWith(el);
+    A.paint(el);
+    const now = el.querySelector(".bm-bubble");
+    if (from && now && !calm.matches && now.animate) {
+      const to = now.getBoundingClientRect(), ms = Math.min(900, 260 + m.content.length * 1.6), ease = "cubic-bezier(.22,.8,.3,1)";
+      /* the bubble grows out of the typing dots while the words show line by line */
+      now.style.overflow = "hidden";
+      now.animate([{ width: from.width + "px", height: from.height + "px" }, { width: to.width + "px", height: to.height + "px" }], { duration: Math.min(420, ms), easing: ease })
+        .onfinish = function () { now.style.overflow = ""; };
+      const text = now.querySelector(".bm-text");
+      if (text) { text.style.width = (to.width - 28) + "px"; text.classList.add("write-in"); text.style.setProperty("--ms", ms + "ms"); setTimeout(function () { text.classList.remove("write-in"); text.style.width = ""; }, ms + 60); }
+    }
+    if (near) bottom();
+  }
+
+  function bottom(jump) {
+    ui.stick = true;
+    const el = els.scroll;
+    /* a new message glides up; another chat, or a bubble growing, is followed at once */
+    const glide = jump && !calm.matches && ui.shownFor === ui.lastShown;
+    if (glide) ui.gliding = Date.now() + 450;
+    if (glide || ui.gliding > Date.now()) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    else el.scrollTop = el.scrollHeight;
+    ui.lastShown = ui.shownFor;
+  }
+
+  /* ---------- what you can do with a message ---------- */
+
+  function react(t, m, e) {
+    m.reaction = m.reaction === e ? null : e;
+    if (m.reaction) S.emoji.note(e);
+    S.save();
+    updateRow(t, m);
+  }
+  function quickHtml(m) {
+    return '<div class="bmenu-emo">' + S.emoji.quick().map(function (e) { return '<button type="button" data-emo="' + e + '" aria-pressed="' + (m.reaction === e) + '" aria-label="' + te("React with {emoji}", { emoji: e }) + '">' + e + "</button>"; }).join("") +
+      '<button type="button" data-more aria-label="' + te("More emoji") + '" title="' + te("More emoji") + '">' + icon("plus") + "</button></div>";
+  }
+  function onQuick(menu, t, m) {
+    menu.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-emo]"), more = e.target.closest("[data-more]");
+      if (!b && !more) return;
+      U.closeMenu();
+      if (b) react(t, m, b.dataset.emo); else U.pickEmoji(function (x) { react(t, m, x); });
+    });
+  }
+  function messageMenu(at, t, m) {
+    const c = m.role === "assistant" ? speakerOf(t, m) : null;
+    onQuick(U.menu(at, [
+      { label: tr("Reply"), icon: "reply", act: function () { startReply(t, m); } },
+      { label: tr("Copy"), icon: "copy", act: function () { LM.ui.copyText(m.content).then(function (ok) { LM.ui.toast(tr(ok ? "Copied" : "Couldn't copy"), ok ? "ok" : "error"); }); } }
+    ].concat(c && !m.reported ? [{ label: tr("Report"), icon: "flag", danger: true, act: function () { P.report(t, m, c, function () { updateRow(t, m); LM.ui.toast(tr("Reported. Thank you."), "ok"); }); } }] : []), quickHtml(m)), t, m);
+  }
+
+  function setReply(q) {
+    ui.replyTo = q;
+    els.reply.hidden = !q;
+    if (q) els.reply.innerHTML = icon("reply") + "<span><strong>" + te("Replying to {name}", { name: q.role === "user" ? tr("yourself") : q.name }) + "</strong><small>" + esc(q.text) + '</small></span><button type="button" aria-label="' + te("Cancel reply") + '">' + icon("close") + "</button>";
+  }
+  function startReply(t, m) {
+    setReply({ id: m.id, role: m.role, text: m.content.replace(/\s+/g, " ").slice(0, 200), name: m.role === "user" ? null : speakerOf(t, m).name });
     els.input.focus();
   }
 
-  /* ---------- composer helpers (mirrors chat.js) ---------- */
+  function answerProposal(t, m, id, yes) {
+    const p = m.proposals.find(function (x) { return x.id === id; });
+    if (!p || p.status !== "pending") return;
+    const done = function (s) { p.status = s; S.save(); updateRow(t, m); };
+    if (!yes) { done("declined"); return; }
+    if (p.kind !== "event") {
+      if (p.kind === "alarm" && p.start <= Date.now()) { LM.ui.toast(tr("That time has already passed."), "warn"); done("declined"); return; }
+      S.askNotify();
+      S.alarms.add(p);
+      done("added");
+      return;
+    }
+    const file = C.ics(p);
+    if (isDesktop && window.luminaDesktop.openEvent) {
+      window.luminaDesktop.openEvent(file).then(function () { done("added"); }, function () { LM.ui.toast(tr("Couldn't open your calendar app."), "error"); });
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
+    a.download = p.title.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, "").trim().slice(0, 60) + ".ics";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    done("added");
+  }
 
-  function refreshSendButton() {
-    const btn = els.send;
-    if (state.generating) {
-      btn.classList.add("is-stop");
-      btn.disabled = false;
-      btn.setAttribute("aria-label", "Stop generating");
-      btn.title = "Stop generating";
-    } else {
-      btn.classList.remove("is-stop");
-      btn.disabled = (els.input.value.trim() === "" && !(state.tray && state.tray.count())) ||
-        !!(state.tray && state.tray.busy());
-      btn.setAttribute("aria-label", "Send message");
-      btn.title = "Send message";
+  function threadClick(e) {
+    const t = thread();
+    const hit = function (sel) { return e.target.closest(sel); };
+    let b;
+    if ((b = hit("[data-att-open]"))) {
+      const m = t.messages.find(function (x) { return x.id === b.dataset.msg; });
+      LM.attach.openViewer(m && m.attachments.find(function (a) { return a.id === b.dataset.attOpen; }));
+    } else if ((b = hit("[data-do]"))) { if (b.dataset.do === "checkin") showPage("you", "checkin"); else brief(b.dataset.do); }
+    else if ((b = hit("[data-tick]"))) S.todos.toggle(b.dataset.tick);
+    else if ((b = hit("[data-call]"))) P.transcript(t, b.dataset.call);
+    else if ((b = hit("[data-jump]"))) {
+      const el = els.thread.querySelector('.bm[data-id="' + b.dataset.jump + '"]');
+      if (el) { el.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); el.classList.add("flash"); setTimeout(function () { el.classList.remove("flash"); }, 1200); }
+    } else if (hit("[data-retry]")) retry(t);
+    else {
+      const row = hit(".bm[data-id]"), m = row && t.messages.find(function (x) { return x.id === row.dataset.id; });
+      if (!m) return;
+      if ((b = hit("[data-proposal]"))) { if (hit("[data-add]") || hit("[data-skip]")) answerProposal(t, m, b.dataset.proposal, !!hit("[data-add]")); }
+      else if ((b = hit("[data-tool]"))) {
+        if (b.dataset.tool === "reply") startReply(t, m);
+        else if (b.dataset.tool === "react") onQuick(U.popover(b, quickHtml(m), "emo-only"), t, m);
+        else messageMenu(b, t, m);
+      }
     }
   }
+  const held = function (e) {
+    const row = e.target.closest(".bm[data-can]");
+    return row && e.target.closest(".bm-bubble") && !e.target.closest("a, button") ? thread().messages.find(function (x) { return x.id === row.dataset.id; }) : null;
+  };
 
-  function autoGrow() {
-    const ta = els.input;
-    ta.style.height = "auto";
-    ta.style.height = Math.min(ta.scrollHeight, 200) + "px";
+  /* ================= calls ================= */
+
+  /* close to a real voice: a big pitch shift is what makes speech sound robotic */
+  const STYLE = {
+    th: { nova: [1, 1.08], sage: [0.94, 0.93], volt: [1.04, 1.03], lumi: [0.95, 1.04], other: [0.98, 1] },
+    en: { nova: [1, 1.03], sage: [0.95, 0.97], volt: [1.04, 1], lumi: [0.94, 1.05], other: [0.98, 1] }
+  };
+  function voiceOf(id, lang) {
+    const two = lang.slice(0, 2), p = S.prefs(), vs = LM.voice.voicesFor(lang), mine = ((p.voices || {})[id] || {})[two];
+    const st = (STYLE[two] || STYLE.en)[id] || (STYLE[two] || STYLE.en).other;
+    /* without a choice of yours, each companion takes its own among the good ones */
+    const top = vs.length ? LM.voice.voiceScore(vs[0]) : 0;
+    const good = vs.filter(function (v) { return LM.voice.voiceScore(v) >= top - 5; });
+    const i = Math.max(0, S.data.bots.findIndex(function (b) { return b.id === id; }));
+    return { voice: vs.find(function (v) { return v.voiceURI === mine; }) || good[i % (good.length || 1)] || null,
+      rate: st[0] * p.voiceSpeed, pitch: st[1], volume: p.voiceVolume };
   }
 
-  /* ---------- init / public hooks ---------- */
+  function startCall() {
+    const t = thread();
+    if (run || callHost) return;
+    if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
+    const group = S.isGroup(t), members = group ? S.members(t) : [t], p = S.prefs();
+    const thai = /^th/.test(navigator.language || "");
+    const record = S.calls.begin(t);
+    let faces = [];
+    const host = callHost = {
+      bot: true, title: t.name, who: members[0].id, members: members,
+      lang: p.callLanguage === "auto" ? (thai ? "th-TH" : "en-US") : p.callLanguage, auto: p.callLanguage === "auto",
+      mount: function (orb, box) {
+        const draw = function (c, size) { return '<span data-who="' + c.id + '">' + A.html(c, size, { live: true }) + (group ? "<small>" + esc(c.name) + "</small>" : "") + "</span>"; };
+        orb.innerHTML = members.map(function (c) { return draw(c, group ? 118 : 220); }).join("");
+        orb.classList.toggle("group", group);
+        box.hidden = true;
+        faces = Array.from(orb.querySelectorAll("[data-who]"));
+        A.paint(orb);
+      },
+      setLang: function (lang, auto) { S.setPref({ callLanguage: auto ? "auto" : lang }); },
+      voice: voiceOf,
+      ring: async function () {
+        if (!S.prefs().callSounds) { await later(500); return; }
+        LM.botSound.ring(S.prefs().ringtone, true);
+        await later(LM.botSound.period(S.prefs().ringtone) * 1000);
+        LM.botSound.stop();
+      },
+      tone: function (on) { if (S.prefs().callSounds) LM.botSound.call(on); },
+      onPhase: function (ph, who) {
+        faces.forEach(function (f) {
+          const speaks = f.dataset.who === who;
+          f.classList.toggle("on", speaks && (ph === "speaking" || ph === "thinking"));
+          A.mood(f.querySelector("canvas"), ph === "speaking" && speaks ? "talking" : ph === "thinking" && speaks ? "thinking" : ph === "connecting" || ph === "ended" ? "idle" : "listening");
+        });
+      },
+      busy: function () { return !!run; },
+      stop: stop,
+      send: async function (text, out) {
+        S.push(t, { id: C.uid(), role: "user", content: text, createdAt: Date.now(), call: record.id });
+        S.seen();
+        if (group) {
+          const n = t.messages.length;
+          await round(t, { call: record.id, lang: out.lang, onTurn: function (id) { host.onPhase("thinking", id); }, onLine: out.line });
+          const bad = t.messages.slice(n).find(function (m) { return m.error; });
+          return bad ? { error: bad.error.title } : {};
+        }
+        let said = "";
+        const m = await answer(t, { call: record.id, lang: out.lang, onText: function (v) {
+          if (v.length > said.length && v.indexOf(said) === 0) { out.delta(v.slice(said.length)); said = v; }
+        } });
+        return m.error ? { error: m.error.title } : {};
+      },
+      onEnd: function () {
+        LM.botSound.stop();
+        host.tone(false);
+        stop();
+        S.calls.finish(record.id);
+        callHost = null;
+        render();
+        els.call.focus();
+      }
+    };
+    LM.voice.start(host);
+  }
+
+  /* ---------- the mic beside Send ---------- */
+
+  function setMic(state) {
+    els.mic.classList.toggle("on", !!state);
+    els.mic.setAttribute("aria-label", tr(state ? "Stop dictating" : "Dictate"));
+    els.mic.title = tr(state ? "Stop dictating" : "Dictate");
+    els.micNote.hidden = state !== "loading";
+  }
+  function toggleMic() {
+    if (ui.mic) { ui.mic.stop(); return; }
+    const p = S.prefs().callLanguage, base = els.input.value.trim();
+    ui.micBase = base;
+    ui.mic = LM.voice.dictate({
+      lang: p === "auto" ? (/^th/.test(navigator.language || "") ? "th-TH" : "en-US") : p, auto: p === "auto",
+      onText: function (s) {
+        if (ui.micBase === null) return; /* sent already */
+        els.input.value = base ? base + " " + s : s;
+        autoGrow();
+      },
+      onState: setMic,
+      onEnd: function (err) { ui.mic = null; setMic(""); if (err) LM.ui.toast(tr(err), "error"); }
+    });
+    if (ui.mic) setMic("listening");
+  }
+
+  /* ================= the composer ================= */
+
+  function autoGrow() {
+    els.input.style.height = "auto";
+    els.input.style.height = Math.min(els.input.scrollHeight, 200) + "px";
+    refresh();
+    mentions();
+  }
+
+  /* in a group, "@No" at the end of what you type offers the matching names */
+  function mentions() {
+    const t = thread(), m = S.isGroup(t) ? /(?:^|\s)@([^\s@]*)$/.exec(els.input.value) : null;
+    const hits = m ? S.members(t).filter(function (c) { return c.name.toLowerCase().indexOf(m[1].toLowerCase()) === 0; }) : [];
+    els.mentions.hidden = !hits.length;
+    els.mentions.innerHTML = hits.map(function (c) { return '<button type="button" data-name="' + esc(c.name) + '" aria-label="' + te("Tag {name}", { name: c.name }) + '">' + A.html(c, 22) + "@" + esc(c.name) + "</button>"; }).join("");
+    A.paint(els.mentions);
+  }
+  function mention(name) {
+    els.input.value = els.input.value.replace(/@[^\s@]*$/, "@" + name + " ");
+    els.input.focus();
+    autoGrow();
+  }
+
+  function modelMenu() {
+    const d = LM.config.modelDescriptions || {}, cur = modelName();
+    U.menu(document.querySelector("#bot-attach .attach-btn"), P.models().map(function (n) {
+      return { icon: "chip", label: P.shortModel(n), note: P.canModel(n) ? tr(d[n] || "") : "Pro", on: n === cur, act: function () { P.setModel(n); els.input.focus(); } };
+    }));
+  }
+
+  /* ================= moving around ================= */
+
+  function showPage(page, sub) {
+    ui.page = page;
+    ui.sub = sub || "";
+    els.chat.hidden = page !== "chat";
+    els.pane.hidden = page === "chat";
+    if (page === "tasks") P.tasks(els.pane);
+    else if (page === "you") P.you(els.pane, ui.sub);
+    if (page !== "chat") els.pane.scrollTop = 0;
+    if (page === "chat" && ui.shownFor !== thread().id) render(); else refresh();
+    els.view.classList.add("show-chat");
+    if (page === "chat") { bottom(); A.paint(els.chat); }
+  }
+  function open(id) {
+    if (thread().id !== id) { S.setActive(id); setReply(null); }
+    ui.shownFor = null;
+    showPage("chat");
+    if (id === "lumi") P.meetLumi();
+    if (wide.matches) els.input.focus();
+  }
+  function showCompanions() {
+    if (wide.matches) els.search.focus(); else els.view.classList.remove("show-chat");
+    els.list.classList.add("nudge");
+    setTimeout(function () { els.list.classList.remove("nudge"); }, 900);
+  }
+
+  function edit(t) { (S.isGroup(t) ? P.editGroup : P.editCompanion)(t, function () { ui.shownFor = null; showPage("chat"); }); }
+  function remove(t) {
+    return U.confirm(tr("Delete {name}?", { name: t.name }), tr("This deletes the whole conversation too."), tr("Delete")).then(function (ok) {
+      if (!ok) return false;
+      if (run && run.thread === t) stop();
+      S.removeThread(t);
+      ui.shownFor = null;
+      showPage("chat");
+      return true;
+    });
+  }
+  function clearChat(t) {
+    U.confirm(tr("Clear this chat?"), tr("This deletes your conversation with {name} on this computer.", { name: t.name }), tr("Clear")).then(function (ok) {
+      if (!ok) return;
+      if (run && run.thread === t) stop();
+      S.clearThread(t);
+      render();
+    });
+  }
+
+  function moreMenu(at) {
+    const t = thread(), group = S.isGroup(t);
+    U.menu(at, (group ? [] : [
+      { label: tr("Morning brief"), icon: "sun", act: function () { brief("morning"); } },
+      { label: tr("Evening check-in"), icon: "moon", act: function () { brief("evening"); } }, null
+    ]).concat([{ label: tr("Call history"), icon: "history", act: function () { P.history(t); } }],
+      t.builtIn ? [] : [{ label: tr("Edit"), icon: "pencil", act: function () { edit(t); } }], [null,
+      { label: tr("Clear this chat"), icon: "trash", danger: true, act: function () { clearChat(t); } }],
+      t.builtIn ? [] : [{ label: tr("Delete"), icon: "trash", danger: true, act: function () { remove(t); } }]));
+  }
+
+  /* ================= on time: reminders, alarms, the daily check-in ================= */
+
+  function onRemind(items) {
+    items.slice(0, 3).forEach(function (x) { S.notify(x.title, C.todo.dueText(x), function () { goTo(function () { showPage("tasks"); }); }); });
+    LM.ui.toast(items.length > 1 ? tr("{n} reminders are due", { n: items.length }) : tr("Reminder: {title}", { title: items[0].title }), "ok");
+  }
+  function goTo(fn) {
+    const tab = document.querySelector('[data-view="bot"]');
+    if (els.view.hidden && tab) tab.click();
+    fn();
+  }
+
+  function onAlarm(a, late) {
+    const title = tr(a.kind === "timer" ? "Timer done" : "Alarm");
+    const s = U.sheet({ label: title, cls: "narrow ba-sheet", html: '<span class="ba-ic">' + icon("bell") + "</span><h2>" + esc(a.title) + "</h2><p>" + esc(title + " · " + C.clock(a.at)) + (late ? "<br>" + te("Lumina wasn't running at that time.") : "") + '</p><button type="button" class="bot-primary wide">' + te("Stop") + "</button>", onClose: function () { clearTimeout(quiet); LM.botSound.stop(); } });
+    const quiet = setTimeout(function () { LM.botSound.stop(); }, 120000);
+    s.body.querySelector("button").addEventListener("click", s.close);
+    if (!late) LM.botSound.ring(S.prefs().ringtone, true);
+    S.notify(a.title, title, function () { /* the sheet is already up */ });
+  }
+
+  /* the companion texts first, or decides it has nothing worth saying */
+  async function onCheckIn(slot) {
+    if (LM.account && !LM.account.canSpace("bot")) return "skipped";
+    if (LM.auth && LM.auth.isConfigured() && !(await LM.auth.getSession())) return "retry";
+    if (run || callHost || navigator.onLine === false) return "retry";
+    const c = S.companion(S.data.activeId);
+    const turns = c.messages.filter(C.usable).slice(-C.HISTORY_CAP).map(function (x) { return { role: x.role, content: C.forModel(x), attachments: [] }; });
+    turns.push({ role: "user", content: "(Daily check-in)" });
+    try {
+      const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read" });
+      const text = C.cleanCheckIn(r.text);
+      if (!text) return "skipped";
+      const m = { id: C.uid(), role: "assistant", content: text, raw: text, createdAt: Date.now(), daily: true };
+      S.push(c, m);
+      addRow(c, m);
+      S.notify(c.name, text, function () { goTo(function () { open(c.id); }); });
+      return "sent";
+    } catch (e) { return e.kind === "network" ? "retry" : "skipped"; }
+  }
+
+  /* ================= start ================= */
+
+  /* the parts drawn once; again when the language pack arrives */
+  function labels() {
+    els.chips.innerHTML = CHIPS.map(function (c) { return '<button type="button" class="bot-chip" data-chip="' + c[2] + '">' + icon(c[0]) + te(c[1]) + "</button>"; }).join("");
+    els.tabs.innerHTML = [["chat", "sparkle", "Chat"], ["tasks", "list", "Tasks"], ["you", "person", "You"]].map(function (x) {
+      return '<button type="button" data-page="' + x[0] + '" aria-label="' + te(x[2]) + '" title="' + te(x[2]) + '">' + icon(x[1]) + (x[0] === "tasks" ? '<span class="bot-badge" hidden></span>' : "") + "</button>";
+    }).join("");
+    setMic("");
+  }
 
   function init() {
-    els = {
-      view: document.getElementById("view-bot"),
-      list: document.getElementById("bot-list"),
-      search: document.getElementById("bot-search"),
-      newBtn: document.getElementById("bot-new"),
-      emptyNew: document.getElementById("bot-empty-new"),
-      back: document.getElementById("bot-back"),
-      head: document.getElementById("bot-head"),
-      headAvatar: document.getElementById("bot-head-avatar"),
-      name: document.getElementById("bot-name"),
-      status: document.getElementById("bot-status"),
-      del: document.getElementById("bot-delete"),
-      empty: document.getElementById("bot-empty"),
-      welcome: document.getElementById("bot-welcome"),
-      welcomeName: document.getElementById("bot-welcome-name"),
-      welcomeDesc: document.getElementById("bot-welcome-desc"),
-      messages: document.getElementById("bot-messages"),
-      composerArea: document.getElementById("bot-composer-area"),
-      input: document.getElementById("bot-input"),
-      send: document.getElementById("bot-send"),
-      modal: document.getElementById("bot-modal"),
-      modalName: document.getElementById("bot-modal-name"),
-      modalPersona: document.getElementById("bot-modal-persona"),
-      modalColors: document.getElementById("bot-modal-colors"),
-      modalPfpPreview: document.getElementById("bot-modal-pfp-preview"),
-      modalPfpBtn: document.getElementById("bot-modal-pfp-btn"),
-      modalPfpRemove: document.getElementById("bot-modal-pfp-remove"),
-      modalPfpFile: document.getElementById("bot-modal-pfp-file"),
-      pfpChange: document.getElementById("bot-pfp-change"),
-      modalCreate: document.getElementById("bot-modal-create"),
-      modalCancel: document.getElementById("bot-modal-cancel")
-    };
+    const id = function (x) { return document.getElementById(x); };
+    els = { view: id("view-bot"), list: id("bot-list"), search: id("bot-search"), tabs: id("bot-tabs"), chat: id("bot-chat-pane"), pane: id("bot-page"),
+      headFace: id("bot-head-avatar"), name: id("bot-name"), status: id("bot-status"), used: id("bot-used"), call: id("bot-call"), more: id("bot-more"),
+      scroll: id("bot-messages"), thread: id("bot-thread"), chips: id("bot-chips"), reply: id("bot-reply"), mentions: id("bot-mentions"),
+      composer: id("bot-composer-area"), input: id("bot-input"), mic: id("bot-mic"), micNote: id("bot-mic-note"), send: id("bot-send") };
     if (!els.view) return;
+    S.load();
 
-    state.skills = LM.skillsUI.create({
-      section: "bot",
-      mount: document.getElementById("bot-attach"),
-      input: els.input,
-      chip: document.getElementById("bot-skill-chip"),
-      slashHost: document.getElementById("bot-composer-area"),
-      busy: function () { return state.generating; }
-    });
-    state.tray = LM.attach.create({
-      mount: document.getElementById("bot-attach"),
-      tray: document.getElementById("bot-attach-tray"),
-      input: els.input,
-      dropZone: document.getElementById("bot-chat-pane"),
-      onChange: refreshSendButton,
-      extras: [state.skills.extra]
-    });
-    els.messages.addEventListener("click", function (e) {
-      const b = e.target.closest("[data-att-open]");
-      const profile = activeBot();
-      if (!b || !profile) return;
-      const m = profile.messages.find(function (x) { return x.id === b.dataset.msg; });
-      LM.attach.openViewer(m && (m.attachments || []).find(function (a) { return a.id === b.dataset.attOpen; }));
+    ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return !!run || S.isGroup(thread()); } });
+    ui.tray = LM.attach.create({ mount: id("bot-attach"), tray: id("bot-attach-tray"), input: els.input, dropZone: els.chat, onChange: refresh, extras: [
+      { id: "model", top: true, label: tr("Model"), desc: function () { return P.shortModel(modelName()); }, icon: icon("chip"), open: modelMenu },
+      ui.skills.extra,
+      { id: "connectors", label: tr("Connectors"), desc: function () { return S.prefs().useConnectors ? tr("Used when you ask about your apps") : tr("Off"); }, icon: icon("plug"),
+        active: function () { return S.prefs().useConnectors; }, toggle: function () { S.setPref({ useConnectors: !S.prefs().useConnectors }); if (LM.connectors) LM.connectors.refresh(); } }
+    ] });
+
+    els.chips.addEventListener("click", function (e) {
+      const b = e.target.closest("[data-chip]");
+      if (!b) return;
+      if (b.dataset.chip === "evening") brief("evening");
+      else if (b.dataset.chip === "list") say(tr("What's on my list?"));
+      else { els.input.value = tr("Remind me to") + " "; els.input.focus(); autoGrow(); }
     });
 
-    load();
-    renderList();
-    renderChat();
-    refreshSendButton();
+    const can = LM.voice && LM.voice.available();
+    els.call.hidden = !can;
+    els.mic.hidden = !can;
+    els.call.innerHTML = icon("phone");
+    els.more.innerHTML = icon("more");
+    els.mic.innerHTML = icon("mic");
 
-    window.addEventListener("online", resume);
-    els.newBtn.addEventListener("click", openModal);
-    els.emptyNew.addEventListener("click", openModal);
-    els.modalCreate.addEventListener("click", createBot);
-    els.modalCancel.addEventListener("click", closeModal);
-    els.modal.addEventListener("click", function (e) {
-      if (e.target.dataset && e.target.dataset.botModalClose !== undefined) closeModal();
-    });
-    els.modalName.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); createBot(); }
-    });
-    els.modalPfpBtn.addEventListener("click", function () {
-      els.modalPfpFile.value = "";
-      els.modalPfpFile.click();
-    });
-    els.modalPfpRemove.addEventListener("click", function () {
-      state.modalPfp = null;
-      renderPfpPreview();
-    });
-    els.modalPfpFile.addEventListener("change", function () {
-      pickPfpFile(els.modalPfpFile.files[0], function (dataUrl) {
-        state.modalPfp = dataUrl;
-        renderPfpPreview();
-      });
-    });
-    /* click the bot's avatar in the header to swap its photo */
-    els.headAvatar.addEventListener("click", function () {
-      if (!activeBot()) return;
-      els.pfpChange.value = "";
-      els.pfpChange.click();
-    });
-    els.pfpChange.addEventListener("change", function () {
-      const profile = activeBot();
-      if (!profile) return;
-      pickPfpFile(els.pfpChange.files[0], function (dataUrl) {
-        profile.pfp = dataUrl;
-        profile.updatedAt = Date.now();
-        save();
-        renderList();
-        renderChat();
-      });
-    });
-    els.del.addEventListener("click", deleteBot);
-    els.back.addEventListener("click", function () {
-      els.view.classList.remove("show-chat");
-    });
-    els.list.addEventListener("click", function (e) {
-      const item = e.target.closest(".bot-item");
-      if (item) selectBot(item.dataset.id);
-    });
+    els.tabs.addEventListener("click", function (e) { const b = e.target.closest("[data-page]"); if (b) showPage(b.dataset.page); });
+    els.list.addEventListener("click", function (e) { const b = e.target.closest(".bot-item"); if (b) open(b.dataset.id); });
     els.search.addEventListener("input", renderList);
-
-    els.send.addEventListener("click", send);
-    els.input.addEventListener("input", function () {
-      autoGrow();
-      refreshSendButton();
+    id("bot-new").addEventListener("click", function (e) {
+      U.menu(e.currentTarget, [
+        { label: tr("New companion"), icon: "person", act: function () { P.editCompanion(null, function (b) { open(b.id); }); } },
+        { label: tr("New group chat"), icon: "group", act: function () { P.editGroup(null, function (g) { open(g.id); }); } }
+      ]);
     });
+    id("bot-back").addEventListener("click", function () { els.view.classList.remove("show-chat"); });
+    id("bot-head-main").addEventListener("click", function () { const t = thread(); if (!t.builtIn) edit(t); else showCompanions(); });
+    els.used.addEventListener("click", function () { if (LM.account.openUsage) LM.account.openUsage(); });
+    els.call.addEventListener("click", startCall);
+    els.more.addEventListener("click", function () { moreMenu(els.more); });
+    els.mic.addEventListener("click", toggleMic);
+
+    els.thread.addEventListener("click", threadClick);
+    els.thread.addEventListener("dblclick", function (e) {
+      const m = held(e);
+      if (!m) return;
+      const sel = window.getSelection();
+      if (sel) sel.removeAllRanges();
+      react(thread(), m, "❤️");
+    });
+    els.thread.addEventListener("contextmenu", function (e) {
+      const m = held(e);
+      if (!m || String(window.getSelection() || "")) return; /* selected text keeps the normal menu */
+      e.preventDefault();
+      messageMenu({ x: e.clientX, y: e.clientY }, thread(), m);
+    });
+    els.scroll.addEventListener("scroll", function () {
+      if (ui.gliding > Date.now()) return;
+      ui.stick = els.scroll.scrollHeight - els.scroll.scrollTop - els.scroll.clientHeight < 80;
+    });
+    els.scroll.addEventListener("wheel", function () { ui.gliding = 0; }, { passive: true });
+    /* the bubble grows while it writes itself in, and the box gets taller as you type */
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(function () { if (ui.stick && !els.thread.classList.contains("is-empty")) bottom(); });
+      ro.observe(els.thread);
+      ro.observe(els.scroll);
+    }
+
+    els.reply.addEventListener("click", function (e) { if (e.target.closest("button")) { setReply(null); els.input.focus(); } });
+    els.mentions.addEventListener("click", function (e) { const b = e.target.closest("[data-name]"); if (b) mention(b.dataset.name); });
+    els.send.addEventListener("click", send);
+    els.input.addEventListener("input", autoGrow);
     els.input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Escape" && ui.replyTo) { e.preventDefault(); setReply(null); return; }
+      if (e.key === "Tab" && !els.mentions.hidden) { e.preventDefault(); mention(els.mentions.firstElementChild.dataset.name); return; }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        send();
+        if (els.input.value.trim() || ui.tray.count()) send(); /* an empty Enter never stops a reply */
       }
     });
-    els.messages.addEventListener("scroll", function () {
-      state.stick = els.messages.scrollHeight - els.messages.scrollTop - els.messages.clientHeight < 60;
+
+    window.addEventListener("online", resume);
+    P.bind(els.pane, function (sub) { showPage("you", sub); }, function () { return ui.page === "tasks"; });
+    S.onChange(function (what) {
+      if (what === "todos") { if (ui.page === "tasks") P.tasks(els.pane); else if (ui.page === "chat" && !thread().messages.length) render(); }
+      if (what === "alarms" && ui.page === "you" && ui.sub === "alarms") P.you(els.pane, "alarms");
+      if (what === "bots") { ui.shownFor = null; if (ui.page === "chat") render(); }
+      refresh();
     });
-    els.welcome.addEventListener("click", function (e) {
-      const chip = e.target.closest(".bot-suggestion");
-      if (!chip || !chip.dataset.botPrompt) return;
-      els.input.value = chip.dataset.botPrompt;
-      autoGrow();
-      refreshSendButton();
-      send();
-    });
+    S.follow(function () { return !!run || !!callHost; });
+    labels();
+    document.addEventListener("lumina:i18n", function () { labels(); render(); });
+    document.addEventListener("lumina:plan", refresh);
+    document.addEventListener("lumina:usage", refresh);
+    render();
+    showPage("chat");
+    els.view.classList.remove("show-chat");
+    S.start({ onRemind: onRemind, onAlarm: onAlarm, onCheckIn: onCheckIn });
   }
 
   function onVisible() {
-    renderList();
-    renderChat();
-    if (activeBot() && window.matchMedia("(min-width: 769px)").matches) {
-      els.input.focus();
-    }
+    if (!els.view) return;
+    S.seen();
+    if (ui.page === "chat") { render(); if (wide.matches) els.input.focus(); } else showPage(ui.page, ui.sub);
+    if (thread().id === "lumi" && (!LM.account || LM.account.canSpace("bot"))) P.meetLumi();
   }
 
-  bot.init = init;
-  bot.openFiles = function () { if (state.tray && activeBot()) state.tray.open(); };
-  bot.onVisible = onVisible;
-  bot.start = resume;   /* once signed in */
-  bot.stop = stop;
-
-  LM.bot = bot;
+  LM.bot = {
+    init: init, onVisible: onVisible, stop: stop, start: resume, /* once signed in */ openFiles: function () { if (ui.tray) ui.tray.open(); },
+    /* for the other bot files */
+    messageEl: messageEl, userName: userName, voiceOf: voiceOf, remove: remove, showCompanions: showCompanions,
+    clearAll: function () { stop(); S.data.bots.concat(S.data.groups).forEach(S.clearThread); ui.shownFor = null; showPage("chat"); }
+  };
 })();

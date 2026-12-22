@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/picker.css">
   <link rel="stylesheet" href="css/account.css">
   <link rel="stylesheet" href="css/bot.css">
+  <link rel="stylesheet" href="css/bot-pages.css">
   <link rel="stylesheet" href="css/skills.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/phone.css">
@@ -321,75 +322,63 @@
         </div>
       </div>
 
-      <!-- ============ lumina bot view (bots you talk to like people) ============ -->
+      <!-- ============ lumina bot view (js/bot.js; the same bot as the iPhone app) ============ -->
       <div id="view-bot" class="view-bot" hidden>
-        <aside class="bot-list-pane" aria-label="Your bots">
+        <aside class="bot-list-pane" aria-label="Companions">
           <div class="bot-list-head">
-            <span class="bot-list-title">Your bots</span>
-            <button id="bot-new" class="bot-new-btn" type="button" title="Create a new bot">
-              <svg class="icon"><use href="#i-plus"/></svg> New bot
+            <span class="bot-list-title">Companions</span>
+            <button id="bot-new" class="bot-round" type="button" title="New" aria-label="New companion or group chat" aria-haspopup="menu">
+              <svg class="icon"><use href="#i-plus"/></svg>
             </button>
           </div>
           <div class="bot-search-row">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-            <input id="bot-search" type="text" placeholder="Search bots" autocomplete="off" aria-label="Search bots">
+            <input id="bot-search" type="text" placeholder="Search companions" autocomplete="off" aria-label="Search companions">
           </div>
-          <div id="bot-list" class="bot-list" role="list"></div>
-          <p class="bot-list-foot">Your bots and chats live in this browser only.</p>
+          <div id="bot-list" class="bot-list" role="list" data-no-i18n></div>
+          <nav id="bot-tabs" class="bot-tabs" aria-label="Lumina Bot" data-no-i18n></nav>
         </aside>
+
+        <button id="bot-back" class="bot-back" type="button" aria-label="Back to companions">
+          <svg class="icon"><use href="#i-chevron-left"/></svg>
+        </button>
 
         <section class="bot-chat-pane" id="bot-chat-pane">
           <div class="drop-hint" aria-hidden="true">
             <svg class="icon"><use href="#i-paperclip"/></svg>
             <span>Drop photos or files to send</span>
           </div>
-          <button id="bot-back" class="bot-back" type="button" aria-label="Back to bot list">
-            <svg class="icon"><use href="#i-chevron-left"/></svg>
-          </button>
-          <input id="bot-pfp-change" type="file" accept="image/*" hidden>
-          <div id="bot-head" class="bot-head" hidden>
-            <span id="bot-head-avatar" aria-hidden="true"></span>
-            <div class="bot-head-text">
-              <div class="bot-name" id="bot-name"></div>
-              <div class="bot-status" id="bot-status">always up for a chat</div>
-            </div>
-            <button id="bot-delete" class="bot-delete" type="button" title="Delete this bot" aria-label="Delete this bot">
-              <svg class="icon"><use href="#i-trash"/></svg>
+          <header id="bot-head" class="bot-head" data-no-i18n>
+            <button id="bot-head-main" class="bot-head-main" type="button">
+              <span id="bot-head-avatar" class="bot-head-face" aria-hidden="true"></span>
+              <span class="bot-head-text">
+                <span class="bot-name" id="bot-name"></span>
+                <span class="bot-status" id="bot-status"></span>
+              </span>
             </button>
+            <button id="bot-used" class="bot-used" type="button"></button>
+            <button id="bot-call" class="bot-round" type="button" aria-label="Call" title="Call"></button>
+            <button id="bot-more" class="bot-round" type="button" aria-label="More" title="More" aria-haspopup="menu"></button>
+          </header>
+
+          <div id="bot-messages" data-no-i18n>
+            <div id="bot-thread" class="bot-thread" role="log" aria-live="polite" aria-label="Messages"></div>
           </div>
 
-          <div id="bot-empty" class="bot-empty">
-            <span class="bot-empty-icon" aria-hidden="true"><svg class="icon"><use href="#i-bot"/></svg></span>
-            <h2>No bot here yet</h2>
-            <p>Create a bot, tell it who it is, and start talking to it like you would with a person.</p>
-            <button id="bot-empty-new" class="bot-suggestion" type="button">Create your first bot</button>
-          </div>
-
-          <section id="bot-welcome" aria-label="New conversation" hidden>
-            <h2>Hey, I'm <span class="grad-text" id="bot-welcome-name">Bot</span></h2>
-            <p id="bot-welcome-desc">Talk to me like you'd text a friend — casual, quick, and when you want something done, I just do it.</p>
-            <div class="bot-suggestions">
-              <button type="button" class="bot-suggestion" data-bot-prompt="hey! what's up?">hey! what's up?</button>
-              <button type="button" class="bot-suggestion" data-bot-prompt="give me your honest opinion on something">give me your honest opinion on something</button>
-              <button type="button" class="bot-suggestion" data-bot-prompt="help me plan my week, keep it chill">help me plan my week, keep it chill</button>
-              <button type="button" class="bot-suggestion" data-bot-prompt="tell me a fun fact about yourself">tell me a fun fact about yourself</button>
-            </div>
-          </section>
-
-          <div id="bot-messages" role="log" aria-live="polite" aria-label="Bot messages"></div>
-
-          <div id="bot-composer-area" hidden>
+          <div id="bot-chips" class="bot-chips" data-no-i18n></div>
+          <div id="bot-composer-area">
+            <div id="bot-mentions" class="bot-mentions" data-no-i18n hidden></div>
+            <div id="bot-reply" class="bot-reply" data-no-i18n hidden></div>
+            <p id="bot-mic-note" class="bot-mic-note" role="status" hidden>Getting the speech model ready. The first time downloads about 80 MB.</p>
             <div class="composer">
+              <button id="bot-skill-chip" class="pill-toggle pill-on active" type="button" aria-label="Turn off skill" title="Turn off skill" hidden>
+                <svg class="icon"><use href="#i-layers"/></svg><span class="pill-text"></span><svg class="icon pill-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
               <div id="bot-attach-tray" hidden></div>
-              <div class="composer-input-row">
-                <textarea id="bot-input" rows="1" placeholder="Message your bot..." aria-label="Message bot"></textarea>
-              </div>
-              <div class="composer-bottom">
+              <div class="bot-box">
                 <div id="bot-attach"></div>
-                <button id="bot-skill-chip" class="pill-toggle pill-on active" type="button" aria-label="Turn off skill" title="Turn off skill" hidden>
-                  <svg class="icon"><use href="#i-layers"/></svg><span class="pill-text"></span><svg class="icon pill-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                </button>
-                <span class="bot-hint">Bots talk like people — casual, quick, no lectures.</span>
+                <textarea id="bot-input" rows="1" aria-label="Message" data-no-i18n></textarea>
+                <button id="bot-mic" class="bot-mic" type="button" aria-label="Dictate" title="Dictate"></button>
                 <button id="bot-send" class="send-btn" type="button" aria-label="Send message" disabled>
                   <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>
                   <svg class="icon icon-stop"><use href="#i-stop"/></svg>
@@ -399,40 +388,7 @@
           </div>
         </section>
 
-        <!-- create-bot dialog -->
-        <div id="bot-modal" class="bot-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bot-modal-title">
-          <div class="bot-modal-backdrop" data-bot-modal-close></div>
-          <div class="bot-modal-card">
-            <h3 id="bot-modal-title">Create a new bot</h3>
-            <label class="bot-field">
-              <span>Name</span>
-              <input id="bot-modal-name" type="text" maxlength="32" placeholder="e.g. Coach Sam, Aunt Mei, Code Buddy" autocomplete="off">
-            </label>
-            <label class="bot-field">
-              <span>Who are they? How do they talk?</span>
-              <textarea id="bot-modal-persona" rows="3" maxlength="400" placeholder="e.g. Your chill best friend — sarcastic, loves games, always keeps it real but has your back."></textarea>
-            </label>
-            <div class="bot-field">
-              <span>Photo (optional)</span>
-              <div class="bot-pfp-row">
-                <span id="bot-modal-pfp-preview" class="bot-pfp-preview" aria-hidden="true">No photo</span>
-                <div class="bot-pfp-actions">
-                  <button id="bot-modal-pfp-btn" class="bot-ghost-btn" type="button">Add photo</button>
-                  <button id="bot-modal-pfp-remove" class="bot-ghost-btn" type="button" hidden>Remove</button>
-                </div>
-                <input id="bot-modal-pfp-file" type="file" accept="image/*" hidden>
-              </div>
-            </div>
-            <div class="bot-field">
-              <span>Avatar</span>
-              <div id="bot-modal-colors" class="bot-color-row"></div>
-            </div>
-            <div class="bot-modal-actions">
-              <button id="bot-modal-cancel" class="bot-ghost-btn" type="button">Cancel</button>
-              <button id="bot-modal-create" class="bot-primary-btn" type="button">Create bot</button>
-            </div>
-          </div>
-        </div>
+        <section id="bot-page" class="bot-page" data-no-i18n hidden></section>
       </div>
 
       <!-- ============ bottom tab bar (phones) ============ -->
@@ -500,6 +456,13 @@
   <script src="js/agent.js"></script>
   <script src="js/remote.js"></script>
   <script src="js/code.js"></script>
+  <script src="js/market.js"></script>
+  <script src="js/bot-core.js"></script>
+  <script src="js/bot-avatar.js"></script>
+  <script src="js/bot-sound.js"></script>
+  <script src="js/bot-store.js"></script>
+  <script src="js/bot-ui.js"></script>
+  <script src="js/bot-pages.js"></script>
   <script src="js/bot.js"></script>
   <script src="js/brand-icons.js"></script>
   <script src="js/connectors.js"></script>

@@ -398,3 +398,268 @@
 398|As notificações estão bloqueadas para o Lumina. Permita-as primeiro nos ajustes do navegador ou do sistema.
 399|O Lumina está respondendo
 400|Nova resposta
+401|Morning, {name}. What's the one thing for today?
+402|Morning, {name}. The moon's off duty, but I'm not. What's first?
+403|Afternoon, {name}. Anything I can take off your plate?
+404|Hey {name}. How's the day treating you?
+405|Hey {name}, the sky's getting dark. Want to wrap up today?
+406|Evening, {name}. My favourite part of the day. How did it go?
+407|Late one, {name}. What's keeping you up?
+408|Still up, {name}? Me too. I'll keep the light on.
+409|Morning, {name}. What's first?
+410|Hey {name}, how's the day going?
+411|Evening, {name}. Want to wrap up today?
+412|Still up, {name}? I'm here.
+413|Alarm
+414|Timer
+415|Tomorrow
+416|all day
+417|{n} hour
+418|{n} hours
+419|{n} minute
+420|{n} minutes
+421|{n} second
+422|{n} seconds
+423|{n} sec
+424|{n} min
+425|there
+426|Companion
+427|Added: {title}
+428|Done: {title}
+429|Saved to memory
+430|Stopped
+431|You stopped {name} mid-reply.
+432|No reply
+433|{name} went quiet. Try sending that again.
+434|From our call, when you said “{quote}”. Click Add to keep it:
+435|From our call, when you said “{quote}”:
+436|In the chat after the call: {what}
+437|Still reading your files. One moment.
+438|{name} is typing…
+439|typing…
+440|a little moon
+441|always up for a chat
+442|{name} is here. Say hi to everyone.
+443|Daily check-in
+444|Mark done
+445|Mark not done
+446|Nothing due today. Tell me what's on your mind and I'll keep track of it.
+447|Plan my day
+448|Message {name}
+449|Message
+450|Messages
+451|Stop
+452|Send (answered next)
+453|Say hi
+454|Call
+455|You
+456|Tasks
+457|Group chats
+458|No companions match “{q}”.
+459|{name} reacted {emoji}
+460|You reacted {emoji}
+461|React with {emoji}
+462|Calendar event
+463|Opened in your calendar app
+464|Saved as a calendar file
+465|Timer started
+466|Alarm set
+467|Not added
+468|Add
+469|React
+470|Reply
+471|More
+472|Looking it up
+473|Waiting for the round to end
+474|{name} answers this next
+475|Reported
+476|Try again
+477|{n} lines · Click to read the transcript
+478|{n} lines
+479|More emoji
+480|Copied
+481|Couldn't copy
+482|Report
+483|Reported. Thank you.
+484|Replying to {name}
+485|yourself
+486|Cancel reply
+487|That time has already passed.
+488|Couldn't open your calendar app.
+489|Stop dictating
+490|Dictate
+491|Tag {name}
+492|Delete {name}?
+493|This deletes the whole conversation too.
+494|Clear this chat?
+495|This deletes your conversation with {name} on this computer.
+496|Clear
+497|Morning brief
+498|Morning check-in
+499|Evening check-in
+500|Call history
+501|Clear this chat
+502|{n} reminders are due
+503|Reminder: {title}
+504|Timer done
+505|Lumina wasn't running at that time.
+506|Model
+507|Used when you ask about your apps
+508|Off
+509|What's on my list?
+510|Remind me to
+511|Remind me to…
+512|How was today?
+513|New companion
+514|New group chat
+515|Added by your companion
+516|Add a to-do
+517|Your list is empty
+518|Add something here, or tell your companion "remind me to…" and it lands here.
+519|Edit to-do
+520|New to-do
+521|What needs doing?
+522|When
+523|You'll get a notification at 9:00 that day, if Lumina is open.
+524|You'll get a notification at that time, if Lumina is open.
+525|{model} needs a paid plan.
+526|Back
+527|Last one: {day}
+528|{day}: nothing worth saying, so no message
+529|{day}: skipped, you had just talked
+530|{day}: skipped, Lumina wasn't open at that time
+531|Paused after three you didn't open. Say anything in the chat to start again.
+532|Time
+533|Once a day at most, {name} texts you first, using what Lumina remembers about you and your list. If there's nothing worth saying, it skips the day. It also skips a day you've just talked, and stops after three you didn't open.
+534|Lumina has to be running at that time. Closing the window keeps it in the tray; quitting doesn't.
+535|This page has to be open at that time. The desktop app keeps running in the background, so it works better there.
+536|Turn on notifications
+537|Notifications are blocked. Allow them for Lumina in your browser or system settings.
+538|Automatic
+539|None installed
+540|Hear {name}
+541|Voice and sound
+542|Calls
+543|Call language
+544|Automatic (Thai and English)
+545|Automatic (Thai + English)
+546|English only
+547|Automatic listens for Thai and English and answers in the one you just spoke.
+548|Speaking speed
+549|Voice volume
+550|Voices
+551|These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.
+552|Sound
+553|Call sounds
+554|Sound when a reply arrives
+555|Ringtone
+556|Alarms and timers
+557|They ring while Lumina is running, so don't count on one to wake you if this computer sleeps.
+558|No alarms or timers
+559|Ask your companion: "set a timer for 10 minutes".
+560|Privacy
+561|Terms
+562|Your companions are AI, and they can be wrong. Chats, companions and your list stay on this computer; messages go to Lumina's server to get a reply. Memory is kept in your Lumina account.
+563|Clear all chats
+564|Clear all chats?
+565|This deletes every conversation with your companions and groups on this computer. Your companions and to-do list stay.
+566|Flash is quick and on the free plan; bigger models need Pro and use your daily limit faster.
+567|Memory
+568|Use a photo
+569|Change photo
+570|Remove photo
+571|Vibe
+572|Face
+573|Colour
+574|Colour {n}
+575|Couldn't read that picture. Try a JPG or PNG.
+576|The crew
+577|Who's in it ({n} of {max})
+578|Each message you send gets one reply from every companion in the group, in turn, then they wait for you. That's 2 to 4 replies per message, and each one counts toward your daily limit.
+579|Nothing was said on this call.
+580|Nothing was said
+581|No calls yet. Click the phone button at the top of the chat to start one.
+582|Report reply
+583|What's wrong with it?
+584|Harmful or unsafe
+585|Wrong or made up
+586|Rude or inappropriate
+587|Something else
+588|Add details (optional)
+589|The reply, your note and the few messages before it go to the Lumina team to review. It's not sent to {name}, and the chat stays on this computer.
+590|Reports aren't switched on yet. Please try again later.
+591|Couldn't send the report. Please try again.
+592|Hi, I'm Lumi
+593|A little moon who lives in your computer.
+594|I notice the small stuff you tell me and bring it back up later.
+595|Finish something and it's one more star. I keep count.
+596|I'm a night owl, so I'm around when the day gets quiet.
+597|Hi, Lumi
+598|Prefer someone else? Pick another companion or make your own any time.
+599|Due
+600|All day
+601|Remind me
+602|Overdue
+603|Upcoming
+604|Anytime
+605|Search emoji
+606|No emoji found
+607|Recently used
+608|Couldn't load the emoji. Check your connection and try again.
+609|Storage is full, so new messages may not be saved. Clear a chat you don't need.
+610|Glowing quietly
+611|All ears…
+612|Hmm, thinking…
+613|Talking…
+614|One more star!
+615|Up late with you
+616|Here with you
+617|Listening…
+618|Done!
+619|Moonbeam
+620|Pebble
+621|Firefly
+622|Phone line
+623|Smileys
+624|Hearts
+625|People
+626|Animals
+627|Food
+628|Activities
+629|Travel
+630|Objects
+631|Symbols
+632|Classic
+633|Dots
+634|Big eyes
+635|Cat
+636|Joyful
+637|Calm
+638|Wink
+639|Sparkle
+640|In love
+641|Boxy
+642|Wide
+643|Fang
+644|One eye
+645|Lashes
+646|Surprised
+647|Cheeky
+648|Freckles
+649|Serious
+650|Shades
+651|Shy
+652|Moon
+653|The on-device speech model couldn't run. Check your connection and try again.
+654|Couldn't load the speech model. Check your connection and try again.
+655|Lumina can't use the microphone. Check that it's allowed.
+656|Getting the speech model ready. The first time downloads about 80 MB.
+657|Mute
+658|Unmute
+659|End
+660|Companions
+661|New companion or group chat
+662|Search companions
+663|Back to companions
+664|Done
+665|Connectors
