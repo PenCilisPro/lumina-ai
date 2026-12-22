@@ -126,7 +126,7 @@ happy (after a reply), sleepy (late at night). All drawn in code, in
 `Views/AvatarView.swift`.
 
 Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
-(fast, works on the free plan), low thinking effort, daily check-in 09:00.
+(fast, works on the free plan), low thinking effort (the slider in the + menu changes it; calls and the check-in stay low), daily check-in 09:00.
 
 ## Versions
 

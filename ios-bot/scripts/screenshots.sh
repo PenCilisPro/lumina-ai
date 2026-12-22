@@ -53,7 +53,16 @@ shot() { # theme screen
 # "only" box). Finishes in a few minutes instead of the full run.
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
-    for screen in $ONLY; do shot "$theme" "$screen"; done
+    for screen in $ONLY; do
+      case "$screen" in *selftest) ;; *) shot "$theme" "$screen" ;; esac
+    done
+  done
+  # and the checks, when they're named too: ONLY="attach task-selftest"
+  for screen in $ONLY; do
+    case "$screen" in *selftest) ;; *) continue ;; esac
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" | tee "$OUT/$screen.txt" || true
+    grep -q "SELFTEST PASS" "$OUT/$screen.txt"
   done
   exit 0
 fi
@@ -133,6 +142,14 @@ for screen in home chat message-actions emoji-picker group device companion-look
 done
 for screen in chat; do
   shot lumina-dark "$screen"
+done
+# The thinking slider in the + menu, at Low, High and Extra High, and in a group.
+mkdir -p "$OUT/thinking-slider"
+for theme in midnight light; do
+  for screen in attach attach-thinking attach-thinking-max group-thinking; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/thinking-slider/${screen}-${theme}.png"
+  done
 done
 # Memory (Dec 21): You › Memory, the row on You, and "Saved to memory" in a chat.
 mkdir -p "$OUT/memory"

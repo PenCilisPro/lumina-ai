@@ -444,6 +444,7 @@ final class ChatStore {
         // back to Flash, which every plan has, and the setting follows.
         if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
         let model = settings.model
+        let effort = settings.effort(onCall: voice)
         let replyID = reply.id
         // Connectors: the server runs a tool loop over the user's connected
         // apps. It skips them for photos (the vision model has no tools).
@@ -488,12 +489,12 @@ final class ChatStore {
             }
             let r: ReplyResult
             if let ticket {
-                r = await ReplyRunner.runOwned(ticket, messages: payload, model: model, effort: .low,
+                r = await ReplyRunner.runOwned(ticket, messages: payload, model: model, effort: effort,
                                                webSearch: search, connectors: useConnectors, memory: memoryUse,
                                                search: options, auth: auth,
                                                onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             } else {
-                r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
+                r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
                                           webSearch: search, connectors: useConnectors, memory: memoryUse,
                                           search: options, auth: auth,
                                           onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
@@ -1232,6 +1233,7 @@ final class ChatStore {
         guard !queue.isEmpty else { return }
         if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
         let model = settings.model
+        let effort = settings.effort(onCall: voice)
         let you = auth.displayName
         generating = true
         talking = false
@@ -1251,7 +1253,7 @@ final class ChatStore {
                                                 canReact: !voice && Self.canReact(in: now.dropLast()))
                 // Only the first answer may save to memory: the rest would read
                 // the same message again and save it twice.
-                let r = await ReplyRunner.run(messages: payload, model: model, effort: .low,
+                let r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
                                               memory: (voice || turn > 0) ? .read : .use, auth: auth,
                                               onProgress: { p in
                                                   // Whole replies in the chat; words as they come on a call.

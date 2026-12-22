@@ -209,6 +209,43 @@ enum TaskTalkTest {
         try? await Task.sleep(for: .milliseconds(400))
         check("the main chat can't send notes", chat.messages(s.companions.active.id).allSatisfy { $0.between == nil })
 
+        // The thinking slider: each level is really sent, in the companion's
+        // chat, a to-do's chat and a group. A question to another task and a
+        // call stay low.
+        func quiet() async {
+            var n = 0
+            for _ in 0..<400 where n < 5 {
+                try? await Task.sleep(for: .milliseconds(20))
+                n = chat.generating ? 0 : n + 1
+            }
+        }
+        await quiet()
+        for level in Effort.allCases {
+            s.settings.effort = level
+            ReplyRunner.asked = []
+            script = []
+            calls = []
+            chat.send("hey", companion: s.companions.active, settings: s.settings, todos: s.todos, auth: s.auth, account: s.account)
+            await quiet()
+            check("the slider's \(level.rawValue) is sent", ReplyRunner.asked == [level], ReplyRunner.asked)
+        }
+        s.settings.effort = .high
+        ReplyRunner.asked = []
+        chat.send("hey", voice: true, callID: "test-call", companion: s.companions.active, settings: s.settings, todos: s.todos,
+                  auth: s.auth, account: s.account)
+        await quiet()
+        check("a call stays low", ReplyRunner.asked == [.low], ReplyRunner.asked)
+        ReplyRunner.asked = []
+        await say("which dates?", in: pack, ["Checking. [[ask: #\(number(trip, from: pack)) | Which dates?]]", "14 to 18.", "14 to 18 January."])
+        check("a to-do's chat follows the slider, its question to another task doesn't", ReplyRunner.asked == [.high, .low, .high], ReplyRunner.asked)
+        if let group = s.companions.groups.first {
+            let members = s.companions.members(of: group)
+            ReplyRunner.asked = []
+            chat.sendGroup("pizza?", group: group, members: members, settings: s.settings, auth: s.auth, account: s.account)
+            await quiet()
+            check("everyone in a group follows it", ReplyRunner.asked == members.map { _ in Effort.high }, ReplyRunner.asked)
+        }
+
         // Saved and read back.
         let all = rows(pack)
         let copy = (try? JSONEncoder().encode(all)).flatMap { try? JSONDecoder().decode([BotMessage].self, from: $0) }

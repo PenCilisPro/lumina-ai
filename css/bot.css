@@ -289,6 +289,8 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bot-box .attach-btn .icon { transition: transform 0.2s ease; }
 .bot-box .attach-menu-wrap.open .attach-btn .icon { transform: rotate(45deg); }
 .bot-box .send-btn { width: 38px; height: 38px; }
+.bot-effort { flex-shrink: 0; align-self: flex-end; }
+.bot-effort .mp-btn { height: 38px; }
 .bot-mic { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; }
 .bot-mic[hidden] { display: none; }
 .bot-mic:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -413,6 +415,11 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
   #bot-composer-area { padding: 6px 10px 10px; }
   .bot-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 6px 12px 4px; scrollbar-width: none; }
   .bot-page { padding-top: 44px; }
+}
+/* a phone: only the level, so the box keeps room to type */
+@media (max-width: 560px) {
+  .bot-effort .mp-btn .mp-name { display: none; }
+  .bot-effort .mp-btn .mp-effort { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bot-side:not([hidden]) { animation: none; }

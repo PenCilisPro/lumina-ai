@@ -50,6 +50,7 @@
     bot: {
       skill: "",               // skill that is on in Lumina Bot ("" = none)
       model: "Lumina Flash 1.5", // like the iPhone app: quick, and on every plan
+      thinking: "light",       // the bot's own thinking slider: light|medium|high|xhigh
       useConnectors: false,
       checkIn: "",             // daily check-in: "on" | "off" ("" = on in the desktop app only)
       checkInMinutes: 540,     // after midnight; 540 = 9:00
