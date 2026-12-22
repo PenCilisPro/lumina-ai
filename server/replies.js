@@ -382,7 +382,8 @@ function tell(row) {
   return require("./tasks").notify(row.user_id, {
     title: row.title || "Lumina",
     body: ok ? plain(row.content, 180) || "Your reply is ready." : "Lumina couldn't finish this reply. Open the chat to try again.",
-    url: "/index.html#chat=" + enc(row.conversation_id || ""),
+    /* Lumina Bot's chats stay on the device they're on: open the bot itself */
+    url: row.app === "bot" ? "/index.html?view=bot" : "/index.html#chat=" + enc(row.conversation_id || ""),
     tag: "reply-" + row.id,
     app: row.app,
     to: source === "ios" ? "ios" : "web",
