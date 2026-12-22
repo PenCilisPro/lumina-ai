@@ -362,9 +362,17 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 
 - **Lumina switcher** (top bar, `#space-btn`): the product name with a chevron opens a three-row menu (Lumina, Lumina Code, Lumina Bot), each an outlined 36px icon tile, a name and one line of description. Spaces the plan doesn't include carry an outlined plan badge ("Pro") instead of being hidden. This replaced the sidebar's Chat / Code / Bot rows.
 - **Model + effort picker** (`js/picker.js`, `css/picker.css`): one control, two views. Main view: effort label in the accent colour, the model name as a link to the model list, a four-stop pill slider (white knob, stop dots, brand-gradient fill at 22% opacity: this is the "thinking-level fill" moment of the Three Moments Rule), the level description, and a reset button that appears only off the default. In chat it sits in the composer beside send and shows the short name ("Aurora 1.0 Medium"); in Lumina Code it is the status-bar label, reskinned by `.mp-term`.
-- **Account menu** (sidebar footer): the footer row is a button (avatar, name, "· Plan", chevron) that opens an upward menu: email, Settings, Keyboard shortcuts, Usage, Upgrade plan, Install app, Log out. Only items that work are listed.
+- **Account menu** (sidebar footer): the footer row is a button (avatar, name, "· Plan", chevron) that opens an upward menu: email, Settings, Marketplace, Keyboard shortcuts, Usage, Upgrade plan, Install app, Log out. Only items that work are listed.
 - **Sheets** (`css/account.css`): Usage, Plans and Keyboard shortcuts open in a native `<dialog>` (22px radius, Pop shadow; bottom sheet under 560px). Plans is a four-card grid; Pro is marked with an accent-tinted border, the current plan with an elevated fill.
 - **Welcome line**: typed in once per empty chat, one line per time of day, characters already laid out so nothing reflows; zero-width accent caret that fades after typing. Reduced motion shows it whole.
+
+### Marketplace and Settings (`css/market.css`, `css/settings.css`)
+
+Both are one large panel on `--bg-app`: 24px radius, 1px `--border`, the title (17px, weight 600) top left and a round Close top right. On phones the panel fills the screen.
+- **Marketplace** (`marketplace.html`, `js/market-page.js`): Discover and Installed in a pill switch, search on the right. Discover has three slow rows of shortcut pills (they stop on hover, on keyboard focus, with Pause, and don't move at all under reduced motion), filter pills, then groups of items in three columns (two under 1120px, one under 640px). An item is a 40px icon tile, a name, a line or two of quiet text and one outlined pill button, over a hairline.
+- **Name groups for what they are.** Lumina has no usage numbers, so there is no "Most used". Counts are counted, never rounded up.
+- **The public list** (servers nobody at Lumina has checked) stays under Lumina's own list, behind a rule, with the amber "Not checked by Lumina" flag. Its button says Review, never Connect, and opens who runs the server first. Strangers' words are shown as plain text and never translated.
+- **Settings**: icon and label rows on the left, one section at a time on the right. Browsing and managing add-ons happens in the Marketplace, so Settings only links there. When an update is ready, the About row says so.
 
 ### Phones (`css/phone.css`)
 

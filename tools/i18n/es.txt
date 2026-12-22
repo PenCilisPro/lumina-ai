@@ -664,3 +664,443 @@
 664|Las notificaciones están bloqueadas para Lumina. Permítelas primero en los ajustes del navegador o del sistema.
 665|Lumina está respondiendo
 666|Nueva respuesta
+667|Marketplace
+668|Search the marketplace
+669|Shortcuts
+670|Scroll left
+671|Show
+672|Scroll right
+673|Pause the moving rows
+674|Shuffle the rows
+675|Discover
+676|Installed
+677|Skills
+678|A skill is a saved set of instructions Lumina follows while it's on. Turn one on from the “+” menu in the message box, or type
+679|and its name.
+680|Remember things across chats
+681|Add something to remember, e.g. I'm a student in Bangkok
+682|New memory
+683|Take work from my phone
+684|Keep running in the tray
+685|Start at login
+686|Computer name
+687|Apps & devices
+688|Background & remote
+689|Data & info
+690|Data controls
+691|What's new
+692|Privacy Policy
+693|Terms of Service
+694|Delete account
+695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
+696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
+697|Lumina saves useful facts from your chats and uses them in new ones. It never saves passwords, keys, card numbers or health details. Turning this off stops both, on every device; what's saved stays until you delete it.
+698|Saved memories
+699|Nothing saved yet. Tell Lumina about yourself in a chat, or add something here.
+700|Delete all memories
+701|Removes everything Lumina remembers about you. Your chats stay.
+702|Keep Lumina Code running on your computer and send it work from your phone or the web. It only opens folders you allow here.
+703|Checking…
+704|Lumina on your phone, the web and Lumina Bot can send Lumina Code tasks to this computer.
+705|Keep running when I close the window
+706|Lumina stays in the tray (menu bar on a Mac). Quit it from there.
+707|Start Lumina when I sign in to this computer
+708|Opens in the tray, without a window. Off by default.
+709|How this computer appears in “Runs on” on your phone.
+710|Allowed folders
+711|Work sent from your phone can only read, edit and run commands inside these folders. Edits and commands still ask you first, on your phone or here.
+712|Add a folder
+713|Anyone signed in to your Lumina account can send work to this computer, so keep your password safe and turn this off on a shared account.
+714|Your computers
+715|Loading…
+716|To add one, install the Lumina desktop app and turn on “Take work from my phone” here, or run
+717|in a terminal.
+718|Your saved conversations.
+719|Shared links
+720|Chats you've shared. Anyone with a link can read that chat as it was when you shared it. Delete a link to turn it off.
+721|Checking for updates…
+722|Check for updates
+723|Updates download in the background. While Lumina is only in the tray, it restarts into a new version by itself once nothing is running.
+724|All releases
+725|What's new: changelog
+726|your backend
+727|Writing
+728|Studying
+729|Code
+730|Design & media
+731|Files & notes
+732|Tasks & projects
+733|Messages & meetings
+734|Thinking & planning
+735|Search & research
+736|Data & forms
+737|Business
+738|Look & feel
+739|Safety
+740|Plugins
+741|{n} skill
+742|{n} skills
+743|{n} command
+744|{n} commands
+745|Side panel
+746|{n} safety rule
+747|{n} safety rules
+748|Adding…
+749|Connected
+750|Added
+751|Set up
+752|Connect
+753|View
+754|Plugin
+755|Desktop app
+756|Skill by Lumina
+757|Skill by Anthropic
+758|Not checked
+759|Review
+760|Public list
+761|The public list couldn't be loaded.
+762|Not checked by Lumina
+763|These servers are run by other people and come from the official MCP registry. Lumina hasn't tried them, so look at who runs one before you connect.
+764|Searching the public list…
+765|Show more
+766|In Lumina's list
+767|Nothing found
+768|Try another word, or add your own from a link or a file.
+769|Add your own
+770|{n} result
+771|{n} results
+772|Start here
+773|Apps you connect work in every Lumina chat on this account. You can disconnect one at any time.
+774|All
+775|Search {n} items
+776|Play the moving rows
+777|Works right away, with no sign-in.
+778|Needs an app of your own on their site first. Lumina opens the page and walks you through it.
+779|You sign in on the service's own page. Lumina never sees your password.
+780|Lumina only reads until you turn on “Allow actions”.
+781|Lumina can only read here, never change anything.
+782|Included with Pro and above.
+783|Connector
+784|Manage
+785|Turn it on from the “+” menu in the message box, or type / and its name.
+786|Its instructions go to the model with each message while it's on. Nothing runs on your computer.
+787|Read the instructions
+788|Read the instructions on GitHub
+789|Safety rules
+790|Block
+791|Ask first
+792|By {name}
+793|This plugin:
+794|This plugin will:
+795|Plugins work in the Lumina desktop app.
+796|Get the desktop app
+797|Update
+798|{name} added. Type /{cmd}: to use its commands.
+799|{name} added. Its panel is beside your chat.
+800|{name} added.
+801|Couldn't install that.
+802|Connector from the public list
+803|Run by
+804|Address
+805|Lumina hasn't checked this server. The registry only confirmed that its publisher owns {site}.
+806|What Lumina asks it can include words from your chat, and its answers can be wrong or try to mislead Lumina.
+807|If a sign-in page opens, check its address before you type anything. Only connect an account you'd trust them with.
+808|Lumina only uses the tools it calls read-only until you turn on “Allow actions”. You can disconnect it at any time.
+809|Connect anyway
+810|{name} added. Type /{cmd} to use it.
+811|Sign in to connect apps
+812|Connected apps belong to your Lumina account.
+813|Connectors aren't available
+814|Connectors aren't turned on for this server yet.
+815|Nothing connected yet
+816|Connect Google Workspace, Notion, GitHub and more, and Lumina can use them in chat.
+817|Find connectors
+818|Any MCP server
+819|Paste the address of a remote MCP server.
+820|Lumina uses a connected app only when a question needs it, and tells you which one it used. GitHub and Google are read-only. Other apps only offer the tools they mark read-only until you turn on “Allow actions”; then Lumina can make changes there without asking each time.
+821|Plugins work in the Lumina desktop app
+822|They add commands, side panels, themes and safety rules.
+823|No plugins yet
+824|A plugin adds commands, side panels, themes or safety rules in one go.
+825|Find plugins
+826|From a file
+827|A Lumina plugin .json, or a Claude Code plugin .zip.
+828|Choose file…
+829|From a link
+830|Reading…
+831|Fetch
+832|You see what a plugin can do before it's added. Its code never touches your files or your account; shell hooks, local servers and scripts in it are never run.
+833|{name} connected
+834|Connect {name}
+835|Details
+836|Couldn't read that plugin.
+837|Skill removed.
+838|Remove {name}?
+839|Its skills, commands, theme, panel and notes go with it. Connectors you signed in to stay connected.
+840|Paste a link first.
+841|Let Lumina use tools that change things
+842|Sign in first
+843|Connected apps belong to your Lumina account, so sign in to add one.
+844|Your browser blocked the new tab. Use “Reopen” below.
+845|Redirect URL copied. Paste it where the app asks for one.
+846|Something went wrong.
+847|Update ready
+848|New version
+849|Errors, issues and releases
+850|Projects, deployments and logs
+851|Projects, tables and logs (read-only)
+852|Postgres projects and branches
+853|Models, datasets and Spaces
+854|Firestore databases, collections and documents
+855|Up-to-date library docs. No sign-in
+856|Ask about any public GitHub repo. No sign-in
+857|Projects, issues and merge requests (GitLab.com)
+858|Workers, DNS, logs and the rest of your account
+859|Databases, backups and migrations
+860|Bug reports with console logs and network requests
+861|Search Cloudflare's developer docs. No sign-in
+862|Microsoft and Azure docs and code samples. No sign-in
+863|AWS docs, guides and regional availability. No sign-in
+864|API collections, specs and workspaces
+865|Droplets, apps, databases and domains
+866|Projects, services and deployments
+867|Apps, machines and Postgres
+868|Databases, branches and queries
+869|Build runs, logs and test results
+870|Pipelines, builds and logs
+871|Dashboards, metrics and logs
+872|Traces, metrics and service health
+873|Search logs and events
+874|Incidents and on-call schedules
+875|Feature flags and rollouts
+876|Sign-in apps, users and domains
+877|Organizations, users and single sign-on
+878|Open pages, take screenshots and make PDFs
+879|Search clusters and collections
+880|Search OpenAI's developer docs
+881|Nuxt docs, modules and guides. No sign-in
+882|Search the Astro docs
+883|Svelte docs and code checks
+884|Search the Langfuse docs. No sign-in
+885|Pages, databases and notes
+886|Bases, tables and records
+887|Files and folders
+888|Files, folders and search
+889|Meeting notes and transcripts
+890|Notes, attachments and tasks
+891|Search and organize your bookmarks
+892|Boards and posts for class or teams
+893|Issues, projects and cycles
+894|Issues, pages and spaces
+895|Boards, items and updates
+896|Tasks, docs and goals
+897|Tasks, projects and portfolios
+898|Tasks, projects and due dates
+899|Projects, to-dos and messages
+900|Tasks, lists, reminders and calendar
+901|Tasks, calendars and time slots
+902|Event types, bookings and availability
+903|Automations between the apps you use
+904|Automation scenarios you can run
+905|Channels, messages and search
+906|Conversations and contacts
+907|Meeting transcripts and summaries
+908|Plan and schedule social posts
+909|Emails, contacts and broadcasts
+910|Customer support threads
+911|Designs and brand assets
+912|Sites, pages and CMS
+913|Content and datasets
+914|Boards, sticky notes and diagrams
+915|Voices, speech, music and sound effects
+916|Make and edit videos
+917|Images, videos and files
+918|Flowcharts, mind maps and wireframes
+919|Lucidchart diagrams and Lucidspark boards
+920|Build and manage Wix sites
+921|Product analytics and flags
+922|Charts, events and cohorts
+923|Events, funnels and reports
+924|Forms and their answers
+925|Forms and submissions
+926|Backlinks, keywords and search traffic
+927|Customers, payments and invoices
+928|Contacts, companies and deals
+929|CRM records and lists
+930|Email campaigns, flows and reports
+931|Leads, calls and sales pipeline
+932|Proposals, quotes and contracts
+933|Shipping rates, labels and tracking
+934|Short links, QR codes and clicks
+935|Domains, DNS and hosting
+936|Web search built for AI. No sign-in
+937|Crypto prices, markets and coin data. No sign-in
+938|Search flights and fares. No sign-in
+939|Web search and page reading
+940|Collect data from websites
+941|Fetch pages and pull out their data
+942|Translate and rephrase text
+943|Maths, science and curated facts
+944|Research papers, citations and authors
+945|What research papers say about a claim
+946|Compare hotels and prices. No sign-in
+947|Gmail, Drive and Calendar
+948|Repositories, issues and pull requests
+949|Writing Assistant
+950|Drafting, editing and improving text
+951|Doc co-authoring
+952|A structured way to write specs, proposals and decision docs together
+953|Code Reviewer
+954|Frontend design
+955|Distinctive, production-grade interfaces instead of generic ones
+956|Canvas design
+957|Posters and visual art with a design philosophy behind them
+958|Study Coach
+959|Math Tutor
+960|Research Analyst
+961|Brainstorm
+962|Witty mode
+963|Summarizer
+964|Short summaries of long text: the point, then the key details
+965|Translator
+966|Natural translations that keep tone, with notes on tricky phrases
+967|Email Writer
+968|Clear, polite emails and replies that get to the point
+969|Debugger
+970|Finds the root cause of a bug before suggesting a fix
+971|Test Writer
+972|Unit tests that cover edge cases, in your project's framework
+973|SQL Helper
+974|Writes, explains and speeds up SQL queries
+975|Language Partner
+976|Practise a language in conversation, with gentle corrections
+977|Explain Simply
+978|Plain-language explanations with everyday examples
+979|Critical Sparring Partner
+980|Finds the weak spots in your idea, plan or argument
+981|Decision Helper
+982|Lays out options, trade-offs and a clear recommendation
+983|Discernment nudge
+984|Adds a few questions after an answer so you can check it before acting
+985|UX Writer
+986|Button labels, error messages and empty states that read clearly
+987|Flashcard Maker
+988|Turns your notes into question and answer cards
+989|Quiz Me
+990|Asks one question at a time and explains what you missed
+991|Note Taker
+992|Short, calm study notes with the key words picked out
+993|Exam Planner
+994|A day by day revision plan up to your exam
+995|Science Explainer
+996|Physics, chemistry and biology with everyday examples
+997|Essay Feedback
+998|Honest comments on your essay, without rewriting it for you
+999|Proofreader
+1000|Fixes spelling and grammar and leaves your voice alone
+1001|Short Video Script
+1002|Scripts for short videos, with a hook in the first seconds
+1003|Speech Writer
+1004|Talks and presentations that sound like you out loud
+1005|Caption Writer
+1006|Captions and hashtags for posts, in a few tones
+1007|Meeting Notes
+1008|Turns a transcript into decisions, tasks and open questions
+1009|Regex Helper
+1010|Builds, explains and tests regular expressions
+1011|Commit and PR Writer
+1012|Clear commit messages and pull request descriptions
+1013|API Designer
+1014|Plans clean endpoints, errors and data shapes
+1015|Accessibility Checker
+1016|Finds what keeps people from using your page
+1017|Command Line Helper
+1018|The right terminal command, explained before you run it
+1019|Colour Palette
+1020|Colour sets that work together and stay readable
+1021|Slide Designer
+1022|Plans a deck: one message per slide and what to show
+1023|Fact Checker
+1024|Splits a text into claims and says how sure each one is
+1025|Week Planner
+1026|Fits what you need to do into the time you really have
+1027|Interview Coach
+1028|Practice questions with straight feedback on your answers
+1029|Prompt Improver
+1030|Rewrites your request so an AI gets it right first time
+1031|Study desk
+1032|Notes, flashcards and quizzes from whatever you're studying, with Padlet and Notion.
+1033|Focus timer
+1034|A 25-minute timer beside the chat, with a 5-minute break after each round.
+1035|Word goal
+1036|Set a word target for your draft and watch the bar fill as you write.
+1037|Creator kit
+1038|Hooks, scripts and captions for short videos, with Canva, ElevenLabs and Buffer.
+1039|Writer's desk
+1040|Commands that tighten, retitle and check a draft without taking over your voice.
+1041|Meeting kit
+1042|Summaries, tasks and follow-up messages from your meetings, with Fireflies and Granola.
+1043|Data desk
+1044|Ask questions of your database and explain what comes back, with Supabase, Neon and PostHog.
+1045|Launch kit
+1046|Release notes, launch posts and a last check before you ship, with GitHub, Vercel and Sentry.
+1047|Secret guard
+1048|Lumina Code asks before it opens or changes files that usually hold passwords and keys.
+1049|Lumina Code asks before every command and file change, even in auto mode.
+1050|Forest
+1051|A deep green theme with a soft lime accent.
+1052|Ocean
+1053|A dark blue theme with a bright cyan accent.
+1054|Paper
+1055|A warm light theme, easy on the eyes for long reading.
+1056|Scratchpad
+1057|A notes panel beside the chat. Jot things down and drop them into your message.
+1058|Chat stats
+1059|A panel that counts the open chat's messages and words, and offers a recap prompt.
+1060|Rose
+1061|A warm pink and amber theme.
+1062|Safe shell
+1063|Lumina Code stops before dangerous commands, even in auto mode.
+1064|GitHub flow
+1065|Review code, write pull request descriptions and commit messages, with GitHub and Linear connectors.
+1066|Allow actions
+1067|Disconnect
+1068|Custom connector
+1069|Download
+1070|Restart to update
+1071|Reopen
+1072|Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.
+1073|Name (optional)
+1074|Server URL
+1075|Use a token instead of signing in
+1076|Steps, redirect URL and other ways
+1077|You have the latest version.
+1078|No skills yet
+1079|Install one below. Skills you add stay in this browser.
+1080|Built in
+1081|From a plugin
+1082|Install a skill
+1083|Install skill
+1084|Review before installing
+1085|These instructions are sent to the model with every message while the skill is on, and they change how Lumina answers. Only install skills from people you trust. Lumina uses the instructions only: scripts and other files in a skill package are not run.
+1086|What it does (shown in the menu)
+1087|Instructions. You can paste a whole SKILL.md here.
+1088|A SKILL.md, or a .zip or .skill package with a SKILL.md inside.
+1089|A GitHub link to a skill (its folder, repository or SKILL.md), or a direct link to a SKILL.md.
+1090|Write or paste one
+1091|Type instructions yourself, or paste a SKILL.md.
+1092|New skill
+1093|Link to a skill
+1094|Link to a plugin
+1095|Adds a side panel, “{name}”, that runs its own code in a sealed box. It can't reach the internet, your files or your account.
+1096|Adds {n}: {list}.
+1097|Adds commands: {list}. Each one only fills in a prompt you send.
+1098|Suggests connectors: {list}. Nothing connects until you sign in to each one yourself.
+1099|Changes Lumina's colours while it's on.
+1100|The panel can read the chat that's open. Only install it if you trust who made it.
+1101|The panel can type into the message box, but only you can press send.
+1102|read-only
+1103|actions allowed
+1104|actions off
+1105|Ultra-compressed replies: fewer tokens, same technical accuracy
+1106|Design, critique, audit and polish frontends with a design director's craft

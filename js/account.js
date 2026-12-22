@@ -35,6 +35,7 @@
     gauge: SVG('<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>'),
     up: SVG('<circle cx="12" cy="12" r="9"/><path d="m8 12 4-4 4 4"/><path d="M12 16V8"/>'),
     install: SVG('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    market: SVG('<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'),
     out: '<svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>',
     close: '<svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>',
     lock: SVG('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
@@ -316,6 +317,7 @@
           meter("Daily usage", usedPct(), "mini") + "</button>"
         : "") +
       item("settings", ICON.gear, "Settings", MOD + "+,") +
+      item("market", ICON.market, "Marketplace") +
       item("shortcuts", ICON.keys, "Keyboard shortcuts", MOD + "+/") +
       item("usage", ICON.gauge, "Usage") +
       '<div class="acct-sep" role="separator"></div>' +
@@ -344,8 +346,9 @@
 
   function run(act) {
     setMenu(false);
-    if (act !== "settings" && act !== "logout" && LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
+    if (act !== "settings" && act !== "market" && act !== "logout" && LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
     if (act === "settings") location.href = "settings.html";
+    else if (act === "market") location.href = "marketplace.html";
     else if (act === "shortcuts") openShortcuts();
     else if (act === "usage") openUsage();
     else if (act === "plans") openPlans();

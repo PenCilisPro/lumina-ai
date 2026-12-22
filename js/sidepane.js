@@ -66,11 +66,11 @@
     if (C.signedOut()) return '<p class="sp-empty">' + esc(tr("Sign in to use connectors.")) + "</p>";
     const list = C.list();
     if (!list.length) {
-      return '<p class="sp-empty">' + esc(tr("Nothing connected yet.")) + '</p><a class="sp-link" href="settings.html#sec-marketplace">' + esc(tr("Browse the marketplace")) + "</a>";
+      return '<p class="sp-empty">' + esc(tr("Nothing connected yet.")) + '</p><a class="sp-link" href="marketplace.html?show=connectors">' + esc(tr("Browse the marketplace")) + "</a>";
     }
     return '<ul class="sp-conn">' + list.map(function (c) {
       return '<li title="' + esc(c.account || "") + '">' + C.iconHtml(c) + '<span data-no-i18n>' + esc(c.label) + "</span></li>";
-    }).join("") + '</ul><a class="sp-link" href="settings.html#sec-connectors">' + esc(tr("Manage connectors")) + "</a>";
+    }).join("") + '</ul><a class="sp-link" href="marketplace.html?tab=installed&amp;type=connectors">' + esc(tr("Manage connectors")) + "</a>";
   }
 
   function render() {
@@ -112,7 +112,7 @@
     if (LM.connectors) {
       LM.connectors.onChange(function () { connFetched = true; soon(); });
       LM.connectors.refresh();
-      /* back from Settings → Connectors in another tab */
+      /* back from the Marketplace in another tab */
       document.addEventListener("visibilitychange", function () { if (!document.hidden) LM.connectors.refresh(); });
     }
     if (LM.plugins) LM.plugins.onChange(render);

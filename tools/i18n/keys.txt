@@ -664,3 +664,443 @@ To get these on iPhone, add Lumina to your Home Screen (Share, then Add to Home 
 Notifications are blocked for Lumina. Allow them in your browser or system settings first.
 Lumina is replying
 New reply
+Marketplace
+Search the marketplace
+Shortcuts
+Scroll left
+Show
+Scroll right
+Pause the moving rows
+Shuffle the rows
+Discover
+Installed
+Skills
+A skill is a saved set of instructions Lumina follows while it's on. Turn one on from the “+” menu in the message box, or type
+and its name.
+Remember things across chats
+Add something to remember, e.g. I'm a student in Bangkok
+New memory
+Take work from my phone
+Keep running in the tray
+Start at login
+Computer name
+Apps & devices
+Background & remote
+Data & info
+Data controls
+What's new
+Privacy Policy
+Terms of Service
+Delete account
+Permanently deletes your account, your saved chats and usage history. This can't be undone.
+Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
+Lumina saves useful facts from your chats and uses them in new ones. It never saves passwords, keys, card numbers or health details. Turning this off stops both, on every device; what's saved stays until you delete it.
+Saved memories
+Nothing saved yet. Tell Lumina about yourself in a chat, or add something here.
+Delete all memories
+Removes everything Lumina remembers about you. Your chats stay.
+Keep Lumina Code running on your computer and send it work from your phone or the web. It only opens folders you allow here.
+Checking…
+Lumina on your phone, the web and Lumina Bot can send Lumina Code tasks to this computer.
+Keep running when I close the window
+Lumina stays in the tray (menu bar on a Mac). Quit it from there.
+Start Lumina when I sign in to this computer
+Opens in the tray, without a window. Off by default.
+How this computer appears in “Runs on” on your phone.
+Allowed folders
+Work sent from your phone can only read, edit and run commands inside these folders. Edits and commands still ask you first, on your phone or here.
+Add a folder
+Anyone signed in to your Lumina account can send work to this computer, so keep your password safe and turn this off on a shared account.
+Your computers
+Loading…
+To add one, install the Lumina desktop app and turn on “Take work from my phone” here, or run
+in a terminal.
+Your saved conversations.
+Shared links
+Chats you've shared. Anyone with a link can read that chat as it was when you shared it. Delete a link to turn it off.
+Checking for updates…
+Check for updates
+Updates download in the background. While Lumina is only in the tray, it restarts into a new version by itself once nothing is running.
+All releases
+What's new: changelog
+your backend
+Writing
+Studying
+Code
+Design & media
+Files & notes
+Tasks & projects
+Messages & meetings
+Thinking & planning
+Search & research
+Data & forms
+Business
+Look & feel
+Safety
+Plugins
+{n} skill
+{n} skills
+{n} command
+{n} commands
+Side panel
+{n} safety rule
+{n} safety rules
+Adding…
+Connected
+Added
+Set up
+Connect
+View
+Plugin
+Desktop app
+Skill by Lumina
+Skill by Anthropic
+Not checked
+Review
+Public list
+The public list couldn't be loaded.
+Not checked by Lumina
+These servers are run by other people and come from the official MCP registry. Lumina hasn't tried them, so look at who runs one before you connect.
+Searching the public list…
+Show more
+In Lumina's list
+Nothing found
+Try another word, or add your own from a link or a file.
+Add your own
+{n} result
+{n} results
+Start here
+Apps you connect work in every Lumina chat on this account. You can disconnect one at any time.
+All
+Search {n} items
+Play the moving rows
+Works right away, with no sign-in.
+Needs an app of your own on their site first. Lumina opens the page and walks you through it.
+You sign in on the service's own page. Lumina never sees your password.
+Lumina only reads until you turn on “Allow actions”.
+Lumina can only read here, never change anything.
+Included with Pro and above.
+Connector
+Manage
+Turn it on from the “+” menu in the message box, or type / and its name.
+Its instructions go to the model with each message while it's on. Nothing runs on your computer.
+Read the instructions
+Read the instructions on GitHub
+Safety rules
+Block
+Ask first
+By {name}
+This plugin:
+This plugin will:
+Plugins work in the Lumina desktop app.
+Get the desktop app
+Update
+{name} added. Type /{cmd}: to use its commands.
+{name} added. Its panel is beside your chat.
+{name} added.
+Couldn't install that.
+Connector from the public list
+Run by
+Address
+Lumina hasn't checked this server. The registry only confirmed that its publisher owns {site}.
+What Lumina asks it can include words from your chat, and its answers can be wrong or try to mislead Lumina.
+If a sign-in page opens, check its address before you type anything. Only connect an account you'd trust them with.
+Lumina only uses the tools it calls read-only until you turn on “Allow actions”. You can disconnect it at any time.
+Connect anyway
+{name} added. Type /{cmd} to use it.
+Sign in to connect apps
+Connected apps belong to your Lumina account.
+Connectors aren't available
+Connectors aren't turned on for this server yet.
+Nothing connected yet
+Connect Google Workspace, Notion, GitHub and more, and Lumina can use them in chat.
+Find connectors
+Any MCP server
+Paste the address of a remote MCP server.
+Lumina uses a connected app only when a question needs it, and tells you which one it used. GitHub and Google are read-only. Other apps only offer the tools they mark read-only until you turn on “Allow actions”; then Lumina can make changes there without asking each time.
+Plugins work in the Lumina desktop app
+They add commands, side panels, themes and safety rules.
+No plugins yet
+A plugin adds commands, side panels, themes or safety rules in one go.
+Find plugins
+From a file
+A Lumina plugin .json, or a Claude Code plugin .zip.
+Choose file…
+From a link
+Reading…
+Fetch
+You see what a plugin can do before it's added. Its code never touches your files or your account; shell hooks, local servers and scripts in it are never run.
+{name} connected
+Connect {name}
+Details
+Couldn't read that plugin.
+Skill removed.
+Remove {name}?
+Its skills, commands, theme, panel and notes go with it. Connectors you signed in to stay connected.
+Paste a link first.
+Let Lumina use tools that change things
+Sign in first
+Connected apps belong to your Lumina account, so sign in to add one.
+Your browser blocked the new tab. Use “Reopen” below.
+Redirect URL copied. Paste it where the app asks for one.
+Something went wrong.
+Update ready
+New version
+Errors, issues and releases
+Projects, deployments and logs
+Projects, tables and logs (read-only)
+Postgres projects and branches
+Models, datasets and Spaces
+Firestore databases, collections and documents
+Up-to-date library docs. No sign-in
+Ask about any public GitHub repo. No sign-in
+Projects, issues and merge requests (GitLab.com)
+Workers, DNS, logs and the rest of your account
+Databases, backups and migrations
+Bug reports with console logs and network requests
+Search Cloudflare's developer docs. No sign-in
+Microsoft and Azure docs and code samples. No sign-in
+AWS docs, guides and regional availability. No sign-in
+API collections, specs and workspaces
+Droplets, apps, databases and domains
+Projects, services and deployments
+Apps, machines and Postgres
+Databases, branches and queries
+Build runs, logs and test results
+Pipelines, builds and logs
+Dashboards, metrics and logs
+Traces, metrics and service health
+Search logs and events
+Incidents and on-call schedules
+Feature flags and rollouts
+Sign-in apps, users and domains
+Organizations, users and single sign-on
+Open pages, take screenshots and make PDFs
+Search clusters and collections
+Search OpenAI's developer docs
+Nuxt docs, modules and guides. No sign-in
+Search the Astro docs
+Svelte docs and code checks
+Search the Langfuse docs. No sign-in
+Pages, databases and notes
+Bases, tables and records
+Files and folders
+Files, folders and search
+Meeting notes and transcripts
+Notes, attachments and tasks
+Search and organize your bookmarks
+Boards and posts for class or teams
+Issues, projects and cycles
+Issues, pages and spaces
+Boards, items and updates
+Tasks, docs and goals
+Tasks, projects and portfolios
+Tasks, projects and due dates
+Projects, to-dos and messages
+Tasks, lists, reminders and calendar
+Tasks, calendars and time slots
+Event types, bookings and availability
+Automations between the apps you use
+Automation scenarios you can run
+Channels, messages and search
+Conversations and contacts
+Meeting transcripts and summaries
+Plan and schedule social posts
+Emails, contacts and broadcasts
+Customer support threads
+Designs and brand assets
+Sites, pages and CMS
+Content and datasets
+Boards, sticky notes and diagrams
+Voices, speech, music and sound effects
+Make and edit videos
+Images, videos and files
+Flowcharts, mind maps and wireframes
+Lucidchart diagrams and Lucidspark boards
+Build and manage Wix sites
+Product analytics and flags
+Charts, events and cohorts
+Events, funnels and reports
+Forms and their answers
+Forms and submissions
+Backlinks, keywords and search traffic
+Customers, payments and invoices
+Contacts, companies and deals
+CRM records and lists
+Email campaigns, flows and reports
+Leads, calls and sales pipeline
+Proposals, quotes and contracts
+Shipping rates, labels and tracking
+Short links, QR codes and clicks
+Domains, DNS and hosting
+Web search built for AI. No sign-in
+Crypto prices, markets and coin data. No sign-in
+Search flights and fares. No sign-in
+Web search and page reading
+Collect data from websites
+Fetch pages and pull out their data
+Translate and rephrase text
+Maths, science and curated facts
+Research papers, citations and authors
+What research papers say about a claim
+Compare hotels and prices. No sign-in
+Gmail, Drive and Calendar
+Repositories, issues and pull requests
+Writing Assistant
+Drafting, editing and improving text
+Doc co-authoring
+A structured way to write specs, proposals and decision docs together
+Code Reviewer
+Frontend design
+Distinctive, production-grade interfaces instead of generic ones
+Canvas design
+Posters and visual art with a design philosophy behind them
+Study Coach
+Math Tutor
+Research Analyst
+Brainstorm
+Witty mode
+Summarizer
+Short summaries of long text: the point, then the key details
+Translator
+Natural translations that keep tone, with notes on tricky phrases
+Email Writer
+Clear, polite emails and replies that get to the point
+Debugger
+Finds the root cause of a bug before suggesting a fix
+Test Writer
+Unit tests that cover edge cases, in your project's framework
+SQL Helper
+Writes, explains and speeds up SQL queries
+Language Partner
+Practise a language in conversation, with gentle corrections
+Explain Simply
+Plain-language explanations with everyday examples
+Critical Sparring Partner
+Finds the weak spots in your idea, plan or argument
+Decision Helper
+Lays out options, trade-offs and a clear recommendation
+Discernment nudge
+Adds a few questions after an answer so you can check it before acting
+UX Writer
+Button labels, error messages and empty states that read clearly
+Flashcard Maker
+Turns your notes into question and answer cards
+Quiz Me
+Asks one question at a time and explains what you missed
+Note Taker
+Short, calm study notes with the key words picked out
+Exam Planner
+A day by day revision plan up to your exam
+Science Explainer
+Physics, chemistry and biology with everyday examples
+Essay Feedback
+Honest comments on your essay, without rewriting it for you
+Proofreader
+Fixes spelling and grammar and leaves your voice alone
+Short Video Script
+Scripts for short videos, with a hook in the first seconds
+Speech Writer
+Talks and presentations that sound like you out loud
+Caption Writer
+Captions and hashtags for posts, in a few tones
+Meeting Notes
+Turns a transcript into decisions, tasks and open questions
+Regex Helper
+Builds, explains and tests regular expressions
+Commit and PR Writer
+Clear commit messages and pull request descriptions
+API Designer
+Plans clean endpoints, errors and data shapes
+Accessibility Checker
+Finds what keeps people from using your page
+Command Line Helper
+The right terminal command, explained before you run it
+Colour Palette
+Colour sets that work together and stay readable
+Slide Designer
+Plans a deck: one message per slide and what to show
+Fact Checker
+Splits a text into claims and says how sure each one is
+Week Planner
+Fits what you need to do into the time you really have
+Interview Coach
+Practice questions with straight feedback on your answers
+Prompt Improver
+Rewrites your request so an AI gets it right first time
+Study desk
+Notes, flashcards and quizzes from whatever you're studying, with Padlet and Notion.
+Focus timer
+A 25-minute timer beside the chat, with a 5-minute break after each round.
+Word goal
+Set a word target for your draft and watch the bar fill as you write.
+Creator kit
+Hooks, scripts and captions for short videos, with Canva, ElevenLabs and Buffer.
+Writer's desk
+Commands that tighten, retitle and check a draft without taking over your voice.
+Meeting kit
+Summaries, tasks and follow-up messages from your meetings, with Fireflies and Granola.
+Data desk
+Ask questions of your database and explain what comes back, with Supabase, Neon and PostHog.
+Launch kit
+Release notes, launch posts and a last check before you ship, with GitHub, Vercel and Sentry.
+Secret guard
+Lumina Code asks before it opens or changes files that usually hold passwords and keys.
+Lumina Code asks before every command and file change, even in auto mode.
+Forest
+A deep green theme with a soft lime accent.
+Ocean
+A dark blue theme with a bright cyan accent.
+Paper
+A warm light theme, easy on the eyes for long reading.
+Scratchpad
+A notes panel beside the chat. Jot things down and drop them into your message.
+Chat stats
+A panel that counts the open chat's messages and words, and offers a recap prompt.
+Rose
+A warm pink and amber theme.
+Safe shell
+Lumina Code stops before dangerous commands, even in auto mode.
+GitHub flow
+Review code, write pull request descriptions and commit messages, with GitHub and Linear connectors.
+Allow actions
+Disconnect
+Custom connector
+Download
+Restart to update
+Reopen
+Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.
+Name (optional)
+Server URL
+Use a token instead of signing in
+Steps, redirect URL and other ways
+You have the latest version.
+No skills yet
+Install one below. Skills you add stay in this browser.
+Built in
+From a plugin
+Install a skill
+Install skill
+Review before installing
+These instructions are sent to the model with every message while the skill is on, and they change how Lumina answers. Only install skills from people you trust. Lumina uses the instructions only: scripts and other files in a skill package are not run.
+What it does (shown in the menu)
+Instructions. You can paste a whole SKILL.md here.
+A SKILL.md, or a .zip or .skill package with a SKILL.md inside.
+A GitHub link to a skill (its folder, repository or SKILL.md), or a direct link to a SKILL.md.
+Write or paste one
+Type instructions yourself, or paste a SKILL.md.
+New skill
+Link to a skill
+Link to a plugin
+Adds a side panel, “{name}”, that runs its own code in a sealed box. It can't reach the internet, your files or your account.
+Adds {n}: {list}.
+Adds commands: {list}. Each one only fills in a prompt you send.
+Suggests connectors: {list}. Nothing connects until you sign in to each one yourself.
+Changes Lumina's colours while it's on.
+The panel can read the chat that's open. Only install it if you trust who made it.
+The panel can type into the message box, but only you can press send.
+read-only
+actions allowed
+actions off
+Ultra-compressed replies: fewer tokens, same technical accuracy
+Design, critique, audit and polish frontends with a design director's craft

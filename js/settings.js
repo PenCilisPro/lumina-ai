@@ -165,7 +165,22 @@
   const ROOT_TITLE = "Settings";
   let pushed = false;   // did we navigate inside this page (so back = history.back)?
 
+  /* Plugins, skills and connectors have a page of their own now; links and
+     bookmarks to the old sections open the right part of it. */
+  function moved() {
+    const show = /[?&]market=(connectors|skills|plugins)/.exec(location.search);
+    const to = {
+      "#sec-marketplace": show ? "?show=" + show[1] : "",
+      "#sec-skills": "?tab=installed&type=skills",
+      "#sec-connectors": "?tab=installed&type=connectors"
+    }[location.hash];
+    if (to === undefined) return false;
+    location.replace("marketplace.html" + to);
+    return true;
+  }
+
   function route() {
+    if (moved()) return;
     let id = location.hash.slice(1);
     let sec = id && document.getElementById(id);
     let valid = sec && sec.classList.contains("settings-section") && !sec.hidden;
@@ -175,7 +190,9 @@
     document.body.dataset.page = valid ? id : "root";
     /* the sidebar follows the page */
     document.querySelectorAll(".settings-nav a[href^='#']").forEach(function (a) {
-      a.classList.toggle("active", valid && a.getAttribute("href") === "#" + id);
+      const on = valid && a.getAttribute("href") === "#" + id;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
 
     const left = $("set-left"), right = $("set-right"), title = $("set-title");
@@ -213,7 +230,7 @@
     if (phone.addEventListener) phone.addEventListener("change", route);
     route();
     /* the account section un-hides once the session loads */
-    ["sec-account", "sec-connectors", "sec-computer", "sec-memory"].forEach(function (id) {
+    ["sec-account", "sec-computer", "sec-memory"].forEach(function (id) {
       const el = $(id);
       if (el && window.MutationObserver) {
         new MutationObserver(route).observe(el, { attributes: true, attributeFilter: ["hidden"] });
@@ -232,11 +249,11 @@
     const len = s.ai.responseLength || "balanced";
     $("val-ai").textContent = t(len.charAt(0).toUpperCase() + len.slice(1));
     $("val-about").textContent = "Beta " + (LM.config.version || "");
-    const n = LM.skills ? LM.skills.list().length : 0;
-    if ($("val-skills")) $("val-skills").textContent = n ? String(n) : "";
+    if (!$("nav-about").textContent) $("nav-about").textContent = LM.config.version || "";
   }
 
   function init() {
+    if (moved()) return;
     buildDropdowns();
     initReplyNotify();
     bindAppearance();

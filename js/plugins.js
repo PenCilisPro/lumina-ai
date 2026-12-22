@@ -144,6 +144,8 @@
   function nice(id) {
     id = String(id || "");
     if (KNOWN[id.toLowerCase()]) return KNOWN[id.toLowerCase()];
+    const c = (LM.connectorCatalog || []).filter(function (x) { return x.id === id.toLowerCase(); })[0];
+    if (c) return c.label;
     return id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
   }
 
@@ -309,14 +311,16 @@
 
   /* ---------------- what a plugin can do, in plain words ---------------- */
 
+  /* translated here, because the lists inside are not in the language files */
+  const tr = function (s, v) { return LM.i18n && LM.i18n.t ? LM.i18n.t(s, v) : s.replace(/\{(\w+)\}/g, function (_, k) { return v[k]; }); };
   function permissions(p) {
     const out = [];
-    if (p.skills.length) out.push({ kind: "skills", level: "info", text: "Adds " + plural(p.skills.length, "skill", "skills") + ": " + p.skills.map(function (s) { return s.name; }).join(", ") + "." });
-    if (p.commands.length) out.push({ kind: "commands", level: "info", text: "Adds commands: " + p.commands.map(function (c) { return "/" + p.name + ":" + c.name; }).join(", ") + ". Each one only fills in a prompt you send." });
-    if (p.connectors.length) out.push({ kind: "connectors", level: "info", text: "Suggests connectors: " + p.connectors.map(function (c) { return c.label; }).join(", ") + ". Nothing connects until you sign in to each one yourself." });
+    if (p.skills.length) out.push({ kind: "skills", level: "info", text: tr("Adds {n}: {list}.", { n: tr(p.skills.length === 1 ? "{n} skill" : "{n} skills", { n: p.skills.length }), list: p.skills.map(function (s) { return s.name; }).join(", ") }) });
+    if (p.commands.length) out.push({ kind: "commands", level: "info", text: tr("Adds commands: {list}. Each one only fills in a prompt you send.", { list: p.commands.map(function (c) { return "/" + p.name + ":" + c.name; }).join(", ") }) });
+    if (p.connectors.length) out.push({ kind: "connectors", level: "info", text: tr("Suggests connectors: {list}. Nothing connects until you sign in to each one yourself.", { list: p.connectors.map(function (c) { return c.label; }).join(", ") }) });
     if (p.theme) out.push({ kind: "theme", level: "info", text: "Changes Lumina's colours while it's on." });
     if (p.panel) {
-      out.push({ kind: "panel", level: p.panel.readsChat ? "warn" : "info", text: "Adds a side panel, \"" + p.panel.title + "\", that runs its own code in a sealed box. It can't reach the internet, your files or your account." });
+      out.push({ kind: "panel", level: p.panel.readsChat ? "warn" : "info", text: tr("Adds a side panel, “{name}”, that runs its own code in a sealed box. It can't reach the internet, your files or your account.", { name: p.panel.title }) });
       if (p.panel.readsChat) out.push({ kind: "panel-chat", level: "warn", text: "The panel can read the chat that's open. Only install it if you trust who made it." });
       out.push({ kind: "panel-insert", level: "info", text: "The panel can type into the message box, but only you can press send." });
     }
@@ -744,7 +748,8 @@
   ];
 
   function samples() {
-    return SAMPLES.map(function (s) { const p = normalize(s, {}); p.source = "sample"; return p; });
+    /* the marketplace page adds js/market-plugins.js */
+    return SAMPLES.concat(LM.pluginSamples || []).map(function (s) { const p = normalize(s, {}); p.source = "sample"; return p; });
   }
 
   LM.plugins = {

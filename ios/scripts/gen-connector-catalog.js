@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* Writes ConnectorCatalog.swift for the Lumina app (ios/Lumina) and Lumina Bot
    (ios-bot/LuminaBot) from server/connectors.js (CATALOG), and copies any logo the
-   Bot is missing from the main app's Assets.xcassets/Connectors.
+   Bot is missing from the main app's Assets.xcassets/Connectors. Also writes
+   js/connector-catalog.js, so the marketplace page can show the list before
+   (or without) an answer from the server.
    A service has a logo when Assets.xcassets/Connectors/<id>.imageset exists.
    Run after changing the catalog:  node ios/scripts/gen-connector-catalog.js
    test/connectors-catalog.test.js fails when the two drift apart. */
@@ -35,11 +37,19 @@ function render(catalog) {
 
 function outFile(target) { return path.join(target, "Core", "ConnectorCatalog.swift"); }
 
-module.exports = { render: render, TARGETS: TARGETS, outFile: outFile };
+/* the same list for the website and the desktop app */
+const WEB = path.join(root, "js", "connector-catalog.js");
+function renderWeb(catalog) {
+  return "/* Generated from server/connectors.js (CATALOG) by ios/scripts/gen-connector-catalog.js.\n   Don't edit by hand: change the catalog and run the script. */\n" +
+    "window.LM = window.LM || {};\nLM.connectorCatalog = [\n" + catalog.map(function (c) { return "  " + JSON.stringify(c); }).join(",\n") + "\n];\n";
+}
+
+module.exports = { WEB: WEB, renderWeb: renderWeb, render: render, TARGETS: TARGETS, outFile: outFile };
 
 if (require.main === module) {
   const { CATALOG } = require(path.join(root, "server", "connectors.js"));
   const ids = new Set(["github", "google"].concat(CATALOG.map(function (c) { return c.id; })));
+  fs.writeFileSync(WEB, renderWeb(CATALOG));
   for (const target of TARGETS) {
     const assets = path.join(target, "Assets.xcassets", "Connectors");
     if (target !== TARGETS[0]) {

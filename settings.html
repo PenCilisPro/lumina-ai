@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/phone.css">
 </head>
-<body>
+<body class="settings-page">
 
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
     <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
@@ -41,54 +41,34 @@
     <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
   </svg>
 
   <div class="settings-app">
 
     <!-- ============ navigation ============ -->
+    <header class="set-bar">
+      <h1>Settings</h1>
+      <a class="icon-btn set-bar-x" id="set-close" href="index.html" aria-label="Back to chat" title="Back to chat"><svg class="icon"><use href="#i-close"/></svg></a>
+    </header>
+
     <aside class="settings-nav">
-      <a class="brand" href="index.html">
-        <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="lumina-g-s1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#5b8cff"/><stop offset="100%" stop-color="#8b5cf6"/>
-            </linearGradient>
-          </defs>
-          <mask id="lumina-m-s1"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
-          <circle cx="24" cy="26" r="16" fill="url(#lumina-g-s1)" mask="url(#lumina-m-s1)"/>
-        </svg>
-        <span>Lumina AI</span>
-      </a>
-
       <nav aria-label="Settings sections">
-        <span class="nav-h" data-auth-signedin-only hidden>Account</span>
-        <a href="#sec-account" data-auth-signedin-only hidden>Account</a>
-
-        <span class="nav-h">Preferences</span>
-        <a href="#sec-general">General</a>
-        <a href="#sec-appearance">Appearance</a>
-        <a href="#sec-ai">AI</a>
-        <a href="#sec-memory" data-memory-only hidden>Memory</a>
-        <a href="#sec-skills">Skills</a>
-
-        <span class="nav-h">Discover</span>
-        <a href="#sec-marketplace">Marketplace</a>
-
-        <span class="nav-h" data-auth-signedin-only hidden>Integrations</span>
-        <a href="#sec-connectors" data-auth-signedin-only hidden>Connectors</a>
-        <a href="#sec-computer" data-auth-signedin-only hidden>Background &amp; remote</a>
-
+        <a href="#sec-account" data-auth-signedin-only hidden><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Account</span></a>
+        <a href="#sec-general"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg><span>General</span></a>
+        <a href="#sec-appearance"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg><span>Appearance</span></a>
+        <a href="#sec-ai"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>AI</span></a>
+        <a href="#sec-memory" data-memory-only hidden><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span>Memory</span></a>
+        <span class="nav-h">Apps &amp; devices</span>
+        <a href="marketplace.html" class="nav-out"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>Marketplace</span><svg class="icon nav-chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
+        <a href="#sec-computer" data-auth-signedin-only hidden><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg><span>Background &amp; remote</span></a>
         <span class="nav-h">Data &amp; info</span>
-        <a href="#sec-chat">Data controls</a>
-        <a href="#sec-about">About</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="terms.html">Terms of Service</a>
+        <a href="#sec-chat"><svg class="icon" aria-hidden="true"><use href="#i-data"/></svg><span>Data controls</span></a>
+        <a href="#sec-about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>About</span><span class="nav-val" id="nav-about" data-no-i18n></span></a>
       </nav>
-
-      <a class="back-link" href="index.html">
-        <svg class="icon" style="width:15px;height:15px;vertical-align:-2px"><use href="#i-back"/></svg>
-        Back to chat
-      </a>
+      <p class="nav-foot"><a href="changelog.html">What's new</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>
     </aside>
 
     <!-- ============ content ============ -->
@@ -136,27 +116,17 @@
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
             <a class="set-item" href="#sec-memory" data-memory-only hidden>
-              <svg class="icon set-ico"><use href="#i-spark"/></svg>
+              <svg class="icon set-ico"><use href="#i-bookmark"/></svg>
               <span class="set-label">Memory</span>
               <span class="set-val" id="val-memory"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
-            <a class="set-item" href="#sec-marketplace">
-              <svg class="icon set-ico"><use href="#i-spark"/></svg>
+          </div>
+
+          <div class="set-group">
+            <a class="set-item" href="marketplace.html">
+              <svg class="icon set-ico"><use href="#i-grid"/></svg>
               <span class="set-label">Marketplace</span>
-              <span class="set-val"></span>
-              <svg class="icon set-chev"><use href="#i-chev"/></svg>
-            </a>
-            <a class="set-item" href="#sec-skills">
-              <svg class="icon set-ico"><use href="#i-layers"/></svg>
-              <span class="set-label">Skills</span>
-              <span class="set-val" id="val-skills"></span>
-              <svg class="icon set-chev"><use href="#i-chev"/></svg>
-            </a>
-            <a class="set-item" href="#sec-connectors" data-auth-signedin-only hidden>
-              <svg class="icon set-ico"><use href="#i-plug"/></svg>
-              <span class="set-label">Connectors</span>
-              <span class="set-val" id="val-connectors"></span>
               <svg class="icon set-chev"><use href="#i-chev"/></svg>
             </a>
             <a class="set-item" href="#sec-computer" data-auth-signedin-only hidden>
@@ -261,18 +231,18 @@
           <p class="section-desc">Themes and visual style — changes apply instantly.</p>
 
           <div class="set-group">
-          <div class="setting-row">
+          <div class="setting-row column">
             <div class="info">
               <h3>Theme</h3>
               <p>Base color palette for the whole interface.</p>
             </div>
             <div class="setting-control">
-              <div class="option-group" id="theme-options" role="group" aria-label="Theme">
-                <button type="button" class="option-btn" data-theme="lumina-dark">Lumina Dark</button>
-                <button type="button" class="option-btn" data-theme="midnight">Midnight</button>
-                <button type="button" class="option-btn" data-theme="aurora">Aurora</button>
-                <button type="button" class="option-btn" data-theme="deep-space">Deep Space</button>
-                <button type="button" class="option-btn" data-theme="light">Light</button>
+              <div class="option-group th-group" id="theme-options" role="group" aria-label="Theme">
+                <button type="button" class="option-btn th-btn" data-theme="lumina-dark"><span class="th-pic" style="--p:#212121;--s:#171717;--t:#ececec" aria-hidden="true"><i></i><b></b><u></u></span><span>Lumina Dark</span></button>
+                <button type="button" class="option-btn th-btn" data-theme="midnight"><span class="th-pic" style="--p:#000000;--s:#0b0b0c;--t:#f2f2f2" aria-hidden="true"><i></i><b></b><u></u></span><span>Midnight</span></button>
+                <button type="button" class="option-btn th-btn" data-theme="aurora"><span class="th-pic" style="--p:#101d20;--s:#0c1517;--t:#dcefe9" aria-hidden="true"><i></i><b></b><u></u></span><span>Aurora</span></button>
+                <button type="button" class="option-btn th-btn" data-theme="deep-space"><span class="th-pic" style="--p:#14111f;--s:#0d0b16;--t:#eae6fb" aria-hidden="true"><i></i><b></b><u></u></span><span>Deep Space</span></button>
+                <button type="button" class="option-btn th-btn" data-theme="light"><span class="th-pic" style="--p:#ffffff;--s:#f1f1f1;--t:#0d0d0d" aria-hidden="true"><i></i><b></b><u></u></span><span>Light</span></button>
               </div>
             </div>
           </div>
@@ -371,27 +341,6 @@
             <p>Removes everything Lumina remembers about you. Your chats stay.</p>
             <button type="button" id="btn-clear-memory" class="btn btn-danger">Delete all memories</button>
           </div>
-        </section>
-
-        <!-- ================= MARKETPLACE ================= -->
-        <section id="sec-marketplace" class="settings-section">
-          <h2>Marketplace</h2>
-          <p class="section-desc">Find connectors, skills and plugins to add to Lumina. Nothing is added until you click.</p>
-          <div id="market-root"></div>
-        </section>
-
-        <!-- ================= SKILLS ================= -->
-        <section id="sec-skills" class="settings-section">
-          <h2>Skills</h2>
-          <p class="section-desc">A skill is a saved set of instructions Lumina follows while it's on. Install your own, then turn one on from the “+” menu in the message box, or type <code>/</code> and its name.</p>
-          <div id="skills-root"></div>
-        </section>
-
-        <!-- ================= CONNECTORS ================= -->
-        <section id="sec-connectors" class="settings-section" data-auth-signedin-only hidden>
-          <h2>Connectors</h2>
-          <p class="section-desc">The apps Lumina can use in chat. Add more from the Marketplace: click Connect and sign in on the service's own page. If a service needs you to create an app first, its page opens straight away. Included with Pro and above.</p>
-          <div id="conn-root"><p class="section-desc">Loading…</p></div>
         </section>
 
         <!-- ================= BACKGROUND & REMOTE ================= -->
@@ -541,21 +490,14 @@
   <script src="js/settings.js"></script>
   <script src="js/share.js"></script>
   <script src="js/memory-settings.js"></script>
-  <script src="js/brand-icons.js"></script>
-  <script src="js/connectors.js"></script>
   <script src="js/computer-settings.js"></script>
   <script src="js/updates.js"></script>
-  <script src="js/skills-settings.js"></script>
-  <script src="js/market.js"></script>
   <script>
     (function () {
       "use strict";
       LM.storage.init();
       LM.auth.gate("app");   /* no-op while Supabase is unconfigured */
       LM.settings.init();
-      LM.connectors.init(document.getElementById("conn-root"));
-      LM.skillsSettings.init(document.getElementById("skills-root"));
-      LM.market.init(document.getElementById("market-root"));
       LM.share.renderSettings(document.getElementById("share-root"));
 
       /* Account deletion (App Store Guideline 5.1.1(v)) */
