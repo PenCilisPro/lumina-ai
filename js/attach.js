@@ -203,32 +203,10 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
-  /* audio → transcript via Whisper-tiny running in the browser (transformers.js,
-     loaded from a CDN on first use, ~40 MB model cached afterwards). The
-     transcript is attached as a text file, so no server route is needed.
+  /* audio → transcript via Whisper-tiny on this computer (js/whisper.js; a
+     ~40 MB model, downloaded on first use). The transcript is attached as a
+     text file, so no server route is needed.
      ponytail: English-biased tiny model; swap the model id for accuracy. */
-  const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
-  let asrPromise = null;
-  let asrProgress = null; /* download progress sink for the chip currently loading */
-  function loadAsr() {
-    if (!asrPromise) {
-      const cb = function (p) { if (asrProgress && p.status === "progress") asrProgress(p.progress / 100); };
-      asrPromise = import(TRANSFORMERS).then(async function (tf) {
-        const make = function (opts) {
-          return tf.pipeline("automatic-speech-recognition", "Xenova/whisper-tiny", Object.assign({ progress_callback: cb }, opts));
-        };
-        /* WebGPU is several times faster than wasm; fall back if it can't start */
-        if (navigator.gpu) {
-          try { return await make({ device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
-          catch (e) { /* wasm below */ }
-        }
-        return make({});
-      });
-      asrPromise.catch(function () { asrPromise = null; });
-    }
-    return asrPromise;
-  }
-
   async function readAudio(item, file) {
     if (file.size > LIMITS.maxAudioInput) {
       throw new Error("This audio is over " + fmtBytes(LIMITS.maxAudioInput) + ". Try a shorter clip.");
@@ -239,20 +217,20 @@
       pcm = (await ac.decodeAudioData(await file.arrayBuffer())).getChannelData(0);
       ac.close();
     } catch (e) { throw new Error("Your browser can't decode this audio. Try MP3 or WAV."); }
-    let asr;
     const tick = function (f) { item.progress = f; if (item.onProgress) item.onProgress(); };
-    asrProgress = tick;
-    try { asr = await loadAsr(); }
+    try { await LM.whisper.use("file", tick); }
     catch (e) { throw new Error("Couldn't load the speech model. Check your connection and try again."); }
-    finally { asrProgress = null; item.progress = 0; }
+    finally { item.progress = 0; }
     /* 30 s slices give a live percentage; only the first 15 min are transcribed */
     const SLICE = 30 * 16000, end = Math.min(pcm.length, 15 * 60 * 16000);
     let text = "";
-    for (let o = 0; o < end; o += SLICE) {
-      const out = await asr(pcm.subarray(o, Math.min(o + SLICE, end)));
-      text += " " + String(out && out.text || "").trim();
-      tick(Math.min(1, (o + SLICE) / end));
-    }
+    try {
+      for (let o = 0; o < end; o += SLICE) {
+        const out = await LM.whisper.hear("file", pcm.slice(o, Math.min(o + SLICE, end)));
+        text += " " + out.text;
+        tick(Math.min(1, (o + SLICE) / end));
+      }
+    } finally { LM.whisper.rest("file"); }
     text = text.trim();
     if (!text) throw new Error("No speech found in this audio.");
     item.truncated = text.length > LIMITS.maxTextChars || pcm.length > end;

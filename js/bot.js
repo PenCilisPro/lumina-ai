@@ -835,12 +835,17 @@
   function toggleMic() {
     if (ui.mic) { ui.mic.stop(); return; }
     const p = S.prefs().callLanguage, base = els.input.value.trim();
+    let shown = els.input.value, had = "";
     ui.micBase = base;
     ui.mic = LM.voice.dictate({
       lang: p === "auto" ? (/^th/.test(navigator.language || "") ? "th-TH" : "en-US") : p, auto: p === "auto",
       onText: function (s) {
         if (ui.micBase === null) return; /* sent already */
-        els.input.value = base ? base + " " + s : s;
+        /* you typed something meanwhile: keep it, and add only what's new */
+        if (els.input.value === shown) els.input.value = base ? base + " " + s : s;
+        else els.input.value = (els.input.value.trim() + " " + (s.indexOf(had) === 0 ? s.slice(had.length) : s).trim()).trim();
+        shown = els.input.value;
+        had = s;
         autoGrow();
       },
       onState: setMic,

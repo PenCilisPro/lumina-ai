@@ -102,15 +102,20 @@ function pretend() {
     } };
   Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
 }
-const FAKE_WHISPER = `
-  export class Tensor { constructor(t, d, s) { this.data = d; this.dims = s; } }
-  export async function pipeline() {
-    const asr = async function (pcm, o) { const h = window.__hear.shift(); window.__asked = o; return { text: h ? h.text : "" }; };
-    asr.processor = async function () { return { input_features: 1 }; };
-    asr.model = async function () { const h = window.__hear[0]; return { logits: { data: h && h.lang === "th" ? [0, 1, 9] : [0, 9, 1] } }; };
-    asr.model.generation_config = { decoder_start_token_id: 50258, lang_to_id: { "<|en|>": 1, "<|th|>": 2 } };
-    return asr;
-  }`;
+/* in place of js/whisper.js: "hears" the lines in window.__hear */
+function pretendEars() {
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.LM || !LM.whisper) return;
+    LM.whisper = {
+      use: async function () { return {}; }, ready: function () { return true; }, rest: function () { /* none */ },
+      hear: async function (name, pcm, o) {
+        const h = window.__hear.shift(), lang = o.auto ? (h && h.lang === "th" ? "th-TH" : "en-US") : o.lang;
+        window.__asked = { language: lang === "th-TH" ? "thai" : "english" };
+        return { text: h ? h.text : "", lang: lang, ms: 1 };
+      }
+    };
+  });
+}
 
 /* bots saved by the version before this one */
 function oldSave() {
@@ -161,7 +166,7 @@ function speechLikeWav() {
 
 async function run(el) {
   await el.context().addInitScript(pretend);
-  await el.context().route(/cdn\.jsdelivr\.net\/npm\/@huggingface/, function (r) { return r.fulfill({ status: 200, headers: { "Content-Type": "text/javascript", "Access-Control-Allow-Origin": "*" }, body: FAKE_WHISPER }); });
+  await el.context().addInitScript(pretendEars);
   const opened = [];
   await el.evaluate(function (e) { e.shell.openPath = async function (p) { global.__opened = (global.__opened || []).concat(require("fs").readFileSync(p, "utf8")); return ""; }; }).catch(function () { /* require isn't there: checked below */ });
   void opened;

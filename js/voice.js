@@ -8,7 +8,8 @@
    server route and no paid key:
    - Listening: the browser's own speech recognition where it works (Chrome,
      Edge, Safari), otherwise Whisper running on this computer (the desktop
-     app, Firefox). Electron has the recognition object but Google's service
+     app, Firefox), in a worker so the window never waits for it
+     (js/whisper.js). Electron has the recognition object but Google's service
      refuses it, so the desktop app always uses Whisper. A "network" error
      from the browser service falls back to Whisper for the rest of the call.
    - Speaking: the system's voices (speechSynthesis), best-sounding voice for
@@ -25,14 +26,11 @@
   const DEFAULTS = { engine: "auto", lang: "", voiceURI: "", voiceURITh: "", speed: 1, bargeIn: false };
   const PAUSE_MS = 1200;          /* a pause this long ends your turn */
   const MAX_TURN_MS = 25000;      /* a turn longer than this is sent anyway */
-  const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
-  const WHISPER = "Xenova/whisper-base"; /* multilingual; tiny can't follow Thai */
 
   const LANGS = [
     ["en-US", "English"], ["th-TH", "ไทย (Thai)"], ["ja-JP", "日本語"], ["zh-CN", "中文"],
     ["ko-KR", "한국어"], ["es-ES", "Español"], ["fr-FR", "Français"], ["de-DE", "Deutsch"]
   ];
-  const WHISPER_LANG = { en: "english", th: "thai", ja: "japanese", zh: "chinese", ko: "korean", es: "spanish", fr: "french", de: "german" };
 
   const isDesktop = !!window.luminaDesktop;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -153,52 +151,8 @@
   }
   function langOf(text, fallback) { return /[฀-๿]/.test(text) ? "th-TH" : (fallback && fallback.slice(0, 2) !== "th" ? fallback : "en-US"); }
 
-  /* ================= on-device Whisper ================= */
+  /* ================= on-device Whisper (js/whisper.js) ================= */
 
-  let asrPromise = null;
-  let tfLib = null;
-  function loadAsr(onProgress) {
-    if (!asrPromise) {
-      asrPromise = import(TRANSFORMERS).then(async function (tf) {
-        tfLib = tf;
-        const cb = function (x) { if (x.status === "progress" && onProgress) onProgress(x.progress / 100); };
-        /* WebGPU only when the computer really has a usable GPU adapter:
-           a failed WebGPU attempt can leave the runtime unable to fall back */
-        let gpu = null;
-        let noGpu = false;
-        try { noGpu = localStorage.getItem("lumina.voice.nogpu") === "1"; } catch (e) { /* private mode */ }
-        try { gpu = navigator.gpu && !noGpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { gpu = null; }
-        if (gpu) {
-          try { return await tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" } }); }
-          catch (e) {
-            console.warn("[voice] WebGPU speech model failed, using WASM:", e);
-            try { localStorage.setItem("lumina.voice.nogpu", "1"); } catch (e2) { /* private mode */ }
-          }
-        }
-        return tf.pipeline("automatic-speech-recognition", WHISPER, { progress_callback: cb, device: "wasm", dtype: "q8" });
-      });
-      asrPromise.catch(function (e) { console.warn("[voice] speech model failed to load:", e); asrPromise = null; });
-    }
-    return asrPromise;
-  }
-  /* Thai or English? Whisper's first step scores every language it knows, so
-     compare those two. null when it can't tell (the caller keeps its own). */
-  async function detectLang(asr, pcm) {
-    try {
-      const cfg = asr.model.generation_config || {};
-      const ids = cfg.lang_to_id || {};
-      const en = ids["<|en|>"], th = ids["<|th|>"];
-      const start = cfg.decoder_start_token_id || asr.model.config.decoder_start_token_id;
-      if (en === undefined || th === undefined || !start) return null;
-      const input = await asr.processor(pcm.length > 480000 ? pcm.slice(0, 480000) : pcm);
-      const out = await asr.model({
-        input_features: input.input_features,
-        decoder_input_ids: new tfLib.Tensor("int64", BigInt64Array.from([BigInt(start)]), [1, 1])
-      });
-      const l = out.logits.data;
-      return l[th] > l[en] ? "th-TH" : "en-US";
-    } catch (e) { console.warn("[voice] language detection failed:", e); return null; }
-  }
   function downsample(chunks, rate) {
     let len = 0; chunks.forEach(function (c) { len += c.length; });
     const all = new Float32Array(len);
@@ -282,15 +236,25 @@
     els.root.dataset.phase = "failed";
     stopListening();
     stopSpeaking();
+    closeMic();
   }
 
   /* ---------- microphone (level meter + Whisper turns + barge-in) ---------- */
+
+  /* every microphone track handed to this page. closeMic() stops them all, so
+     one that arrives late or beside another can't stay on unnoticed. */
+  const micTracks = new Set();
 
   async function openMic() {
     if (audio) return;
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
+    if (audio || !(call.on || dictation)) {      /* opened twice, or already stopped */
+      stream.getTracks().forEach(function (tr) { tr.stop(); });
+      return;
+    }
+    stream.getTracks().forEach(function (tr) { micTracks.add(tr); });
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
     const src = ctx.createMediaStreamSource(stream);
@@ -313,9 +277,10 @@
     };
   }
   function closeMic() {
+    micTracks.forEach(function (tr) { tr.stop(); });
+    micTracks.clear();
     if (!audio) return;
     try { audio.proc.onaudioprocess = null; audio.proc.disconnect(); } catch (e) { /* gone */ }
-    audio.stream.getTracks().forEach(function (tr) { tr.stop(); });
     try { audio.ctx.close(); } catch (e) { /* closed */ }
     audio = null;
   }
@@ -335,10 +300,11 @@
     if (turnFrame(whisperTurn, d, rms, function () { setHeard("…"); })) finishWhisperTurn();
   }
 
-  function newTurn() { return { pre: [], chunks: [], talking: false, loud: 0, quiet: 0, ms: 0 }; }
+  function newTurn() { return { pre: [], chunks: [], talking: false, loud: 0, quiet: 0, ms: 0, rate: 48000 }; }
   /* adds a moment of sound to a turn; true once a pause has ended it */
   function turnFrame(w, d, rms, onTalk) {
-    const frameMs = 1000 * d.length / audio.ctx.sampleRate;
+    w.rate = audio.ctx.sampleRate;
+    const frameMs = 1000 * d.length / w.rate;
     if (!w.talking) audio.floor = audio.floor * 0.95 + Math.min(rms, 0.05) * 0.05;
     const startThr = Math.max(0.012, audio.floor * 3), stopThr = Math.max(0.008, audio.floor * 2);
     const copy = new Float32Array(d);
@@ -357,19 +323,14 @@
   /* a finished turn as text, "" when it was only noise */
   async function transcribe(w, lang, auto) {
     if (w.ms < 350) return { text: "", lang: lang };
-    return hear(downsample(w.chunks, audio ? audio.ctx.sampleRate : 48000), lang, auto);
+    return hear(downsample(w.chunks, w.rate), lang, auto);
   }
   async function hear(pcm, lang, auto) {
-    const asr = await loadAsr();
-    if (auto) lang = await detectLang(asr, pcm) || lang;
-    const opt = { task: "transcribe" };
-    const wl = WHISPER_LANG[lang.slice(0, 2)];
-    if (wl) opt.language = wl;
-    const out = await asr(pcm, opt);
-    const text = String(out && out.text || "").trim();
+    const got = await LM.whisper.hear("voice", pcm, { lang: lang, auto: auto });
+    const text = got.text;
     /* Whisper hears "Thank you." in silence; drop those */
     const noise = !text || /^\W*(thank you|thanks for watching|you)\W*$/i.test(text) || /^\[.*\]$/.test(text);
-    return { text: noise ? "" : text, lang: lang };
+    return { text: noise ? "" : text, lang: got.lang };
   }
 
   async function finishWhisperTurn() {
@@ -396,31 +357,52 @@
   let dictation = null;
   function dictate(o) {
     if (call.on || dictation) return null;
-    let said = "", over = false, r = null, turn = newTurn();
+    let said = "", over = false, r = null, turn = newTurn(), writing = false;
+    let todo = [];      /* finished turns the model hasn't got to yet */
     const me = { stop: function () { end(""); }, frame: null };
+    /* The mic goes off right here, whatever the speech model is doing. What was
+       said just before still arrives through onText when it has been written. */
     function end(err) {
       if (over) return;
       over = true;
       dictation = null;
       if (r) { const x = r; r = null; try { x.stop(); } catch (e) { /* stopped */ } }
-      /* what was said just before the mic was turned off still counts */
-      const rest = !err && me.frame && turn.talking ? turn : null;
-      const wait = rest ? transcribe(rest, o.lang, o.auto).then(add, function () { /* keep what we have */ }) : Promise.resolve();
       closeMic();
-      wait.then(function () { o.onEnd(err || ""); });
+      if (me.frame) {
+        if (err) todo = [];
+        else if (turn.talking) { todo.push(turn); write(); }
+        LM.whisper.rest("voice");
+      }
+      o.onEnd(err || "");
     }
-    function add(got) { if (got.text) { said += (said ? " " : "") + got.text; o.onText(said); } }
+    /* one at a time; turns that piled up meanwhile go together, which costs the
+       model no more than one of them alone */
+    async function write() {
+      if (writing) return;
+      writing = true;
+      try {
+        while (todo.length) {
+          const w = todo.shift();
+          while (todo.length && w.ms + todo[0].ms < 28000) { const n = todo.shift(); w.chunks = w.chunks.concat(n.chunks); w.ms += n.ms; }
+          const got = await transcribe(w, o.lang, o.auto);
+          if (got.text) { said += (said ? " " : "") + got.text; o.onText(said); }
+        }
+      } catch (e) {
+        todo = [];
+        end("The on-device speech model couldn't run. Check your connection and try again.");
+      } finally { writing = false; if (over && !dictation && !call.on) LM.whisper.rest("voice"); }
+    }
     function withWhisper() {
       openMic().then(function () {
-        if (over) { closeMic(); return; }
+        if (over) return;
         me.frame = function (d, rms) {
-          if (!turnFrame(turn, d, rms, function () { o.onState("listening"); })) return;
-          const w = turn;
+          if (!turnFrame(turn, d, rms, function () { /* it goes on until you stop it */ })) return;
+          todo.push(turn);
           turn = newTurn();
-          transcribe(w, o.lang, o.auto).then(add, function () { end("The on-device speech model couldn't run. Check your connection and try again."); });
+          write();
         };
-        if (!asrPromise) o.onState("loading");
-        loadAsr().then(function () { if (!over) o.onState("listening"); }, function () { end("Couldn't load the speech model. Check your connection and try again."); });
+        if (!LM.whisper.ready("voice")) o.onState("loading");
+        LM.whisper.use("voice").then(function () { if (!over) o.onState("listening"); }, function () { end("Couldn't load the speech model. Check your connection and try again."); });
       }, function () { end("Lumina can't use the microphone. Check that it's allowed."); });
     }
     dictation = me;
@@ -505,11 +487,11 @@
   }
 
   function warmWhisper() {
-    if (asrPromise) return;
+    if (LM.whisper.ready("voice")) { LM.whisper.use("voice"); return; }
     const was = call.phase;
     setPhase(was, t("Getting the speech model ready (first time only)…", "กำลังเตรียมโมเดลฟังเสียง (ครั้งแรกเท่านั้น)…"));
-    loadAsr(function (f) {
-      if (call.phase === "listening" && !call.muted) els.status.textContent = t("Getting the speech model ready… ", "กำลังเตรียมโมเดลฟังเสียง… ") + Math.round(f * 100) + "%";
+    LM.whisper.use("voice", function (f) {
+      if (call.on && call.phase === "listening" && !call.muted) els.status.textContent = t("Getting the speech model ready… ", "กำลังเตรียมโมเดลฟังเสียง… ") + Math.round(f * 100) + "%";
     }).then(function () { if (call.on && call.phase === "listening") setPhase("listening"); })
       .catch(function () { if (call.on) fail(t("Couldn't load the speech model. Check your connection and try again.", "โหลดโมเดลฟังเสียงไม่ได้ ลองตรวจการเชื่อมต่อแล้วลองใหม่")); });
   }
@@ -883,6 +865,7 @@
     stopSpeaking();
     if (LM.chat && LM.chat.onVoiceDelta) LM.chat.onVoiceDelta = null;
     closeMic();
+    LM.whisper.rest("voice");
     clearInterval(ticker);
     cancelAnimationFrame(raf);
     call.phase = "ended";
@@ -914,9 +897,20 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
+  /* The microphone never outlives what you can see: the window was closed to
+     the tray (desktop/main.js), or this page is going away. */
+  function hush() {
+    if (dictation) dictation.stop();
+    if (call.on) stop();
+    closeMic();
+  }
+  window.addEventListener("pagehide", hush);
+  document.addEventListener("visibilitychange", function () { if (document.hidden && dictation) dictation.stop(); });
+
   LM.voice = {
     start: start,
     stop: stop,
+    hush: hush,
     active: function () { return call.on; },
     dictate: dictate,
     available: function () { return !!(window.speechSynthesis && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },

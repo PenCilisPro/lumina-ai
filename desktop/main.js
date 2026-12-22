@@ -25,11 +25,16 @@ const errors = require("./lib/errors");
 const BACKEND = (process.env.LUMINA_BACKEND || "https://lumina-ai-sooty-nine.vercel.app").replace(/\/+$/, "");
 const WEB = path.join(__dirname, "web");
 const ORIGIN = "lumina://app";
+const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/";
 
 protocol.registerSchemesAsPrivileged([{
   scheme: "lumina",
   privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
 }]);
+
+/* The on-device speech model (js/whisper.js) may use several processor cores,
+   which needs memory shared between workers. Only the bundled app runs here. */
+app.commandLine.appendSwitch("enable-features", "SharedArrayBuffer");
 
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -60,6 +65,17 @@ async function handle(req) {
         status: 502, headers: { "Content-Type": "application/json" }
       });
     }
+  }
+
+  /* the speech library (js/whisper.js), one fixed version. Its threads only
+     start from an address of the app's own. */
+  const lib = /^\/lib\/transformers\/([\w.-]+\.m?js)$/.exec(u.pathname);
+  if (lib) {
+    try {
+      const r = await net.fetch(TRANSFORMERS + lib[1]);
+      if (!r.ok) throw new Error(String(r.status));
+      return new Response(r.body, { headers: { "Content-Type": MIME[".js"], "Cache-Control": "public, max-age=31536000, immutable" } });
+    } catch (e) { return new Response("", { status: 502 }); }
   }
 
   let rel = decodeURIComponent(u.pathname);
@@ -117,11 +133,15 @@ function setupUpdates() {
        streaming (chat, bot and code mark their composer with .generating) */
     isBusy: async function () {
       if (tools.busy() || (service && service.busy())) return true;
-      try { return !!(win && !win.isDestroyed() && await win.webContents.executeJavaScript("!!document.querySelector('.generating')")); }
-      catch (e) { return false; }                     /* page not ready: idle */
+      if (!win || win.isDestroyed()) return false;
+      /* page not ready, crashed or stuck: idle, or a frozen window could never be updated away */
+      return Promise.race([
+        win.webContents.executeJavaScript("!!document.querySelector('.generating')").then(Boolean, function () { return false; }),
+        new Promise(function (r) { setTimeout(r, 3000, false); })
+      ]);
     },
     isWindowOpen: function () { return !!(win && !win.isDestroyed() && win.isVisible()); },
-    beforeInstall: function () { quitting = true; tools.cancelAll(); cursor.hide(); },
+    beforeInstall: function () { quitting = true; tools.cancelAll(); cursor.hide(); dropStuckPage(); },
     onChange: function (st) {
       if (win && !win.isDestroyed()) win.webContents.send("update:status", st);
       updateTray();
@@ -181,13 +201,48 @@ function createWindow(hidden) {
      page stays loaded (hidden) because it holds the sign-in the background
      agent uses. */
   win.on("close", function (e) {
-    if (quitting || !keepInTray()) return;
+    if (quitting || !keepInTray()) { dropStuckPage(); return; }
     e.preventDefault();
     win.hide();
+    /* out of sight, so nothing may keep listening */
+    if (stuck) dropStuckPage();
+    else win.webContents.executeJavaScript("window.LM && LM.voice && LM.voice.hush && LM.voice.hush()").catch(function () { /* no page */ });
     if (process.platform === "darwin" && app.dock) app.dock.hide();
     if (updates) updates.windowHidden();      /* an update waiting: install once idle */
   });
   win.on("closed", function () { win = null; cursor.hide(); });
+
+  /* A page that crashed, ran out of memory or was ended in Task Manager leaves
+     an empty window: load it again, unless it keeps happening. */
+  stuck = false;
+  const wc = win.webContents, crashes = [];
+  wc.on("render-process-gone", function (e, details) {
+    stuck = false;
+    if (quitting || details.reason === "clean-exit") return;
+    const now = Date.now();
+    crashes.push(now);
+    if (crashes.filter(function (t) { return now - t < 60000; }).length > 3) return;
+    setTimeout(function () { if (!wc.isDestroyed()) wc.loadURL(ORIGIN + "/index.html"); }, 300);
+  });
+  win.on("responsive", function () { stuck = false; });
+  win.on("unresponsive", function () {
+    if (stuck) return;
+    stuck = true;
+    errors.report({ kind: "WindowStuck", message: "the window stopped answering", place: "renderer" });
+    if (!win || !win.isVisible()) return;
+    dialog.showMessageBox({
+      type: "warning", title: "Lumina", message: "Lumina isn't answering",
+      detail: "You can wait, or reload the window. Your saved chats stay.",
+      buttons: ["Wait", "Reload"], defaultId: 0, cancelId: 0
+    }).then(function (r) { if (r.response === 1) dropStuckPage(); });
+  });
+}
+
+/* ends a page that doesn't answer, which also frees its memory and the
+   microphone. The window loads it again, unless Lumina is closing. */
+let stuck = false;
+function dropStuckPage() {
+  if (stuck && win && !win.isDestroyed()) win.webContents.forcefullyCrashRenderer();
 }
 
 function showWindow() {
@@ -527,7 +582,7 @@ if (!app.requestSingleInstanceLock()) {
     setupUpdates();
     app.on("activate", showWindow);
   });
-  app.on("before-quit", function () { quitting = true; if (service) service.stop(); });
+  app.on("before-quit", function () { quitting = true; dropStuckPage(); if (service) service.stop(); });
   app.on("before-quit-for-update", function () { quitting = true; });   /* electron-updater */
   app.on("will-quit", function () { try { globalShortcut.unregisterAll(); } catch (e) { /* ignore */ } });
   app.on("window-all-closed", function () { oauth.cancel(); tools.cancelAll(); cursor.hide(); if (process.platform !== "darwin") app.quit(); });
