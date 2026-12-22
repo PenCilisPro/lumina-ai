@@ -789,7 +789,7 @@ struct MessageRow: View {
     var reactorName: String? = nil
     /// Messages here wait for a connection, not for the reply before them.
     var waitsForConnection = false
-    var threadID = 
+    var threadID = ""
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
