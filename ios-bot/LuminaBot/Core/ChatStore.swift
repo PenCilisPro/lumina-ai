@@ -36,6 +36,9 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var reported: Bool? = nil
     /// In a group chat: the companion who wrote this reply.
     var speaker: String? = nil
+    /// Not something either of you said: a note between two tasks (TaskTalk),
+    /// shown as a row in the chats of both.
+    var between: TaskNote? = nil
     /// Said on a call (the call's id in CallLog). The chat shows these as one
     /// "Call" row that opens the transcript.
     var call: String? = nil
@@ -46,9 +49,6 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// a new version can take them back instead of adding them twice.
     var todosAdded: [String]? = nil
     var todosDone: [String]? = nil
-    /// Not something either of you said: a note between two tasks (TaskTalk),
-    /// shown as a row in the chats of both.
-    var between: TaskNote? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
