@@ -904,11 +904,12 @@ final class ChatStore {
     /// On a call: which language to speak. "th-TH" asks for Thai; otherwise
     /// the reply follows whatever language the user just spoke.
     static func spokenLanguageNote(_ language: String?) -> String {
-        var note = " Answer in the language the user is speaking now, which can change from one sentence to the next. If they mix Thai and English the way Thai speakers often do, answer mostly in Thai and keep the English words they used. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before."
+        var note = " Answer in the language the user is speaking now, which can change from one sentence to the next. If they mix their language with English words (Thai speakers often do), answer mostly in their language and keep the English words they used. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before."
         if language?.hasPrefix("th") == true {
             note += " The phone heard Thai this time: answer in natural, spoken Thai (Thai script, no romanisation)."
-        } else if language?.hasPrefix("en") == true {
-            note += " The phone heard English this time: answer in English unless they asked for Thai."
+        } else if let language, !language.isEmpty {
+            let name = SpeechLanguages.englishName(language)
+            note += " The phone heard \(name) this time: answer in natural, spoken \(name), in its own script, unless they asked for another language."
         }
         return note
     }

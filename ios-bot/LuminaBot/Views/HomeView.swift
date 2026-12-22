@@ -271,7 +271,7 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
         .fullScreenCover(isPresented: $calling) {
             CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage,
-                     autoLanguage: settings.callLanguage == "auto")
+                     autoLanguage: settings.callLanguage == "auto", autoLanguages: settings.autoLanguages)
                 .environment(auth)
                 .environment(settings)
                 .environment(account)
@@ -605,8 +605,9 @@ struct HomeView: View {
         if dictation.listening { dictation.stop(); return }
         draftBeforeDictation = draft
         dictation.problem = nil
-        let lang = settings.resolvedCallLanguage
-        Task { await dictation.start(language: lang) }
+        let langs = settings.listeningLanguages
+        let preferred = settings.resolvedCallLanguage
+        Task { await dictation.start(languages: langs, preferred: preferred) }
     }
 
     // MARK: - Actions
@@ -662,7 +663,7 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
-        case "call-auto": calling = true
+        case "call-auto", "call-languages": calling = true
         case "send-queue":
             // Send, then send again while the reply is still being written.
             Task {
