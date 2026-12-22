@@ -264,6 +264,7 @@ Lumina/
 ├── login.html              Login / signup page (Supabase Auth)
 ├── landing.html            Public landing page (visitors without a session land here)
 ├── settings.html           Full settings page
+├── marketplace.html        Connectors, skills and plugins: Discover and Installed
 ├── css/
 │   ├── main.css            Shell, sidebar, topbar, dropdowns, slider, composer, animations
 │   ├── chat.css            Messages, markdown, code blocks, syntax tokens
@@ -435,7 +436,14 @@ tick secret and Web Push keys are generated and stored in the database
 
 ## Connectors (GitHub, Google Workspace, MCP)
 
-Settings → Connectors (Pro and above) works like Claude's: click Connect,
+The Marketplace has two lists. Lumina's own is `CATALOG` in `server/connectors.js`;
+after changing it run `node ios/scripts/gen-connector-catalog.js` (copies for the
+page and the iPhone apps) and the "Check connectors" workflow, which asks every
+server whether it still answers. The public list is a filtered copy of the official
+MCP registry in `assets/registry/`; refresh it with `node tools/registry-snapshot.js`
+(at most once a day). Nobody has checked those servers, and the page says so.
+
+The Marketplace (Pro and above for connectors) works like Claude's: click Connect,
 sign in on the service's own page, done. Chat sends `connectors: true`; the
 server (`server/connectors.js`) gives the model the user's tools and runs
 its tool calls, up to 6 rounds. Each extra round spends the model's usage

@@ -237,8 +237,8 @@ test("the app is wired to plugins", function () {
     assert.ok(a > 0 && b > a, "plugins.js loads after skills.js");
   }
   assert.match(index, /data-sp-plugins/);
-  assert.match(read("js/market.js"), /data-tab="plugins"/);
-  assert.match(read("js/market.js"), /P\(\) \? '<button type="button" role="tab" class="mk-tab" data-tab="plugins">/, "the tab is desktop-only");
+  assert.match(read("marketplace.html"), /js\/skills\.js[\s\S]*js\/market-plugins\.js[\s\S]*js\/plugins\.js/);
+  assert.match(read("js/market-page.js"), /LM\.plugins\.available\(\)/, "only the desktop app can install them");
   assert.match(read("js/agent.js"), /LM\.plugins\.check\(call, d\)/);
   assert.match(read("js/chat.js"), /LM\.plugins\.expand\(text\)/);
   assert.match(read("js/code.js"), /LM\.plugins\.expand\(text\)/);

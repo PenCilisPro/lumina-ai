@@ -1197,7 +1197,7 @@
     } else {
       html += '<p class="slash-empty">' + (all.length ? "No skill matches “/" + esc(q) + "”." : "No skills installed yet.") + "</p>";
     }
-    html += '<a class="slash-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+    html += '<a class="slash-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
     slash.el.innerHTML = html;
     slash.el.hidden = false;
     paintSlash();
@@ -1294,7 +1294,7 @@
         '<div class="think-panel">' +
           '<p class="tool-head">Skill</p>' +
           '<div class="tool-skills" role="menu" aria-label="Skill"></div>' +
-          '<a class="tool-link" href="settings.html?market=skills#sec-marketplace">Find skills in the marketplace…</a>' +
+          '<a class="tool-link" href="marketplace.html?show=skills">Find skills in the marketplace…</a>' +
         "</div>"
     });
     els.skillCurrent = chat.thinkPop.btn.querySelector("#skill-current");

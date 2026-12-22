@@ -77,7 +77,7 @@
           '<span class="skill-opt-text"><span class="skill-opt-name">' + esc(s.name) + (s.id ? ' <i>/' + esc(s.id) + "</i>" : "") + "</span>" +
           (s.description ? '<small>' + esc(s.description) + "</small>" : "") + "</span>" +
           '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>';
-      }).join("") + '<a class="skill-pop-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+      }).join("") + '<a class="skill-pop-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
     }
     function setPop(open) {
       if (open && o.busy && o.busy()) return;
@@ -140,7 +140,7 @@
       html += slash.items.length ? slash.items.map(function (s, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + i + '"><span class="slash-name">/' + esc(s.id) + '</span><span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
       }).join("") : '<p class="slash-empty">No skill matches “/' + esc(q) + '”.</p>';
-      html += '<a class="slash-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+      html += '<a class="slash-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
       slash.el.innerHTML = html;
       slash.el.hidden = false;
       paintSlash();

@@ -166,7 +166,7 @@
         group([
           row("palette", "Appearance", theme ? tr(theme.name) : "", "settings.html#sec-appearance"),
           row("wave", "Voice and sound", "", "voice"),
-          row("plug", "Connectors", "", "settings.html#sec-connectors"),
+          row("plug", "Connectors", "", "marketplace.html?tab=installed&type=connectors"),
           row("bell", "Alarms and timers", S.data.alarms.length ? String(S.data.alarms.length) : "", "alarms"),
           row("info", "About", "", "about")
         ]) + "</div>";
