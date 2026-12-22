@@ -2201,16 +2201,6 @@
         }
       }
     },
-    "Automatic": {
-      "localizations": {
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "อัตโนมัติ"
-          }
-        }
-      }
-    },
     "Avatar": {
       "localizations": {
         "bn": {
@@ -13607,16 +13597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "模型"
-          }
-        }
-      }
-    },
-    "More languages": {
-      "localizations": {
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ภาษาอื่น"
           }
         }
       }
@@ -28687,6 +28667,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "ใช้คอมพิวเตอร์ของ Lumina แล้ว"
+          }
+        }
+      }
+    },
+    "All languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ทุกภาษา"
+          }
+        }
+      }
+    },
+    "Automatic: ": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตโนมัติ: "
+          }
+        }
+      }
+    },
+    "Calls and the mic listen for up to %lld languages at once and follow whichever you speak, even mixed with English words. Two is the most accurate.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "การโทรและไมค์ฟังได้พร้อมกันสูงสุด %lld ภาษา แล้วตามภาษาที่คุณพูด แม้จะปนคำภาษาอังกฤษ เลือกสองภาษาจะแม่นที่สุด"
+          }
+        }
+      }
+    },
+    "Choose languages…": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เลือกภาษา…"
+          }
+        }
+      }
+    },
+    "Languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษา"
+          }
+        }
+      }
+    },
+    "Listening for": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กำลังฟังภาษา"
+          }
+        }
+      }
+    },
+    "Only %@": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ เท่านั้น"
+          }
+        }
+      }
+    },
+    "Search languages": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ค้นหาภาษา"
           }
         }
       }
