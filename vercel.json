@@ -29,7 +29,7 @@
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/tasks/tick.js": {
-      "maxDuration": 60,
+      "maxDuration": 180,
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/usage.js": {
