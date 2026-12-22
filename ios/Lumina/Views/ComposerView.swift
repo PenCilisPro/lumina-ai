@@ -280,7 +280,7 @@ struct ComposerView: View {
         guard settings.sendOnReturn, new.count == old.count + 1, new.hasSuffix("\n"),
               new.dropLast() == Substring(old) else { return }
         draft = old
-        if canSend && !streaming { onSend() }
+        if canSend && !streaming { dictation.cancel(); onSend() }
     }
 
     private var editBanner: some View {

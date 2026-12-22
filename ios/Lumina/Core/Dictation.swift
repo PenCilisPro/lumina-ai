@@ -14,13 +14,20 @@ final class Dictation {
     var problem: String?
 
     @ObservationIgnored private var mic: Listener?
+    /// Goes up with every start and cancel, so words that arrive late (the
+    /// recognizers take a moment to finish) never land in the next message.
+    @ObservationIgnored private var turn = 0
 
     /// `recent` is the last thing you wrote, to guess the language from.
     func start(recent: String?) async {
         guard !listening else { return }
+        turn += 1
+        let mine = turn
         problem = nil
         text = ""
-        guard await Listener.allowed() else {
+        let allowed = await Listener.allowed()
+        guard mine == turn else { return }
+        guard allowed else {
             problem = String(localized: "The mic needs microphone and speech recognition access. You can turn them on for Lumina in Settings.")
             return
         }
@@ -52,18 +59,21 @@ final class Dictation {
         guard let e = mic else { listening = false; return }
         mic = nil
         listening = false
+        let mine = turn
         let said = await e.finish()
-        if !said.isEmpty { text = said }
-        Self.release()
+        // Sent, or listening again, meanwhile.
+        if mine == turn, !said.isEmpty { text = said }
+        if mic == nil { Self.release() }
     }
 
     /// Sent, or left the screen: stop now and keep the words as they are.
     func cancel() {
+        let wasOn = listening || mic != nil
+        turn += 1
         listening = false
-        guard let e = mic else { return }
+        mic?.stop()
         mic = nil
-        e.stop()
-        Self.release()
+        if wasOn { Self.release() }
     }
 
     private static func release() {
