@@ -57,27 +57,32 @@
   /* ---------------- toast ---------------- */
   let toastEl = null, toastTimer = null;
 
-  /* read text aloud with the browser's voice; pressing again stops it */
-  let speaking = null;
+  /* read text aloud, sentence by sentence; pressing again stops it */
+  let reading = null;
   ui.speak = function (text, btn) {
-    const synth = window.speechSynthesis;
-    if (!synth) { ui.toast("Read aloud isn't available in this browser.", "error"); return; }
-    const was = speaking;
-    synth.cancel();
-    if (was) { was.classList.remove("speaking"); speaking = null; if (was === btn) return; }
-    const plain = String(text || "")
-      .replace(/```[\s\S]*?```/g, " code block. ")
-      .replace(/`([^`]*)`/g, "$1")
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/[#*_>~|]+/g, " ")
-      .trim();
-    if (!plain) return;
-    const u = new SpeechSynthesisUtterance(plain);
-    try { u.lang = document.documentElement.lang || navigator.language; } catch (e) { /* default voice */ }
-    const done = function () { if (speaking === btn && btn) btn.classList.remove("speaking"); if (speaking === btn) speaking = null; };
-    u.onend = done; u.onerror = done;
-    if (btn) { btn.classList.add("speaking"); speaking = btn; }
-    synth.speak(u);
+    if (!LM.tts || !(window.speechSynthesis || LM.tts.own)) { ui.toast("Read aloud isn't available in this browser.", "error"); return; }
+    if (reading) { const was = reading; was.stop(); if (was.btn === btn) return; }
+    const lines = [], me = reading = { btn: btn, stop: function () { lines.splice(0).forEach(function (l) { l.cancel(); }); over(); } };
+    const over = function () { if (btn) btn.classList.remove("speaking"); if (reading === me) reading = null; };
+    const own = (function () { try { return document.documentElement.lang || navigator.language || "en-US"; } catch (e) { return "en-US"; } })();
+    const say = [];
+    const cut = LM.voice._Chunker(function (s) { say.push(s); }, function () { return "Code block."; });
+    cut.push(String(text || "")); cut.end();
+    if (!say.length) { reading = null; return; }
+    if (btn) btn.classList.add("speaking");
+    const langs = Array.from(new Set(say.map(langOf))), had = LM.tts.news(langs);
+    LM.tts.warm(langs);
+    const f = langs.map(function (l) { return LM.tts.own && LM.tts.own[l.slice(0, 2)]; }).find(function (x) { return x && x.state !== "ready"; });
+    if (f && !had) ui.toast("Getting Lumina's own voice (" + f.mb + " MB, only once). Until then your computer's voice reads.");
+    function langOf(s) { return /[ก-๙]/.test(s) ? "th-TH" : /^th/.test(own) ? "en-US" : own; }
+    const make = function () { const s = say.shift(), lang = langOf(s); lines.push(LM.tts.line(s, { lang: lang, voice: LM.tts.best(lang) })); };
+    (function next() {
+      if (reading !== me) return;
+      if (!lines.length && say.length) make();
+      if (!lines.length) { over(); return; }
+      if (lines.length < 2 && say.length) make();     /* the next one is made while this one plays */
+      lines[0].play(function () { /* started */ }, function () { lines.shift(); next(); });
+    })();
   };
 
   /* "3 days ago" */

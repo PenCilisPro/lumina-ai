@@ -33,6 +33,16 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   /* Lumina Bot: an event in the calendar app; the window, from a notification */
   openEvent: call("desktop:openEvent"),
   show: call("desktop:show"),
+  /* Lumina's own voice (js/tts.js) */
+  voice: {
+    status: call("voice:status"),
+    prepare: call("voice:prepare"),
+    warm: call("voice:warm"),
+    say: call("voice:say"),
+    skip: call("voice:skip"),
+    onStatus: function (cb) { ipcRenderer.on("voice:status", function (e, st) { cb(st); }); },
+    onAudio: function (cb) { ipcRenderer.on("voice:audio", function (e, m) { cb(m); }); }
+  },
   /* updates: Settings → About and the corner button (js/updates.js) */
   updates: {
     status: call("update:status"),

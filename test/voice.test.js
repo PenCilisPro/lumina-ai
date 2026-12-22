@@ -48,6 +48,13 @@ test("code blocks are skipped with one note", () => {
     ["Run this:", "CODE", "Then this:", "Done now."]);
 });
 
+test("the first phrase goes out early, so the voice starts sooner", () => {
+  assert.deepEqual(chunks(["Start with the chemistry sheet, because it's due first. Then rest a bit, because you can."]),
+    ["Start with the chemistry sheet,", "because it's due first.", "Then rest a bit, because you can."]);
+  assert.deepEqual(chunks(["Yes, you can do that today."]), ["Yes, you can do that today."]);
+  assert.equal(chunks(["ได้เลยครับผม เดี๋ยวช่วยดูให้ พรุ่งนี้ว่างไหม"])[0], "ได้เลยครับผม");
+});
+
 test("long Thai text without full stops is cut at a space", () => {
   const th = "วันนี้อากาศดีมาก เหมาะกับการออกไปเดินเล่นที่สวนสาธารณะใกล้บ้าน ".repeat(4);
   const out = chunks([th]);

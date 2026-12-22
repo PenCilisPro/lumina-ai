@@ -12,9 +12,9 @@
      (js/whisper.js). Electron has the recognition object but Google's service
      refuses it, so the desktop app always uses Whisper. A "network" error
      from the browser service falls back to Whisper for the rest of the call.
-   - Speaking: the system's voices (speechSynthesis), best-sounding voice for
-     the reply's language picked automatically, or the one chosen in the call's
-     settings.
+   - Speaking (js/tts.js): Lumina's own voice in the desktop app, the
+     system's best-sounding one elsewhere, or the one chosen in the call's
+     settings. The next sentence is made while this one plays.
    The same call carries Lumina Bot (js/bot.js): it passes a host that says
    who is talking, how they look and sound, and where the words go.
    Settings live in localStorage (lumina.voice.v1), not the account.      */
@@ -25,6 +25,8 @@
   const KEY = "lumina.voice.v1";
   const DEFAULTS = { engine: "auto", lang: "", voiceURI: "", voiceURITh: "", speed: 1, bargeIn: false };
   const PAUSE_MS = 1200;          /* a pause this long ends your turn */
+  const EARLY_MS = 500;           /* after this much of it, writing down what you said starts already... */
+  const EARLY_FAST_MS = 1500;     /* ...on a computer that takes no longer than this for a turn */
   const MAX_TURN_MS = 25000;      /* a turn longer than this is sent anyway */
 
   const LANGS = [
@@ -66,17 +68,27 @@
   /* Cuts a streaming reply into sentences. Code blocks are not read out:
      the first one is replaced by a short note that the code is in the chat. */
   function Chunker(emit, codeNote) {
-    let buf = "", inCode = false, saidCode = false;
-    function out(s) { s = speakable(s); if (/[\p{L}\p{N}]/u.test(s)) emit(s); }
+    let buf = "", inCode = false, saidCode = false, began = false;
+    function out(s) { s = speakable(s); if (/[\p{L}\p{N}]/u.test(s)) { began = true; emit(s); } }
+    /* the very first phrase goes out at a comma, so the voice starts sooner
+       (in Thai at the first space, below) */
+    function early(s) {
+      const m = !began && s.length > 50 && !/[ก-๙]/.test(s) && /^[\s\S]{24,}?[,;:](?= [a-z])/i.exec(s);
+      return m ? m[0].length : 0;
+    }
     function cutAt(seg, final) {
       const re = /[.!?…。！？]+["'”’)\]]?(?=\s)|\n/g;
       let m;
       while ((m = re.exec(seg))) {
         const end = m.index + m[0].length;
         if (end < 12 && !final && m[0] !== "\n") continue; /* "Mr." or "1." alone: wait */
-        return end;
+        return early(seg.slice(0, end)) || end;
       }
-      /* Thai has no full stops: cut a long run at its last space */
+      /* Thai has no full stops: a space between two Thai words ends a phrase */
+      if (/[ก-๙]/.test(seg)) {
+        const sp = /[ก-๙] (?=[ก-๙])/g, least = began ? 60 : 10;
+        while ((m = sp.exec(seg))) if (m.index >= least) return m.index + 2;
+      } else if (early(seg)) return early(seg);
       if (seg.length > 140) {
         const sp = seg.lastIndexOf(" ", 140);
         if (sp > 40) return sp + 1;
@@ -127,28 +139,9 @@
 
   /* ================= voices ================= */
 
-  function allVoices() { try { return window.speechSynthesis ? window.speechSynthesis.getVoices() : []; } catch (e) { return []; } }
-  function voiceScore(v) {
-    const n = v.name || "";
-    let s = 0;
-    if (/natural|neural/i.test(n)) s += 40;
-    if (/online/i.test(n)) s += 15;
-    if (/premium|enhanced|siri/i.test(n)) s += 30;
-    if (/google/i.test(n)) s += 20;
-    if (/compact|espeak/i.test(n)) s -= 30;
-    if (v.default) s += 2;
-    return s;
-  }
-  function pickVoice(langCode, p) {
-    const vs = allVoices();
-    const want = langCode.slice(0, 2);
-    const chosen = want === "th" ? p.voiceURITh : p.voiceURI;
-    const mine = chosen && vs.find(function (v) { return v.voiceURI === chosen; });
-    if (mine) return mine;
-    const fit = vs.filter(function (v) { return String(v.lang || "").toLowerCase().slice(0, 2) === want; });
-    fit.sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
-    return fit[0] || null;
-  }
+  function allVoices() { return LM.tts.voices(); }
+  function voiceScore(v) { return LM.tts.score(v); }
+  function pickVoice(langCode, p) { return LM.tts.best(langCode, langCode.slice(0, 2) === "th" ? p.voiceURITh : p.voiceURI); }
   function langOf(text, fallback) { return /[฀-๿]/.test(text) ? "th-TH" : (fallback && fallback.slice(0, 2) !== "th" ? fallback : "en-US"); }
 
   /* ================= on-device Whisper (js/whisper.js) ================= */
@@ -180,7 +173,8 @@
     startedAt: 0,
     turn: 0,
     auto: false,        /* hear Thai or English, whichever is spoken */
-    who: ""             /* who is talking (Lumina Bot group calls) */
+    who: "",            /* who is talking (Lumina Bot group calls) */
+    hearMs: 0           /* how long writing down the last turn took */
   };
 
   /* The other end of the call. Lumina's chat is the default; js/bot.js passes
@@ -210,7 +204,7 @@
   let rec = null;       /* SpeechRecognition while listening in the browser */
   let silenceTimer = null, maxTimer = null, ticker = null, raf = 0;
   let whisperTurn = null;
-  let bargeHits = 0;
+  let bargeHits = 0, testing = null;
 
   function t(en, th) { return call.lang.slice(0, 2) === "th" ? th : en; }
 
@@ -297,10 +291,19 @@
       return;
     }
     if (call.phase !== "listening" || call.engine !== "whisper" || !whisperTurn) return;
-    if (turnFrame(whisperTurn, d, rms, function () { setHeard("…"); })) finishWhisperTurn();
+    const w = whisperTurn;
+    if (turnFrame(w, d, rms, function () { setHeard("…"); })) { finishWhisperTurn(); return; }
+    /* a pause has begun: write down what there is, so it's ready if this was the end */
+    if (!w.talking) return;
+    if (w.quiet === 0) { if (w.early) w.early.stale = true; }
+    else if (call.hearMs && call.hearMs < EARLY_FAST_MS && w.quiet >= EARLY_MS && w.ms >= 350 && (!w.early || (w.early.stale && w.early.over)) && LM.whisper.ready("voice")) {
+      const e = w.early = { stale: false, over: false };
+      e.got = transcribe(w, call.lang, call.auto);
+      e.got.then(function () { e.over = true; }, function () { e.over = true; });
+    }
   }
 
-  function newTurn() { return { pre: [], chunks: [], talking: false, loud: 0, quiet: 0, ms: 0, rate: 48000 }; }
+  function newTurn() { return { pre: [], chunks: [], talking: false, loud: 0, quiet: 0, ms: 0, rate: 48000, early: null }; }
   /* adds a moment of sound to a turn; true once a pause has ended it */
   function turnFrame(w, d, rms, onTalk) {
     w.rate = audio.ctx.sampleRate;
@@ -330,7 +333,7 @@
     const text = got.text;
     /* Whisper hears "Thank you." in silence; drop those */
     const noise = !text || /^\W*(thank you|thanks for watching|you)\W*$/i.test(text) || /^\[.*\]$/.test(text);
-    return { text: noise ? "" : text, lang: got.lang };
+    return { text: noise ? "" : text, lang: got.lang, ms: got.ms };
   }
 
   async function finishWhisperTurn() {
@@ -339,8 +342,9 @@
     whisperTurn = null;
     if (w.ms >= 350) setPhase("transcribing");
     try {
-      const got = await transcribe(w, call.lang, call.auto);
+      const got = await (w.early && !w.early.stale ? w.early.got : transcribe(w, call.lang, call.auto));
       if (!call.on) return;
+      call.hearMs = got.ms || 0;
       if (!got.text) { setHeard(""); listen(); return; }
       call.lang = got.lang;
       syncLang();
@@ -542,46 +546,36 @@
 
   function say(s, who) {
     if (!call.on || !s) return;
-    call.queue.push({ text: s, who: who || call.who });
+    who = who || call.who;
+    const lang = langOf(s, call.lang), p = prefs();
+    const how = host.voice ? host.voice(who, lang) : { voice: pickVoice(lang, p), rate: +p.speed || 1 };
+    /* from here on the sentence is being made, even while another one plays */
+    call.queue.push({ text: s, who: who, line: LM.tts.line(s, Object.assign({ lang: lang }, how)) });
     if (!call.speakingNow) speakNext();
   }
   function speakNext() {
-    const synth = window.speechSynthesis;
     if (!call.on) return;
-    const next1 = call.queue.shift();
-    if (!next1) {
+    const now = call.queue.shift();
+    if (!now) {
       call.speakingNow = null;
       if (call.streamDone) listen();
       else setPhase("thinking");
       return;
     }
-    const s = next1.text;
-    call.who = next1.who;
-    if (!synth) { setSaying(s); speakNext(); return; }
-    const p = prefs();
-    const u = new SpeechSynthesisUtterance(s);
-    const lang = langOf(s, call.lang);
-    u.lang = lang;
-    const how = host.voice ? host.voice(call.who, lang) : { voice: pickVoice(lang, p), rate: +p.speed || 1 };
-    if (how.voice) u.voice = how.voice;
-    u.rate = Math.min(2, Math.max(0.6, how.rate));
-    if (how.pitch) u.pitch = how.pitch;
-    if (how.volume) u.volume = how.volume;
-    call.speakingNow = u;
-    setSaying(s);
-    setPhase("speaking");
-    bargeHits = 0;
-    /* Chrome sometimes never fires onend; move on after a generous guess */
-    const guard = setTimeout(function () { if (call.speakingNow === u) { synth.cancel(); next(); } }, 4000 + s.length * 110 / u.rate);
-    function next() { clearTimeout(guard); if (call.speakingNow === u) { call.speakingNow = null; speakNext(); } }
-    u.onend = next;
-    u.onerror = next;
-    synth.speak(u);
+    call.who = now.who;
+    call.speakingNow = now;
+    now.line.play(function () {
+      if (call.speakingNow !== now) return;
+      setSaying(now.text);
+      setPhase("speaking");
+      bargeHits = 0;
+    }, function () { if (call.speakingNow === now) { call.speakingNow = null; speakNext(); } });
   }
   function stopSpeaking() {
+    const all = call.queue.concat(call.speakingNow || []);
     call.queue = [];
     call.speakingNow = null;
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* none */ }
+    all.forEach(function (x) { x.line.cancel(); });
   }
 
   /* cut Lumina off (or, in Whisper mode while you talk, send now) */
@@ -683,11 +677,11 @@
     els.form.querySelector(".vc-test").addEventListener("click", function () {
       const p = prefs();
       const th = call.lang.slice(0, 2) === "th";
-      const u = new SpeechSynthesisUtterance(th ? "สวัสดี ฉันคือลูมินา" : "Hi, I'm Lumina. This is how I sound.");
-      u.lang = th ? "th-TH" : "en-US";
-      const v = pickVoice(u.lang, p); if (v) u.voice = v;
-      u.rate = +p.speed || 1;
-      window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      const lang = th ? "th-TH" : "en-US", nothing = function () { /* it just plays */ };
+      if (testing) testing.cancel();
+      LM.tts.warm([lang]);
+      testing = LM.tts.line(th ? "สวัสดี ฉันคือลูมินา" : "Hi, I'm Lumina. This is how I sound.", { lang: lang, voice: pickVoice(lang, p), rate: +p.speed || 1 });
+      testing.play(nothing, nothing);
     });
     els.form.addEventListener("change", onSettingsChange);
     els.form.addEventListener("input", function (e) { if (e.target.name === "speed") els.form.speedOut.value = (+e.target.value).toFixed(2) + "×"; });
@@ -700,7 +694,21 @@
     });
     root.tabIndex = -1;
     if (window.speechSynthesis) window.speechSynthesis.addEventListener("voiceschanged", syncSettings);
+    LM.tts.onChange(function () { syncSettings(); voiceNews(); });
   }
+
+  /* the first call in a language: Lumina's own voice is on its way */
+  let newsShown = false;
+  function voiceNews() {
+    if (!call.on) { newsShown = false; return; }
+    const n = LM.tts.news(callLangs());
+    if (n) {
+      els.notice.textContent = t("Getting Lumina's own voice (" + n.mb + " MB, only once): " + n.percent + "%", "กำลังโหลดเสียงของลูมินา (" + n.mb + " MB ครั้งเดียว): " + n.percent + "%");
+      els.notice.hidden = false;
+      newsShown = true;
+    } else if (newsShown) { els.notice.hidden = true; newsShown = false; }
+  }
+  function callLangs() { return call.auto ? [call.lang, call.lang.slice(0, 2) === "th" ? "en-US" : "th-TH"] : [call.lang]; }
 
   function syncLang() { if (els.lang) els.lang.value = call.auto ? "auto" : call.lang; }
 
@@ -732,7 +740,8 @@
     f.bargeIn.checked = !!p.bargeIn;
     const notes = [];
     if (!browserSttOk()) notes.push(isDesktop ? "The desktop app listens on this computer with Whisper." : "This browser has no speech recognition, so Lumina listens on this computer with Whisper.");
-    if (!thCount) notes.push("No Thai voice is installed. On Windows, add one in Settings > Time & language > Speech.");
+    if (!thCount) notes.push("No Thai voice is installed. On Windows, add one in Settings > Time & language > Speech" + (isDesktop ? "." : ", or open Lumina in Microsoft Edge, which has natural Thai voices."));
+    if (LM.tts.own) notes.push("Lumina's own voices, marked Natural, run on this computer. The first call in a language downloads them once.");
     f.querySelector(".vc-note").textContent = notes.join(" ");
   }
 
@@ -842,6 +851,8 @@
     }
     if (!call.on) { closeMic(); return; }
     if (call.engine === "whisper") warmWhisper();
+    LM.tts.warm(callLangs());
+    voiceNews();
     /* a companion rings first, then picks up */
     if (host.ring) {
       await host.ring();
