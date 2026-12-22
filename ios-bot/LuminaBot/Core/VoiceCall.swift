@@ -81,10 +81,12 @@ final class VoiceCall: NSObject {
     private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
-    /// One per language it listens in (two in Automatic).
+    /// The languages Automatic listens for (Settings, or the call's menu).
+    private(set) var autoLanguages: [String]
+    /// One per language it listens in (up to three on Automatic).
     private var recognizers: [(locale: String, recognizer: SFSpeechRecognizer)] = []
-    /// This turn's listeners, one per recognizer, all fed the same audio.
-    private var ears: [Ear] = []
+    /// This turn's recognizers, all fed the same audio (SpeechLanguages.swift).
+    private var ears: SpeechEars?
     private var silence: Task<Void, Never>?
     /// The pause ended your turn: the recognizers finish what they heard,
     /// then this picks one.
@@ -94,32 +96,14 @@ final class VoiceCall: NSObject {
     /// Thai and English line is read as several, each in its own voice).
     private var pendingUtterances = 0
 
-    /// One recognizer's take on this turn.
-    @MainActor
-    private final class Ear {
-        let locale: String
-        let recognizer: SFSpeechRecognizer
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        var task: SFSpeechRecognitionTask?
-        var text = ""
-        /// How sure it was, 0 to 1, from its final result.
-        var confidence: Float?
-        var done = false
-        init(locale: String, recognizer: SFSpeechRecognizer) {
-            self.locale = locale
-            self.recognizer = recognizer
-            request.shouldReportPartialResults = true
-            request.addsPunctuation = true
-        }
-    }
-
     /// How long a pause ends your turn.
     private static let pause: Duration = .milliseconds(1300)
 
-    init(companionID: String, language: String, auto: Bool = false) {
+    init(companionID: String, language: String, auto: Bool = false, autoLanguages: [String] = []) {
         self.speaker = companionID
         self.language = language
         self.auto = auto
+        self.autoLanguages = autoLanguages
         super.init()
         synth.delegate = self
         if ["call-ringing", "call-demo"].contains(DemoMode.screen) {
@@ -193,20 +177,11 @@ final class VoiceCall: NSObject {
         listen()
     }
 
-    /// The languages a call listens in: the one picked, or in Automatic the
-    /// one you spoke last plus the other of Thai and English.
-    nonisolated static func listeningLocales(preferred: String, auto: Bool) -> [String] {
-        guard auto else { return [preferred] }
-        let code = String(preferred.prefix(2)).lowercased()
-        if code == "th" { return ["th-TH", "en-US"] }
-        if code == "en" { return [preferred, "th-TH"] }
-        return [preferred, "en-US"]
-    }
+    /// The languages this call listens in now.
+    var listening: [String] { SpeechLanguages.listening(saved: autoLanguages, preferred: language, auto: auto) }
 
     private func makeRecognizers() {
-        recognizers = Self.listeningLocales(preferred: language, auto: auto).compactMap { id in
-            SFSpeechRecognizer(locale: Locale(identifier: id)).map { (id, $0) }
-        }
+        recognizers = SpeechEars.recognizers(listening)
     }
 
     /// Listen in another language from your next sentence on. In Automatic
@@ -219,9 +194,10 @@ final class VoiceCall: NSObject {
         if phase == .listening { listen() }
     }
 
-    /// Picked on the call: Automatic, or one language only.
-    func setMode(auto on: Bool, language id: String? = nil) {
+    /// Picked on the call: Automatic (and which languages), or one language only.
+    func setMode(auto on: Bool, language id: String? = nil, languages: [String]? = nil) {
         if let id { language = id }
+        if let languages { autoLanguages = languages }
         auto = on
         guard !DemoMode.isOn else { return }
         makeRecognizers()
@@ -276,17 +252,16 @@ final class VoiceCall: NSObject {
         // The mic opens once the app is unlocked (see `held`).
         guard !held else { phase = .listening; return }
         stopListening()
-        let usable = recognizers.filter { $0.recognizer.isAvailable }
-        guard !usable.isEmpty else {
+        let turn = SpeechEars(recognizers)
+        guard !turn.isEmpty else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
         }
         heard = ""
-        let turn = usable.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
         ears = turn
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.feeder(turn.map(\.request)) { [weak self] v in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: turn.tapBlock { [weak self] v in
             Task { @MainActor in self?.level = v }
         })
         tapInstalled = true
@@ -297,99 +272,17 @@ final class VoiceCall: NSObject {
         }
         if phase == .speaking || phase == .thinking, haptics { Feedback.tap(.soft) }
         phase = .listening
-        for ear in turn {
-            ear.task = ear.recognizer.recognitionTask(with: ear.request, resultHandler: Self.handler { [weak self, weak ear] text, final, failed, confidence in
-                guard let self, let ear, self.ears.contains(where: { $0 === ear }) else { return }
-                if let text, !text.isEmpty {
-                    ear.text = text
-                    self.showBestGuess()
-                    if self.phase == .listening { self.waitForPause() }
-                }
-                if final || failed {
-                    ear.done = true
-                    if final { ear.confidence = confidence }
-                }
-                let allDone = self.ears.allSatisfy(\.done)
-                if self.deciding != nil {
-                    if allDone { self.decide() }
-                } else if self.phase == .listening, allDone, !self.heard.isEmpty {
-                    self.finishTurn()
-                }
-            })
-        }
-    }
-
-    /// While you talk: the words of whichever language looks right so far.
-    private func showBestGuess() {
-        heard = Self.pick(ears.map { ($0.locale, $0.text, $0.confidence) }, preferred: language)?.text ?? heard
-    }
-
-    /// Which recognizer heard you right: the one that was surer (Apple's
-    /// confidence, from its final result), nudged by the script it wrote in
-    /// (a Thai recognizer that heard Thai writes Thai letters; given English
-    /// it mostly writes Latin words) and, on a close call, the language you
-    /// spoke last. Mixed Thai and English goes to Thai, which keeps the
-    /// English words as they were said.
-    nonisolated static func pick(_ heard: [(locale: String, text: String, confidence: Float?)],
-                                 preferred: String) -> (locale: String, text: String)? {
-        let options = heard.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        guard let first = options.first else { return nil }
-        guard options.count > 1 else { return (first.locale, first.text) }
-        func score(_ o: (locale: String, text: String, confidence: Float?)) -> Float {
-            var s = o.confidence ?? 0.5
-            let thai = thaiShare(o.text)
-            if o.locale.hasPrefix("th") {
-                s += thai >= 0.3 ? 0.08 : -0.15
-            } else if thai > 0 {
-                s -= 0.2   // a non-Thai recognizer never writes Thai letters for real
+        turn.start { [weak self, weak turn] in
+            guard let self, let turn, self.ears === turn else { return }
+            if let guess = turn.best(preferred: self.language), guess.text != self.heard {
+                self.heard = guess.text
+                if self.phase == .listening { self.waitForPause() }
             }
-            if o.locale.prefix(2) == preferred.prefix(2) { s += 0.04 }
-            return s
-        }
-        let best = options.max { score($0) < score($1) }!
-        return (best.locale, best.text)
-    }
-
-    /// The share of letters in Thai script, 0 to 1.
-    nonisolated static func thaiShare(_ text: String) -> Double {
-        var thai = 0, letters = 0
-        for u in text.unicodeScalars where CharacterSet.letters.contains(u) {
-            letters += 1
-            if (0x0E00...0x0E7F).contains(u.value) { thai += 1 }
-        }
-        return letters == 0 ? 0 : Double(thai) / Double(letters)
-    }
-
-    /// Built outside the main actor: the audio engine calls it on its own thread.
-    private nonisolated static func feeder(_ reqs: [SFSpeechAudioBufferRecognitionRequest],
-                                           level: @escaping @Sendable (Float) -> Void) -> AVAudioNodeTapBlock {
-        var count = 0
-        return { buffer, _ in
-            for req in reqs { req.append(buffer) }
-            count += 1
-            // About five times a second: the loudness of this buffer.
-            guard count % 8 == 0, let data = buffer.floatChannelData?[0] else { return }
-            let n = Int(buffer.frameLength)
-            guard n > 0 else { return }
-            var sum: Float = 0
-            for i in 0..<n { sum += data[i] * data[i] }
-            level(min(1, (sum / Float(n)).squareRoot() * 8))
-        }
-    }
-
-    /// Speech recognition calls back on its own queue; hop to the main actor.
-    private nonisolated static func handler(_ onMain: @escaping @MainActor (String?, Bool, Bool, Float?) -> Void)
-        -> (SFSpeechRecognitionResult?, Error?) -> Void {
-        { result, error in
-            let text = result?.bestTranscription.formattedString
-            let final = result?.isFinal ?? false
-            let failed = error != nil
-            // Only a final result carries confidences.
-            var confidence: Float? = nil
-            if final, let segs = result?.bestTranscription.segments, !segs.isEmpty {
-                confidence = segs.map(\.confidence).reduce(0, +) / Float(segs.count)
+            if self.deciding != nil {
+                if turn.allDone { self.decide() }
+            } else if self.phase == .listening, turn.allDone, !self.heard.isEmpty {
+                self.finishTurn()
             }
-            Task { @MainActor in onMain(text, final, failed, confidence) }
         }
     }
 
@@ -412,7 +305,7 @@ final class VoiceCall: NSObject {
         guard phase == .listening else { return }
         silence?.cancel()
         silence = nil
-        if ears.count > 1, !ears.allSatisfy(\.done) {
+        if let ears, ears.count > 1, !ears.allDone {
             // Let each recognizer finish (that's when it says how sure it
             // is), for a moment at most, then pick.
             closeMic()
@@ -430,8 +323,8 @@ final class VoiceCall: NSObject {
 
     /// The turn is over: send what was heard, in the language it was heard in.
     private func decide() {
-        guard !ears.isEmpty, phase == .listening || phase == .thinking else { return }
-        let best = Self.pick(ears.map { ($0.locale, $0.text, $0.confidence) }, preferred: language)
+        guard let ears, !ears.isEmpty, phase == .listening || phase == .thinking else { return }
+        let best = ears.best(preferred: language)
         stopListening()
         let text = (best?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { listen(); return }
@@ -447,7 +340,7 @@ final class VoiceCall: NSObject {
     private func closeMic() {
         if engine.isRunning { engine.stop() }
         if tapInstalled { engine.inputNode.removeTap(onBus: 0); tapInstalled = false }
-        for ear in ears { ear.request.endAudio() }
+        ears?.endAudio()
     }
 
     private func stopListening() {
@@ -456,8 +349,8 @@ final class VoiceCall: NSObject {
         deciding?.cancel()
         deciding = nil
         closeMic()
-        for ear in ears { ear.task?.cancel() }
-        ears = []
+        ears?.cancel()
+        ears = nil
     }
 
     private func resumeListening() {
@@ -494,7 +387,7 @@ final class VoiceCall: NSObject {
         speaker = who
         saying = spoken
         phase = .speaking
-        let parts = Self.utterances(spoken, as: who, language: language, speed: speed, volume: volume)
+        let parts = Self.utterances(spoken, as: who, language: language, languages: listening, speed: speed, volume: volume)
         pendingUtterances = parts.count
         for u in parts { synth.speak(u) }
     }
@@ -530,9 +423,10 @@ final class VoiceCall: NSObject {
 
     /// A line read in stretches, each in a voice for its own language (see
     /// `segments`), with a breath before the first and after the last.
-    static func utterances(_ spoken: String, as who: String, language: String,
+    static func utterances(_ spoken: String, as who: String, language: String, languages: [String] = [],
                            speed: Double, volume: Double) -> [AVSpeechUtterance] {
-        let parts = segments(spoken, fallback: String(language.prefix(2)))
+        let languages = languages.isEmpty ? [language] : languages
+        let parts = SpeechLanguages.segments(spoken, languages: languages)
         guard parts.count > 1 else { return [utterance(spoken, as: who, language: language, speed: speed, volume: volume)] }
         return parts.enumerated().map { i, part in
             let u = utterance(part.text, as: who, language: language, speed: speed, volume: volume, lang: part.lang)
@@ -540,64 +434,6 @@ final class VoiceCall: NSObject {
             u.postUtteranceDelay = i == parts.count - 1 ? 0.3 : 0.05
             return u
         }
-    }
-
-    /// A reply split where its language changes: Thai (English words inside
-    /// a Thai sentence stay with it, as a Thai speaker would say them) and
-    /// English or other Latin-script sentences. Each stretch is read in a
-    /// voice for its language, so Thai is never read by an English voice.
-    nonisolated static func segments(_ text: String, fallback: String) -> [(text: String, lang: String)] {
-        enum Kind { case thai, latin, other }
-        func kind(_ word: Substring) -> Kind? {
-            var thai = false, latin = false, other = false
-            for u in word.unicodeScalars where CharacterSet.letters.contains(u) {
-                if (0x0E00...0x0E7F).contains(u.value) { thai = true }
-                else if u.value < 0x0250 { latin = true }
-                else { other = true }
-            }
-            if thai { return .thai }
-            if latin { return .latin }
-            return other ? .other : nil   // digits and punctuation go with what's around them
-        }
-        var runs: [(kind: Kind, words: [Substring])] = []
-        var leading: [Substring] = []   // numbers before the first word go with it
-        for word in text.split(whereSeparator: \.isWhitespace) {
-            guard let k = kind(word) ?? runs.last?.kind else { leading.append(word); continue }
-            if runs.last?.kind == k { runs[runs.count - 1].words.append(word) }
-            else { runs.append((k, leading + [word])); leading = [] }
-        }
-        guard runs.contains(where: { $0.kind == .thai }) else {
-            return text.isEmpty ? [] : [(text, latinLanguage(text, fallback: fallback))]
-        }
-        // A few English words between Thai ones belong to the Thai sentence.
-        for i in runs.indices where runs[i].kind == .latin && runs[i].words.count < 4 {
-            let thaiBefore = i > 0 && runs[i - 1].kind == .thai
-            let thaiAfter = i < runs.count - 1 && runs[i + 1].kind == .thai
-            if thaiBefore || thaiAfter { runs[i].kind = .thai }
-        }
-        var merged: [(kind: Kind, words: [Substring])] = []
-        for r in runs {
-            if merged.last?.kind == r.kind { merged[merged.count - 1].words += r.words } else { merged.append(r) }
-        }
-        return merged.map { r in
-            let t = r.words.joined(separator: " ")
-            switch r.kind {
-            case .thai: return (t, "th")
-            case .latin: return (t, latinLanguage(t, fallback: fallback))
-            case .other: return (t, NLLanguageRecognizer.dominantLanguage(for: t)?.rawValue ?? fallback)
-            }
-        }
-    }
-
-    /// English, unless the call's own language is another Latin-script one
-    /// (Spanish, German...) and the text reads like it. Short lines often
-    /// look like Dutch or Catalan to a detector, so nothing else is allowed.
-    private nonisolated static func latinLanguage(_ text: String, fallback: String) -> String {
-        guard fallback != "en", fallback != "th" else { return "en" }
-        let r = NLLanguageRecognizer()
-        r.languageConstraints = [.english, NLLanguage(rawValue: fallback)]
-        r.processString(text)
-        return r.dominantLanguage?.rawValue ?? "en"
     }
 
     /// A line in this companion's voice, at the speed and volume from Settings > Sound.
@@ -713,12 +549,7 @@ final class VoiceCall: NSObject {
     /// English voice skips Thai entirely); otherwise English or the call's
     /// own language, never a guess like Dutch for a short English line.
     private static func voice(for text: String, as who: String, language: String) -> AVSpeechSynthesisVoice? {
-        let code = String(language.prefix(2))
-        let lang: String
-        if thaiShare(text) > 0 { lang = "th" }
-        else if text.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) && $0.value >= 0x0250 }) {
-            lang = NLLanguageRecognizer.dominantLanguage(for: text)?.rawValue ?? code
-        } else { lang = latinLanguage(text, fallback: code) }
+        let lang = SpeechLanguages.segments(text, languages: [language]).first?.lang ?? String(language.prefix(2))
         return voice(as: who, language: lang)
     }
 
