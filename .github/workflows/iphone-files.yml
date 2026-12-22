@@ -63,10 +63,20 @@ jobs:
             [ "$(lipo -archs "$bin")" = arm64 ] || { echo "::error::$bin isn't arm64 only"; exit 1; }
             xcrun vtool -show-build "$bin" | grep -q 'platform IOS$' || { echo "::error::$bin isn't built for a real iPhone"; exit 1; }
           done
+          test -f "$APP/AppIcon60x60@2x.png" || { echo "::error::the app icon is missing"; exit 1; }
+          strings -a "$APP/${{ matrix.target }}" | grep -m1 -F 'https://lumina-ai-sooty-nine.vercel.app' || { echo "::error::no Lumina server address in the app"; exit 1; }
           mkdir -p Payload out
           ditto "$APP" "Payload/${{ matrix.target }}.app"
           zip -qry "out/${{ matrix.target }}.ipa" Payload
           ls -l out
+          # Unpack it again and sign a copy with no identity, inside out, as a
+          # sideloading tool does: this fails if the file can't be signed.
+          unzip -q "out/${{ matrix.target }}.ipa" -d try
+          for bundle in try/Payload/*.app/PlugIns/*.appex try/Payload/*.app; do
+            [ -d "$bundle" ] || continue
+            codesign --force --sign - "$bundle"
+            codesign --verify --strict --verbose "$bundle"
+          done
 
       - uses: actions/upload-artifact@v4
         with:
