@@ -239,6 +239,25 @@ extension ReplyRunner {
 
 // MARK: - While the app is closed
 
+/// The few seconds iOS gives an app that has just left the screen.
+@MainActor
+final class ExtraTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+    var isOn: Bool { id != .invalid }
+
+    init() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "reply") { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+    }
+
+    func end() {
+        guard isOn else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 /// iOS holds these requests itself while the app is suspended, or was
 /// closed by the system, and wakes it for a moment when one ends:
 /// - watch: waits for a reply (GET /api/chat?wait=) and shows a notification.

@@ -215,9 +215,7 @@ extension ConversationStore {
         let queued = pendingMessages.compactMap { p in p.message.replyId.flatMap { isWaitingHere(p.message) ? outbox.items[$0] : nil } }
         guard !waiting.isEmpty || !queued.isEmpty else { return }
 
-        var job = UIBackgroundTaskIdentifier.invalid
-        let end = { if job != .invalid { UIApplication.shared.endBackgroundTask(job); job = .invalid } }
-        job = UIApplication.shared.beginBackgroundTask(withName: "reply", expirationHandler: end)
+        let extra = ExtraTime()
         Task {
             if ServerReplies.supported {
                 // Offline the old token has to do; if it runs out first, the message goes out at the next start.
@@ -233,8 +231,8 @@ extension ConversationStore {
                     }
                 }
             }
-            while isStreaming, job != .invalid { try? await Task.sleep(for: .seconds(0.5)) }
-            end()
+            while isStreaming, extra.isOn { try? await Task.sleep(for: .seconds(0.5)) }
+            extra.end()
         }
     }
 
