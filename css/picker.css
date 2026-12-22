@@ -47,7 +47,7 @@
   padding: 14px 14px 12px;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: top left;
   opacity: 0;

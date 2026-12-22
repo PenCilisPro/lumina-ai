@@ -249,5 +249,8 @@ body.landing-body {
 
 @media (max-width: 420px) {
   .landing-nav .btn-ghost { padding: 0 10px; }
+  .landing-nav .btn, .landing-nav .brand { white-space: nowrap; }
+  /* no room for three: "I already have an account" is right below */
+  .landing-nav-actions [data-install-app]:not([hidden]) ~ .btn-ghost { display: none; }
   .hero-ctas .btn-lg { width: 100%; }
 }

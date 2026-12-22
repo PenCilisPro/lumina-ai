@@ -391,7 +391,7 @@
 }
 
 /* An open dropdown must paint above everything after it. Two things trap
-   it in a stacking context: glass rows (backdrop-filter, css/glass.css)
+   it in a stacking context: glass rows (backdrop-filter, css/phone.css)
    and sections (their riseIn animation keeps a transform, motion.css).
    Lift the row and the section whose menu is open. */
 .setting-row:has(.dd-menu:not([hidden])),

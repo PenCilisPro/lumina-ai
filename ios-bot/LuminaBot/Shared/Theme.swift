@@ -1,5 +1,6 @@
-// Copied from ios/Lumina/Views/Theme.swift (from PR 9, ios-quiet-standard) for Lumina Bot.
-// Keep the two in step when one changes.
+// Both iPhone apps carry this file and it must be the same in each:
+// ios/Lumina/Views/Theme.swift and ios-bot/LuminaBot/Shared/Theme.swift.
+// The colors match css/themes.css. test/one-look.test.js checks both.
 
 import SwiftUI
 import UIKit
@@ -7,7 +8,7 @@ import UIKit
 /// The website's themes and accents (css/themes.css, js/themes.js),
 /// translated to SwiftUI. RootView rebuilds the screen when they change.
 enum Theme {
-    struct Palette {
+    struct Palette: Equatable {
         let app: UInt32, background: UInt32, bubble: UInt32
         let text: UInt32, textSecondary: UInt32, muted: UInt32
         /// Border tint (white on dark themes) and its opacity.
@@ -26,22 +27,38 @@ enum Theme {
     ]
 
     private static let palettes: [String: Palette] = [
-        "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0x9b9b9b, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
-        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x76767c, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
-        "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x62857f, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
-        "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x7670a3, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
-        "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x6e6e6e, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
+        "lumina-dark": Palette(app: 0x171717, background: 0x212121, bubble: 0x2f2f2f, text: 0xececec, textSecondary: 0xb4b4b4, muted: 0xa3a3a3, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.17, dark: true),
+        "midnight": Palette(app: 0x000000, background: 0x000000, bubble: 0x1c1c1e, text: 0xf2f2f2, textSecondary: 0xa1a1a6, muted: 0x8e8e94, edgeBase: 0xffffff, edgeAlpha: 0.10, strongAlpha: 0.18, dark: true),
+        "aurora": Palette(app: 0x0c1517, background: 0x101d20, bubble: 0x163036, text: 0xdcefe9, textSecondary: 0x9ab8b2, muted: 0x7fa39c, edgeBase: 0x94e9d2, edgeAlpha: 0.12, strongAlpha: 0.22, dark: true),
+        "deep-space": Palette(app: 0x0d0b16, background: 0x14111f, bubble: 0x221c38, text: 0xeae6fb, textSecondary: 0xaaa2d4, muted: 0x9089be, edgeBase: 0xa78bfa, edgeAlpha: 0.13, strongAlpha: 0.24, dark: true),
+        "light": Palette(app: 0xf9f9f9, background: 0xffffff, bubble: 0xf0f0f0, text: 0x0d0d0d, textSecondary: 0x5d5d5d, muted: 0x696969, edgeBase: 0x0d0d0d, edgeAlpha: 0.09, strongAlpha: 0.18, dark: false)
     ]
 
-    private(set) static var palette = palettes["lumina-dark"]!
-    private(set) static var accentA: UInt32 = 0x3b82f6
-    private(set) static var accentB: UInt32 = 0x8b5cf6
+    /// The chosen palette and accent live in an observable object, so every
+    /// view that reads a Theme color redraws the moment the theme changes:
+    /// open sheets and pushed screens included, without rebuilding the
+    /// screen the person is on.
+    @Observable
+    final class Live: @unchecked Sendable {
+        var palette = Theme.palettes["lumina-dark"]!
+        var accentA: UInt32 = 0x3b82f6
+        var accentB: UInt32 = 0x8b5cf6
+    }
+    static let state = Live()
+
+    static var palette: Palette { state.palette }
+    static var accentA: UInt32 { state.accentA }
+    static var accentB: UInt32 { state.accentB }
+
+    /// A theme's palette without choosing it (for Settings' swatches).
+    static func preview(_ id: String) -> Palette { palettes[id] ?? palettes["lumina-dark"]! }
 
     static func apply(theme: String, accent: String) {
-        palette = palettes[theme] ?? palettes["lumina-dark"]!
+        let p = palettes[theme] ?? palettes["lumina-dark"]!
         let a = accents.first { $0.id == accent } ?? accents[0]
-        accentA = a.a
-        accentB = a.b
+        if state.palette != p { state.palette = p }
+        if state.accentA != a.a { state.accentA = a.a }
+        if state.accentB != a.b { state.accentB = a.b }
     }
 
     static var isDark: Bool { palette.dark }
@@ -73,8 +90,15 @@ enum Theme {
         LinearGradient(colors: [accent, accentSecondary], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    /// The user's bubble: the accent mixed into the background.
-    static var bubble: Color { Color(hex: mix(accentA, palette.background, palette.dark ? 0.18 : 0.12)) }
+    /// Your own message, in every Lumina app: the accent mixed into the
+    /// background, strong enough to stand out from it (css/themes.css --bubble).
+    static var bubble: Color { Color(hex: mix(accentA, palette.background, palette.dark ? 0.42 : 0.18)) }
+    /// Tags and links inside your own bubble, where the plain accent is too dim.
+    static var onBubble: Color { Color(hex: palette.dark ? mix(accentA, 0xffffff, 0.35) : mix(accentA, 0x000000, 0.7)) }
+
+    /// The hint in an empty text box. The system's own is about 2:1 on these
+    /// backgrounds; this one is at least 4.5:1 in every theme.
+    static var placeholder: Color { muted }
 
     /// Text on the send button (inverse of the theme).
     static var onText: Color { palette.dark ? .black : .white }
@@ -86,6 +110,13 @@ enum Theme {
     }
 }
 
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xff) / 255,
+                  green: Double((hex >> 8) & 0xff) / 255,
+                  blue: Double(hex & 0xff) / 255)
+    }
+}
 
 /// The screen's background. "Quiet Standard" (DESIGN.md): one flat
 /// theme color, no glow, so the conversation is the only thing to look at.
@@ -115,9 +146,66 @@ struct FrostedGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// Lumina's glass, in the style of Claude Duet's bars: real Liquid Glass on
+/// iOS 26, tinted part of the way toward the theme's surface so it reads as a
+/// calm dark (or light) panel while what scrolls under it still bends through,
+/// with a thin rim that catches light along the top and a soft shadow under it.
+/// Before iOS 26: a blurred material with the same tint, rim and shadow.
+/// Used by the tab bar, the composer and the menus that open from it.
+struct DuetGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var fill: Color = Theme.raised
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        let dark = Theme.isDark
+        let rim = LinearGradient(colors: dark
+                                 ? [.white.opacity(0.17), .white.opacity(0.04)]
+                                 : [.white.opacity(0.95), .black.opacity(0.07)],
+                                 startPoint: .top, endPoint: .bottom)
+        if #available(iOS 26.0, *) {
+            let glass = Glass.regular.tint(fill.opacity(dark ? 0.62 : 0.58))
+            content
+                .glassEffect(interactive ? glass.interactive() : glass, in: shape)
+                .overlay { shape.strokeBorder(rim, lineWidth: 0.75).allowsHitTesting(false) }
+                .shadow(color: .black.opacity(dark ? 0.32 : 0.08), radius: 18, y: 8)
+        } else {
+            content
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        shape.fill(fill.opacity(dark ? 0.74 : 0.66))
+                    }
+                    .shadow(color: .black.opacity(dark ? 0.3 : 0.08), radius: 18, y: 8)
+                }
+                .overlay { shape.strokeBorder(rim, lineWidth: 0.75).allowsHitTesting(false) }
+        }
+    }
+}
+
+/// The composer's and menus' glass: now the same Claude Duet-style glass as
+/// the tab bar (the name is kept so call sites don't change).
+struct QuietGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var fill: Color = Theme.raised
+    var interactive = false
+
+    func body(content: Content) -> some View {
+        content.modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
+    }
+}
+
 extension View {
     func glass<S: InsettableShape>(_ shape: S, tint: Double = 0.52) -> some View {
         modifier(FrostedGlass(shape: shape, tint: tint))
+    }
+
+    func quietGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
+        modifier(QuietGlass(shape: shape, fill: fill, interactive: interactive))
+    }
+
+    func duetGlass<S: InsettableShape>(_ shape: S, fill: Color = Theme.raised, interactive: Bool = false) -> some View {
+        modifier(DuetGlass(shape: shape, fill: fill, interactive: interactive))
     }
 
     /// A round, outlined icon button like the composer's +.
@@ -198,12 +286,37 @@ struct GhostButtonStyle: ButtonStyle {
 extension View {
     /// Sheet backgrounds: iOS 26 draws its own (Liquid Glass at partial
     /// heights), so leave it alone there; earlier iOS gets the theme color.
-    @ViewBuilder func sheetBackground() -> some View {
-        if #available(iOS 26.0, *) {
-            self
-        } else {
-            self.background(Theme.background)
-        }
+    /// Every sheet takes the theme's own background (Midnight's black,
+    /// Light's white), on every iOS version, instead of the system's grey
+    /// glass.
+    func sheetBackground() -> some View {
+        self
+            .background { Theme.background.ignoresSafeArea() }
+            .presentationBackground(Theme.background)
+    }
+
+    /// A sheet in the chosen theme: its background, accent and light or dark.
+    func themedSheet() -> some View {
+        self
+            .presentationBackground(Theme.background)
+            .tint(Theme.accent)
+            .preferredColorScheme(Theme.scheme)
+    }
+
+    /// System lists and forms (Settings, Schedule, pickers) in the theme's
+    /// colors instead of iPhone's grey: the theme background behind, and
+    /// the theme's surface behind each row. Rows take their color from
+    /// `themedRows()` on each Section.
+    func themedList() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background { Theme.background.ignoresSafeArea() }
+            .tint(Theme.accent)
+    }
+
+    /// The row color for a Section (or a single row) in a themed list.
+    func themedRows() -> some View {
+        listRowBackground(Theme.surface)
     }
 }
 
