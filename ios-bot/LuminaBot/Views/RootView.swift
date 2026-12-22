@@ -41,6 +41,10 @@ struct RootView: View {
     /// The bar hides while typing, so the message box sits on the keyboard.
     @State private var keyboardUp = false
 
+    /// A to-do's chat has its message box where the bar would be; the back
+    /// button leads to the bar again.
+    private var inTaskChat: Bool { nav.tab == .tasks && !nav.taskPath.isEmpty }
+
     init() {
         // BotTabBar replaces the system bar on every screen, pushed pages too.
         UITabBar.appearance().isHidden = true
@@ -55,20 +59,21 @@ struct RootView: View {
                 .modifier(BarRoom(hidden: keyboardUp))
                 .tag(BotTab.bot)
             TasksView()
-                .modifier(BarRoom(hidden: keyboardUp))
+                .modifier(BarRoom(hidden: keyboardUp || inTaskChat))
                 .tag(BotTab.tasks)
             SettingsView()
                 .modifier(BarRoom(hidden: keyboardUp))
                 .tag(BotTab.you)
         }
         .overlay(alignment: .bottom) {
-            if !keyboardUp {
+            if !keyboardUp && !inTaskChat {
                 BotTabBar(selected: nav.tab, badge: { $0 == .tasks ? todos.dueNow : 0 }) { nav.tab = $0 }
                     .padding(.bottom, 2)
                     .transition(.opacity.combined(with: .offset(y: 12)))
             }
         }
         .animation(.easeOut(duration: 0.2), value: keyboardUp)
+        .animation(.easeOut(duration: 0.2), value: inTaskChat)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
         }

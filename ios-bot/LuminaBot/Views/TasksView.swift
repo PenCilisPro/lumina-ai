@@ -187,6 +187,18 @@ struct TodoEditor: View {
             Form {
                 TextField("What needs doing?", text: $title, axis: .vertical)
                     .focused($focused)
+                if let item, nav.taskPath != [item.id] {
+                    Section {
+                        Button {
+                            save()
+                            nav.tab = .tasks
+                            nav.taskPath = [item.id]
+                        } label: {
+                            Label("Talk to \(companions.active.name) about this", systemImage: "bubble.left")
+                        }
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
                 Section {
                     Toggle("Due", isOn: $hasDue.animation())
                     if hasDue {
@@ -198,18 +210,6 @@ struct TodoEditor: View {
                 } footer: {
                     if hasDue && remind {
                         Text(allDay ? "You'll get a notification at 9:00 that day." : "You'll get a notification at that time.")
-                    }
-                }
-                if let item, nav.taskPath != [item.id] {
-                    Section {
-                        Button {
-                            save()
-                            nav.tab = .tasks
-                            nav.taskPath = [item.id]
-                        } label: {
-                            Label("Talk to \(companions.active.name) about this", systemImage: "bubble.left")
-                        }
-                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
                 Section {
