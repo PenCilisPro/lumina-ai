@@ -376,3 +376,25 @@
 376|Noch keine Lumina-Code-Sitzungen.
 377|Neue Sitzung (/clear)
 378|Neue Sitzung starten
+379|Keine Verbindung. Wird automatisch gesendet, sobald du wieder online bist.
+380|Wartet auf das Senden. Lumina versucht es von selbst weiter.
+381|Wartet darauf, von deinem anderen Gerät gesendet zu werden.
+382|Nicht senden
+383|Antwort wird geladen…
+384|Keine Verbindung. Lumina schreibt noch weiter, und die Antwort ist hier, wenn du zurück bist.
+385|Lumina schreibt noch. Du kannst die App schließen.
+386|Diese Antwort wurde vorzeitig beendet.
+387|Diese Antwort wurde unterbrochen
+388|Lumina wurde geschlossen, bevor die Antwort fertig war. Versuche es erneut.
+389|Lumina konnte diese Antwort nicht fertigstellen
+390|Du bist offline. Du kannst deine Chats lesen, und Nachrichten werden gesendet, wenn du zurück bist.
+391|Benachrichtigung erhalten, wenn eine Antwort fertig ist, auch wenn Lumina geschlossen ist?
+392|Nicht jetzt
+393|Einschalten
+394|Benachrichtigungen sind an.
+395|Bescheid geben, wenn eine Antwort fertig ist
+396|Antworten werden auch fertig, wenn Lumina geschlossen ist. Erhalte eine Benachrichtigung, wenn eine bereit ist.
+397|Um sie auf dem iPhone zu erhalten, füge Lumina zum Home-Bildschirm hinzu (Teilen, dann „Zum Home-Bildschirm“) und öffne es von dort.
+398|Benachrichtigungen sind für Lumina blockiert. Erlaube sie zuerst in den Browser- oder Systemeinstellungen.
+399|Lumina antwortet
+400|Neue Antwort

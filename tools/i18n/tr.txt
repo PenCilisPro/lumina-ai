@@ -376,3 +376,25 @@
 376|Henüz Lumina Code oturumu yok.
 377|Yeni oturum (/clear)
 378|Yeni bir oturum başlat
+379|Bağlantı yok. Tekrar çevrimiçi olduğunda kendiliğinden gönderilir.
+380|Gönderilmeyi bekliyor. Lumina kendiliğinden denemeye devam ediyor.
+381|Diğer cihazından gönderilmeyi bekliyor.
+382|Gönderme
+383|Bu yanıt alınıyor…
+384|Bağlantı yok. Lumina hâlâ yazıyor, döndüğünde yanıt burada olacak.
+385|Lumina hâlâ yazıyor. Uygulamayı kapatabilirsin.
+386|Bu yanıt yarıda kesildi.
+387|Bu yanıt kesintiye uğradı
+388|Lumina bitirmeden kapatıldı. Tekrar dene.
+389|Lumina bu yanıtı tamamlayamadı
+390|Çevrimdışısın. Sohbetlerini okuyabilirsin, mesajlar döndüğünde gönderilir.
+391|Lumina kapalıyken bile bir yanıt hazır olduğunda bildirim almak ister misin?
+392|Şimdi değil
+393|Aç
+394|Bildirimler açık.
+395|Yanıt hazır olduğunda bana haber ver
+396|Lumina kapalıyken de yanıtlar tamamlanır. Biri hazır olduğunda bildirim al.
+397|iPhone'da almak için Lumina'yı Ana Ekran'a ekle (Paylaş, ardından Ana Ekrana Ekle) ve oradan aç.
+398|Lumina için bildirimler engellenmiş. Önce tarayıcı veya sistem ayarlarından izin ver.
+399|Lumina yanıtlıyor
+400|Yeni yanıt

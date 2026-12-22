@@ -289,6 +289,17 @@ body[data-view="bot"] .conversation-list { display: none; }
   transition: opacity 0.14s ease;
 }
 
+/* a reply being written in this chat; a finished one you haven't opened */
+.conv-live, .conv-new {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+.conv-live { animation: pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .conv-live { animation: none; } }
+
 .conv-item:hover .conv-menu-btn,
 .conv-menu-btn:focus-visible { opacity: 1; }
 .conv-menu-btn:hover { background: var(--bg-hover); color: var(--text-primary); }

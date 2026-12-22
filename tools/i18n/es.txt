@@ -376,3 +376,25 @@
 376|Aún no hay sesiones de Lumina Code.
 377|Nueva sesión (/clear)
 378|Empezar una sesión nueva
+379|Sin conexión. Se enviará solo cuando vuelvas a estar en línea.
+380|Esperando para enviar. Lumina lo sigue intentando solo.
+381|Esperando a que se envíe desde tu otro dispositivo.
+382|No enviar
+383|Obteniendo esta respuesta…
+384|Sin conexión. Lumina sigue escribiendo y la respuesta estará aquí cuando vuelvas.
+385|Lumina sigue escribiendo. Puedes cerrar la app.
+386|Esta respuesta se cortó antes de terminar.
+387|Esta respuesta se interrumpió
+388|Lumina se cerró antes de terminar. Inténtalo de nuevo.
+389|Lumina no pudo terminar esta respuesta
+390|No tienes conexión. Puedes leer tus chats, y los mensajes se enviarán cuando vuelvas.
+391|¿Recibir una notificación cuando una respuesta esté lista, incluso con Lumina cerrado?
+392|Ahora no
+393|Activar
+394|Las notificaciones están activadas.
+395|Avisarme cuando una respuesta esté lista
+396|Las respuestas terminan aunque Lumina esté cerrado. Recibe una notificación cuando una esté lista.
+397|Para recibirlas en el iPhone, añade Lumina a la pantalla de inicio (Compartir y luego Añadir a pantalla de inicio) y ábrelo desde ahí.
+398|Las notificaciones están bloqueadas para Lumina. Permítelas primero en los ajustes del navegador o del sistema.
+399|Lumina está respondiendo
+400|Nueva respuesta

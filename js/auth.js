@@ -85,6 +85,16 @@
     }
   }
 
+  /* Offline with an expired sign-in: supabase-js can't renew it and answers
+     "no session", but keeps it on the device (a rejected one is removed).
+     Good enough to read the chats saved here; nothing can be sent with it. */
+  function keptSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(client.auth.storageKey) || "null");
+      return s && s.user && s.refresh_token ? s : null;
+    } catch (e) { return null; }
+  }
+
   /* ---------------- friendly error messages ---------------- */
 
   function friendlyError(err) {
@@ -302,6 +312,7 @@
         }
         applyProfileUI(event === "SIGNED_OUT" ? null : sess);
       });
+      if (!session) session = keptSession();
       if (!session && gatingEnabled()) {
         location.replace(LANDING_PAGE + "?next=" + encodeURIComponent(location.pathname + location.search));
         return null;

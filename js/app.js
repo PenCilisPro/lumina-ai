@@ -78,6 +78,8 @@
       '<div class="conv-item' + active + '" data-id="' + conv.id + '" role="button" tabindex="0" aria-label="' + title + '">' +
         pin +
         '<span class="conv-title">' + title + "</span>" +
+        (src !== CHAT_SRC ? "" : LM.chat.isRunning(conv.id) ? '<span class="conv-live" role="img" aria-label="Lumina is replying" title="Lumina is replying"></span>'
+          : LM.chat.isFresh(conv.id) ? '<span class="conv-new" role="img" aria-label="New reply" title="New reply"></span>' : "") +
         snippet +
         '<button type="button" class="conv-menu-btn" data-menu="' + conv.id + '" aria-label="Conversation options" aria-haspopup="menu">' +
           '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>' +

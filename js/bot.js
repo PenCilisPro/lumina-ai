@@ -56,6 +56,7 @@
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && Array.isArray(parsed.bots)) {
         state.bots = parsed.bots;
+        state.bots.forEach(function (b) { b.messages.forEach(function (m) { delete m.streaming; }); });
         state.activeId = parsed.activeId || (state.bots[0] && state.bots[0].id) || null;
       }
     } catch (e) {
@@ -296,17 +297,22 @@
     return wrap;
   }
 
+  function tr(s) { return ui_escape(LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s); }
+
   function assistantInner(msg) {
     if (msg.streaming && !msg.content) {
       return '<div class="thinking-status" role="status">' +
         '<span class="thinking-dot"></span> typing<span class="dots"><span>.</span><span>.</span><span>.</span></span>' +
         "</div>";
     }
+    if (msg.pending === "queued" && !msg.streaming) {
+      return '<div class="reply-wait msg-queued" role="status"><span>' + tr("No connection. This sends by itself when you're back online.") + "</span></div>";
+    }
     let html = msg.content ? LM.markdown.render(msg.content) : "";
     if (msg.error) {
       html += '<div class="msg-error" role="alert">' +
-        "<strong>" + ui_escape(msg.error.title) + "</strong>" +
-        "<p>" + ui_escape(msg.error.detail) + "</p></div>";
+        "<strong>" + tr(msg.error.title) + "</strong>" +
+        "<p>" + tr(msg.error.detail) + "</p></div>";
     }
     if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     return html;
@@ -368,58 +374,117 @@
     if (state.skills) state.skills.render();
   }
 
-  async function runAssistant(profile) {
-    const aiMsg = { id: LM.ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true };
-    profile.messages.push(aiMsg);
-    appendMsg(profile, aiMsg);
+  /* Replies go on without the page (js/replies.js): the message carries
+     replyId and `pending` until it has its answer. "sent": the server has
+     it. "queued": it waits here for a connection. `again` picks one up.  */
+  async function runAssistant(profile, again) {
+    const R = LM.replies;
+    const aiMsg = again || { id: LM.ui.uid(), role: "assistant", content: "", createdAt: Date.now(), replyId: R.uuid() };
+    let follow = !!again && again.pending === "sent";
+    if (!again) {
+      /* still waiting to go out: one reply answers both messages */
+      profile.messages = profile.messages.filter(function (m) {
+        if (m.pending === "queued") R.stop(m.replyId);
+        return m.pending !== "queued";
+      });
+      profile.messages.push(aiMsg);
+    }
+    const model = LM.ai.resolveModelId(modelName());
+    const known = R.supported();
+    const wait = function () { aiMsg.pending = "queued"; aiMsg.content = ""; };
+    if (!follow && R.offline()) {
+      wait();
+      save();
+      if (profile === activeBot()) renderChat();
+      renderList();
+      return;
+    }
+    aiMsg.streaming = true;
+    aiMsg.pending = "sent";
+    save();
+    if (profile === activeBot()) { if (again || els.messages.querySelector(".msg-queued")) renderChat(); else appendMsg(profile, aiMsg); }
     setGenerating(true);
 
     state.userAborted = false;
+    state.replyId = aiMsg.replyId;
     state.controller = new AbortController();
     let timedOut = false;
-    const timeoutId = setTimeout(function () {
+    let owned = follow;
+    const timeoutId = follow ? 0 : setTimeout(function () {
       timedOut = true;
       state.controller.abort();
     }, LM.config.requestTimeout);
+    const stopped = function () {
+      aiMsg.stopped = true;
+      if (!aiMsg.content) aiMsg.error = { title: "Stopped", detail: "You stopped " + profile.name + " mid-reply." };
+    };
 
     try {
-      await LM.ai.stream({
-        messages: await buildPayload(profile),
-        model: LM.ai.resolveModelId(modelName()),
-        thinking: settings().ai.thinking || LM.config.defaults.thinking,
-        temperature: settings().ai.temperature,
-        maxTokens: LM.config.maxTokens,
-        stream: true,
-        signal: state.controller.signal,
-        onDelta: function (t) {
-          aiMsg.content += t;
-          scheduleRender(profile, aiMsg);
-        }
-      });
-      if (LM.account) LM.account.noteMessage(LM.ai.resolveModelId(modelName()), !!aiMsg.content);
-      aiMsg.streaming = false;
-      if (!aiMsg.content) {
-        aiMsg.error = { title: "No reply", detail: profile.name + " went quiet. Try sending that again." };
+      if (!follow) {
+        let continues = false;
+        const got = await LM.ai.stream({
+          messages: await buildPayload(Object.assign({}, profile, { messages: profile.messages.filter(function (m) { return m !== aiMsg; }) })),
+          model: model,
+          thinking: settings().ai.thinking || LM.config.defaults.thinking,
+          temperature: settings().ai.temperature,
+          maxTokens: LM.config.maxTokens,
+          stream: true,
+          reply: { id: aiMsg.replyId, conversation: profile.id, title: profile.name, app: "bot", source: R.source() },
+          signal: state.controller.signal,
+          onOwned: function (yes) { owned = yes; R.noteSupport(yes); },
+          onStatus: function (s) { if (s === "continues") continues = true; },
+          onDelta: function (t) {
+            aiMsg.content += t;
+            scheduleRender(profile, aiMsg);
+          }
+        });
+        follow = owned && (continues || !!(got && got.ended === false));
+        if (!follow && LM.account) LM.account.noteMessage(model, !!aiMsg.content);
       }
     } catch (err) {
-      aiMsg.streaming = false;
-      if (err.name === "AbortError" && state.userAborted && !timedOut) {
-        aiMsg.stopped = true;
-        if (!aiMsg.content) {
-          aiMsg.error = { title: "Stopped", detail: "You stopped " + profile.name + " mid-reply." };
-        }
-      } else {
-        const d = err.luminaDescribe || LM.ai.describeError(err);
-        aiMsg.error = d.friendly;
+      if (err.name === "AbortError" && state.userAborted && !timedOut) stopped();
+      else if (owned || /"reply_exists"/.test(err.body || "") || (timedOut && known)) follow = true;
+      else if (err.kind === "network" && (known || R.offline())) wait();
+      else aiMsg.error = (err.luminaDescribe || LM.ai.describeError(err)).friendly;
+    }
+    clearTimeout(timeoutId);
+
+    if (follow) {
+      if (timedOut) state.controller = new AbortController();
+      const row = await R.follow(aiMsg.replyId, function (r) {
+        if (r.content && r.content.length > aiMsg.content.length) { aiMsg.content = r.content; scheduleRender(profile, aiMsg); }
+      }, state.controller.signal);
+      if (state.userAborted) stopped();
+      else if (!row) aiMsg.error = { title: "This reply was interrupted", detail: "Lumina was closed before it finished. Try again." };
+      else {
+        if (row.content) aiMsg.content = row.content;
+        if (row.status === "stopped") stopped();
+        if (row.status === "failed") aiMsg.error = { title: "Lumina couldn't finish this reply", detail: row.error || "Try again. This message didn't use any of your limit." };
+        owned = true;
       }
-    } finally {
-      clearTimeout(timeoutId);
-      state.controller = null;
-      setGenerating(false);
-      refreshMsg(profile, aiMsg);
-      profile.updatedAt = Date.now();
-      save();
-      renderList(); /* refresh preview line in the sidebar */
+    }
+
+    aiMsg.streaming = false;
+    state.controller = null;
+    state.replyId = null;
+    setGenerating(false);
+    if (aiMsg.pending === "sent") {
+      delete aiMsg.pending;
+      if (!aiMsg.content && !aiMsg.error) aiMsg.error = { title: "No reply", detail: profile.name + " went quiet. Try sending that again." };
+      if (owned) R.ended({ id: aiMsg.replyId, conversation: "", title: profile.name, body: aiMsg.content, ok: !aiMsg.error });
+    } else setTimeout(resume, 15000);                    /* unreachable, but not offline */
+    refreshMsg(profile, aiMsg);
+    profile.updatedAt = Date.now();
+    save();
+    renderList(); /* refresh preview line in the sidebar */
+  }
+
+  /* unfinished replies: on start, and when the connection returns */
+  async function resume() {
+    for (const b of state.bots.slice()) {
+      const m = b.messages.find(function (x) { return x.pending; });
+      if (!m || state.generating || (m.pending === "queued" && LM.replies.offline())) continue;
+      await LM.replies.lock(m.replyId, function () { return runAssistant(b, m); });
     }
   }
 
@@ -458,6 +523,7 @@
   function stop() {
     if (state.controller) {
       state.userAborted = true;
+      if (state.replyId) LM.replies.stop(state.replyId);
       state.controller.abort();
     }
   }
@@ -643,6 +709,7 @@
     renderChat();
     refreshSendButton();
 
+    window.addEventListener("online", resume);
     els.newBtn.addEventListener("click", openModal);
     els.emptyNew.addEventListener("click", openModal);
     els.modalCreate.addEventListener("click", createBot);
@@ -729,6 +796,7 @@
   bot.init = init;
   bot.openFiles = function () { if (state.tray && activeBot()) state.tray.open(); };
   bot.onVisible = onVisible;
+  bot.start = resume;   /* once signed in */
   bot.stop = stop;
 
   LM.bot = bot;

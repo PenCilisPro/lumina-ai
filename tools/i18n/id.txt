@@ -376,3 +376,25 @@
 376|Belum ada sesi Lumina Code.
 377|Sesi baru (/clear)
 378|Mulai sesi baru
+379|Tidak ada koneksi. Ini terkirim sendiri saat kamu kembali online.
+380|Menunggu dikirim. Lumina terus mencoba sendiri.
+381|Menunggu dikirim dari perangkatmu yang lain.
+382|Jangan kirim
+383|Mengambil balasan ini…
+384|Tidak ada koneksi. Lumina masih menulis dan balasannya akan ada di sini saat kamu kembali.
+385|Lumina masih menulis. Kamu boleh menutup aplikasi.
+386|Balasan ini terpotong.
+387|Balasan ini terhenti
+388|Lumina ditutup sebelum selesai. Coba lagi.
+389|Lumina tidak bisa menyelesaikan balasan ini
+390|Kamu sedang offline. Kamu tetap bisa membaca obrolan, dan pesan terkirim saat kamu kembali.
+391|Dapatkan notifikasi saat balasan siap, meski Lumina ditutup?
+392|Nanti saja
+393|Aktifkan
+394|Notifikasi aktif.
+395|Beri tahu saya saat balasan siap
+396|Balasan tetap selesai meski Lumina ditutup. Dapatkan notifikasi saat balasan siap.
+397|Untuk mendapatkannya di iPhone, tambahkan Lumina ke Layar Utama (Bagikan, lalu Tambahkan ke Layar Utama) dan buka dari sana.
+398|Notifikasi untuk Lumina diblokir. Izinkan dulu di pengaturan browser atau sistem.
+399|Lumina sedang membalas
+400|Balasan baru

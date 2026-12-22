@@ -250,6 +250,12 @@
           </div>
         </div>
 
+        <div id="reply-notify" class="reply-notify" role="status" hidden>
+          <span>Get a notification when a reply is ready, even with Lumina closed?</span>
+          <button type="button" class="msg-wait-btn" data-notify="off">Not now</button>
+          <button type="button" class="msg-wait-btn on" data-notify="on">Turn on</button>
+        </div>
+
         <p class="composer-disclaimer">
           Lumina can make mistakes. Check important info.
           <span id="api-note"></span>
@@ -479,6 +485,7 @@
   <script src="js/skills.js"></script>
   <script src="js/plugins.js"></script>
   <script src="js/skills-ui.js"></script>
+  <script src="js/replies.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/themes.js"></script>
   <script src="js/markdown.js"></script>
@@ -521,7 +528,7 @@
         }
       } catch (e) { /* storage blocked */ }
       LM.account.init(session);
-      Promise.resolve(session).then(function () { LM.sync.start(); });
+      Promise.resolve(session).then(function (s) { LM.sync.start(); if (s || !LM.auth.isConfigured()) { LM.chat.start(); LM.bot.start(); } });
     })();
   </script>
 </body>

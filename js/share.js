@@ -94,7 +94,7 @@
       conversationId: conv.id,
       title: conv.title || "",
       model: conv.model || "",
-      messages: (conv.messages || []).filter(function (m) { return !m.streaming; }).map(function (m) {
+      messages: (conv.messages || []).filter(function (m) { return !m.streaming && !m.pending; }).map(function (m) {
         return {
           role: m.role,
           content: typeof m.content === "string" ? m.content : "",
