@@ -1,0 +1,15 @@
+ok    markdown
+ok    only code reads nothing
+ok    english
+ok    thai
+ok    english words stay in a thai sentence
+ok    thai then an english sentence
+ok    only the last stretch ends the line
+ok    german
+ok    japanese
+ok    a short line follows the reply
+ok    the button shows it's reading
+note  read aloud finished by itself after 5.1 s
+ok    stop clears it
+SELFTEST PASS
+com.example.lumina: 6519
