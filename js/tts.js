@@ -160,7 +160,7 @@
   /* loads Lumina's own voice, or downloads it the first time */
   function warm(langs) {
     if (!bridge || !own) return;
-    langs.map(two).forEach(function (l) { if (own[l]) bridge[ready(l) ? "warm" : "prepare"](l); });
+    langs.map(two).forEach(function (l, i) { if (own[l] && !broken[l]) { if (ready(l)) bridge.warm(l, i > 0); else bridge.prepare(l); } });
   }
   /* a voice that is on its way: { lang, mb, percent }, or null */
   function news(langs) {

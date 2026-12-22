@@ -105,6 +105,15 @@ test("the voice's process starts on the first line, ends after a rest, and never
   assert.equal(f.procs.length, 2);
   f.v.stop();
 });
+test("a call's second language is only loaded ahead where there is room", async () => {
+  const f = fake();
+  f.v.prepare("en"); f.v.prepare("th");
+  await until(() => f.v.status().en.state === "ready" && f.v.status().th.state === "ready");
+  f.v.warm("th"); f.v.warm("en", true);
+  assert.deepEqual(f.procs[0].got.filter((m) => m.act === "warm").map((m) => [m.lang, m.extra]), [["th", false], ["en", true]]);
+  assert.equal(f.procs[0].got[0].one, os.totalmem() < 20e9);
+  f.v.stop();
+});
 test("when the process dies, its lines are ended so the system's voice can take them", async () => {
   const f = fake();
   f.v.prepare("en");

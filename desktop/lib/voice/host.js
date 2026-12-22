@@ -164,7 +164,7 @@ if (port) port.on("message", function (e) {
   const m = e.data;
   if (m.act === "files") { files = m.files; one = m.one; return; }
   if (m.act === "skip") { skipped.add(m.id); return; }
-  if (m.act === "warm") { line = line.then(function () { list("en"); if (m.lang === "th") list("th"); return session(m.lang); }).then(function () { port.postMessage({ warm: m.lang }); }, function (err) { port.postMessage({ warm: m.lang, error: String(err && err.message || err) }); }); return; }
+  if (m.act === "warm") { if (one && m.extra) { port.postMessage({ warm: m.lang }); return; } line = line.then(function () { list("en"); if (m.lang === "th") list("th"); return session(m.lang); }).then(function () { port.postMessage({ warm: m.lang }); }, function (err) { port.postMessage({ warm: m.lang, error: String(err && err.message || err) }); }); return; }
   if (m.act === "say") line = line.then(function () { return say(m); });
 });
 

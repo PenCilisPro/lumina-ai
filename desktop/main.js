@@ -569,7 +569,7 @@ function ownVoice() {
 }
 on("voice:status", function () { return ownVoice().status(); });
 on("voice:prepare", function (e, lang) { return ownVoice().prepare(lang === "th" ? "th" : "en"); });
-on("voice:warm", function (e, lang) { return ownVoice().warm(lang === "th" ? "th" : "en"); });
+on("voice:warm", function (e, lang, extra) { return ownVoice().warm(lang === "th" ? "th" : "en", extra); });
 on("voice:say", function (e, line) { return ownVoice().say(line || {}); });
 on("voice:skip", function (e, id) { ownVoice().skip(id); return true; });
 

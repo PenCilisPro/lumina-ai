@@ -107,7 +107,7 @@ function createVoice(o) {
     const files = {};
     Object.keys(all).forEach(function (l) { if (state[l].state === "ready") all[l].forEach(function (f) { files[f.key] = file(f); }); });
     const now = JSON.stringify(files);
-    if (now !== toldFiles) { toldFiles = now; host.postMessage({ act: "files", files: files, one: os.totalmem() < 12e9 }); }
+    if (now !== toldFiles) { toldFiles = now; host.postMessage({ act: "files", files: files, one: os.totalmem() < 20e9 }); }
     return host;
   }
   function stop() {
@@ -123,7 +123,8 @@ function createVoice(o) {
 
   return {
     status: status, prepare: prepare, stop: stop,
-    warm: function (lang) { if (state[lang] && state[lang].state === "ready") { start().postMessage({ act: "warm", lang: lang }); settle(); } return status(); },
+    /* extra: a second language, loaded ahead only where there is plenty of memory */
+    warm: function (lang, extra) { if (state[lang] && state[lang].state === "ready") { start().postMessage({ act: "warm", lang: lang, extra: !!extra }); settle(); } return status(); },
     say: function (m) {
       const lang = m && m.lang === "th" ? "th" : "en";
       if (!can || state[lang].state !== "ready") return false;

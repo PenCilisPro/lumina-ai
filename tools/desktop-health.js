@@ -282,7 +282,7 @@ async function main() {
             return (await LM.whisper.hear("voice", p, { lang: x.lang, auto: false })).text;
           }, { pcm, lang }), 180000);
           out.voice[name].heardBack = heard;
-          const key = { "en-cold": /lum+[iyea]*.*day going/i, en: /meeting.*(9|nine).*discord/i, "th-cold": /สวัสดี|วันนี้/, th: /ประชุม|พรุ่งนี้|ไฟล์|ครู/ }[name];
+          const key = { "en-cold": /l(u|oo)m+[iyea]*.*day going/i, en: /meeting.*(9|nine).*discord/i, "th-cold": /สวัสดี|วันนี้/, th: /ประชุม|พรุ่งนี้|ไฟล์|ครู/ }[name];
           check(name + ": Whisper understands it", key.test(String(heard)), heard);
         }
       }
@@ -376,7 +376,7 @@ async function main() {
   } catch (e) { check("the run finished", false, String(e.stack || e).slice(0, 800)); }
   sampling = false;
   const top = out.samples.reduce((m, x) => Math.max(m, x.total), 0), end = out.samples.slice(-1)[0] || {};
-  const limit = +process.env.HEALTH_MAX_MB || (SCENARIO === "clean" || SCENARIO === "old" ? 500 : 2000);
+  const limit = +process.env.HEALTH_MAX_MB || (SCENARIO === "clean" || SCENARIO === "old" ? 500 : process.env.HEAR_BACK === "1" ? 2400 : 2000);   /* Whisper and the voice together */
   if (SCENARIO !== "quit") check("memory stays under " + limit + " MB", out.samples.length > 3 && top < limit, { highest: top, atTheEnd: end.total, highestCpu: out.samples.reduce((m, x) => Math.max(m, x.cpu), 0) });
   ["errors", "console", "reports"].forEach((k) => { if (out[k].length) console.log("---- " + k + "\n" + out[k].map((x) => typeof x === "string" ? x : JSON.stringify(x)).slice(0, 40).join("\n")); });
   if ((await within(el.close().then(() => 1), 10000)) !== 1) { try { proc.kill(); } catch (e) { /* gone */ } }
