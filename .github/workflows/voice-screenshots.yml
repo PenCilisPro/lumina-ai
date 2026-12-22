@@ -22,7 +22,17 @@ permissions:
   contents: write   # to keep the shots on screenshots/voice-<branch>
 
 jobs:
+  thai:   # a Thai sentence from the Mac's own voice, to check automatic language
+    runs-on: macos-latest
+    steps:
+      - run: say -v Kanya -o thai.wav --data-format=LEI16@16000 "สวัสดี พรุ่งนี้หกโมงเย็นช่วยเตือนให้โทรหาแม่หน่อยนะ"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thai-speech
+          path: thai.wav
+          if-no-files-found: error
   shots:
+    needs: thai
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +43,11 @@ jobs:
       - run: npx playwright-core install ffmpeg   # for the screen recording
       - name: Speech sample (JFK, public domain, from whisper.cpp)
         run: curl -sSfL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav
-      - run: node tools/voice-shots.js shots /tmp/jfk.wav
+      - uses: actions/download-artifact@v4
+        with:
+          name: thai-speech
+          path: /tmp/speech
+      - run: node tools/voice-shots.js shots /tmp/jfk.wav /tmp/speech/thai.wav
       - name: Recording as MP4
         if: always()
         run: |
