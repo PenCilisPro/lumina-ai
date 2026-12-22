@@ -540,16 +540,22 @@ async function ios(b) {
   try { execFileSync("codesign", ["--force", "--sign", "-", "--preserve-metadata=entitlements", app], { stdio: "pipe" }); } catch (e) { console.log("codesign: " + e.stderr); }
   const id = execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print CFBundleIdentifier", plist], { encoding: "utf8" }).trim();
   const bot = /bot/i.test(id);
+  const NAME = bot ? "Lumina Bot iPhone" : "iPhone";
   sim("install", udid, app);
   const launch = (text) => sim(...["launch", udid, id, "-LuminaBackend", b.url, "-LuminaLiveToken", IOS_TOKEN].concat(text ? ["-LuminaLiveSend", text] : []));
   const close = () => { try { sim("terminate", udid, id); } catch (e) { /* not running */ } };
   const data = sim("get_app_container", udid, id, "data").trim();
-  const file = path.join(data, "Library", "Application Support", bot ? "live-chats.json" : "conversations.v2.json");
+  const file = path.join(data, "Library", "Application Support", bot ? "companion-chats.json" : "conversations.v2.json");
   const saved = () => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { return []; } };
-  const replies = () => saved().flatMap((c) => c.messages).filter((m) => m.role === "assistant");
+  /* Lumina Bot keeps { companion: [messages] }, with the words in `raw`, and marks your own message as waiting */
+  const messages = () => (bot ? Object.values(saved()).flat().map((m) => Object.assign({ content: m.raw }, m)) : saved().flatMap((c) => c.messages));
+  const replies = () => messages().filter((m) => m.role === "assistant");
+  const held = () => messages().some((m) => (bot ? m.role === "user" && m.queued && m.replyId : m.role === "assistant" && m.pending === "queued"));
+  /* Lumina Bot also asks the model for its daily check-in */
+  const calls = () => b.calls.filter((c) => /count for me|are you there/.test(JSON.stringify(c.messages[c.messages.length - 1])));
   const picture = (n) => { try { sim("io", udid, "screenshot", path.join(OUT, n + ".png")); } catch (e) { /* only a picture */ } };
   const fresh = async () => { close(); await wait(1500); b.reset(); fs.rmSync(file, { force: true }); fs.rmSync(path.join(path.dirname(file), "outbox.json"), { force: true }); };
-  const what = () => ({ rows: b.rows().map((r) => [r.status, r.content]), calls: b.calls.length, saved: replies().map((m) => [m.pending, m.content, m.error]) });
+  const what = () => ({ rows: b.rows().map((r) => [r.status, r.content]), calls: calls().length, held: held(), saved: replies().map((m) => [m.pending, m.content, m.error]) });
   const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message) + " " + JSON.stringify(what())); picture("fail-" + results.length); } };
 
   await step("iPhone: closed mid-reply", async function () {
@@ -560,21 +566,21 @@ async function ios(b) {
     await until(() => b.rows()[0].status === "done", "the server to finish");
     launch();
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply in the app", 40000);
-    await wait(1500); picture("iphone-1-closed-and-back");
-    check("iPhone, app killed mid-reply: the whole reply is there on the next start, once", b.calls.length === 1 && replies().length === 1, what());
+    await wait(1500); picture((bot ? "bot-" : "") + "iphone-1-closed-and-back");
+    check(NAME + ", app killed mid-reply: the whole reply is there on the next start, once", calls().length === 1 && replies().length === 1, what());
   });
 
   await step("iPhone: no connection", async function () {
     await fresh();
     b.cut(true);
     launch("are you there");
-    await until(() => replies().some((m) => m.pending === "queued"), "the message to wait", 60000);
-    await wait(1000); picture("iphone-2-waiting");
+    await until(() => held(), "the message to wait", 60000);
+    await wait(1000); picture((bot ? "bot-" : "") + "iphone-2-waiting");
     close();
     await b.back();
     launch();
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply after the connection is back", 60000);
-    check("iPhone, no connection, then closed: the message goes out on the next start, once", b.calls.length === 1 && replies().length === 1, what());
+    check(NAME + ", no connection, then closed: the message goes out on the next start, once", calls().length === 1 && replies().length === 1, what());
   });
 
   await step("iPhone: connection lost mid-reply", async function () {
@@ -583,7 +589,7 @@ async function ios(b) {
     await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
     b.cut();
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the whole reply", 40000);
-    check("iPhone, connection lost mid-reply: the rest arrives by itself", b.calls.length === 1, what());
+    check(NAME + ", connection lost mid-reply: the rest arrives by itself", calls().length === 1, what());
   });
 
   await step("iPhone: in the background", async function () {
@@ -605,10 +611,10 @@ async function ios(b) {
     await until(() => b.rows()[0].status === "done", "the server to finish", 90000);
     const notes = () => { try { return Number(execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :replies.notes", path.join(data, "Library", "Preferences", id + ".plist")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch (e) { return 0; } };
     await until(() => notes() >= 1, "the notification", 60000);
-    check("iPhone, in the background: iOS waits for the reply and a notification is shown", notes() >= 1, notes());
+    check(NAME + ", in the background: iOS waits for the reply and a notification is shown", notes() >= 1, notes());
     sim("launch", udid, id);
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply on return", 40000);
-    check("iPhone, back from the background: the whole reply is there", b.calls.length === 1, what());
+    check(NAME + ", back from the background: the whole reply is there", calls().length === 1, what());
   });
   close();
 }

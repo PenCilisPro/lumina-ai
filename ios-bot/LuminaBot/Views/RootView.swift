@@ -91,6 +91,8 @@ struct RootView: View {
         }
         // A tap anywhere outside a text box hides the keyboard, on every tab and sheet.
         .dismissesKeyboardOnTap()
+        // Replies and messages that go on without the app.
+        .modifier(ReplyLifecycle())
         .task {
             chat.device = device
             #if DEBUG

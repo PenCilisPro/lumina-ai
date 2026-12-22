@@ -79,10 +79,22 @@ final class TodoStore {
     init() {
         if demo {
             items = DemoMode.todos()
-        } else if let data = try? Data(contentsOf: fileURL),
-                  let saved = try? JSONDecoder().decode([TodoItem].self, from: data) {
-            items = saved
+        } else {
+            load()
         }
+    }
+
+    /// iOS started the app while the phone is locked (a background refresh):
+    /// the list is there but can't be read, so nothing is saved over it.
+    private var locked = false
+
+    /// Read the list again once the phone is unlocked.
+    func loadIfLocked() { if locked { load() } }
+
+    private func load() {
+        let file = try? Data(contentsOf: fileURL)
+        locked = file == nil && FileManager.default.fileExists(atPath: fileURL.path)
+        if let data = file, let saved = try? JSONDecoder().decode([TodoItem].self, from: data) { items = saved }
     }
 
     var open: [TodoItem] {
@@ -170,7 +182,7 @@ final class TodoStore {
     }
 
     private func persist() {
-        guard !demo else { return }
+        guard !demo, !locked else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(items) {
             try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])

@@ -167,7 +167,8 @@ struct TaskChatView: View {
                                            Feedback.tap(.medium)
                                            chat.react("❤️", message: m.id, in: thread)
                                        },
-                                       reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name })
+                                       reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
+                                       waitsForConnection: m.queued == true && !chat.generating, threadID: thread)
                                 .equatable()
                                 .id(m.id)
                                 .transition(.opacity)

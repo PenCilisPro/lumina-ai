@@ -7,8 +7,18 @@ import Foundation
 /// The anon key is a publishable key (the website ships the same one in
 /// js/supabase-config.js). Never put the service-role key in the app.
 enum LuminaConfig {
-    static let backendURL = URL(string: "https://lumina-ai-sooty-nine.vercel.app")!
-    static let supabaseURL = URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
+    static let backendURL = local("LuminaBackend", "") ?? URL(string: "https://lumina-ai-sooty-nine.vercel.app")!
+    static let supabaseURL = local("LuminaBackend", "/supa") ?? URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
+
+    /// The live check (tools/offline-check.js) points a debug build at a
+    /// stand-in server with a launch argument. Release builds never look.
+    private static func local(_ key: String, _ path: String) -> URL? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: key).flatMap { URL(string: $0 + path) }
+        #else
+        return nil
+        #endif
+    }
     /// Where Supabase sends "Continue with Google" back to. List it in
     /// Supabase → Authentication → URL Configuration → Redirect URLs.
     static let authCallbackScheme = "lumina"

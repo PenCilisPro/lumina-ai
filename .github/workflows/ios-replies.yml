@@ -1,4 +1,4 @@
-# Closes the iPhone app and cuts its connection in the Simulator, against a
+# Closes the two iPhone apps and cuts their connection in the Simulator, against a
 # stand-in server on the same machine (tools/offline-check.js ios). Nothing
 # real is signed in to or released. The app is signed for this machine only ("-"):
 # without any signature, iOS dropped its background requests.
@@ -10,6 +10,8 @@ on:
     paths:
       - "ios/Lumina/Core/**"
       - "ios/Lumina/LuminaApp.swift"
+      - "ios-bot/LuminaBot/Core/**"
+      - "ios-bot/LuminaBot/Shared/**"
       - "server/replies.js"
       - "tools/offline-check.js"
       - ".github/workflows/ios-replies.yml"
@@ -23,6 +25,13 @@ concurrency:
 
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: Lumina, project: ios/Lumina.xcodeproj }
+          - { app: LuminaBot, project: ios-bot/LuminaBot.xcodeproj }
+    name: ${{ matrix.app }}
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -42,7 +51,7 @@ jobs:
       - name: Build for the Simulator
         run: |
           set -o pipefail
-          xcodebuild -project ios/Lumina.xcodeproj -target Lumina -configuration Debug \
+          xcodebuild -project ${{ matrix.project }} -target ${{ matrix.app }} -configuration Debug \
             -sdk iphonesimulator -arch arm64 \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual CODE_SIGNING_REQUIRED=NO \
             SYMROOT="$PWD/build" build > build.log 2>&1 || {
@@ -53,14 +62,14 @@ jobs:
       - name: Close it, cut it off, look again
         env:
           TMPDIR: /tmp   # Postgres' socket path has to be short
-        run: node tools/offline-check.js ios shots build/Debug-iphonesimulator/Lumina.app
+        run: node tools/offline-check.js ios shots build/Debug-iphonesimulator/${{ matrix.app }}.app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ios-offline-check
+          name: ios-offline-check-${{ matrix.app }}
           path: shots
           if-no-files-found: warn
-      - name: Keep the shots on screenshots/offline-iphone-${{ github.event.number || github.run_id }}
+      - name: Keep the shots on screenshots/offline-${{ matrix.app }}-${{ github.event.number || github.run_id }}
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         continue-on-error: true   # only pictures
         run: |
@@ -72,4 +81,4 @@ jobs:
           git add -A
           git commit -qm "Offline check for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
-            "shots:refs/heads/screenshots/offline-iphone-${{ github.event.number || github.run_id }}"
+            "shots:refs/heads/screenshots/offline-${{ matrix.app }}-${{ github.event.number || github.run_id }}"

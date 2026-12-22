@@ -142,6 +142,8 @@ for theme in midnight light; do
     mv "$OUT/${screen}-${theme}.png" "$OUT/memory/${screen}-${theme}.png"
   done
 done
+# A message written without a connection
+for theme in midnight light; do shot "$theme" chat-waiting; done
 # Activity rows (Dec 22): a search, a command that ran, one running.
 mkdir -p "$OUT/activity"
 for theme in midnight light; do

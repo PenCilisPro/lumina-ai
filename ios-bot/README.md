@@ -7,7 +7,7 @@ reminders, and a daily check-in where the companion texts you first.
 
 It uses the same backend and accounts as Lumina: `/api/chat` and
 `/api/usage` on https://lumina-ai-sooty-nine.vercel.app, and the same
-Supabase project for sign-in. No new endpoint, table or migration.
+Supabase project for sign-in.
 
 Usage is one daily limit per account, counted on the server, so messages
 in Lumina and Lumina Bot come out of the same allowance. Lumina Bot reads
@@ -54,6 +54,16 @@ through the API: they're read in the Supabase dashboard (Table editor >
 lumina_reports) or with the service key. The table comes from
 `supabase/migrations/20261211020000_lumina_reports.sql`; until it has been
 run the endpoint answers 503 and the app says reports aren't switched on.
+
+Closed or offline (`Core/ReplyResume.swift`, `Shared/ServerReplies.swift`):
+a typed message to one companion carries a reply id, and the server
+finishes that reply even if the app is closed. It's in the chat at the
+next start, and iOS shows a notification when it ends. Without a
+connection your message waits in the chat ("Don't send" lets it go) and
+goes out by itself, once. Calls, check-ins and group replies still need
+the app open; a group message written offline waits too. It needs the
+`lumina_replies` table (main README, "Replies that finish after the app
+closes"); until that exists, replies work as they did before.
 
 The same menu has Edit on what you last said and Try again on the reply
 to it (`ChatStore.edit`, `ChatStore.redo`). Only the newest exchange can
