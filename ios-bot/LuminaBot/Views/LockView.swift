@@ -18,6 +18,8 @@ struct LockView: View {
                         .foregroundStyle(Theme.text)
                 }
             }
+            // Above the middle, where iOS puts its Face ID box.
+            .offset(y: -150)
         }
         .overlay(alignment: .bottom) {
             if lock.locked {
@@ -35,7 +37,7 @@ struct LockView: View {
 /// You › Face ID lock.
 struct LockSettings: View {
     /// Notifications are worded differently while the lock is on.
-    var onChange: () -> Void = {}
+    var changed: () -> Void = {}
     @State private var lock = AppLock.shared
 
     var body: some View {
@@ -62,6 +64,6 @@ struct LockSettings: View {
         .navigationTitle(Text(verbatim: lock.title))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { lock.problem = nil }
-        .onChange(of: lock.isOn) { _, _ in onChange() }
+        .onChange(of: lock.isOn) { _, _ in changed() }
     }
 }
