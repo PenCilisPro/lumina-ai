@@ -18,6 +18,8 @@ struct LockView: View {
                         .foregroundStyle(Theme.text)
                 }
             }
+            // Above the middle, where iOS puts its Face ID box.
+            .offset(y: -150)
         }
         .overlay(alignment: .bottom) {
             if lock.locked {
