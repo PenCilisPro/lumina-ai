@@ -18,6 +18,17 @@ final class ConversationStore {
     private var streamTask: Task<Void, Never>? = nil
     private var runID = UUID()
 
+    /// The chats are on the device but can't be read yet: iOS started the app
+    /// while the phone is locked. Nothing is saved over them until they are.
+    private(set) var locked = false
+    /// Messages this device still has to send, or is waiting for (Outbox).
+    @ObservationIgnored let outbox = Outbox()
+    @ObservationIgnored var watcher: Task<Void, Never>? = nil
+    @ObservationIgnored var retry: Task<Void, Never>? = nil
+    @ObservationIgnored var retries = 0
+    @ObservationIgnored weak var lastAuth: AuthService?
+    @ObservationIgnored weak var lastAccount: AccountState?
+
     /// Called after every local change (SyncService pushes).
     @ObservationIgnored var onChange: (() -> Void)?
 
@@ -89,6 +100,8 @@ final class ConversationStore {
     func eraseLocal() {
         stop()
         conversations = []
+        outbox.clear()
+        BackgroundReplies.shared.cancelAll()
         UserDefaults.standard.removeObject(forKey: Self.deletesKey)
         try? FileManager.default.removeItem(at: fileURL)
     }
@@ -124,6 +137,7 @@ final class ConversationStore {
             let fallback = attachments.first?.name ?? String(localized: "New chat")
             conversations[i].title = makeTitle(from: text, fallback: fallback)
         }
+        dropQueued(in: i, auth: auth)   // still waiting to go out: one reply answers both
         conversations[i].messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
         touch(i)
         save()
@@ -164,12 +178,19 @@ final class ConversationStore {
     }
 
     func stop() {
+        if let id = streamingMessageID, let reply = message(id)?.replyId, let auth = lastAuth {
+            outbox.remove(reply)
+            ServerReplies.stop(reply, auth: auth)
+        }
         streamTask?.cancel()
         streamTask = nil
     }
 
-    private func startReply(in convID: String, options: Options, auth: AuthService, account: AccountState) {
-        stop()
+    /// `again`: a reply that was waiting for a connection.
+    func startReply(in convID: String, options: Options, auth: AuthService, account: AccountState, again: ChatMessage? = nil) {
+        if isStreaming { stop() }
+        lastAuth = auth
+        lastAccount = account
         guard let i = index(of: convID) else { return }
         let history = conversations[i].messages.filter {
             $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
@@ -178,9 +199,19 @@ final class ConversationStore {
         if !options.systemPrompt.isEmpty { payload.insert(["role": "system", "content": options.systemPrompt], at: 0) }
         let lastUser = conversations[i].messages.last { $0.role == .user }
 
-        var reply = ChatMessage(role: .assistant, content: "")
+        var reply = again ?? ChatMessage(role: .assistant, content: "")
         reply.via = AttachmentStore.describeReaders(lastUser, payload: payload)
-        conversations[i].messages.append(reply)
+        let ticket = ReplyTicket(id: reply.replyId ?? newID(), conversation: convID, title: conversations[i].title)
+        reply.replyId = ticket.id
+        reply.pending = Connectivity.shared.isOnline ? "sent" : "queued"
+        if let m = conversations[i].messages.firstIndex(where: { $0.id == reply.id }) {
+            conversations[i].messages[m] = reply
+        } else {
+            conversations[i].messages.append(reply)
+        }
+        outbox.put(Outbox.Item(id: ticket.id, conversation: convID, message: reply.id, options: options))
+        save()
+        guard reply.pending == "sent" else { return }
         streamingID = convID
         streamingMessageID = reply.id
         statusText = nil
@@ -190,14 +221,15 @@ final class ConversationStore {
 
         streamTask = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(
-                messages: payload, model: modelID, effort: options.effort,
+            let r = await ReplyRunner.runOwned(
+                ticket, messages: payload, model: modelID, effort: options.effort,
                 webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
                 memory: .use, auth: auth,
                 onStatus: { s in
                     switch s {
                     case "searching_web": self.statusText = String(localized: "Searching the web…")
                     case "connectors": self.statusText = String(localized: "Checking your connectors…")
+                    case "following": self.statusText = String(localized: "Lumina is still writing this. You can close the app.")
                     default: self.statusText = nil
                     }
                 },
@@ -208,7 +240,11 @@ final class ConversationStore {
                         m.reasoning = p.reasoning.isEmpty ? nil : p.reasoning
                     }
                 })
+            if r.waiting { self.wait(reply.id, in: convID, run: run); return }
+            self.outbox.remove(ticket.id)
             self.update(reply.id, in: convID) { m in
+                m.pending = nil
+                if r.cut { m.cut = true }
                 m.content = r.text
                 m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
                 m.thinkMs = r.thinkMs
@@ -234,19 +270,36 @@ final class ConversationStore {
                 }
             }
             if r.error == nil && !r.cancelled { account.noteMessage(modelID) }
-            self.finish(convID, run: run)
+            self.finish(convID, run: run, fromServer: r.fromServer)
+            if !r.cancelled { self.ended(ticket, text: r.text, ok: r.error == nil, leftOnServer: r.fromServer, auth: auth) }
+            self.flushQueue()
         }
     }
 
-    private func finish(_ convID: String, run: UUID) {
-        if runID == run {
-            streamingID = nil
-            streamingMessageID = nil
-            statusText = nil
-            streamTask = nil
-        }
-        if let i = index(of: convID) { touch(i) }
+    private func finish(_ convID: String, run: UUID, fromServer: Bool = false) {
+        endStream(run)
+        if let i = index(of: convID) { if fromServer { settle(i) } else { touch(i) } }
         save()
+    }
+
+    private func endStream(_ run: UUID) {
+        guard runID == run else { return }
+        streamingID = nil
+        streamingMessageID = nil
+        statusText = nil
+        streamTask = nil
+    }
+
+    /// No connection: the message stays here and goes out later.
+    private func wait(_ messageID: String, in convID: String, run: UUID) {
+        endStream(run)
+        update(messageID, in: convID) { m in
+            m.pending = "queued"
+            m.content = ""
+            m.reasoning = nil
+        }
+        save()
+        retryLater()
     }
 
     // MARK: - Scheduled task results
@@ -302,11 +355,24 @@ final class ConversationStore {
 
     // MARK: - Helpers
 
-    private func index(of id: String) -> Int? { conversations.firstIndex { $0.id == id } }
+    func index(of id: String) -> Int? { conversations.firstIndex { $0.id == id } }
 
     private func touch(_ i: Int) { conversations[i].updatedAt = Date().millis }
 
-    private func update(_ messageID: String, in convID: String, _ change: (inout ChatMessage) -> Void) {
+    /// A reply read from the server: the smallest step forward, so a change
+    /// made on another device since then is newer and wins.
+    func settle(_ i: Int) { conversations[i].updatedAt += 1 }
+
+    func message(_ id: String) -> ChatMessage? {
+        for c in conversations { if let m = c.messages.last(where: { $0.id == id }) { return m } }
+        return nil
+    }
+
+    func removeMessages(in i: Int, where drop: (ChatMessage) -> Bool) {
+        conversations[i].messages.removeAll(where: drop)
+    }
+
+    func update(_ messageID: String, in convID: String, _ change: (inout ChatMessage) -> Void) {
         guard let i = index(of: convID),
               let m = conversations[i].messages.firstIndex(where: { $0.id == messageID }) else { return }
         change(&conversations[i].messages[m])
@@ -324,9 +390,12 @@ final class ConversationStore {
         UserDefaults.standard.set(q.mapValues { NSNumber(value: $0) }, forKey: Self.deletesKey)
     }
 
-    private func load() {
+    func load() {
         if DemoMode.isOn { conversations = DemoMode.conversations; return }
-        if let data = try? Data(contentsOf: fileURL),
+        let file = try? Data(contentsOf: fileURL)
+        locked = file == nil && FileManager.default.fileExists(atPath: fileURL.path)
+        if locked { return }
+        if let data = file,
            let saved = try? JSONDecoder().decode([Conversation].self, from: data) {
             conversations = saved
             return
@@ -336,12 +405,12 @@ final class ConversationStore {
     }
 
     private func persist() {
-        if DemoMode.isOn { return }
+        if DemoMode.isOn || locked { return }
         guard let data = try? JSONEncoder().encode(conversations) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }
 
-    private func save() {
+    func save() {
         persist()
         onChange?()
     }

@@ -60,6 +60,8 @@ struct LuminaApp: App {
 /// when one is tapped.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     static let openRun = Notification.Name("lumina.openTaskRun")
+    /// A chat opened from a notification before the interface was there.
+    static var tappedChat: String?
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
@@ -70,7 +72,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+        // A finished reply is already on screen.
+        let reply = notification.request.content.userInfo["lumina"] != nil
+        completionHandler(reply ? [] : [.banner, .sound])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
@@ -78,6 +82,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if let run = response.notification.request.content.userInfo["run"] as? String {
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: AppDelegate.openRun, object: run)
+            }
+        }
+        if let info = response.notification.request.content.userInfo["lumina"] as? [String: Any],
+           let chat = info["conversation"] as? String {
+            DispatchQueue.main.async {
+                AppDelegate.tappedChat = chat
+                NotificationCenter.default.post(name: ReplyNotes.open, object: chat)
             }
         }
         completionHandler()

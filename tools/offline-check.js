@@ -4,6 +4,7 @@
    .github/workflows/offline-check.yml:
 
      node tools/offline-check.js web|desktop <out-dir>
+     node tools/offline-check.js ios <out-dir> <Lumina.app>     (on a Mac: .github/workflows/ios-replies.yml)
 
    One local server stands in for everything: this repo's pages and its
    /api/chat (server/replies.js), a throwaway Postgres with the real
@@ -20,13 +21,16 @@ const path = require("path");
 const http = require("http");
 const { load, json, SUPA_URL } = require("../test/helpers");
 const pg = require("../test/pg");
-const { chromium, _electron } = require("playwright-core");
 
 const ROOT = path.resolve(__dirname, "..");
 const MODE = process.argv[2] || "web";
+const { chromium, _electron } = MODE === "ios" ? {} : require("playwright-core");
 const OUT = path.resolve(process.argv[3] || "shots");
 const UID = "11111111-1111-1111-1111-111111111111";
 const TOKEN = "tok-pro-a";
+/* the iPhone app reads the account's id out of its token */
+const IOS_TOKEN = "e30." + Buffer.from(JSON.stringify({ sub: UID })).toString("base64url") + ".x";
+const known = (h) => h === "Bearer " + TOKEN || h === "Bearer " + IOS_TOKEN;
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
 const results = [];
 
@@ -57,7 +61,7 @@ async function backend() {
     ["20261201000000_lumina_usage.sql", "20261202010000_lumina_conversations.sql", "20261222000000_lumina_replies.sql"], [UID]);
   const env = load({ SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test" });
   const base = globalThis.fetch;
-  const state = { calls: [], told: [], wordMs: 250, stopped: 0 };
+  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0 };
 
   env.mock.nvidia = function (payload) {
     state.calls.push(payload);
@@ -82,7 +86,7 @@ async function backend() {
     const h = new Headers(init.headers || {});
     const service = h.get("apikey") === "sb_secret_test";
     if (url.pathname === "/auth/v1/user") {
-      return h.get("authorization") === "Bearer " + TOKEN ? json(200, { id: UID, email: "x@example.com", app_metadata: { plan: "pro" } }) : json(401, {});
+      return known(h.get("authorization")) ? json(200, { id: UID, email: "x@example.com", app_metadata: { plan: "pro" } }) : json(401, {});
     }
     const rpc = /^\/rest\/v1\/rpc\/(lumina_repl.+)$/.exec(url.pathname);
     if (rpc) { const r = await db.rpc(rpc[1], JSON.parse(init.body || "{}"), service ? "service" : UID); return json(r.status, r.body); }
@@ -101,7 +105,7 @@ async function backend() {
     let body = "";
     for await (const d of req) body += d;
     if (p === "/auth/v1/user") return send(200, user());
-    if (req.headers.authorization !== "Bearer " + TOKEN) return send(401, { message: "JWT expired" });
+    if (!known(req.headers.authorization)) return send(401, { message: "JWT expired" });
     const rpc = /^\/rest\/v1\/rpc\/(lumina_repl.+)$/.exec(p);
     if (rpc) { const r = await db.rpc(rpc[1], JSON.parse(body || "{}"), UID); return send(r.status, r.body); }
     if (p === "/rest/v1/lumina_replies") {
@@ -127,7 +131,7 @@ async function backend() {
     const url = new URL(req.url, "http://x");
     try {
       if (url.pathname.startsWith("/supa/")) return await supabase(req, res, url);
-      if (url.pathname === "/api/chat") return chat(req, res);
+      if (url.pathname === "/api/chat") { if (url.searchParams.get("wait")) state.waits++; return chat(req, res); }
       if (url.pathname.startsWith("/api/")) { res.writeHead(404, { "Content-Type": "application/json" }); return res.end('{"error":{"message":"not here"}}'); }
       let rel = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
       const file = path.join(ROOT, rel);
@@ -147,7 +151,7 @@ async function backend() {
     cut: function (down) { if (down) server.close(); sockets.forEach((s) => s.destroy()); },
     back: function () { return new Promise((r) => server.listen(port, "127.0.0.1", r)); },
     rows: function () { return JSON.parse(db.sql("select coalesce(json_agg(r order by created_at), '[]') from lumina_replies r;").join("\n")); },
-    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.wordMs = 250; },
+    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.waits = 0; state.wordMs = 250; },
     close: function () { sockets.forEach((s) => s.destroy()); server.close(); cleanup.forEach((f) => f()); }
   });
 }
@@ -342,13 +346,14 @@ async function web(b) {
     await type(page, "an old chat");
     await said(page, FULL_RE, "the reply");
     await page.reload(); await wait(1500);
+    await ctx.setOffline(true); b.cut();                      /* first, or the open page renews it online */
     await page.evaluate(() => { const k = "sb-127-auth-token"; const s = JSON.parse(localStorage.getItem(k)); s.expires_at = 1000; localStorage.setItem(k, JSON.stringify(s)); });
-    await ctx.setOffline(true);
     await page.close();
     page = await ctx.newPage();
     await page.goto(b.url + "/index.html");
     await wait(40000);                                        /* supabase-js keeps trying to renew for 30 s */
-    check("offline with an expired sign-in: still in the app, not on the landing page", /index\.html/.test(page.url()) && (await page.$$(".conv-item")).length === 1, page.url());
+    const there = { url: page.url(), chats: (await page.$$(".conv-item")).length, kept: await page.evaluate(() => Object.keys(localStorage)) };
+    check("offline with an expired sign-in: still in the app, not on the landing page", /index\.html/.test(there.url) && there.chats === 1, there);
     await ctx.close();
   });
 
@@ -489,11 +494,91 @@ async function desktop(b) {
   check("desktop: no script errors", errors.length === 0, errors.slice(0, 5));
 }
 
+/* ---------------- the iPhone app (Simulator) ---------------- */
+
+async function ios(b) {
+  const { execFileSync } = require("child_process");
+  const app = path.resolve(process.argv[4]);
+  const sim = (...a) => execFileSync("xcrun", ["simctl"].concat(a), { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const devices = JSON.parse(sim("list", "devices", "available", "-j")).devices;
+  const udid = Object.keys(devices).filter((k) => /iOS/.test(k)).sort().reverse()
+    .flatMap((k) => devices[k]).find((d) => /^iPhone .*Pro$/.test(d.name)).udid;
+  try { sim("boot", udid); } catch (e) { /* already on */ }
+  sim("bootstatus", udid, "-b");
+  /* plain http to this machine, for this copy only */
+  const plist = path.join(app, "Info.plist");
+  try { execFileSync("/usr/libexec/PlistBuddy", ["-c", "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true", plist]); } catch (e) { /* there already */ }
+  const id = execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print CFBundleIdentifier", plist], { encoding: "utf8" }).trim();
+  const bot = /bot/i.test(id);
+  sim("install", udid, app);
+  const launch = (text) => sim(...["launch", udid, id, "-LuminaBackend", b.url, "-LuminaLiveToken", IOS_TOKEN].concat(text ? ["-LuminaLiveSend", text] : []));
+  const close = () => { try { sim("terminate", udid, id); } catch (e) { /* not running */ } };
+  const data = sim("get_app_container", udid, id, "data").trim();
+  const file = path.join(data, "Library", "Application Support", bot ? "live-chats.json" : "conversations.v2.json");
+  const saved = () => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { return []; } };
+  const replies = () => saved().flatMap((c) => c.messages).filter((m) => m.role === "assistant");
+  const picture = (n) => { try { sim("io", udid, "screenshot", path.join(OUT, n + ".png")); } catch (e) { /* only a picture */ } };
+  const fresh = () => { close(); b.reset(); fs.rmSync(file, { force: true }); fs.rmSync(path.join(path.dirname(file), "outbox.json"), { force: true }); };
+  const what = () => ({ rows: b.rows().map((r) => [r.status, r.content]), calls: b.calls.length, saved: replies().map((m) => [m.pending, m.content, m.error]) });
+  const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, String(e.message) + " " + JSON.stringify(what())); picture("fail-" + results.length); } };
+
+  await step("iPhone: closed mid-reply", async function () {
+    fresh();
+    launch("count for me");
+    await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
+    close();
+    await until(() => b.rows()[0].status === "done", "the server to finish");
+    launch();
+    await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply in the app", 40000);
+    await wait(1500); picture("iphone-1-closed-and-back");
+    check("iPhone, app killed mid-reply: the whole reply is there on the next start, once", b.calls.length === 1 && replies().length === 1, what());
+  });
+
+  await step("iPhone: no connection", async function () {
+    fresh();
+    b.cut(true);
+    launch("are you there");
+    await until(() => replies().some((m) => m.pending === "queued"), "the message to wait", 60000);
+    await wait(1000); picture("iphone-2-waiting");
+    close();
+    await b.back();
+    launch();
+    await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply after the connection is back", 60000);
+    check("iPhone, no connection, then closed: the message goes out on the next start, once", b.calls.length === 1 && replies().length === 1, what());
+  });
+
+  await step("iPhone: connection lost mid-reply", async function () {
+    fresh();
+    launch("count for me");
+    await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
+    b.cut();
+    await until(() => replies().some((m) => m.content === FULL && !m.pending), "the whole reply", 40000);
+    check("iPhone, connection lost mid-reply: the rest arrives by itself", b.calls.length === 1, what());
+  });
+
+  await step("iPhone: in the background", async function () {
+    fresh();
+    b.wordMs = 4000;                                          /* longer than iOS lets an app linger */
+    launch("count for me");
+    await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
+    sim("launch", udid, "com.apple.Preferences");
+    await until(() => b.waits >= 1, "iOS to hold the waiting request", 30000);
+    await until(() => b.rows()[0].status === "done", "the server to finish", 90000);
+    const notes = () => { try { return Number(execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :replies.notes", path.join(data, "Library", "Preferences", id + ".plist")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch (e) { return 0; } };
+    await until(() => notes() >= 1, "the notification", 60000);
+    check("iPhone, in the background: iOS waits for the reply and a notification is shown", notes() >= 1, notes());
+    sim("launch", udid, id);
+    await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply on return", 40000);
+    check("iPhone, back from the background: the whole reply is there", b.calls.length === 1, what());
+  });
+  close();
+}
+
 (async function () {
   fs.mkdirSync(OUT, { recursive: true });
   if (pg.skip) throw new Error("needs Postgres: " + pg.skip);
   const b = await backend();
-  try { await (MODE === "desktop" ? desktop : web)(b); } finally { b.close(); }
+  try { await ({ web: web, desktop: desktop, ios: ios }[MODE])(b); } finally { b.close(); }
   fs.writeFileSync(path.join(OUT, "results-" + MODE + ".json"), JSON.stringify(results, null, 2));
   const bad = results.filter((r) => !r.ok);
   console.log(bad.length ? bad.length + " of " + results.length + " failed" : "all " + results.length + " passed");

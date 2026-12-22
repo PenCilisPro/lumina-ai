@@ -38,6 +38,12 @@ final class AuthService {
 
     init() {
         if DemoMode.isOn { session = DemoMode.session; return }
+        #if DEBUG
+        if let token = UserDefaults.standard.string(forKey: "LuminaLiveToken") {     // tools/offline-check.js
+            session = AuthSession(accessToken: token, refreshToken: "live", expiresAt: .distantFuture, email: "live@example.com")
+            return
+        }
+        #endif
         if let data = Keychain.get(Self.keychainKey),
            let saved = try? JSONDecoder().decode(AuthSession.self, from: data) {
             session = saved

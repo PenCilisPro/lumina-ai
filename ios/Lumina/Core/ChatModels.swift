@@ -88,6 +88,12 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// Lumina saved something to memory from the message before this reply
     /// (the same field as js/chat.js, so it syncs with the website).
     var memoryUpdated: Bool? = nil
+    /// The server's id for this reply, and "sent" or "queued" until it has
+    /// its answer (js/chat.js): any device can fill it in.
+    var replyId: String? = nil
+    var pending: String? = nil
+    /// The server gave up before the end.
+    var cut: Bool? = nil
 
     init(role: Role, content: String, attachments: [Attachment]? = nil) {
         id = newID()
@@ -100,6 +106,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
         case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated
+        case replyId, pending, cut
     }
 
     init(from decoder: Decoder) throws {
@@ -116,6 +123,9 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         via = try? c.decode(String.self, forKey: .via)
         attachments = try? c.decode([Attachment].self, forKey: .attachments)
         memoryUpdated = try? c.decode(Bool.self, forKey: .memoryUpdated)
+        replyId = try? c.decode(String.self, forKey: .replyId)
+        pending = try? c.decode(String.self, forKey: .pending)
+        cut = try? c.decode(Bool.self, forKey: .cut)
     }
 
     var text: String { content }

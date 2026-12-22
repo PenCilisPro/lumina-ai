@@ -7,6 +7,7 @@ import Foundation
 /// session, shows sample chats held in memory (nothing is written to disk
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
+/// chat-waiting (a message waiting for a connection),
 /// drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
@@ -83,7 +84,15 @@ enum DemoMode {
         July is about 28 weeks away, so that's roughly 700 new words by the exam.
         """)
         remembered.memoryUpdated = true
-        let first = screen == "chat-memory"
+        // chat-waiting: a message written without a connection.
+        var waiting = ChatMessage(role: .assistant, content: "")
+        waiting.replyId = "demo-waiting"
+        waiting.pending = "queued"
+        let first = screen == "chat-waiting"
+            ? conv(chatID, "Packing for Chiang Mai", ago: hour / 60, [
+                ChatMessage(role: .user, content: "What should I pack for three days in Chiang Mai in January?"), waiting
+            ])
+            : screen == "chat-memory"
             ? conv(chatID, "Daily Japanese routine", ago: hour / 6, [
                 ChatMessage(role: .user, content: "I'm learning Japanese and I take the JLPT N4 in July. Give me a 10-minute daily routine."),
                 remembered
