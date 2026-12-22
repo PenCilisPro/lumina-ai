@@ -18,10 +18,17 @@ struct HomeView: View {
     @State private var attachments: [Attachment] = ["attach", "group-attach"].contains(DemoMode.screen) ? DemoMode.attachments() : []
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
-    @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
-    @State private var pendingSource: AttachSource? = nil
-    /// "Your VM's screen" picked in the + sheet; opened once it's gone.
-    @State private var pendingScreen = false
+    /// The + menu above the message box, like the main Lumina app's.
+    @State private var menuOpen = DemoMode.screen == "attach"
+    /// Connectors, Skills or Model, opened from the + menu in a sheet.
+    @State private var addRoute: AddRoute? = {
+        switch DemoMode.screen {
+        case "connectors": return .connectors
+        case "skills": return .skills
+        case "models": return .models
+        default: return nil
+        }
+    }()
     @State private var connectors = ConnectorStore()
     @State private var calling = ["call", "call-thai", "group-call", "call-island", "call-ringing", "call-added"].contains(DemoMode.screen)
     @FocusState private var focused: Bool
@@ -502,27 +509,37 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating, onTap: { showAdd = true }) {
+                         disabled: chat.generating, onTap: { withAnimation(menuAnimation) { menuOpen.toggle() } }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.text)
+                    .rotationEffect(.degrees(menuOpen ? 45 : 0))
                     .frame(width: 36, height: 36)
+                    .background(Circle().fill(menuOpen ? Theme.hover : Color.clear))
                     .contentShape(Circle())
             }
             .padding(.leading, 5)
             .padding(.bottom, 5)
-            .sheet(isPresented: $showAdd, onDismiss: {
-                if let s = pendingSource { pendingSource = nil; attachTrigger = s }
-                if pendingScreen { pendingScreen = false; chat.showScreen = true }
-            }) {
-                AddToChatSheet(connectors: connectors, attachments: $attachments, inGroup: group != nil,
-                               onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
-                                   pendingScreen = true
-                                   showAdd = false
-                               } : nil) { source in
-                    pendingSource = source
-                    showAdd = false
+            .sheet(item: $addRoute) { route in
+                NavigationStack {
+                    Group {
+                        switch route {
+                        case .connectors: ConnectorsView(store: connectors)
+                        case .skills: SkillsView()
+                        case .models: ModelsView()
+                        }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { addRoute = nil }.fontWeight(.semibold)
+                        }
+                    }
                 }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .sheetBackground()
+                .preferredColorScheme(Theme.scheme)
+                .tint(Theme.accent)
                 .environment(auth)
                 .environment(settings)
                 .environment(account)
@@ -578,6 +595,27 @@ struct HomeView: View {
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            // A zero-height strip on the box's top edge; the + menu grows up from it.
+            ZStack(alignment: .bottomLeading) {
+                if menuOpen {
+                    AddMenu(connectors: connectors, attachments: attachments, inGroup: group != nil,
+                            onPick: { pick($0) },
+                            onRoute: { route in
+                                closeMenu()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { addRoute = route }
+                            },
+                            onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
+                                closeMenu()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chat.showScreen = true }
+                            } : nil)
+                    .padding(.bottom, 10)
+                    .transition(menuTransition)
+                }
+            }
+            .frame(width: AddMenu.width, height: 0, alignment: .bottomLeading)
+        }
+        .zIndex(1)
         .overlay(alignment: .top) {
             if let problem = dictation.problem {
                 Text(problem)
@@ -591,7 +629,42 @@ struct HomeView: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+        .background {
+            // Tapping anywhere outside the open menu closes it.
+            if menuOpen {
+                Color.black.opacity(0.001)
+                    .frame(width: 3000, height: 3000)
+                    .onTapGesture { closeMenu() }
+            }
+        }
+        .sensoryFeedback(trigger: menuOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
+        .onChange(of: focused) { _, on in if on && menuOpen { closeMenu() } }
+        .onChange(of: chat.generating) { _, busy in if busy && menuOpen { closeMenu() } }
         .onDisappear { dictation.stop() }
+    }
+
+    // MARK: - + menu
+
+    /// Opening and closing the + menu: a quick spring, or a fade with Reduce Motion.
+    private var menuAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.32, dampingFraction: 0.82)
+    }
+
+    /// The menu grows from the + (bottom left) and leaves at once.
+    private var menuTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        return .asymmetric(
+            insertion: .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
+            removal: .scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity)
+        )
+    }
+
+    private func closeMenu() { withAnimation(menuAnimation) { menuOpen = false } }
+
+    /// Camera, Photos or Files: close the menu, then open the picker.
+    private func pick(_ source: AttachSource) {
+        closeMenu()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
     }
 
     private func toggleDictation() {

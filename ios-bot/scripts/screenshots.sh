@@ -49,7 +49,7 @@ shot() { # theme screen
   echo "captured ${screen}-${theme}"
 }
 
-# Claude Duet-style You (Settings) with its pages, the + sheet, and the
+# Claude Duet-style You (Settings) with its pages, the + menu, and the
 # icon-only tab bar (on home and tasks), in every theme. First, so they're
 # captured even if a later step runs long.
 mkdir -p "$OUT/duet"
