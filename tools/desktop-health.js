@@ -133,6 +133,18 @@ async function crash() {
   } catch (e) { check("the run finished", false, String(e.stack || e).slice(0, 600)); }
   app.kill();
 }
+/* how much of two sentences is the same, letter by letter in order: 0 to 1 */
+function alike(a, b) {
+  const only = (s) => s.replace(/[^ก-๙a-z0-9]/gi, "").toLowerCase();
+  a = only(a); b = only(b);
+  let row = new Array(b.length + 1).fill(0);
+  for (const c of a) {
+    const next = [0];
+    for (let j = 1; j <= b.length; j++) next[j] = c === b[j - 1] ? row[j - 1] + 1 : Math.max(row[j], next[j - 1]);
+    row = next;
+  }
+  return Math.round(200 * row[b.length] / (a.length + b.length || 1)) / 100;
+}
 function finish() {
   fs.mkdirSync(OUTDIR, { recursive: true });
   fs.writeFileSync(path.join(OUTDIR, SCENARIO + ".json"), JSON.stringify(out, null, 1));
@@ -282,8 +294,10 @@ async function main() {
             return (await LM.whisper.hear("voice", p, { lang: x.lang, auto: false })).text;
           }, { pcm, lang }), 180000);
           out.voice[name].heardBack = heard;
-          const key = { "en-cold": /l(u|oo)m+[iyea]*.*day going/i, en: /meeting.*(9|nine).*discord/i, "th-cold": /สวัสดี|วันนี้/, th: /ประชุม|พรุ่งนี้|ไฟล์|ครู/ }[name];
-          check(name + ": Whisper understands it", key.test(String(heard)), heard);
+          /* the small Whisper misspells Thai, so the whole sentence is compared, not one word:
+             these lines score 0.68 or more, an unrelated Thai sentence at most 0.33 */
+          const want = text.replace("9:30 น.", "9 โมงครึ่ง").replace("หกโมง", "6 โมง"), score = alike(want, String(heard));
+          check(name + ": Whisper hears the same sentence back", score >= (/^th/.test(name) ? 0.55 : 0.8), { heard, score });
         }
       }
       if (process.env.HEAR_BACK === "1") await page.evaluate(() => LM.whisper.end("voice"));
