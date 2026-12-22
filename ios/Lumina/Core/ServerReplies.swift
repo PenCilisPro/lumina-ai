@@ -449,8 +449,9 @@ enum ReplyNotes {
         guard UIApplication.shared.applicationState != .active else { return }
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: countKey) + 1, forKey: countKey)
         let c = UNMutableNotificationContent()
-        c.title = t.title.isEmpty ? "Lumina" : t.title
-        c.body = ok ? plain(text) : String(localized: "Lumina couldn't finish this reply")
+        let hidden = AppLock.shared.isOn        // behind Face ID, the words stay behind it too
+        c.title = hidden || t.title.isEmpty ? "Lumina" : t.title
+        c.body = !ok ? String(localized: "Lumina couldn't finish this reply") : hidden ? String(localized: "New reply") : plain(text)
         c.sound = .default
         c.userInfo = ["lumina": ["reply": t.id, "conversation": t.conversation]]
         // The same name the server's own push uses, so one replaces the other.
@@ -486,7 +487,8 @@ enum ReplyNotes {
     static func registerIfAllowed() {
         UNUserNotificationCenter.current().getNotificationSettings { s in
             guard s.authorizationStatus == .authorized else { return }
-            DispatchQueue.main.async { UIApplication.shared.registerForRemoteNotifications() }
+            // The server's push carries the words, so not with the Face ID lock on.
+            DispatchQueue.main.async { if !AppLock.shared.isOn { UIApplication.shared.registerForRemoteNotifications() } }
         }
     }
 
