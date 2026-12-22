@@ -28,7 +28,7 @@ struct ReplyLifecycle: ViewModifier {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { store.resume(auth: auth, account: account) }
-                if phase == .background { store.leave(auth: auth) }
+                if phase != .active { store.leave(auth: auth) }
             }
             .onReceive(NotificationCenter.default.publisher(for: ReplyNotes.open)) { note in
                 if let id = note.object as? String { open(id) }

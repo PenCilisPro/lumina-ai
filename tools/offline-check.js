@@ -563,7 +563,11 @@ async function ios(b) {
     launch("count for me");
     await until(() => /two/.test((b.rows()[0] || {}).content || ""), "two words", 60000);
     sim("launch", udid, "com.apple.Preferences");
-    await until(() => b.waits >= 1, "iOS to hold the waiting request", 30000);
+    try { await until(() => b.waits >= 1, "iOS to hold the waiting request", 30000); }
+    catch (e) {                                               /* what iOS did with it */
+      try { fs.writeFileSync(path.join(OUT, "ios-log.txt"), sim("spawn", udid, "log", "show", "--last", "1m", "--style", "compact", "--predicate", '(process == "nsurlsessiond" OR process BEGINSWITH "Lumina") AND (eventMessage CONTAINS "ai.lumina" OR eventMessage CONTAINS "background reply")').slice(-200000)); } catch (x) { /* only for reading */ }
+      throw e;
+    }
     await until(() => b.rows()[0].status === "done", "the server to finish", 90000);
     const notes = () => { try { return Number(execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :replies.notes", path.join(data, "Library", "Preferences", id + ".plist")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch (e) { return 0; } };
     await until(() => notes() >= 1, "the notification", 60000);
