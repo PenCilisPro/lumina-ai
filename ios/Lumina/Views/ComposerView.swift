@@ -356,7 +356,7 @@ struct ComposerView: View {
                     modelRow(m)
                 }
                 MenuRowLine()
-                MenuRow(title: "More models and effort", icon: "slider.horizontal.3") {
+                MenuRow(title: "More models", icon: "slider.horizontal.3") {
                     close()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { showModels = true }
                 }
