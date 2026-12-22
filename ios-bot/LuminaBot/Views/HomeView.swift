@@ -20,7 +20,7 @@ struct HomeView: View {
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
     /// The + menu above the message box, like the main Lumina app's.
-    @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills"].contains(DemoMode.screen)
+    @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills", "attach-thinking", "attach-thinking-max", "group-thinking"].contains(DemoMode.screen)
     /// Connectors, Skills or Model, opened from the + menu in a sheet.
     @State private var addRoute: AddRoute? = {
         switch DemoMode.screen {
@@ -568,7 +568,11 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating, onTap: { withAnimation(menuAnimation) { menuOpen.toggle() } }) {
+                         disabled: chat.generating, onTap: {
+                             // The whole menu doesn't fit above the keyboard on a small iPhone.
+                             if !menuOpen { focused = false }
+                             withAnimation(menuAnimation) { menuOpen.toggle() }
+                         }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.text)

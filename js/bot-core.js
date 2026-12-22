@@ -596,6 +596,10 @@
       "If you have nothing specific and useful to say, reply with exactly SKIP and nothing else. Skipping a day is better than a message that feels like spam.";
   }
 
+  /* the thinking level a reply is asked with: the slider's, but a call and the
+     daily check-in stay quick (o: { voice, daily }) */
+  function effortFor(chosen, o) { return o.voice || o.daily ? "light" : chosen; }
+
   /* the model's answer as a message, or "" to skip the day */
   function cleanCheckIn(raw) {
     let t = tidy(visible(raw)).trim().replace(/^["“”]+|["“”]+$/g, "");
@@ -632,6 +636,6 @@
     needsWebSearch: needsWebSearch, needsConnectors: needsConnectors,
     mentions: mentions, roundQueue: roundQueue, groupVisible: groupVisible, groupRequest: groupRequest,
     nextSlot: nextSlot, lastSlot: lastSlot, checkInDue: checkInDue, checkInInstructions: checkInInstructions, cleanCheckIn: cleanCheckIn,
-    durationText: durationText
+    durationText: durationText, effortFor: effortFor
   };
 })();

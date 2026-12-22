@@ -201,6 +201,8 @@ struct ReplyResult {
 
 enum ReplyRunner {
     #if DEBUG
+    /// The thinking level each made-up reply was asked with.
+    @MainActor static var asked: [Effort] = []
     @MainActor static var scripted: (([[String: Any]], _ connectors: Bool, _ search: Bool, _ memory: ChatMemory) async -> ReplyResult)? = nil
     #endif
 
@@ -214,7 +216,7 @@ enum ReplyRunner {
         #if DEBUG
         // Screenshot mode: made-up replies for the between-tasks checks, so the
         // app's own code runs without the network.
-        if let scripted { return await scripted(messages, connectors, webSearch, memory) }
+        if let scripted { asked.append(effort); return await scripted(messages, connectors, webSearch, memory) }
         #endif
         var r = ReplyResult()
         var thinkStart: Date? = nil

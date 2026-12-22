@@ -51,7 +51,7 @@
     return P.canModel(m) ? m : FLASH;
   }
 
-  /* o: { system, turns, search, connectors, memory, voice, signal, reply, onOwned, onStatus, onText }
+  /* o: { system, turns, search, connectors, memory, voice, daily, signal, reply, onOwned, onStatus, onText }
      -> { text, memorySaved, cut: the server goes on writing it without us } */
   async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
@@ -59,7 +59,7 @@
     messages.unshift({ role: "system", content: o.system });
     const out = { text: "", memorySaved: false, cut: false };
     const got = await LM.ai.stream({
-      messages: messages, model: model, thinking: "light", temperature: LM.storage.getSettings().ai.temperature,
+      messages: messages, model: model, thinking: C.effortFor(S.prefs().thinking, o), temperature: LM.storage.getSettings().ai.temperature,
       maxTokens: LM.config.maxTokens, stream: true, signal: o.signal,
       web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
       connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
@@ -148,6 +148,15 @@
 
   function skillPrompt() { return LM.skillsUI ? LM.skillsUI.promptFor("bot") : ""; }
 
+  /* A message that was held after it had been tried keeps its reply id: the
+     server may be answering it already, and then it isn't asked (or counted)
+     twice. Not when you've written more since: that needs a new answer. */
+  function askId(t, asked) {
+    const id = asked && asked.askId;
+    t.messages.forEach(function (x) { if (x.askId && x !== asked) LM.replies.stop(x.askId); delete x.askId; });
+    return id || LM.replies.uuid();
+  }
+
   /* One companion answers the end of its chat.
      o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message
      `again`: an unfinished message to pick up from the server */
@@ -161,7 +170,7 @@
     const lives = !o.call && !o.checkIn;
     m.streaming = true;
     if (o.call) m.call = o.call;
-    if (lives && !again) { m.replyId = LM.replies.uuid(); m.pending = "sent"; }
+    if (lives && !again) { m.replyId = askId(t, asked); m.pending = "sent"; }
     if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
     let raw = "", saved = false, slot = null;
     const err = await writing(t, t.id, async function (me) {
@@ -182,7 +191,7 @@
     delete m.streaming;
     delete m.lookingUp;
     delete m.pending;
-    if (err === "waiting" && lives) { hold(t, m); return m; }
+    if (err === "waiting" && lives) { hold(t, m, LM.replies.supported()); return m; }
     const parsed = C.parseActions(C.tidy(raw, !skill));
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
@@ -302,10 +311,10 @@
   let holdTimer = 0;
   const all = function () { return S.data.bots.concat(S.data.groups); };
   const isHeld = function (m) { return m.held; };
-  function hold(t, m) {
+  function hold(t, m, tried) {
     t.messages = t.messages.filter(function (x) { return x !== m; });
     const mine = lastAsk(t);
-    if (mine) mine.held = true;
+    if (mine) { mine.held = true; if (tried && m.replyId) mine.askId = m.replyId; }
     S.save();
     if (shown(t)) render(); else refresh();
     soon();
@@ -835,12 +844,17 @@
   function toggleMic() {
     if (ui.mic) { ui.mic.stop(); return; }
     const p = S.prefs().callLanguage, base = els.input.value.trim();
+    let shown = els.input.value, had = "";
     ui.micBase = base;
     ui.mic = LM.voice.dictate({
       lang: p === "auto" ? (/^th/.test(navigator.language || "") ? "th-TH" : "en-US") : p, auto: p === "auto",
       onText: function (s) {
         if (ui.micBase === null) return; /* sent already */
-        els.input.value = base ? base + " " + s : s;
+        /* you typed something meanwhile: keep it, and add only what's new */
+        if (els.input.value === shown) els.input.value = base ? base + " " + s : s;
+        else els.input.value = (els.input.value.trim() + " " + (s.indexOf(had) === 0 ? s.slice(had.length) : s).trim()).trim();
+        shown = els.input.value;
+        had = s;
         autoGrow();
       },
       onState: setMic,
@@ -870,6 +884,22 @@
     els.input.value = els.input.value.replace(/@[^\s@]*$/, "@" + name + " ");
     els.input.focus();
     autoGrow();
+  }
+
+  /* the model and the thinking slider beside Send, like in the chat (js/picker.js) */
+  function effortPicker(mount) {
+    const models = LM.config.models, d = LM.config.modelDescriptions || {};
+    return LM.ui.modelPicker(mount, {
+      className: "mp-composer", direction: "up", defaultEffort: "light", short: P.shortModel,
+      models: function () {
+        return P.models().map(function (n) {
+          const locked = !P.canModel(n);
+          return { value: n, label: n, desc: d[n] || "", locked: locked, cost: LM.plans.costOf(models[n]), badge: locked ? LM.plans.PLANS[LM.plans.cheapestFor("model", models[n])].label : "" };
+        });
+      },
+      getModel: modelName, onModel: P.setModel, onLocked: P.setModel,
+      getEffort: function () { return S.prefs().thinking; }, onEffort: function (k) { S.setPref({ thinking: k }); }
+    });
   }
 
   function modelMenu() {
@@ -982,7 +1012,7 @@
     const turns = c.messages.filter(C.usable).slice(-C.HISTORY_CAP).map(function (x) { return { role: x.role, content: C.forModel(x), attachments: [] }; });
     turns.push({ role: "user", content: "(Daily check-in)" });
     try {
-      const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read" });
+      const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read", daily: true });
       const text = C.cleanCheckIn(r.text);
       if (!text) return "skipped";
       const m = { id: C.uid(), role: "assistant", content: text, raw: text, createdAt: Date.now(), daily: true };
@@ -1022,6 +1052,8 @@
       { id: "connectors", label: tr("Connectors"), desc: function () { return S.prefs().useConnectors ? tr("Used when you ask about your apps") : tr("Off"); }, icon: icon("plug"),
         active: function () { return S.prefs().useConnectors; }, toggle: function () { S.setPref({ useConnectors: !S.prefs().useConnectors }); if (LM.connectors) LM.connectors.refresh(); } }
     ] });
+
+    ui.effort = effortPicker(id("bot-effort"));
 
     els.chips.addEventListener("click", function (e) {
       const b = e.target.closest("[data-chip]");
@@ -1098,13 +1130,14 @@
       if (what === "todos") P.syncTodo();
       if (what === "todos") { if (ui.page === "tasks") P.tasks(els.pane); else if (ui.page === "chat" && !thread().messages.length) render(); }
       if (what === "alarms" && ui.page === "you" && ui.sub === "alarms") P.you(els.pane, "alarms");
+      if (what === "prefs") ui.effort.refresh();
       if (what === "bots") { ui.shownFor = null; if (ui.page === "chat") render(); }
       refresh();
     });
     S.follow(function () { return !!run || !!callHost; });
     labels();
     document.addEventListener("lumina:i18n", function () { labels(); render(); });
-    document.addEventListener("lumina:plan", refresh);
+    document.addEventListener("lumina:plan", function () { ui.effort.refresh(); refresh(); });
     document.addEventListener("lumina:usage", refresh);
     render();
     showPage("chat");

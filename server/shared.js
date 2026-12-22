@@ -345,7 +345,7 @@ const MODELS = {
      ever see the Lumina name, never which upstream answered. */
   "lumina-comet":   { label: "Lumina Comet 1.0", id: upstreamId("COMET",   "nvidia/nemotron-3.5-lightning-30b-a3b"), fallbackId: "nvidia/nemotron-3-ultra-550b-a55b", reasoning: false },
   "lumina-aurora":  { label: "Lumina Aurora 1.0", id: upstreamId("AURORA",  "nvidia/nemotron-3-ultra-550b-a55b"), fallbackId: "z-ai/glm-5.3-flash", reasoning: false },
-  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "flash", maxTemperature: 0.7 },
+  "lumina-flash":   { label: "Lumina Flash 1.5", id: upstreamId("FLASH", "nvidia/nemotron-3.5-bolt-e4b"), fallbackId: "nvidia/nemotron-3.5-lightning-30b-a3b", reasoning: false, persona: "flash", maxTemperature: 0.7, quick: true },
   /* Eclipse runs on GLM 5.3 Flash; if that upstream errors or isn't
      available, the same request is retried on the smaller reasoning
      model, so Eclipse never just fails. */
@@ -928,7 +928,94 @@ function clearOverloaded() { overloadedUntil.clear(); }
 
 function upstreamIdleMs() {
   const v = Number(process.env.LUMINA_UPSTREAM_IDLE_MS);
-  return v > 0 ? v : 120000;
+  return v > 0 ? v : 60000;
+}
+
+/* A model can take a request and then say nothing at all: no refusal, no
+   error, just silence (Flash's did on 2026-12-22, for every message). So
+   each try gets this long to show a first sign of an answer; after that it
+   counts as down and the backup takes over. A busy model answers 503 after
+   15 s in NVIDIA's queue, so the small Flash model, which normally starts
+   within a second or two, is given up on a little before that. A whole
+   (not streamed) answer only shows up when it's finished, so it gets longer. */
+function silenceMs(model, streamed) {
+  const v = Number(process.env.LUMINA_UPSTREAM_SILENCE_MS);
+  if (v > 0) return v;
+  const quick = Object.keys(MODELS).some(function (k) { return MODELS[k].quick && MODELS[k].id === model; });
+  return streamed ? (quick ? 12000 : 60000) : (quick ? 40000 : 90000);
+}
+const SILENT = { error: { message: "The model took too long to answer. Try again; this message didn't use any of your limit.", code: "upstream_timeout" } };
+
+/* fetch(), but a model that stays silent for ms comes back as a 504, like
+   any other failure. `signal` still ends the call at any time. */
+async function fetchUnlessSilent(url, init, signal, ms) {
+  const abort = new AbortController();
+  const onStop = function () { abort.abort(signal.reason); };
+  if (signal.aborted) onStop(); else signal.addEventListener("abort", onStop, { once: true });
+  let silent = false;
+  const timer = setTimeout(function () { silent = true; abort.abort(new Error("silent")); }, ms);
+  const gaveUp = function () { return new Response(JSON.stringify(SILENT), { status: 504, headers: { "Content-Type": "application/json", "X-Lumina-Silent": String(ms) } }); };
+  try {
+    const r = await fetch(url, Object.assign({}, init, { signal: abort.signal }));
+    if (!r.ok || !r.body) return r;
+    const reader = r.body.getReader();
+    const streamed = /event-stream/i.test(r.headers.get("content-type") || "");
+    const held = [];
+    const dec = new TextDecoder();
+    let text = "";
+    const quiet = new Promise(function (_, no) {
+      if (abort.signal.aborted) no(abort.signal.reason);
+      abort.signal.addEventListener("abort", function () { no(abort.signal.reason); }, { once: true });
+    });
+    quiet.catch(function () { /* raced below */ });
+    let done = false;
+    try {
+      while (!done) {
+        const step = await Promise.race([reader.read(), quiet]);
+        if (step.done) { done = true; break; }
+        held.push(step.value);
+        if (!streamed) continue;
+        text += dec.decode(step.value, { stream: true });
+        if (startedWriting(text)) break;
+        text = text.slice(text.lastIndexOf("\n") + 1);
+      }
+    } catch (e) {
+      reader.cancel().catch(function () {});
+      if (silent) return gaveUp();
+      if (signal.aborted) throw e;
+      /* it broke before the first word: passed on as it came */
+      return new Response(new ReadableStream({
+        start: function (c) { held.forEach(function (x) { c.enqueue(x); }); },
+        pull: function (c) { c.error(e); }
+      }), { status: r.status, headers: r.headers });
+    }
+    /* what was read while waiting, then the rest as it comes */
+    return new Response(new ReadableStream({
+      pull: async function (c) {
+        if (held.length) { c.enqueue(held.shift()); return; }
+        if (done) { c.close(); return; }
+        const step = await reader.read();
+        if (step.done) c.close(); else c.enqueue(step.value);
+      },
+      cancel: function (why) { return reader.cancel(why); }
+    }, { highWaterMark: 0 }), { status: r.status, headers: r.headers });
+  } catch (e) {
+    if (silent) return gaveUp();
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+/* a stream that holds an answer or a thought, not just the empty opening line */
+function startedWriting(text) {
+  return text.split("\n").some(function (l) {
+    l = l.trim();
+    if (l.indexOf("data:") !== 0) return false;
+    let d;
+    try { d = JSON.parse(l.slice(5)); } catch (e) { return false; }
+    const c = d && Array.isArray(d.choices) && d.choices[0];
+    const p = c && (c.delta || c.message);
+    return !!c && (hasAnswer(p) || !!(p && (p.reasoning_content || p.reasoning)) || !!c.finish_reason);
+  });
 }
 
 /* stop: an optional AbortSignal that ends the reply early (server/replies.js) */
@@ -1080,13 +1167,21 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       const handled = await require("./connectors").chatWithTools({
         account: account, model: parsed.model, payload: payload, res: res, bill: bill,
         sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
-        callUpstream: function (body) {
-          return fetch(NVIDIA_BASE + "/chat/completions", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
-            body: JSON.stringify(body),
-            signal: signal
-          });
+        callUpstream: async function (body) {
+          const call = function () {
+            return fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
+              body: JSON.stringify(body)
+            }, signal, silenceMs(body.model, false));
+          };
+          if (picked.fallbackId && isOverloaded(body.model)) body.model = picked.fallbackId;
+          const r = await call();
+          if (!r.headers.get("X-Lumina-Silent") || !picked.fallbackId || body.model === picked.fallbackId) return r;
+          markOverloaded(body.model);
+          sink.add({ name: "ModelFallback", message: body.model + " said nothing; used " + picked.fallbackId }, "chat:connectors " + parsed.model, { level: "warning" });
+          body.model = picked.fallbackId;
+          return call();
         }
       });
       if (handled) { if (mem) await mem.settle(); return; }
@@ -1106,16 +1201,15 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   }
 
   function callUpstream() {
-    return fetch(NVIDIA_BASE + "/chat/completions", {
+    return fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Accept": payload.stream ? "text/event-stream" : "application/json",
         "Authorization": "Bearer " + key
       },
-      body: JSON.stringify(payload),
-      signal: signal
-    });
+      body: JSON.stringify(payload)
+    }, signal, silenceMs(payload.model, payload.stream));
   }
 
   let upstream;
@@ -1155,7 +1249,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
        run the same request on the model's fallback instead of failing */
     if (!vision && picked.fallbackId && payload.model !== picked.fallbackId && !upstream.ok && [400, 404, 410, 422, 429, 500, 502, 503, 504].indexOf(upstream.status) >= 0) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
-      if (upstream.status === 429 || upstream.status === 503) markOverloaded(payload.model);
+      if ([429, 503, 504].indexOf(upstream.status) >= 0) markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); using " + picked.fallbackId);
       sink.add({ name: "ModelFallback", message: payload.model + " " + upstreamWhy(upstream.status, why) + "; used " + picked.fallbackId }, "chat:upstream " + parsed.model, { level: "warning" });
       payload.model = picked.fallbackId;
@@ -1163,7 +1257,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     }
     /* the primary was skipped as busy, and now the backup is busy too: the
        primary may have recovered, so it gets one more try before we give up */
-    if (skippedPrimary && (upstream.status === 429 || upstream.status === 503)) {
+    if (skippedPrimary && [429, 503, 504].indexOf(upstream.status) >= 0) {
       const why = (await upstream.text().catch(function () { return ""; })).slice(0, 200);
       markOverloaded(payload.model);
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + why + "); trying " + skippedPrimary + " again");
@@ -1182,7 +1276,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   } catch (err) {
     /* unreachable even after the fallback, or past the deadline: the
        user got nothing, so the units go back before we answer */
-    sink.add({
+    const stopped = signal.aborted && /^(stop|lost)$/.test(String(signal.reason && signal.reason.message));   /* Stop was pressed: nothing failed */
+    if (!stopped) sink.add({
       name: signal.aborted ? "UpstreamTimeout" : "UpstreamUnreachable",
       message: payload.model + (signal.aborted ? " took too long (" + Math.round(upstreamDeadlineMs() / 1000) + " s)" : " unreachable: " + (err && err.message || err))
     }, "chat:upstream " + parsed.model);
@@ -1282,6 +1377,7 @@ module.exports = {
 
   MODELS: MODELS,
   clearOverloaded: clearOverloaded,
+  silenceMs: silenceMs,
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,

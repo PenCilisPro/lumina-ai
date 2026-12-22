@@ -8,7 +8,7 @@
    Language packs (js/i18n/*.js) are cached the first time they load.
    Bump VERSION whenever the shell list changes (the production build
    in tools/build.js sets it from the bundle hashes automatically).                                            */
-const VERSION = "lumina-v36";
+const VERSION = "lumina-v37";
 const SHELL = [
   "/index.html", "/landing.html", "/login.html", "/settings.html", "/marketplace.html", "/changelog.html",
   "/manifest.webmanifest", "/js/i18n.js",
@@ -16,7 +16,7 @@ const SHELL = [
   "/css/settings.css", "/css/market.css", "/css/auth.css", "/css/landing.css", "/css/motion.css", "/css/phone.css",
   "/js/errors.js", "/js/mobile.js", "/js/config.js", "/js/supabase-config.js", "/js/auth.js", "/js/vendor/supabase.js",
   "/js/ui.js", "/js/plans.js", "/js/account.js", "/js/picker.js", "/js/greeting.js", "/js/context.js", "/js/storage.js", "/js/themes.js", "/js/markdown.js", "/js/api.js",
-  "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/projects.js", "/css/projects.css", "/js/runner.js", "/js/agent.js", "/js/code.js", "/js/bot.js", "/js/bot-core.js", "/js/bot-avatar.js", "/js/bot-sound.js", "/js/bot-store.js", "/js/bot-ui.js", "/js/bot-pages.js", "/js/bot-emoji.js", "/js/sidepane.js", "/js/app.js",
+  "/js/whisper.js", "/js/attach.js", "/js/ai.js", "/js/chat.js", "/js/projects.js", "/css/projects.css", "/js/runner.js", "/js/agent.js", "/js/code.js", "/js/bot.js", "/js/bot-core.js", "/js/bot-avatar.js", "/js/bot-sound.js", "/js/bot-store.js", "/js/bot-ui.js", "/js/bot-pages.js", "/js/bot-emoji.js", "/js/sidepane.js", "/js/app.js",
   "/js/settings.js", "/js/memory-settings.js", "/js/connectors.js", "/js/skills.js", "/js/plugins.js", "/js/skills-settings.js", "/js/brand-icons.js", "/js/market.js", "/js/market-page.js", "/js/updates.js", "/js/market-plugins.js", "/js/connector-catalog.js", "/js/skills-builtin.js", "/js/skills-ui.js", "/css/skills.css", "/privacy.html", "/terms.html", "/js/pwa.js", "/js/sync.js", "/js/replies.js", "/js/remote.js", "/js/computer-settings.js",
   "/js/voice.js", "/css/voice.css",
   "/assets/lumina-logo.svg", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png",

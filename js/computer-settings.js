@@ -96,7 +96,7 @@
     if (!box || !LM.auth || !LM.auth.isConfigured || !LM.auth.isConfigured()) return;
     const session = await LM.auth.getSession();
     if (!session) return;
-    const r = await LM.auth.getClient().from("lumina_devices").select("id,name,kind,platform,folders,accepting,last_seen").order("last_seen", { ascending: false });
+    const r = await (await LM.auth.getClient()).from("lumina_devices").select("id,name,kind,platform,folders,accepting,last_seen").order("last_seen", { ascending: false });
     if (r.error) {
       box.innerHTML = '<div class="setting-row"><div class="info"><p>' +
         esc(/lumina_devices|relation|schema cache/i.test(r.error.message || "") ? "Remote work isn't set up on this Lumina server yet." : r.error.message) + "</p></div></div>";
@@ -130,7 +130,7 @@
       if (B) { try { here = (await B.status()).deviceId || ""; } catch (err) { /* ignore */ } }
       if (B && b.dataset.forget === here) { await B.forget(); refreshHere(); }
       else {
-        const r = await LM.auth.getClient().from("lumina_devices").delete().eq("id", b.dataset.forget);
+        const r = await (await LM.auth.getClient()).from("lumina_devices").delete().eq("id", b.dataset.forget);
         if (r.error) { toast(r.error.message); return; }
       }
       loadDevices();
