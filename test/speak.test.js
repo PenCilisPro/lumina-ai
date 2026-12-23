@@ -29,3 +29,9 @@ test("sound comes back as 16-bit mono at half the model's rate", () => {
   assert.equal(b.length, 44 + 6);
   assert.deepEqual([b.readInt16LE(44), b.readInt16LE(46), b.readInt16LE(48)], [16384, -32767, 32767]);
 });
+
+test("the website stays within the 12 functions a Hobby deployment may have", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? count(path.join(dir, f.name)) : /\.js$/.test(f.name) ? 1 : 0), 0);
+  assert.ok(count(path.join(__dirname, "..", "api")) <= 12);
+});
