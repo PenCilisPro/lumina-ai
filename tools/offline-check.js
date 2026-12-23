@@ -708,24 +708,22 @@ async function desktop(b) {
   const asked = () => b.calls.map((c) => c.messages.filter((m) => m.role === "user").map((m) => m.content));
   await scenario("desktop: quit", async function () {
     let { app, page } = await launch();
-    /* only now: Chrome writes its storage every few seconds, so the app killed above may have to
-       read its last reply from the server again, and a wiped server would make it ask twice */
-    await wait(1500); b.reset();
+    /* Chrome writes its storage every few seconds, so after the app killed above this one may
+       still have that older reply marked unfinished. The server keeps its rows here (no reset),
+       so it's read again rather than asked twice, and only what's new is counted. */
+    await wait(1500);
+    const asks = b.calls.length, had = new Set(b.rows().map((r) => r.id));
+    const mine = () => b.rows().filter((r) => !had.has(r.id));
     await page.evaluate(() => LM.chat.newChat());
     await type(page, "count for me");
+    await until(() => mine().length === 1, "the reply to start");
     await said(page, /two/, "two words");
-    const state = () => page.evaluate(() => JSON.stringify({ w: localStorage.getItem("lumina.chat.waiting.v1"), box: Object.keys(JSON.parse(localStorage.getItem("lumina.outbox.v1") || "{}")).map((x) => x.slice(0, 4)), c: LM.storage.listConversations().map((c) => c.id.slice(0, 4) + ":" + c.messages.map((m) => m.role[0] + (m.pending ? "p" : "") + String(m.replyId || "").slice(0, 4)).join(",")) }));
-    const server = () => b.rows().map((r) => r.id.slice(0, 4) + " conv " + String(r.conversation_id).slice(0, 4) + " " + r.status).join(", ") + " calls " + b.calls.length;
-    console.log("DBG before quit " + await state() + " rows " + server());
     await quit();
-    await until(() => b.rows()[0].status === "done", "the server to finish");
-    const before = b.rows().map((r) => r.id);
+    await until(() => mine()[0].status === "done", "the server to finish");
     ({ app, page } = await launch());
-    const left = await page.evaluate(() => [localStorage.getItem("lumina.chat.waiting.v1"), localStorage.getItem("lumina.outbox.v1"), LM.storage.listConversations().slice(0, 1).map((c) => c.messages.map((m) => [m.role, m.pending || "", m.replyId || ""]))]);
-    console.log("DBG after start " + await page.evaluate(() => JSON.stringify({ w: localStorage.getItem("lumina.chat.waiting.v1"), box: Object.keys(JSON.parse(localStorage.getItem("lumina.outbox.v1") || "{}")).map((x) => x.slice(0, 4)), c: LM.storage.listConversations().map((c) => c.id.slice(0, 4) + ":" + c.messages.map((m) => m.role[0] + (m.pending ? "p" : "") + String(m.replyId || "").slice(0, 4)).join(",")) })) + " rows " + b.rows().map((r) => r.id.slice(0, 4) + " conv " + String(r.conversation_id).slice(0, 4) + " " + r.status).join(", ") + " calls " + b.calls.length);
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
-    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { asked: asked(), before: before, rows: b.rows().map((r) => [r.id, r.status]), left: left });
+    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === asks + 1 && mine()[0].meta.source === "desktop", { asked: asked().slice(asks) });
 
     /* the network goes away while the computer still thinks it's online */
     await page.evaluate(() => LM.chat.newChat());
@@ -735,7 +733,7 @@ async function desktop(b) {
     await shot(page, "desktop-offline");
     await b.back();
     await said(page, FULL_RE, "the reply once Lumina can be reached", 60000);
-    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === 2, asked());
+    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === asks + 2, asked().slice(asks));
   });
   await quit();
   check("desktop: no script errors", errors.length === 0, errors.slice(0, 5));
