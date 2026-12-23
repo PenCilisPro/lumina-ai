@@ -35,7 +35,8 @@ test("questions about recent things are looked up, in English and Thai", functio
     "Who’s thailand president now", "Who is the prime minister of Thailand?", "Can u give me the benchmark chart of opus and sonnet 5.6",
     "is iphone 18 out yet", "what is the best ai model right now?", "who won the world cup", "weather in bangkok", "which club does Ronaldo play for",
     "latest version of nextjs", "How do I install Python 3.15", "did gta 6 come out?", "who is the ceo of openai", "GPT 6.3 vs Gemini 4", "what happened in 2026?",
-    "Tell me about Claude Duet", "what is OpenAI", "do you know Anutin Charnvirakul?", "Claude Duet คืออะไร",
+    "Tell me about Claude Duet", "what is OpenAI", "do you know Anutin Charnvirakul?", "Claude Duet คืออะไร", "tell me about claude duet", "who sings the song golden",
+    "have u heard of labubu? do you know labubu", "claude duet คืออะไร", "รู้จัก labubu ไหม",
     "นายกไทยคนปัจจุบันคือใคร", "ผลบอลเมื่อคืน", "ใครได้บัลลงดอร์ 2026", "ราคาทองวันนี้", "ตอนนี้ iPhone รุ่นล่าสุดคืออะไร", "มีข่าวอะไรบ้าง", "ปี 2569 มีอะไรใหม่บ้าง"
   ]) assert.equal(auto(q), q, q);
 });
@@ -46,7 +47,7 @@ test("plain chat, private messages and work on their own words are not", functio
     "did my boss email me today?", "my current weight is 70kg what should i eat", "write a poem about the king", "translate this to thai: the news is good",
     "summarize this: news about apple 2026", "make me a weather app", "remind me to call mom tomorrow", "2+2=?", "how much is 5+5?", "what time is it now",
     "explain photosynthesis", "what is the capital of France?", "who are you?", "fix this code ```a```", "how about you?",
-    "What is Python?", "what is a prism?", "Explain DNA", "I know John Smith", "สวัสดี", "ฉันรู้สึกเหนื่อยวันนี้", "วันนี้วันอะไร", "ทำอะไรอยู่", "คุณคือใคร", "แต่งนิทานเรื่องพระราชา", "แปลว่าอะไร hello", "news ".repeat(200)
+    "What is Python?", "what is a prism?", "Explain DNA", "I know John Smith", "tell me about yourself", "do you know how to cook", "tell me about my homework", "การสังเคราะห์แสงคืออะไร", "สวัสดี", "ฉันรู้สึกเหนื่อยวันนี้", "วันนี้วันอะไร", "ทำอะไรอยู่", "คุณคือใคร", "แต่งนิทานเรื่องพระราชา", "แปลว่าอะไร hello", "news ".repeat(200)
   ]) assert.equal(auto(q), "", q);
 });
 
@@ -140,7 +141,7 @@ test("the model can ask for a search itself; the call never shows, the answer fo
       { tool_calls: [{ index: 0, id: "c1", type: "function", function: { name: "web_search", arguments: "" } }] },
       { tool_calls: [{ index: 0, function: { arguments: "{\"query\": \"thai " } }] }, { tool_calls: [{ index: 0, function: { arguments: "pm\"}" } }] }]);
   };
-  const r = await req("/api/chat", say("tell me something about anutin", { stream: true }));
+  const r = await req("/api/chat", say("whats up with anutin charnvirakul", { stream: true }));
   const text = await r.text();
   assert.deepEqual(mock.searches.map(function (s) { return s.query; }), ["thai pm"]);
   assert.equal(mock.nvidiaCalls.length, 2);
@@ -185,7 +186,7 @@ test("if the answer after a search fails, the person gets an error and their uni
     if (!p.tools) return new Response("{}", { status: 500 });
     return sse([{ tool_calls: [{ index: 0, id: "c", type: "function", function: { name: "web_search", arguments: "{\"query\":\"x y\"}" } }] }]);
   };
-  const r = await req("/api/chat", say("tell me about zorbo", { stream: true }));
+  const r = await req("/api/chat", say("whats zorbo", { stream: true }));
   assert.match(await r.text(), /upstream_error/);
   assert.equal(mock.usage.get("tok-pro") || 0, used);
 });
