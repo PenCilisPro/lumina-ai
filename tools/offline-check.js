@@ -714,11 +714,15 @@ async function desktop(b) {
     await page.evaluate(() => LM.chat.newChat());
     await type(page, "count for me");
     await said(page, /two/, "two words");
+    const state = () => page.evaluate(() => JSON.stringify({ w: localStorage.getItem("lumina.chat.waiting.v1"), box: Object.keys(JSON.parse(localStorage.getItem("lumina.outbox.v1") || "{}")).map((x) => x.slice(0, 4)), c: LM.storage.listConversations().map((c) => c.id.slice(0, 4) + ":" + c.messages.map((m) => m.role[0] + (m.pending ? "p" : "") + String(m.replyId || "").slice(0, 4)).join(",")) }));
+    const server = () => b.rows().map((r) => r.id.slice(0, 4) + " conv " + String(r.conversation_id).slice(0, 4) + " " + r.status).join(", ") + " calls " + b.calls.length;
+    console.log("DBG before quit " + await state() + " rows " + server());
     await quit();
     await until(() => b.rows()[0].status === "done", "the server to finish");
     const before = b.rows().map((r) => r.id);
     ({ app, page } = await launch());
     const left = await page.evaluate(() => [localStorage.getItem("lumina.chat.waiting.v1"), localStorage.getItem("lumina.outbox.v1"), LM.storage.listConversations().slice(0, 1).map((c) => c.messages.map((m) => [m.role, m.pending || "", m.replyId || ""]))]);
+    console.log("DBG after start " + await page.evaluate(() => JSON.stringify({ w: localStorage.getItem("lumina.chat.waiting.v1"), box: Object.keys(JSON.parse(localStorage.getItem("lumina.outbox.v1") || "{}")).map((x) => x.slice(0, 4)), c: LM.storage.listConversations().map((c) => c.id.slice(0, 4) + ":" + c.messages.map((m) => m.role[0] + (m.pending ? "p" : "") + String(m.replyId || "").slice(0, 4)).join(",")) })) + " rows " + b.rows().map((r) => r.id.slice(0, 4) + " conv " + String(r.conversation_id).slice(0, 4) + " " + r.status).join(", ") + " calls " + b.calls.length);
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
     check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { asked: asked(), before: before, rows: b.rows().map((r) => [r.id, r.status]), left: left });
