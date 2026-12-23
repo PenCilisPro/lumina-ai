@@ -401,7 +401,7 @@ async function web(b) {
     check("Lumina Bot loses the connection mid-reply: the reply still arrives whole", b.calls.length === 3, b.calls.length);
 
     /* dropped before the first word: the server has the message, the page can't know */
-    b.firstMs = 4000;
+    b.firstMs = 2000;   /* sooner than the backup model steps in (2.5 s, server/shared.js) */
     await say("are you still there");
     await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the next reply to start");
     b.cut();
