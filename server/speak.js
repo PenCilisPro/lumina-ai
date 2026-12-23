@@ -139,7 +139,20 @@ function status() { return { voices: available() ? VOICES : [] }; }
 
 /* GET says what there is; POST is for signed-in people only */
 async function speakApi(method, raw, authorization) {
-  if (method === "GET") return { status: 200, body: status() };
+  if (method === "GET") {
+    /* temporary probe, never merged */
+    const out = status(), t0 = Date.now();
+    try {
+      await load(); out.loadMs = Date.now() - t0;
+      out.runs = [];
+      for (const text of ["Sure,", "Sure, I added it to your list. You have two things due today."]) {
+        const t = Date.now(), r = await speak({ text: text, voice: "F1" }, "probe");
+        out.runs.push({ chars: text.length, ms: Date.now() - t, status: r.status, bytes: r.audio ? r.audio.length : 0 });
+      }
+      out.rssMb = Math.round(process.memoryUsage().rss / 1e6);
+    } catch (e) { out.error = String(e && e.stack || e).slice(0, 600); }
+    return { status: 200, body: out };
+  }
   if (method !== "POST") return { status: 405, body: { error: { message: "Use POST /api/speak" } } };
   const who = await require("./shared").identify(authorization);
   if (!who.ok) return { status: who.status, body: { error: who.error } };
