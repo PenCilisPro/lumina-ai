@@ -32,6 +32,11 @@
       "maxDuration": 180,
       "includeFiles": "js/{supabase-config,plans}.js"
     },
+    "api/speak.js": {
+      "maxDuration": 60,
+      "includeFiles": "{js/supabase-config.js,js/plans.js,server/voice-model/**}",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/*/{darwin,win32,linux/arm64}/**"
+    },
     "api/usage.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
     },

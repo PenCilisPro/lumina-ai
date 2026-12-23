@@ -62,6 +62,7 @@
   ui.speak = function (text, btn) {
     if (!LM.tts || !(window.speechSynthesis || LM.tts.own)) { ui.toast("Read aloud isn't available in this browser.", "error"); return; }
     if (reading) { const was = reading; was.stop(); if (was.btn === btn) return; }
+    if (LM.tts.unlock) LM.tts.unlock();
     const lines = [], me = reading = { btn: btn, stop: function () { lines.splice(0).forEach(function (l) { l.cancel(); }); over(); } };
     const over = function () { if (btn) btn.classList.remove("speaking"); if (reading === me) reading = null; };
     const own = (function () { try { return document.documentElement.lang || navigator.language || "en-US"; } catch (e) { return "en-US"; } })();
