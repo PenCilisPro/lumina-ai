@@ -23,7 +23,7 @@ cargo test --manifest-path rust/Cargo.toml          # plans/static-route parity,
 cargo build -p lumina-server --manifest-path rust/Cargo.toml && node rust/e2e/diff.mjs   # Node vs Rust, 87 request/response checks against one mock
 ```
 
-The differential test mocks Supabase, NVIDIA, DuckDuckGo and GitHub. It proves wire parity on those paths; it does not prove anything about the real services (web push delivery, OAuth round-trips and real model streams were not exercised).
+Web search differs since 2026-12-23: the Node server looks recent things up by itself through `server/search.js`, while this one still asks DuckDuckGo, and only when told to. The differential test mocks Supabase, NVIDIA, DuckDuckGo and GitHub. It proves wire parity on those paths; it does not prove anything about the real services (web push delivery, OAuth round-trips and real model streams were not exercised).
 
 ## Desktop
 

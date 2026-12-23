@@ -420,6 +420,7 @@ function resumeRequest(row) {
     /* the search already shaped the first part; memory notes need the user's session */
     p.web_search = false;
   }
+  if (row.app === "bot" && !p.search_style) p.search_style = "chat";
   p.memory = false;
   p.connectors = false;
   return p;
