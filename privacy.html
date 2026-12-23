@@ -66,7 +66,7 @@
     <li><strong>Replies in progress.</strong> So a reply can finish after you close the app, we keep your message while Lumina is answering it, and the reply for up to 14 days, or one day after an app has shown it. This includes replies in Lumina Bot. Deleting a chat that's saved to your account deletes its replies too.</li>
     <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription, or your iPhone's push token, so we can send them. A notification shows the start of the reply.</li>
     <li><strong>Connectors.</strong> If you connect GitHub, Google Workspace or an MCP server, we store the access token (encrypted) and the account name it belongs to. See "Connectors" below.</li>
-    <li><strong>Images.</strong> Generated images are saved only on your device. The prompt is sent to the image model to make the picture.</li>
+    <li><strong>Images.</strong> Generated images are saved on your device. In the Lumina iPhone app, while you're signed in, they're also saved privately to your account with their prompt and settings, including pictures made earlier on that iPhone, so they appear on your other iPhones. If you delete one, its file is removed from your account, but its prompt and settings stay there, marked as deleted, until you delete your account. The prompt is sent to the image model to make the picture.</li>
     <li><strong>Settings.</strong> Theme, language and similar choices are stored on your device.</li>
     <li><strong>Technical logs.</strong> Our hosting provider keeps short-lived server logs (such as time, IP address and errors) to keep the service running and secure.</li>
     <li><strong>Error reports.</strong> When something breaks in the website or an app (a crash, or a reply that failed), Lumina records the kind of error, where in the app it happened, the app version and device type, and your account if you're signed in. Never your messages or replies. Reports are kept for 30 days and only the Lumina team can read them.</li>
@@ -76,7 +76,7 @@
   <h2>Who processes your data</h2>
   <ul>
     <li><strong>NVIDIA</strong> runs the AI models (NVIDIA API, build.nvidia.com). Your messages, attachments and connector results are sent there to produce each answer and image.</li>
-    <li><strong>Supabase</strong> hosts accounts, saved chats, usage counts, scheduled tasks, connector tokens and error reports.</li>
+    <li><strong>Supabase</strong> hosts accounts, saved chats, images saved by the iPhone app, usage counts, scheduled tasks, connector tokens and error reports.</li>
     <li><strong>Vercel</strong> hosts the website and the server that passes requests to the models.</li>
     <li><strong>Parallel, Exa and Wikipedia</strong> (web search) receive the words that are looked up, never your account or the rest of the chat. Lumina looks something up when you turn on web search, and by itself when a question is about something recent, like news, prices or a new product. Email addresses, links and phone numbers are taken out first.</li>
     <li><strong>GitHub and Google</strong>, only if you connect them, receive requests made with your token when Lumina uses them for you.</li>
@@ -90,14 +90,14 @@
 
   <h2>How long we keep it</h2>
   <ul>
-    <li>Account, saved chats, scheduled tasks and connectors: until you delete them or your account.</li>
+    <li>Account, saved chats, saved images, scheduled tasks and connectors: until you delete them or your account.</li>
     <li>Deleted chats leave a small marker with no content so your other devices learn about the delete.</li>
     <li>Usage counts (one number per day): kept until you delete your account.</li>
   </ul>
 
   <h2>Your choices and rights</h2>
   <ul>
-    <li><strong>Delete your account</strong> in Settings → Account. This deletes your account, saved chats, usage history, scheduled tasks, push subscriptions and connector tokens.</li>
+    <li><strong>Delete your account</strong> in Settings → Account. This deletes your account, saved chats, saved images, usage history, scheduled tasks, push subscriptions and connector tokens.</li>
     <li><strong>Delete chats</strong> one by one, or all at once in Settings → Data controls.</li>
     <li><strong>Disconnect a connector</strong> in Settings → Connectors.</li>
     <li>Depending on where you live (for example under the GDPR or CCPA), you may have the right to access, correct, export or delete your data, or to object to how we use it. Email <span class="todo">[contact email]</span> and we'll respond within 30 days.</li>
