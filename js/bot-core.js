@@ -458,7 +458,8 @@
   const PAUSE = 1200, TYPING = 2500, PAUSE_MAX = 12000;
   function pauseLeft(o) {
     if (o.hidden) return 0;
-    const until = o.draft ? Math.max(o.last + PAUSE, o.typed + TYPING) : o.last + PAUSE;
+    const pause = o.pause || PAUSE; /* the main chat waits less than the bot */
+    const until = o.draft ? Math.max(o.last + pause, o.typed + TYPING) : o.last + pause;
     return Math.max(0, Math.min(until, o.first + PAUSE_MAX) - o.now);
   }
 

@@ -593,3 +593,14 @@
 .share-btn-label { font-size: 13.5px; font-weight: 550; }
 .modal-body .share-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
 .modal-input.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+/* Stop sits on the reply being written; the round button always sends */
+.msg-stop {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  min-height: 32px; padding: 0 14px 0 10px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: none; color: var(--text-secondary);
+  font: 500 13px/1 var(--font-sans); cursor: pointer;
+}
+.msg-stop:hover { background: var(--bg-hover); color: var(--text-primary); }
+.msg-stop .icon { width: 16px; height: 16px; }

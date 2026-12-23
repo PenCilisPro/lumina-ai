@@ -22,6 +22,8 @@
   let els = {};
   let streamQueued = false;
   let lastStreamRender = 0;
+  let typedAt = 0;        /* the last change to the message box */
+  let packing = Promise.resolve(), packs = 0; /* files being saved, so messages keep the order you sent them */
 
   const ICONS = {
     copy: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
@@ -29,6 +31,7 @@
     resend: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
     speak: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
     edit: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    stop: '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>',
     sparkle: '<svg class="icon think-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></svg>'
   };
 
@@ -281,7 +284,9 @@
       fadeNewText(contentEl, msg);
       if (!msg.streaming) setTimeout(function () { fades.delete(msg.id); }, FADE_MS);
     }
-    footEl.innerHTML = msg.streaming || msg.pending ? "" : actionsHtml(msg);
+    footEl.innerHTML = msg.streaming
+      ? '<button type="button" class="msg-stop" data-action="stop">' + ICONS.stop + "<span>" + tr("Stop") + "</span></button>"
+      : msg.pending ? "" : actionsHtml(msg);
   }
 
   /* ================= fade-in streaming =================
@@ -403,10 +408,17 @@
       lastStreamRender = now;
       const el = findMessageEl(msg.id);
       if (!el) return;
-      const contentEl = el.querySelector(".msg-content");
-      contentEl.innerHTML = buildAssistantInner(msg);
-      fadeNewText(contentEl, msg);
-      if (chat._stickBottom) scrollToBottom(true);
+      /* nothing new since the last look: leave the page alone, so scrolling
+         and typing stay smooth while the model thinks */
+      const now2 = [(msg.content || "").length, (msg.reasoning || "").length, msg.statusText || "", msg.via || "",
+        !!msg.memoryUpdated, !!msg.connectionLost, !!msg.streaming, R.offline()].join("|");
+      if (el.luminaDrawn !== now2) {
+        el.luminaDrawn = now2;
+        const contentEl = el.querySelector(".msg-content");
+        contentEl.innerHTML = buildAssistantInner(msg);
+        fadeNewText(contentEl, msg);
+        if (chat._stickBottom) scrollToBottom(true);
+      }
       if (msg.streaming) scheduleStreamRender(msg);
     };
     requestAnimationFrame(render);
@@ -414,20 +426,14 @@
 
   /* ================= composer controls ================= */
 
+  /* The round button always sends, also while a reply is being written
+     (Stop is on the reply itself). */
   function refreshSendButton() {
     const btn = els.send;
-    if (chat.generating) {
-      btn.classList.add("is-stop");
-      btn.disabled = false;
-      btn.setAttribute("aria-label", "Stop generating");
-      btn.title = "Stop generating";
-    } else {
-      btn.classList.remove("is-stop");
-      const hasFiles = chat.tray && chat.tray.count() > 0;
-      btn.disabled = (els.input.value.trim() === "" && !hasFiles) || (chat.tray && chat.tray.busy());
-      btn.setAttribute("aria-label", "Send message");
-      btn.title = "Send message";
-    }
+    const hasFiles = chat.tray && chat.tray.count() > 0;
+    btn.disabled = (els.input.value.trim() === "" && !hasFiles) || (chat.tray && chat.tray.busy());
+    btn.setAttribute("aria-label", "Send message");
+    btn.title = chat.generating ? "Send (answered next)" : "Send message";
   }
 
   function autoGrow() {
@@ -470,7 +476,7 @@
     els.skillList.innerHTML = skillOptions().map(function (o) {
       const on = o.value === cur;
       return '<button type="button" class="tool-opt' + (on ? " selected" : "") + '" role="menuitemradio" aria-checked="' + on +
-        '" data-skill="' + ui.escapeHtml(o.value) + '"' + (chat.generating ? " disabled" : "") + ">" +
+        '" data-skill="' + ui.escapeHtml(o.value) + '">' +
         '<span class="tool-opt-label">' + ui.escapeHtml(o.label) + "</span>" +
         '<span class="tool-opt-desc">' + ui.escapeHtml(o.desc || "") + "</span></button>";
     }).join("") + (LM.skills && LM.skills.list().length ? "" :
@@ -492,13 +498,6 @@
   function setGenerating(on) {
     chat.generating = on;
     els.composerArea.classList.toggle("generating", on);
-    if (chat.modelDD) chat.modelDD.disable(on || !Object.keys(LM.config.models || {}).length);
-    if (chat.thinkPop) chat.thinkPop.disable(on);
-    updateSkillControl();
-    if (els.searchToggle) els.searchToggle.disabled = on;
-    if (els.deepToggle) els.deepToggle.disabled = on;
-    if (els.skillChip) els.skillChip.disabled = on;
-    if (chat.tray) chat.tray.disable(on);
     refreshSendButton();
     if (LM.share) LM.share.refresh();
   }
@@ -563,8 +562,11 @@
     return chat.conversation;
   }
 
-  async function handleSend() {
-    if (chat.generating) { stopGeneration(); return; }
+  /* Your message shows at once and the box is free for the next one. The
+     reply starts when you've stopped sending and answers everything; what
+     you send while one is being written is answered right after it.
+     `now`: don't wait (voice chat), and resolve when the reply has ended. */
+  function handleSend(now) {
     let text = els.input.value.trim();
     /* "/skill-name your message": turn that skill on, send the rest */
     const cmd = /^\/([a-z0-9:-]+)(?:\s+([\s\S]*))?$/i.exec(text);
@@ -574,37 +576,116 @@
       text = (cmd[2] || "").trim();
       els.input.value = text;
       closeSlash();
-      if (!text && !chat.tray.count()) { autoGrow(); refreshSendButton(); return; }
+      if (!text && !chat.tray.count()) { autoGrow(); refreshSendButton(); return Promise.resolve(); }
     } else if (cmd && LM.plugins) {
       /* "/plugin:command args": a plugin's saved prompt, sent as you see it */
       const exp = LM.plugins.expand(text);
       if (exp) { text = exp.trim(); closeSlash(); }
     }
-    if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return; }
-    if (!text && !chat.tray.count()) return;
+    if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return Promise.resolve(); }
+    if (!text && !chat.tray.count()) return Promise.resolve();
     if (LM.account && !LM.account.canModel(currentModelName())) {
       chat.modelDD.setOpen(true);
-      return;
+      return Promise.resolve();
     }
 
-    if (chat.editingMessageId) { applyEdit(text); return; }
+    if (chat.editingMessageId) { applyEdit(text); return Promise.resolve(); }
 
     const conv = ensureConversation();
-    const attachments = await chat.tray.take();
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
-    if (attachments.length) userMsg.attachments = attachments;
-    prune(conv);          /* a message still waiting to go out: one reply answers both */
-    conv.messages.push(userMsg);
-
-    if (settings().chat.autoName && (conv.messages.length === 1 || conv.title === "New Chat")) {
-      conv.title = LM.markdown.titleFrom(text || attachments[0].name, 48);
-    }
-    persist();
-    if (els.messages.querySelector(".msg-queued")) renderAll(); else appendMessageEl(userMsg);
+    const files = chat.tray.count() ? chat.tray.take() : null;
     els.input.value = "";
     autoGrow();
     refreshSendButton();
-    await runAssistant();
+
+    const put = function (attachments) {
+      if (attachments && attachments.length) userMsg.attachments = attachments;
+      if (!userMsg.content && !userMsg.attachments) return Promise.resolve();
+      prune(conv);          /* a message still waiting to go out: one reply answers both */
+      conv.messages.push(userMsg);
+      if (settings().chat.autoName && (conv.messages.length === 1 || conv.title === "New Chat")) {
+        conv.title = LM.markdown.titleFrom(text || userMsg.attachments[0].name, 48);
+      }
+      setWaiting(conv.id, waitingIds(conv.id).concat(userMsg.id));
+      if (settings().chat.saveHistory) LM.storage.saveConversation(conv);
+      if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+      if (isOpen(conv)) {
+        if (els.messages.querySelector(".msg-queued")) renderAll(); else appendMessageEl(userMsg);
+      }
+      if (now) return runAssistant(conv);
+      answerSoon(conv.id);
+      return Promise.resolve();
+    };
+    if (!files && !packs) return put();
+    packs++;
+    packing = packing.then(function () { return files; }).then(function (list) { packs--; put(list); });
+    return packing;
+  }
+
+  /* ---------------- messages in a row ----------------
+     What nobody has answered yet is listed per chat on this device, so
+     closing Lumina before the reply starts loses nothing.              */
+  const K_WAITING = "lumina.chat.waiting.v1";     /* { chat id: [message ids] } */
+  const PAUSE_MS = 800;
+  const answering = new Set();
+
+  function waitingAll() {
+    try { return JSON.parse(localStorage.getItem(K_WAITING) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function waitingIds(convId) { return waitingAll()[convId] || []; }
+  function setWaiting(convId, ids) {
+    const all = waitingAll();
+    if (ids && ids.length) all[convId] = ids;
+    else if (all[convId]) delete all[convId];
+    else return;
+    try { localStorage.setItem(K_WAITING, JSON.stringify(all)); } catch (e) { /* storage blocked or full */ }
+  }
+  function convById(id) {
+    return chat.conversation && chat.conversation.id === id ? chat.conversation : LM.storage.getConversation(id);
+  }
+  /* the waiting messages that still end the chat */
+  function unanswered(conv) {
+    const ids = waitingIds(conv.id);
+    return LM.botCore.unanswered(conv.messages).filter(function (m) { return ids.indexOf(m.id) >= 0; });
+  }
+
+  /* waits until you seem done: a short pause after the last message, longer
+     while you're typing the next one or editing an old one */
+  async function finishedSending(id) {
+    const from = Date.now();
+    for (;;) {
+      const conv = convById(id);
+      if (!conv || runs.has(id) || document.hidden) return; /* leaving the app: send it now */
+      const mine = unanswered(conv);
+      if (!mine.length) return;
+      const editing = isOpen(conv) && !!chat.editingMessageId;
+      const ms = editing ? 300 : LM.botCore.pauseLeft({
+        now: Date.now(), first: from, last: mine[mine.length - 1].createdAt, typed: typedAt, pause: PAUSE_MS,
+        draft: isOpen(conv) && (!!els.input.value.trim() || chat.tray.count() > 0 || packs > 0)
+      });
+      if (!ms) return;
+      await new Promise(function (done) {
+        const end = function () { clearTimeout(timer); document.removeEventListener("visibilitychange", end); done(); };
+        const timer = setTimeout(end, Math.min(ms, 300));
+        document.addEventListener("visibilitychange", end);
+      });
+    }
+  }
+
+  function answerSoon(id) {
+    if (answering.has(id) || !waitingIds(id).length) return;
+    answering.add(id);
+    /* the lock: another tab that opens now leaves it to this one */
+    R.lock("wait-" + id, async function () {
+      await finishedSending(id);
+      const conv = convById(id);
+      if (!conv) { setWaiting(id, null); return; }
+      if (runs.has(id)) return;                                  /* its end brings us back */
+      if (!unanswered(conv).length) { setWaiting(id, null); return; }
+      if (conv.messages.some(function (m) { return m.pending === "sent"; })) return; /* that one first */
+      runAssistant(conv);
+    }).catch(function (e) { console.error("[lumina] waiting messages", e); })
+      .then(function () { answering.delete(id); });
   }
 
   /* ================= writing a reply =================
@@ -636,9 +717,10 @@
     setGenerating(!!run);
   }
 
-  function runAssistant() {
-    const conv = chat.conversation;
+  function runAssistant(target) {
+    const conv = target || chat.conversation;
     if (!conv || runOf(conv)) return Promise.resolve();
+    setWaiting(conv.id, null);              /* this reply covers everything so far */
     prune(conv);
     const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: R.uuid(), pending: "sent" };
     conv.messages.push(aiMsg);
@@ -649,8 +731,10 @@
         web_search: !!chat.webSearch, deep_think: !!chat.deepThink, connectors: hasConnectors()
       }
     };
-    appendMessageEl(aiMsg);
-    chat._stickBottom = true;
+    if (isOpen(conv)) {
+      appendMessageEl(aiMsg);
+      chat._stickBottom = true;
+    }
     return drive(conv, aiMsg, entry);
   }
 
@@ -705,7 +789,9 @@
     delete run.msg.connectionLost;
     if (isOpen(run.conv)) { refreshMessageEl(run.msg); syncComposer(); }
     if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
+    answerNext(run.conv.id);
   }
+  function answerNext(id) { if (waitingIds(id).length) setTimeout(function () { answerSoon(id); }, 0); }
 
   /* no connection: keep the message and send it when there is one */
   function queue(run) {
@@ -735,6 +821,7 @@
   function finish(run, fromServer) {
     const conv = run.conv, msg = run.msg;
     runs.delete(conv.id);
+    answerNext(conv.id);
     R.box.drop(run.entry.id);
     delete msg.pending;
     delete msg.statusText;
@@ -955,6 +1042,7 @@
         return drive(x.conv, x.msg, x.entry).then(work);
       };
       Promise.all([work(), work()]);
+      Object.keys(waitingAll()).forEach(answerSoon);
       if (others.length && !R.offline()) await settleOthers(others);
     } catch (e) { /* offline or signed out: the next sync tries again */ }
     finally { resuming = false; }
@@ -1119,6 +1207,7 @@
     }
     const attBtn = e.target.closest("[data-att-open]");
     if (attBtn) { openViewer(attBtn.dataset.msg, attBtn.dataset.attOpen); return; }
+    if (e.target.closest("[data-action='stop']")) { stopGeneration(); return; }
     const waitBtn = e.target.closest("[data-action='cancel-queued']");
     if (waitBtn) { cancelQueued(waitBtn.dataset.id); return; }
     const actionBtn = e.target.closest(".msg-action");
@@ -1166,7 +1255,7 @@
   function updateSlash() {
     if (!slash.el || !LM.skills) return;
     const m = /^\/([^\s/]*)$/.exec(els.input.value);
-    if (!m || chat.generating || chat.editingMessageId) { closeSlash(); return; }
+    if (!m || chat.editingMessageId) { closeSlash(); return; }
     const q = m[1].toLowerCase();
     const all = LM.skills.list();
     const skillItems = all.filter(function (s) {
@@ -1301,7 +1390,7 @@
     els.skillList = chat.thinkPop.panel.querySelector(".tool-skills");
     els.skillList.addEventListener("click", function (e) {
       const b = e.target.closest("[data-skill]");
-      if (b && !chat.generating) {
+      if (b) {
         setSkill(b.dataset.skill);
         chat.thinkPop.setOpen(false);
         els.input.focus();
@@ -1320,7 +1409,7 @@
     }
     function toggleSearch() { chat.webSearch = !chat.webSearch; syncToolPills(); }
     function toggleDeep() { chat.deepThink = !chat.deepThink; syncToolPills(); }
-    els.skillChip.addEventListener("click", function () { if (!chat.generating) { setSkill(""); els.input.focus(); } });
+    els.skillChip.addEventListener("click", function () { setSkill(""); els.input.focus(); });
     els.searchToggle.addEventListener("click", toggleSearch);
     els.deepToggle.addEventListener("click", toggleDeep);
     syncToolPills();
@@ -1339,7 +1428,7 @@
         { id: "skill", label: "Use a skill",
           desc: function () { const k = activeSkill(); return k ? "On: " + k.name : "Type / to pick one, or install more"; },
           icon: '<svg class="icon"><use href="#i-layers"/></svg>',
-          open: function () { if (!chat.generating) chat.thinkPop.setOpen(true); } }
+          open: function () { chat.thinkPop.setOpen(true); } }
       ]
     });
     document.querySelectorAll("[data-attach-prompt]").forEach(function (btn) {
@@ -1365,9 +1454,11 @@
     els.input.addEventListener("blur", function () { setTimeout(closeSlash, 120); });
     if (LM.skills) LM.skills.onChange(function () { updateSkillControl(); updateSlash(); });
 
-    els.input.addEventListener("input", function () { autoGrow(); refreshSendButton(); slash.idx = 0; updateSlash(); });
+    els.input.addEventListener("input", function () { typedAt = Date.now(); autoGrow(); refreshSendButton(); slash.idx = 0; updateSlash(); });
     els.input.addEventListener("keydown", onInputKeydown);
-    els.send.addEventListener("click", handleSend);
+    els.send.addEventListener("click", function () { handleSend(); });
+    /* a tap on Send keeps the phone's keyboard open for the next message */
+    els.send.addEventListener("mousedown", function (e) { e.preventDefault(); });
     els.messages.addEventListener("click", onMessagesClick);
     els.editCancel.addEventListener("click", function () {
       cancelEdit();
@@ -1437,11 +1528,13 @@
     const conv = chat.conversation;
     const before = conv ? conv.messages.length : 0;
     els.input.value = text;
-    await handleSend();
+    await handleSend(true);
     const after = chat.conversation;
-    if (!after || after.messages.length <= before) return null;
-    const last = after.messages[after.messages.length - 1];
-    return last && last.role === "assistant" ? last : null;
+    if (!after) return null;
+    for (let i = after.messages.length - 1; i >= before; i--) {
+      if (after.messages[i].role === "assistant") return after.messages[i];
+    }
+    return null;
   };
   chat.init = init;
   chat.newChat = newChat;

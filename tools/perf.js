@@ -141,6 +141,10 @@ const WATCH = () => {
   }), code);
   const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
+  const step = async (name, fn) => {
+    try { await fn(); } catch (e) { (R.failed = R.failed || {})[name] = String(e.message || e).split("\n")[0]; }
+  };
+
   try {
     const p = await open("lumina-dark");
     const { page, cdp } = p;
@@ -196,6 +200,11 @@ const WATCH = () => {
     const y = box.y + box.height / 2;
     const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     const pillX = () => page.evaluate(() => Math.round(document.querySelector(".tab-pill").getBoundingClientRect().x));
+    await page.evaluate(() => {
+      window.__events = [];
+      ["pointerdown", "pointermove", "pointerup", "pointercancel", "click"].forEach((k) =>
+        document.addEventListener(k, (e) => window.__events.push(k + " " + (e.target.closest && e.target.closest("#tabbar") ? "bar" : e.target.tagName)), true));
+    });
     const lag = [];
     let x = box.x + box.width / 6;
     await touch("touchStart", x);
@@ -221,6 +230,7 @@ const WATCH = () => {
     trail.forEach((v) => { peak = Math.max(peak, v); back = Math.max(back, peak - v); });
     R.tabDrag = { followsFinger: lag, atRest: rest, afterLift: trail.filter((v, i) => !i || v !== trail[i - 1]).slice(0, 14), jumpBackPx: back };
     R.tabDragOpened = await page.evaluate(() => document.body.dataset.view);
+    R.tabDragEvents = await page.evaluate(() => window.__events.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {}));
 
     /* the bottom of each space, for looking at */
     for (const v of ["chat", "code", "bot"]) {
@@ -233,19 +243,60 @@ const WATCH = () => {
     await page.screenshot({ path: path.join(OUT, "phone-bot-chat-dark.png") });
 
     /* a long reply streaming into a short chat, then into the long one */
+    const generating = () => page.evaluate(() => LM.chat.generating);
+    const sendText = (text) => page.evaluate((text) => {
+      const i = document.getElementById("composer-input");
+      i.value = text;
+      i.dispatchEvent(new Event("input"));
+      document.getElementById("composer-send").click();
+    }, text);
+    const settled = async () => {
+      let quiet = 0;
+      for (let i = 0; i < 600 && quiet < 15; i++) { quiet = (await generating()) ? 0 : quiet + 1; await sleep(100); }
+    };
     await page.evaluate(() => LM.app.switchView("chat"));
     for (const which of [{ name: "streamShortChat", id: "" }, { name: "streamLongChat", id: "c0" }]) {
-      await page.evaluate((id) => (id ? LM.chat.openConversation(id) : LM.chat.newChat()), which.id);
-      await sleep(800);
-      await page.fill("#composer-input", "give me a long answer");
-      R[which.name] = await cost(p, async () => {
-        await page.click("#composer-send");
-        await page.waitForFunction(() => !LM.chat.generating, null, { timeout: 5000 }).catch(() => {});
-        await sleep(1500);
-        await page.waitForFunction(() => !LM.chat.generating, null, { timeout: 60000 });
+      await step(which.name, async () => {
+        await page.evaluate((id) => (id ? LM.chat.openConversation(id) : LM.chat.newChat()), which.id);
+        await sleep(800);
+        R[which.name] = await cost(p, async () => { await sendText("give me a long answer"); await sleep(1500); await settled(); });
+        R[which.name].gapFromBottom = await bottom();
       });
-      R[which.name].gapFromBottom = await bottom();
     }
+
+    /* several messages in a row */
+    const thread = () => page.evaluate(() => LM.chat.conversation.messages.map((m) => m.role[0] + ":" + (m.error ? "error " : "") + (m.stopped ? "stopped " : "") + m.content.slice(0, 24).replace(/\s+/g, " ")));
+    await step("twoQuick", async () => {
+      await page.evaluate(() => LM.chat.newChat());
+      await sleep(500);
+      asked = [];
+      await sendText("first thought");
+      await sleep(150);
+      await sendText("second thought");
+      await sleep(1500); await settled();
+      R.twoQuick = { requests: asked.length, turns: asked.map((a) => a.map((m) => m.content)), thread: await thread() };
+    });
+    await step("whileReplying", async () => {
+      await page.evaluate(() => LM.chat.newChat());
+      await sleep(500);
+      asked = [];
+      await sendText("give me a long answer");
+      await sleep(2000);
+      await sendText("and one more thing");
+      await sleep(300);
+      await page.screenshot({ path: path.join(OUT, "phone-sent-while-replying.png") });
+      await settled();
+      R.whileReplying = { requests: asked.length, lastTurn: (asked[asked.length - 1] || []).slice(-1).map((m) => m.content), thread: await thread() };
+    });
+    await step("closedBeforeReply", async () => {
+      await page.evaluate(() => LM.chat.newChat());
+      await sleep(500);
+      asked = [];
+      await sendText("sent just before closing");
+      await page.reload({ waitUntil: "load" });
+      await sleep(3000);
+      R.closedBeforeReply = { requests: asked.length, turns: asked.map((a) => a.slice(-1)[0].content) };
+    });
     await p.ctx.close();
 
     /* light, and desktop */
