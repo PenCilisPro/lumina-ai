@@ -803,7 +803,7 @@ const PERSONA_PROMPTS = {
    warning not to deny what it hasn't heard of.                         */
 function freshnessNote(now) {
   const d = (now || new Date()).toISOString().slice(0, 10);
-  return "Today's date is " + d + " (UTC). Your training data ends well before today, so newer AI models, " +
+  return "Today's date is " + d + " (UTC). In the Thai calendar the year is " + (Number(d.slice(0, 4)) + 543) + ". Your training data ends well before today, so newer AI models, " +
     "products, versions, prices, people's roles and news exist that you don't know about. Never tell the user " +
     "something doesn't exist, isn't released or is a typo just because you haven't heard of it. Lumina looks recent things up on " +
     "the web by itself: when web search results come with the message, answer from them and don't offer to look it up. When none do and " +
@@ -1066,6 +1066,16 @@ function candidates(picked) {
   return all.filter(function (m) { return !isOverloaded(m); }).concat(all.filter(isOverloaded));
 }
 
+/* The first turn of a chat that may look something up. The small models
+   answered "that doesn't exist" to a new product's name until told this. */
+function withSearchTool(payload) {
+  const messages = payload.messages.slice();
+  messages[0] = Object.assign({}, messages[0], { content: messages[0].content + " You have a web_search tool. If the message names a product, " +
+    "company, person, film, song or event that you don't know well, call web_search before you answer: don't guess, don't say it doesn't exist, " +
+    "and don't offer to search. Don't call it for greetings, feelings, writing, maths or general knowledge." });
+  return Object.assign({}, payload, { messages: messages, tools: [search.TOOL], tool_choice: "auto" });
+}
+
 /* models that refused the search tool: they are asked without it */
 const noTools = new Set();
 
@@ -1265,7 +1275,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
      typed, without the reply quote) can pass the query itself */
   const own = typeof parsed.search_query === "string" && parsed.search_query.trim() ? parsed.search_query : null;
   const query = parsed.web_search ? (own && search.isPersonal(own) ? "" : search.askedQuery(own ? said.slice(0, -1).concat(own) : said))
-    : parsed.web_search === false || said.length === 0 || (parsed.chat_tools && ownStep) ? "" : search.autoQuery(said, { code: !!parsed.agent || picked.persona === "code" || picked.persona === "guard" });
+    : parsed.web_search === false || said.length === 0 || (parsed.chat_tools && ownStep) ? "" : search.autoQuery(said, { code: !!parsed.agent });
   if (query) await lookUp(query);
   /* What the words alone don't show, the model can ask for: it gets a search
      tool, and one more turn when it uses it. Only for streamed chats with no
@@ -1350,7 +1360,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   let upstream;
   try {
     const got = await firstToAnswer(vision ? [payload.model] : candidates(picked), payload.stream, signal,
-      askWith(mayAsk ? Object.assign({}, payload, { tools: [search.TOOL], tool_choice: "auto" }) : payload), passed("chat:upstream "));
+      askWith(mayAsk ? withSearchTool(payload) : payload), passed("chat:upstream "));
     payload.model = got.model;
     upstream = got.res;
     /* every model we tried said no: say which, so the logs show why the

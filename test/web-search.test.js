@@ -35,6 +35,7 @@ test("questions about recent things are looked up, in English and Thai", functio
     "Who’s thailand president now", "Who is the prime minister of Thailand?", "Can u give me the benchmark chart of opus and sonnet 5.6",
     "is iphone 18 out yet", "what is the best ai model right now?", "who won the world cup", "weather in bangkok", "which club does Ronaldo play for",
     "latest version of nextjs", "How do I install Python 3.15", "did gta 6 come out?", "who is the ceo of openai", "GPT 6.3 vs Gemini 4", "what happened in 2026?",
+    "Tell me about Claude Duet", "what is OpenAI", "do you know Anutin Charnvirakul?", "Claude Duet คืออะไร",
     "นายกไทยคนปัจจุบันคือใคร", "ผลบอลเมื่อคืน", "ใครได้บัลลงดอร์ 2026", "ราคาทองวันนี้", "ตอนนี้ iPhone รุ่นล่าสุดคืออะไร", "มีข่าวอะไรบ้าง", "ปี 2569 มีอะไรใหม่บ้าง"
   ]) assert.equal(auto(q), q, q);
 });
@@ -45,7 +46,7 @@ test("plain chat, private messages and work on their own words are not", functio
     "did my boss email me today?", "my current weight is 70kg what should i eat", "write a poem about the king", "translate this to thai: the news is good",
     "summarize this: news about apple 2026", "make me a weather app", "remind me to call mom tomorrow", "2+2=?", "how much is 5+5?", "what time is it now",
     "explain photosynthesis", "what is the capital of France?", "who are you?", "fix this code ```a```", "how about you?",
-    "สวัสดี", "ฉันรู้สึกเหนื่อยวันนี้", "วันนี้วันอะไร", "ทำอะไรอยู่", "คุณคือใคร", "แต่งนิทานเรื่องพระราชา", "แปลว่าอะไร hello", "news ".repeat(200)
+    "What is Python?", "what is a prism?", "Explain DNA", "I know John Smith", "สวัสดี", "ฉันรู้สึกเหนื่อยวันนี้", "วันนี้วันอะไร", "ทำอะไรอยู่", "คุณคือใคร", "แต่งนิทานเรื่องพระราชา", "แปลว่าอะไร hello", "news ".repeat(200)
   ]) assert.equal(auto(q), "", q);
 });
 
@@ -63,7 +64,7 @@ test("addresses, links and phone numbers never leave in a search", function () {
   for (const q of ["world cup 2026 2030", "2026-12-23 news", "iPhone 18 vs 17", "1,000,000 baht to usd"]) assert.equal(search.cleanQuery(q), q);
 });
 
-test("in the Code tab only new versions and plain asks are looked up", function () {
+test("the Code agent looks up only new versions and plain asks", function () {
   const code = function (q) { return search.autoQuery([q], { now: NOW, code: true }); };
   assert.equal(code("add the latest news to the page"), "");
   assert.equal(code("who owns this repo"), "");
@@ -139,11 +140,13 @@ test("the model can ask for a search itself; the call never shows, the answer fo
       { tool_calls: [{ index: 0, id: "c1", type: "function", function: { name: "web_search", arguments: "" } }] },
       { tool_calls: [{ index: 0, function: { arguments: "{\"query\": \"thai " } }] }, { tool_calls: [{ index: 0, function: { arguments: "pm\"}" } }] }]);
   };
-  const r = await req("/api/chat", say("tell me something about Anutin", { stream: true }));
+  const r = await req("/api/chat", say("tell me something about anutin", { stream: true }));
   const text = await r.text();
   assert.deepEqual(mock.searches.map(function (s) { return s.query; }), ["thai pm"]);
   assert.equal(mock.nvidiaCalls.length, 2);
   assert.equal(mock.nvidiaCalls[0].tools[0].function.name, "web_search");
+  assert.match(mock.nvidiaCalls[0].messages[0].content, /You have a web_search tool/);
+  assert.doesNotMatch(mock.nvidiaCalls[1].messages[0].content, /You have a web_search tool/, "not told of a tool it no longer has");
   assert.equal(mock.nvidiaCalls[1].tools, undefined, "one search a message");
   assert.match(block(1), /32nd prime minister/);
   assert.doesNotMatch(text, /tool_calls/);

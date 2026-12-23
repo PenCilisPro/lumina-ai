@@ -167,6 +167,10 @@ const ROLE = /\b(president|prime minister|pm of|premier|king|queen|monarch|pope|
 const WHO = /\bwho('?s|s| is| are| was| won| owns| runs| leads)\b|ใครคือ|คือใคร|ใครเป็น|ใครได้/i;
 const RECENT = /\b(now|nowadays|right now|current(ly)?|today|tonight|yesterday|this (week|month|year|season|weekend)|last (night|week|weekend|month)|latest|newest|recent(ly)?|most recent|up[- ]to[- ]date|so far|these days|as of|upcoming|next (season|year|month)|anymore|new (model|version|phone|update|album|movie|film|season|game|law|rules?))\b|ล่าสุด|ตอนนี้|ปัจจุบัน|วันนี้|เมื่อวาน|เมื่อคืน|พรุ่งนี้|สัปดาห์นี้|อาทิตย์นี้|เดือนนี้|ปีนี้|ฤดูกาลนี้|ช่วงนี้|เร็วๆ ?นี้|รุ่นใหม่|ตัวใหม่|อัปเดต|อัพเดต/i;
 const CLOCK = /\b(what|which) (time|day|date|year|month) is\b|\bwhat'?s (the )?(time|date|day)\b|วันนี้วัน(ที่|อะไร)|กี่โมง/i;
+/* asked what or who something with a name of its own is ("Claude Duet",
+   "OpenAI"): it may be newer than the model, which then says it doesn't exist */
+const NAME = "(?:[A-Z][\\w.'-]*(?: (?:of |the |de )?[A-Z0-9][\\w.'-]*)+|[A-Z][a-z0-9]+[A-Z]\\w*)";
+const NAMED = new RegExp("(?:[Tt]ell me (?:more |something )?about|[Ww]hat(?:['’]?s| is| are| does)|[Ww]ho(?:['’]?s| is)|[Kk]now(?: about| of)?|[Hh]eard (?:of|about)|[Ii]nfo(?:rmation)? (?:on|about)|[Ee]xplain|เกี่ยวกับ|รู้จัก) ?(?:the |an? )?" + NAME + "|" + NAME + " ?(?:คือ|เป็นใคร|เป็นอะไร)");
 /* carries on from the message before */
 const FOLLOW = /^\s*(and|what about|how about|or|also|then|แล้ว|ส่วน|กับ)\b|^\s*(แล้ว|ส่วน)/i;
 
@@ -176,7 +180,7 @@ function recentYear(t, now) {
   return (t.match(/(?<!\d)(20\d\d|25\d\d)(?!\d)/g) || []).some(function (n) { n = Number(n); if (n >= 2500) n -= 543; return n >= y - 1 && n <= y + 2; });
 }
 
-/* code: a task in the Code tab, where "add a news page" is work and only new
+/* code: a step of the Code agent, where "add a news page" is work and only new
    versions of things are worth a look */
 function worthALook(t, now, code) {
   if (t.length < 4) return false;
@@ -189,7 +193,7 @@ function worthALook(t, now, code) {
   if (PERSONAL.test(t)) return false;
   if (LIVE.test(t)) return true;
   if (!QUESTION.test(t)) return t.length < 80 && /\b(latest|newest)\b|ล่าสุด/i.test(t);
-  return ROLE.test(t) || WHO.test(t) || RECENT.test(t) || recentYear(t, now);
+  return NAMED.test(t) || ROLE.test(t) || WHO.test(t) || RECENT.test(t) || recentYear(t, now);
 }
 
 /* texts: what the person said, oldest first (their last few messages).
