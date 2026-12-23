@@ -37,7 +37,11 @@
       const hasText = typeof m.content === "string" && m.content.trim() !== "";
       return hasText || (m.attachments && m.attachments.length);
     }).slice(-(LM.config.contextMessages || 30));
-    const msgs = await LM.attach.buildMessages(history);
+    /* several messages in a row are one turn: some models refuse two */
+    const turns = LM.botCore ? LM.botCore.joinTurns(history.map(function (m) {
+      return { role: m.role, content: m.content, attachments: m.attachments };
+    })) : history;
+    const msgs = await LM.attach.buildMessages(turns);
     if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
   }

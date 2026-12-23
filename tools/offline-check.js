@@ -280,7 +280,7 @@ async function web(b) {
     await said(page, FULL_RE, "the reply");
     await until(async () => (await page.$$(".msg-queued")).length === 0, "nothing waiting");
     const sent = b.calls[1].messages.filter((m) => m.role === "user").map((m) => m.content);
-    check("offline, then closed: sent once on the next start, both questions in it", b.calls.length === 2 && sent.slice(-2).join("|") === "first question|second question", { n: b.calls.length, sent: sent });
+    check("offline, then closed: sent once on the next start, both questions in it", b.calls.length === 2 && sent[sent.length - 1] === "first question\n\nsecond question", { n: b.calls.length, sent: sent });
     await ctx.close();
   });
 
@@ -318,10 +318,35 @@ async function web(b) {
     const ctx = await device(); const page = await ctx.open();
     await type(page, "count for me");
     await said(page, /two/, "two words");
-    await page.click("#composer-send");
+    await page.click("#messages [data-action='stop']");
     await until(() => b.rows()[0].status === "stopped", "the server to stop");
     await until(() => b.stopped === 1, "the model to be cut off");
     check("Stop: ends on the server too, and keeps what was written", /Generation stopped/.test(await last(page)) && /two/.test(await last(page)) && b.rows()[0].content !== FULL, await last(page));
+    await ctx.close();
+  });
+
+  /* the main chat takes message after message, like a chat with a friend */
+  await scenario("several in a row", async function () {
+    b.reset(); b.wordMs = 250;
+    const ctx = await device(); const page = await ctx.open();
+    const asked = () => b.calls.map((c) => c.messages.filter((m) => m.role === "user").map((m) => m.content));
+    const mine = () => page.$$eval("#messages .msg-user .user-text", (els) => els.map((e) => e.textContent));
+    await type(page, "first thought");
+    await type(page, "second thought");
+    await said(page, FULL_RE, "the one reply");
+    check("in a row: two quick messages get one reply", b.calls.length === 1 && asked()[0].slice(-1)[0] === "first thought\n\nsecond thought", asked());
+    await type(page, "count for me");
+    await until(() => b.calls.length === 2, "the second reply to start");
+    await wait(900);
+    await type(page, "and one more");
+    await until(async () => b.calls.length === 3 && FULL_RE.test(await last(page)) && !(await page.evaluate(() => LM.chat.generating)), "the reply to what was sent meanwhile", 60000);
+    check("in a row: what you send while it writes is answered next, and nothing is stopped", asked()[2].slice(-1)[0] === "and one more" && b.stopped === 0 && (await mine()).join("|") === "first thought|second thought|count for me|and one more", [asked(), await mine()]);
+    b.reset();
+    await page.evaluate(() => LM.chat.newChat());
+    await type(page, "sent just before closing");
+    await page.reload();
+    await until(() => b.calls.length === 1, "the reply to start after reopening");
+    check("in a row: closed before the reply started, it goes out on the next start", asked()[0].slice(-1)[0] === "sent just before closing", asked());
     await ctx.close();
   });
 
@@ -683,18 +708,22 @@ async function desktop(b) {
   const asked = () => b.calls.map((c) => c.messages.filter((m) => m.role === "user").map((m) => m.content));
   await scenario("desktop: quit", async function () {
     let { app, page } = await launch();
-    /* only now: Chrome writes its storage every few seconds, so the app killed above may have to
-       read its last reply from the server again, and a wiped server would make it ask twice */
-    await wait(1500); b.reset();
+    /* Chrome writes its storage every few seconds, so after the app killed above this one may
+       still have that older reply marked unfinished. The server keeps its rows here (no reset),
+       so it's read again rather than asked twice, and only what's new is counted. */
+    await wait(1500);
+    const asks = b.calls.length, had = new Set(b.rows().map((r) => r.id));
+    const mine = () => b.rows().filter((r) => !had.has(r.id));
     await page.evaluate(() => LM.chat.newChat());
     await type(page, "count for me");
+    await until(() => mine().length === 1, "the reply to start");
     await said(page, /two/, "two words");
     await quit();
-    await until(() => b.rows()[0].status === "done", "the server to finish");
+    await until(() => mine()[0].status === "done", "the server to finish");
     ({ app, page } = await launch());
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
-    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { meta: b.rows()[0].meta, asked: asked() });
+    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === asks + 1 && mine()[0].meta.source === "desktop", { asked: asked().slice(asks) });
 
     /* the network goes away while the computer still thinks it's online */
     await page.evaluate(() => LM.chat.newChat());
@@ -704,7 +733,7 @@ async function desktop(b) {
     await shot(page, "desktop-offline");
     await b.back();
     await said(page, FULL_RE, "the reply once Lumina can be reached", 60000);
-    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === 2, asked());
+    check("desktop, Lumina unreachable: the message goes out by itself later, once", b.calls.length === asks + 2, asked().slice(asks));
   });
   await quit();
   check("desktop: no script errors", errors.length === 0, errors.slice(0, 5));

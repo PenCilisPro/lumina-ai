@@ -390,6 +390,18 @@ body[data-view="bot"] .topbar-model { display: none; }
   min-height: 0;
 }
 
+/* Chat, Code and Bot share one place. The chat stays laid out behind the
+   other two (unseen and untouchable), so coming back to it is instant and
+   keeps your place, even with hundreds of messages. */
+.main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.main > .topbar { grid-row: 1; }
+.main > .view-chat, .main > .view-code, .main > .view-bot { grid-area: 2 / 1; min-width: 0; }
+/* content-visibility keeps its styles and layout for next time; where a
+   browser lacks it, the chat is simply hidden as before */
+@supports (content-visibility: hidden) {
+  .main > .view-chat[hidden] { display: flex !important; content-visibility: hidden; }
+}
+
 .view-code {
   flex: 1;
   min-height: 0;
@@ -1597,7 +1609,8 @@ body[data-view="bot"] .topbar-model { display: none; }
     user-select: none;
   }
   /* dragging: the highlight lifts a little and tracks the finger 1:1 */
-  .tabbar.dragging .tab-pill { transition: transform 0.08s linear; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging .tab-pill { transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1); background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging.following .tab-pill { transition: none; }
   .tabbar.dragging .tab[aria-current="page"]:not(.hover) { color: var(--text-muted); }
   .tabbar.dragging .tab.hover { color: var(--text-primary); }
   .tabbar.dragging .tab.hover .icon { transform: scale(1.12); }
@@ -1670,7 +1683,8 @@ body[data-view="bot"] .topbar-model { display: none; }
   }
 
   /* make room for the bar; it already sits above the home indicator */
-  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  /* no transition here: animating it re-lays out the whole chat on every frame as the keyboard opens */
+  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); }
   #composer-area { padding-bottom: 6px; }
 
   /* typing: the keyboard needs the space */

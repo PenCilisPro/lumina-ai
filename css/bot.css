@@ -433,3 +433,38 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
   .bm, .bm-badge, .bm-dots i, .bm-look span, .bot-mic.on, .bot-reply, .bot-list .bot-item { animation: none !important; }
   .bm-look span { color: var(--text-secondary); background: none; }
 }
+
+/* ================= the main app's bottom area =================
+   The message box is the main chat's: words on top, "+" on the left and the
+   rest on the right. */
+#bot-composer-area { padding: 4px 16px calc(10px + env(safe-area-inset-bottom)); }
+#bot-composer-area .composer { padding: 8px 10px; border-radius: 28px; }
+.bot-box { flex-wrap: wrap; align-items: center; column-gap: 4px; }
+.bot-box #bot-input { order: -1; flex: 1 0 100%; min-height: 44px; padding: 10px 10px 6px; }
+.bot-box #bot-attach { margin-right: auto; }
+.bot-box .attach-btn { width: 36px; height: 36px; border: 1px solid var(--border-strong); border-radius: 50%; }
+.bot-box .send-btn, .bot-mic { width: 36px; height: 36px; }
+.bot-effort { align-self: center; }
+
+@media (max-width: 860px) {
+  #bot-composer-area { padding: 4px 16px 6px; }
+  body.kb-open #bot-composer-area { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  :root[data-ui="phone"] #bot-composer-area { padding-left: 10px; padding-right: 10px; }
+  :root[data-ui="phone"] #bot-composer-area .composer {
+    padding: 4px 6px 6px; border-radius: 26px; background: var(--phone-raised);
+    border: 1px solid var(--border); box-shadow: var(--composer-shadow);
+  }
+  :root[data-ui="phone"] .bot-box #bot-input { padding: 10px 10px 4px; }
+  :root[data-ui="phone"] .bot-box :is(.attach-btn, .send-btn, .bot-mic) { width: 40px; height: 40px; }
+
+  /* one bar at the bottom, like the main app: Tasks and You are round
+     buttons at the top of the companion list, next to "+" */
+  .bot-list-pane { position: relative; }
+  .bot-list-head { padding-right: 116px; }
+  .bot-tabs { position: absolute; top: 10px; right: 68px; margin: 0; padding: 0; gap: 8px; border: 0; background: none; }
+  .bot-tabs [data-page="chat"] { display: none; }
+  .bot-tabs button { width: 38px; height: 38px; border: 1px solid var(--border-strong); color: var(--text-primary); }
+  .bot-badge { top: -3px; right: -3px; }
+  .bot-tabs button[aria-pressed="true"] { background: none; }
+  .view-bot.show-chat .bot-page { padding-top: 52px; } /* the page's title clears the back arrow */
+}
