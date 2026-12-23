@@ -346,7 +346,7 @@
        the end, and so the words can say how long to wait */
     if (!w.talking) return;
     if (w.quiet === 0) { if (w.early) w.early.stale = true; w.pause = PAUSE_OPEN; }
-    else if (call.hearMs && call.hearMs < EARLY_FAST_MS && w.quiet >= EARLY_MS && w.ms >= 350 && (!w.early || (w.early.stale && w.early.over)) && LM.whisper.ready("voice")) {
+    else if ((!call.hearMs || call.hearMs < EARLY_FAST_MS) && w.quiet >= EARLY_MS && w.ms >= 350 && (!w.early || (w.early.stale && w.early.over)) && LM.whisper.ready("voice")) {
       const e = w.early = { stale: false, over: false };
       e.got = transcribe(w, call.lang, call.auto);
       e.got.then(function (got) { e.over = true; if (!e.stale && got.text) { w.pause = turnPause(got.text); setHeard(got.text); } }, function () { e.over = true; });

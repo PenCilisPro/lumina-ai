@@ -811,8 +811,10 @@
     const good = vs.filter(function (v) { return LM.voice.voiceScore(v) >= top - 5; });
     const i = Math.max(0, S.data.bots.findIndex(function (b) { return b.id === id; }));
     const v = vs.find(function (x) { return x.voiceURI === mine; }) || good[i % (good.length || 1)] || null;
-    /* the pitch nudge is for the system's voices; Lumina's own sound right as they are */
-    return { voice: v, rate: (v && (v.own || v.cloud) ? 1 : st[0]) * p.voiceSpeed, pitch: v && (v.own || v.cloud) ? 1 : st[1], volume: p.voiceVolume };
+    /* the pitch nudge is for the system's voices; Lumina's own sound right as they
+       are. Until one is downloaded the system reads, so it keeps the nudge */
+    const natural = v && (v.cloud || (v.own && LM.tts.ready && LM.tts.ready(lang)));
+    return { voice: v, rate: (natural ? 1 : st[0]) * p.voiceSpeed, pitch: natural ? 1 : st[1], volume: p.voiceVolume };
   }
 
   /* the voice button: you talk, they answer out loud, and both sides land in

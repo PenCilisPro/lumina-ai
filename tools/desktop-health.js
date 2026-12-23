@@ -308,7 +308,7 @@ async function main() {
         LM.whisper = { ready: () => true, use: () => Promise.resolve(), rest() { /* nothing to end */ }, hear: async () => (log.heard ? { text: "", lang: "en-US", ms: 100 } : { text: "what should I do today", lang: "en-US", ms: 100 }) };
         const words = "Start with the chemistry sheet, because it's due first. Then take a break and go outside for a while. After that, finish the video.".split(/(?<= )/);
         const host = {
-          bot: true, title: "Lumi", who: "lumi", members: [], lang: "en-US", auto: false, setLang() { /* fixed */ }, mount() { /* no face */ }, busy: () => false, stop() { /* done */ },
+          bot: false, title: "Lumi", who: "lumi", members: [], lang: "en-US", auto: false, setLang() { /* fixed */ }, mount() { /* no face */ }, busy: () => false, stop() { /* done */ },
           onPhase: (p) => log.phases.push([p, Math.round(performance.now())]),
           send: async (text, o) => { log.heard = log.heard || performance.now(); for (const w of words) { await new Promise((r) => setTimeout(r, 60)); log.firstWord = log.firstWord || performance.now(); o.delta(w); } return {}; }
         };
