@@ -7,7 +7,7 @@ import Observation
 /// A voice call with the companion, all on the phone: Apple's speech
 /// recognition turns what you say into text, the reply comes from /api/chat
 /// like any message (it lands in the chat too), and the phone's voices read
-/// it out. Then it listens again. A pause of about a second ends your turn;
+/// it out. Then it listens again. A pause ends your turn (turnPause);
 /// tapping the companion while it talks cuts it off.
 ///
 /// Automatic (Settings > Calls): Apple's recognizer can't follow Thai and
@@ -96,8 +96,32 @@ final class VoiceCall: NSObject {
     /// Thai and English line is read as several, each in its own voice).
     private var pendingUtterances = 0
 
-    /// How long a pause ends your turn.
-    private static let pause: Duration = .milliseconds(1300)
+    /// Words that leave a sentence hanging ("and", "because", "เพราะ").
+    private nonisolated static let unfinishedEnglish = #"(?:^|\s)(?:and|but|or|so|because|cause|cos|if|then|when|while|that|which|who|the|a|an|to|of|with|for|from|at|in|on|my|your|our|their|is|are|was|i|um+|uh+|er+|like|also|plus|maybe|about|than|as|let me|i want|i need|can you|could you|please can)$"#
+    private nonisolated static let unfinishedThai = "(?:และ|แต่|หรือ|เพราะ|เพราะว่า|ถ้า|แล้วก็|ก็คือ|คือ|ว่า|ที่|ซึ่ง|กับ|ของ|ให้|จะ|เอ่อ|อืม|แบบ|แบบว่า|ก็|อยาก|ช่วย|ต้อง|ตอน|เมื่อ|จาก|ไป)$"
+    /// And ways people do end one.
+    private nonisolated static let finishedThai = "(?:ครับ|ค่ะ|คะ|คับ|นะ|จ้า|จ้ะ|ไหม|มั้ย|หรือเปล่า|รึเปล่า|หรือยัง|รึยัง|หน่อย|ด้วย|ที|เลย|แล้ว|ล่ะ|อ่ะ|อะไร|ยังไง|เท่าไหร่|กี่โมง|ที่ไหน|เมื่อไหร่|ได้|ดี)$"
+    private nonisolated static let finishedEnglish = #"(?:^|\s)(?:please|thanks|thank you|today|tonight|tomorrow|yesterday|now|right|okay|ok|yet|too|me|it|list|done)$"#
+
+    /// How long a pause ends your turn after `text` (the same rule as the
+    /// website, js/voice.js): short when it sounds finished, long when it
+    /// clearly isn't, so thinking for a second or two doesn't cut you off.
+    nonisolated static func turnPause(_ text: String) -> Duration {
+        let open = Duration.milliseconds(2300), more = Duration.milliseconds(3200), done = Duration.milliseconds(900)
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        func has(_ s: String, _ pattern: String) -> Bool {
+            s.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        if t.isEmpty { return open }
+        if has(t, #"(?:…|\.\.\.|[,;:\-–—])$"#) { return more }
+        let bare = t.replacingOccurrences(of: #"[.!?。！？"'”’)\]]+$"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if has(bare, unfinishedEnglish) || has(bare, unfinishedThai) { return more }
+        if has(t, #"[.!?。！？]["'”’)\]]?$"#) { return done }
+        if has(bare, "[ก-๙]$") { return has(bare, finishedThai) ? done : open }
+        let words = bare.split(whereSeparator: { $0.isWhitespace }).count
+        return has(bare, finishedEnglish) && words > 2 ? .milliseconds(1200) : open
+    }
 
     init(companionID: String, language: String, auto: Bool = false, autoLanguages: [String] = []) {
         self.speaker = companionID
@@ -116,7 +140,7 @@ final class VoiceCall: NSObject {
                 // Thai with English in it, heard without switching anything.
                 self.language = "th-TH"
                 heard = "พรุ่งนี้มี meeting กับ client กี่โมงนะ"
-                saying = "สิบโมงเช้าค่ะ เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย"
+                saying = "สิบโมงเช้า เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย"
             case "call-thai":
                 heard = "วันนี้ควรทำอะไรก่อนดี"
                 saying = "เริ่มจากใบแจ้งหนี้ของใหม่ก่อนเลย ค้างมาจากเมื่อวาน ใช้แค่สิบนาที แล้วค่อยโทรหาหมอฟันตอนหกโมงเย็น"
@@ -294,8 +318,9 @@ final class VoiceCall: NSObject {
 
     private func waitForPause() {
         silence?.cancel()
+        let wait = Self.turnPause(heard)
         silence = Task { [weak self] in
-            try? await Task.sleep(for: Self.pause)
+            try? await Task.sleep(for: wait)
             guard !Task.isCancelled else { return }
             self?.finishTurn()
         }

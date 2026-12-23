@@ -86,6 +86,14 @@ enum SelfTest {
         check("longer while you're typing, not for ever", left(3, typed: 2.9, drafting: true) > 0 && left(12, typed: 11.9, drafting: true) == 0)
         check("words left in the box don't hold it up", left(6, typed: 2.9, drafting: true) == 0)
 
+        // A pause after an unfinished sentence doesn't end your turn.
+        check("unfinished waits longest", VoiceCall.turnPause("remind me to call mum and") == .milliseconds(3200)
+              && VoiceCall.turnPause("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
+        check("finished answers quickly", VoiceCall.turnPause("What time is it?") == .milliseconds(900)
+              && VoiceCall.turnPause("เตือนหกโมงหน่อย") == .milliseconds(900))
+        check("no polite endings", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ") == "ได้เลย พรุ่งนี้เจอกัน", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ"))
+        check("words and quotes are kept", Natural.noPolite("คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"") == "คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"")
+
         // Search.
         chat.demoSet([me("The Istanbul final in 2005"), them("พรุ่งนี้มีประชุมตอนสิบโมง"), me("Café at noon")], in: c)
         chat.demoSet([them("istanbul again?", "nova")], in: g)

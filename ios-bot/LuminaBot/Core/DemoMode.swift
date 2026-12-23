@@ -305,7 +305,7 @@ enum DemoMode {
         return [
             BotMessage(role: .user, text: "ฮัลโหล", raw: "ฮัลโหล", createdAt: ago(14), call: id),
             BotMessage(role: .assistant, text: "สวัสดีจ้ะ วันนี้เป็นยังไงบ้าง", raw: "", createdAt: ago(13.9), speaker: "lumi", call: id),
-            BotMessage(role: .assistant, text: "สวัสดีครับ พร้อมลุยต่อไหม", raw: "", createdAt: ago(13.8), speaker: "volt", call: id),
+            BotMessage(role: .assistant, text: "สวัสดี พร้อมลุยต่อไหม", raw: "", createdAt: ago(13.8), speaker: "volt", call: id),
             BotMessage(role: .user, text: "Speak English please", raw: "Speak English please", createdAt: ago(13), call: id),
             BotMessage(role: .assistant, text: "Sure, English from here on. How was your day?", raw: "", createdAt: ago(12.9), speaker: "lumi", call: id),
             BotMessage(role: .assistant, text: "Let's go. Ready to crush the rest of the evening?", raw: "", createdAt: ago(12.8), speaker: "volt", call: id),
