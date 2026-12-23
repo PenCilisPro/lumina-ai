@@ -1,0 +1,118 @@
+{
+  "open": {
+    "readyMs": 305,
+    "firstPaintMs": 296,
+    "blockedMs": 114
+  },
+  "bytes": {
+    "js": 1053479,
+    "css": 684989
+  },
+  "openLongChatMs": 451,
+  "longChatGapFromBottom": 0,
+  "scroll": {
+    "script": 3,
+    "layout": 0,
+    "style": 0,
+    "task": 192,
+    "longTasks": 0,
+    "worst": 0
+  },
+  "typing40Keys": {
+    "script": 6,
+    "layout": 32,
+    "style": 34,
+    "task": 483,
+    "longTasks": 0,
+    "worst": 0
+  },
+  "typedBottomGap": 0,
+  "switchTabMs": {
+    "chat": 435,
+    "code": 58,
+    "bot": 56
+  },
+  "gapAfterSwitching": 0,
+  "keepsPlace": [
+    "m0-151 -199",
+    "m0-151 -199"
+  ],
+  "tabDrag": {
+    "followsFinger": [
+      84,
+      91,
+      97,
+      106,
+      116,
+      127,
+      140,
+      152,
+      165,
+      179,
+      192,
+      205
+    ],
+    "atRest": 234,
+    "afterLift": [
+      234
+    ],
+    "jumpBackPx": 0
+  },
+  "tabDragOpened": "bot",
+  "tabDragEvents": {
+    "pointerdown bar": 1,
+    "pointermove bar": 12,
+    "pointerup bar": 1
+  },
+  "botPages": [
+    true,
+    true
+  ],
+  "streamShortChat": {
+    "script": 235,
+    "layout": 151,
+    "style": 359,
+    "task": 1754,
+    "longTasks": 3,
+    "worst": 71,
+    "gapFromBottom": 0
+  },
+  "streamLongChat": {
+    "script": 243,
+    "layout": 216,
+    "style": 508,
+    "task": 2825,
+    "longTasks": 2,
+    "worst": 96,
+    "gapFromBottom": 0
+  },
+  "twoQuick": {
+    "requests": 1,
+    "turns": [
+      [
+        "first thought"
+      ]
+    ],
+    "thread": [
+      "u:first thought",
+      "a:error stopped "
+    ]
+  },
+  "whileReplying": {
+    "requests": 1,
+    "lastTurn": [
+      "give me a long answer"
+    ],
+    "thread": [
+      "u:give me a long answer",
+      "a:stopped ## A heading Here is **"
+    ]
+  },
+  "closedBeforeReply": {
+    "requests": 1,
+    "turns": [
+      "sent just before closing"
+    ]
+  },
+  "pageErrors": []
+}

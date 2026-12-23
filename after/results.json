@@ -1,0 +1,121 @@
+{
+  "open": {
+    "readyMs": 260,
+    "firstPaintMs": 212,
+    "blockedMs": 118
+  },
+  "bytes": {
+    "js": 1056034,
+    "css": 690210
+  },
+  "openLongChatMs": 397,
+  "longChatGapFromBottom": 0,
+  "scroll": {
+    "script": 4,
+    "layout": 0,
+    "style": 0,
+    "task": 200,
+    "longTasks": 0,
+    "worst": 0
+  },
+  "typing40Keys": {
+    "script": 8,
+    "layout": 34,
+    "style": 31,
+    "task": 441,
+    "longTasks": 0,
+    "worst": 0
+  },
+  "typedBottomGap": 0,
+  "switchTabMs": {
+    "chat": 248,
+    "code": 35,
+    "bot": 55
+  },
+  "gapAfterSwitching": 0,
+  "keepsPlace": [
+    "m0-151 -199",
+    "m0-151 -199"
+  ],
+  "tabDrag": {
+    "followsFinger": [
+      85,
+      94,
+      102,
+      113,
+      144,
+      157,
+      170,
+      184,
+      197,
+      210,
+      224,
+      234
+    ],
+    "atRest": 234,
+    "afterLift": [
+      234
+    ],
+    "jumpBackPx": 0
+  },
+  "tabDragOpened": "bot",
+  "tabDragEvents": {
+    "pointerdown bar": 1,
+    "pointermove bar": 12,
+    "pointerup bar": 1
+  },
+  "botPages": [
+    true,
+    true
+  ],
+  "streamShortChat": {
+    "script": 185,
+    "layout": 106,
+    "style": 309,
+    "task": 1614,
+    "longTasks": 2,
+    "worst": 63,
+    "gapFromBottom": 0
+  },
+  "streamLongChat": {
+    "script": 184,
+    "layout": 137,
+    "style": 367,
+    "task": 2223,
+    "longTasks": 2,
+    "worst": 61,
+    "gapFromBottom": 0
+  },
+  "twoQuick": {
+    "requests": 1,
+    "turns": [
+      [
+        "first thought\n\nsecond thought"
+      ]
+    ],
+    "thread": [
+      "u:first thought",
+      "u:second thought",
+      "a:Done."
+    ]
+  },
+  "whileReplying": {
+    "requests": 2,
+    "lastTurn": [
+      "and one more thing"
+    ],
+    "thread": [
+      "u:give me a long answer",
+      "a:## A heading Here is **",
+      "u:and one more thing",
+      "a:Done."
+    ]
+  },
+  "closedBeforeReply": {
+    "requests": 1,
+    "turns": [
+      "sent just before closing"
+    ]
+  },
+  "pageErrors": []
+}
