@@ -396,7 +396,11 @@ body[data-view="bot"] .topbar-model { display: none; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .main > .topbar { grid-row: 1; }
 .main > .view-chat, .main > .view-code, .main > .view-bot { grid-area: 2 / 1; min-width: 0; }
-.main > .view-chat[hidden] { display: flex !important; visibility: hidden; opacity: 0; pointer-events: none; }
+/* content-visibility keeps its styles and layout for next time; where a
+   browser lacks it, the chat is simply hidden as before */
+@supports (content-visibility: hidden) {
+  .main > .view-chat[hidden] { display: flex !important; content-visibility: hidden; }
+}
 
 .view-code {
   flex: 1;
