@@ -1,0 +1,176 @@
+{
+  "checks": [
+    {
+      "name": "desktop: the chat stays in view while talking, the message box steps aside, no language picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: heard text was sent as a chat message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: system prompt asks for short spoken replies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: reply read out sentence by sentence",
+      "ok": true,
+      "detail": [
+        "Bangkok is the capital of Thailand.",
+        "It's also the biggest city in the country, with about eleven million people.",
+        "Want some places to visit?"
+      ]
+    },
+    {
+      "name": "turn 1: best-sounding English voice picked",
+      "ok": true,
+      "detail": "Microsoft Aria Online (Natural) - English (United States)"
+    },
+    {
+      "name": "back to listening after the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 2: code block not read, a note said instead",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "I've put the code in the chat."
+      ]
+    },
+    {
+      "name": "Space interrupts: listening again, nothing more read",
+      "ok": true,
+      "detail": {
+        "phase": "listening",
+        "before": 6,
+        "after": 6
+      }
+    },
+    {
+      "name": "spoken messages carry the voice mark",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "both turns are in the chat after the talk",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "talk bar closed, message box back",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "phone: the chat stays in view while talking, the message box steps aside, no language picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a 2 s pause in the middle of a sentence doesn't cut you off",
+      "ok": true,
+      "detail": "please remind me to call mom tomorrow"
+    },
+    {
+      "name": "an unfinished sentence gets nearly 3 s",
+      "ok": true,
+      "detail": "I was thinking we could go and buy some bread"
+    },
+    {
+      "name": "a finished sentence is answered within about a second",
+      "ok": true,
+      "detail": {
+        "finishedEnglish": 1206,
+        "open": 2305,
+        "finishedThai": 910
+      }
+    },
+    {
+      "name": "Lumina adds a task you ask for out loud and shows it",
+      "ok": true,
+      "detail": {
+        "todos": [
+          "Buy milk"
+        ],
+        "text": "Sure, it's on your list.\n\nAdded: Buy milk · Wed, Jan 2 6:00 PM"
+      }
+    },
+    {
+      "name": "the to-do markers aren't read out",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lumina Bot adds and finishes a task by voice",
+      "ok": true,
+      "detail": [
+        true
+      ]
+    },
+    {
+      "name": "Lumina Bot shows both sides as voice bubbles, not one call row",
+      "ok": true,
+      "detail": [
+        "ช่วยเตือนให้โทรหาแม่พรุ่งนี้หกโมงเย็นหน่อย",
+        "ได้เลย เพิ่มให้แล้วนะ พรุ่งนี้เดี๋ยวเตือน Added: โทรหาแม่ · Wed, Jan 2 6:00 PM",
+        "โทรหาแม่เสร็จแล้ว",
+        "เก่งมาก ติ๊กให้แล้วนะ คะแนนเต็มไปเลย Done: โทรหาแม่"
+      ]
+    },
+    {
+      "name": "Lumina Bot never says khrap or kha, and keeps คะแนน",
+      "ok": true,
+      "detail": [
+        "ได้เลย เพิ่มให้แล้วนะ",
+        "พรุ่งนี้เดี๋ยวเตือน",
+        "เก่งมาก ติ๊กให้แล้วนะ",
+        "คะแนนเต็มไปเลย"
+      ]
+    },
+    {
+      "name": "the call button in the header is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors in the talk checks",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "desktop app: uses on-device speech model, not the browser's",
+      "ok": true,
+      "detail": {
+        "status": "Couldn't load the speech model. Check your connection and try again.",
+        "browserRecognizerStarts": 0
+      }
+    },
+    {
+      "name": "desktop app: Whisper turned the microphone audio into a message",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "desktop app: whisper run",
+      "ok": false,
+      "detail": "page.evaluate: Error: Failed to fetch dynamically imported module: http://127.0.0.1:40701/lib/transformers/transformers.min.js\n    at w.worker.onmessage (http://127.0.0.1:40701/js/whisper.js:142:34)"
+    }
+  ],
+  "lag": {
+    "finishedEnglish": 1206,
+    "open": 2305,
+    "finishedThai": 910
+  },
+  "whisperTranscript": ""
+}
