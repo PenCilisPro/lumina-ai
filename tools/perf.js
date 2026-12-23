@@ -174,12 +174,13 @@ const WATCH = () => {
     R.longChatGapFromBottom = await bottom();
     await page.screenshot({ path: path.join(OUT, "phone-chat-dark.png") });
 
-    R.scroll = await cost(p, () => page.evaluate(() => new Promise((done) => {
+    const scrollUp = () => cost(p, () => page.evaluate(() => new Promise((done) => {
       const m = document.getElementById("messages");
       let n = 0;
       const step = () => { m.scrollTop -= 400; if (++n < 60) requestAnimationFrame(step); else done(); };
       requestAnimationFrame(step);
     })));
+    R.scroll = await scrollUp();
     await page.evaluate(() => { const m = document.getElementById("messages"); m.scrollTop = m.scrollHeight; });
     await sleep(500);
 
@@ -247,6 +248,22 @@ const WATCH = () => {
     R.tabDrag = { followsFinger: lag, atRest: rest, afterLift: trail.filter((v, i) => !i || v !== trail[i - 1]).slice(0, 14), jumpBackPx: back };
     R.tabDragOpened = await page.evaluate(() => document.body.dataset.view);
     R.tabDragEvents = await page.evaluate(() => window.__events.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {}));
+
+    /* the Bot's Tasks and You pages still open and close */
+    await step("botPages", async () => {
+      await page.evaluate(() => LM.app.switchView("bot"));
+      await sleep(600);
+      const seen = [];
+      for (const name of ["tasks", "you"]) {
+        await page.tap('#bot-tabs [data-page="' + name + '"]');
+        await sleep(600);
+        seen.push(await page.evaluate(() => !document.getElementById("bot-page").hidden && document.getElementById("bot-page").offsetHeight > 100));
+        await page.screenshot({ path: path.join(OUT, "phone-bot-" + name + ".png") });
+        await page.tap("#bot-back");
+        await sleep(600);
+      }
+      R.botPages = seen;
+    });
 
     /* the bottom of each space, for looking at */
     for (const v of ["chat", "code", "bot"]) {
@@ -337,6 +354,9 @@ const WATCH = () => {
     await d.page.evaluate(() => LM.chat.openConversation("c0"));
     await sleep(800);
     await d.page.screenshot({ path: path.join(OUT, "desktop-chat.png") });
+    await d.page.evaluate(() => LM.app.switchView("bot"));
+    await sleep(900);
+    await d.page.screenshot({ path: path.join(OUT, "desktop-bot.png") });
     await d.ctx.close();
   } finally {
     R.pageErrors = errors;

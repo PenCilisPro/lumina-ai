@@ -390,6 +390,14 @@ body[data-view="bot"] .topbar-model { display: none; }
   min-height: 0;
 }
 
+/* Chat, Code and Bot share one place. The chat stays laid out behind the
+   other two (unseen and untouchable), so coming back to it is instant and
+   keeps your place, even with hundreds of messages. */
+.main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.main > .topbar { grid-row: 1; }
+.main > .view-chat, .main > .view-code, .main > .view-bot { grid-area: 2 / 1; min-width: 0; }
+.main > .view-chat[hidden] { display: flex !important; visibility: hidden; opacity: 0; pointer-events: none; }
+
 .view-code {
   flex: 1;
   min-height: 0;

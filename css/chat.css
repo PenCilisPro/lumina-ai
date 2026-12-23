@@ -604,12 +604,3 @@
 }
 .msg-stop:hover { background: var(--bg-hover); color: var(--text-primary); }
 .msg-stop .icon { width: 16px; height: 16px; }
-
-/* a long chat only lays out and paints what's near the screen: opening it,
-   coming back to it from Code or Bot and typing under it stay quick. The
-   newest messages are always drawn in full.                            */
-#messages > .msg.is-settled:not(:nth-last-child(-n + 8)) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 220px;
-  overflow-clip-margin: 14px;
-}
