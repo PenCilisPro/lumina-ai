@@ -1597,7 +1597,8 @@ body[data-view="bot"] .topbar-model { display: none; }
     user-select: none;
   }
   /* dragging: the highlight lifts a little and tracks the finger 1:1 */
-  .tabbar.dragging .tab-pill { transition: transform 0.08s linear; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging .tab-pill { transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1); background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging.following .tab-pill { transition: none; }
   .tabbar.dragging .tab[aria-current="page"]:not(.hover) { color: var(--text-muted); }
   .tabbar.dragging .tab.hover { color: var(--text-primary); }
   .tabbar.dragging .tab.hover .icon { transform: scale(1.12); }
@@ -1670,7 +1671,8 @@ body[data-view="bot"] .topbar-model { display: none; }
   }
 
   /* make room for the bar; it already sits above the home indicator */
-  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  /* no transition here: animating it re-lays out the whole chat on every frame as the keyboard opens */
+  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); }
   #composer-area { padding-bottom: 6px; }
 
   /* typing: the keyboard needs the space */

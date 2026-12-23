@@ -495,13 +495,6 @@
     const tabs = Array.prototype.slice.call(bar.querySelectorAll(".tab"));
     let drag = null;
     let swallowClick = false;
-    function tabAt(x) {
-      for (let i = 0; i < tabs.length; i++) {
-        const r = tabs[i].getBoundingClientRect();
-        if (x >= r.left && x < r.right) return i;
-      }
-      return x < tabs[0].getBoundingClientRect().left ? 0 : tabs.length - 1;
-    }
     bar.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const r = bar.getBoundingClientRect();
@@ -514,12 +507,16 @@
         drag.active = true;
         try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         bar.classList.add("dragging");
+        /* a short glide to the finger, then it stays glued to it */
+        setTimeout(function () { if (drag && drag.active) bar.classList.add("following"); }, 140);
       }
       /* pill centred under the finger, kept inside the bar */
       const max = drag.slot * (tabs.length - 1);
       const x = Math.max(0, Math.min(max, e.clientX - drag.left - drag.slot / 2));
       pill.style.transform = "translateX(" + x + "px) scale(1.06)";
-      const i = tabAt(e.clientX);
+      /* slot widths measured when the finger went down: nothing is measured
+         while it moves */
+      const i = Math.max(0, Math.min(tabs.length - 1, Math.floor((e.clientX - drag.left) / drag.slot)));
       if (i !== drag.i) {
         drag.i = i;
         tabs.forEach(function (t, k) { t.classList.toggle("hover", k === i); });
@@ -533,13 +530,14 @@
       if (!d.active) return;
       swallowClick = true;
       setTimeout(function () { swallowClick = false; }, 350);
-      bar.classList.remove("dragging");
+      const v = !cancelled && d.i >= 0 ? tabs[d.i].dataset.view : null;
+      /* point the highlight at its new tab before letting go of the finger's
+         position, so it slides on from there instead of starting back */
+      if (v && !(LM.account && !LM.account.canSpace(v))) bar.style.setProperty("--tab-i", String(TAB_ORDER.indexOf(v)));
+      bar.classList.remove("dragging", "following");
       tabs.forEach(function (t) { t.classList.remove("hover"); });
       pill.style.transform = "";
-      if (!cancelled && d.i >= 0) {
-        const v = tabs[d.i].dataset.view;
-        if (v !== (document.body.dataset.view || "chat")) switchView(v);
-      }
+      if (v && v !== (document.body.dataset.view || "chat")) switchView(v);
       renderTabbar();
     }
     bar.addEventListener("pointerup", function (e) { endDrag(e, false); });

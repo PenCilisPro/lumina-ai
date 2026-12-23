@@ -93,6 +93,7 @@ function seed(theme) {
     chats.push({ id: "c" + c, title: c === 0 ? "The long chat" : "Chat number " + c, createdAt: now - c * 3600e3, updatedAt: now - c * 3600e3, model: "", messages: messages });
   }
   localStorage.setItem("lumina.conversations.v1", JSON.stringify(chats));
+  localStorage.setItem("lumina_bot_met_lumi", "1");
   localStorage.setItem("lumina.settings.v1", JSON.stringify({ appearance: { theme: theme } }));
 }
 
@@ -192,6 +193,20 @@ const WATCH = () => {
     const tabs = { chat: [], code: [], bot: [] };
     for (let i = 0; i < 4; i++) for (const v of ["code", "bot", "chat"]) { tabs[v].push(await paint(page, "LM.app.switchView('" + v + "')")); await sleep(500); }
     R.switchTabMs = { chat: median(tabs.chat), code: median(tabs.code), bot: median(tabs.bot) };
+    R.gapAfterSwitching = await bottom();
+    /* a place half way up is still there after a visit to another tab */
+    const spot = () => page.evaluate(() => { const top = document.getElementById("messages").getBoundingClientRect().top; const m = [...document.querySelectorAll("#messages .msg")].find((x) => x.getBoundingClientRect().bottom > top + 40); return m.dataset.id + " " + Math.round(m.getBoundingClientRect().top - top); });
+    await step("keepsPlace", async () => {
+      await page.evaluate(() => { document.getElementById("messages").scrollTop -= 3000; });
+      await sleep(600);
+      const a = await spot();
+      await page.evaluate(() => LM.app.switchView("bot"));
+      await sleep(500);
+      await page.evaluate(() => LM.app.switchView("chat"));
+      await sleep(600);
+      R.keepsPlace = [a, await spot()];
+      await page.screenshot({ path: path.join(OUT, "phone-chat-scrolled.png") });
+    });
 
     /* drag the bar from Chat to Bot: does the highlight keep up, and does
        it ever move backwards after the finger lifts? */
