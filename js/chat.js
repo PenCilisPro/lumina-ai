@@ -624,18 +624,21 @@
 
   /* ---------------- messages in a row ----------------
      What nobody has answered yet is listed per chat on this device, so
-     closing Lumina before the reply starts loses nothing.              */
-  const K_WAITING = "lumina.chat.waiting.v1";     /* { chat id: [message ids] } */
+     closing Lumina before the reply starts loses nothing. The reply's id is
+     chosen with the list: if the app is killed just as the reply starts and
+     that isn't written down yet, sending again finds the same reply on the
+     server instead of asking the model twice.                          */
+  const K_WAITING = "lumina.chat.waiting.v1";     /* { chat id: { ids: [message ids], reply: id } } */
   const PAUSE_MS = 800;
   const answering = new Set();
 
   function waitingAll() {
     try { return JSON.parse(localStorage.getItem(K_WAITING) || "{}") || {}; } catch (e) { return {}; }
   }
-  function waitingIds(convId) { return waitingAll()[convId] || []; }
+  function waitingIds(convId) { const w = waitingAll()[convId]; return (w && w.ids) || []; }
   function setWaiting(convId, ids) {
     const all = waitingAll();
-    if (ids && ids.length) all[convId] = ids;
+    if (ids && ids.length) all[convId] = { ids: ids, reply: (all[convId] && all[convId].reply) || R.uuid() };
     else if (all[convId]) delete all[convId];
     else return;
     try { localStorage.setItem(K_WAITING, JSON.stringify(all)); } catch (e) { /* storage blocked or full */ }
@@ -720,9 +723,11 @@
   function runAssistant(target) {
     const conv = target || chat.conversation;
     if (!conv || runOf(conv)) return Promise.resolve();
+    const waited = waitingAll()[conv.id];
+    const replyId = (waited && waited.reply) || R.uuid();
     setWaiting(conv.id, null);              /* this reply covers everything so far */
     prune(conv);
-    const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: R.uuid(), pending: "sent" };
+    const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: replyId, pending: "sent" };
     conv.messages.push(aiMsg);
     const entry = {
       id: aiMsg.replyId, conv: conv.id, msg: aiMsg.id, at: Date.now(), sent: false, tried: false,
