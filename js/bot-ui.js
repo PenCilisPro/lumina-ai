@@ -33,6 +33,7 @@
     pencil: '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/>',
     history: '<path d="M3.500 12a8.500 8.500 0 1 0 2.500-6L3.500 8.500"/><path d="M3.500 3.500v5h5M12 7.500V12l3 2"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2.500"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     right: '<path d="m9 6 6 6-6 6"/>',
     left: '<path d="m15 6-6 6 6 6"/>',

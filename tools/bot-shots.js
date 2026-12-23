@@ -214,8 +214,8 @@ async function run(el) {
 
   /* ---- chat ---- */
   await say("what should I do first today?");
-  await sleep(250);
-  check("Typing dots while it writes", await p.$(".bm-dots"));
+  await p.waitForSelector(".bm-dots", { timeout: 5000 });
+  check("Typing dots while it writes", true);
   await say("also skip the gym?");
   check("A message sent meanwhile waits", /Lumi answers this next/.test(await p.textContent("#bot-thread")));
   await shot("queue");

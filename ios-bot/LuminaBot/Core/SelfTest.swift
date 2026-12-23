@@ -76,6 +76,16 @@ enum SelfTest {
         chat.rewind(from: 2, in: g, todos: todos)
         check("the one before it stays", chat.messages(g).map(\.id) == [d.id, l.id])
 
+        // Several messages in a row: when the answer starts.
+        let t0 = Date()
+        func left(_ now: Double, last: Double = 0, typed: Double = -60, drafting: Bool = false) -> Double {
+            ChatStore.pauseLeft(now: t0 + now, first: t0, last: t0 + last, typed: t0 + typed, drafting: drafting)
+        }
+        check("a short pause after a message", left(0) > 0.5 && left(1.3) == 0)
+        check("a second message starts it again", left(1.3, last: 1.2) > 0)
+        check("longer while you're typing, not for ever", left(3, typed: 2.9, drafting: true) > 0 && left(12, typed: 11.9, drafting: true) == 0)
+        check("words left in the box don't hold it up", left(6, typed: 2.9, drafting: true) == 0)
+
         // Search.
         chat.demoSet([me("The Istanbul final in 2005"), them("พรุ่งนี้มีประชุมตอนสิบโมง"), me("Café at noon")], in: c)
         chat.demoSet([them("istanbul again?", "nova")], in: g)

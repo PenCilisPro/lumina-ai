@@ -283,6 +283,7 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 
 #bot-composer-area { position: relative; flex-shrink: 0; width: 100%; max-width: 800px; margin: 0 auto; padding: 8px 20px 18px; }
 #bot-composer-area .composer { padding: 5px; border-radius: 26px; }
+#bot-send:disabled { pointer-events: none; } /* an empty tap lands on the bar, which keeps the keyboard open */
 .bot-box { display: flex; align-items: flex-end; gap: 4px; }
 .bot-box #bot-input { min-height: 40px; padding: 9px 6px 7px; }
 .bot-box .attach-btn { width: 38px; height: 38px; border: 0; }

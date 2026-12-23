@@ -135,6 +135,41 @@ test("everyone answers once, the one you named first, only the ones you tagged",
   same(ids(C.roundQueue([user("mail nova@Novartis.com")], CREW)), ["nova", "sage", "volt"], "an address is no tag");
 });
 
+test("a tag in the first of several messages in a row still counts", function () {
+  const ids = function (r) { return r.queue.map(function (c) { return c.id; }); };
+  same(ids(C.roundQueue([user("@Sage you there?"), user("pizza or ramen")], CREW)), ["sage"]);
+  same(ids(C.roundQueue([user("volt?"), user("hello")], CREW)), ["volt", "nova", "sage"]);
+  same(ids(C.roundQueue([user("@Sage hi"), from("sage", "yo"), user("everyone?")], CREW)), ["nova", "sage", "volt"], "an answered one is done with");
+});
+
+/* ---------- several messages in a row ---------- */
+
+test("the answer waits for a pause, longer while the next message is being typed, never for long", function () {
+  const left = function (o) { return C.pauseLeft(Object.assign({ first: NOW, last: NOW, typed: 0, now: NOW }, o)); };
+  assert.ok(left({}) > 500 && left({}) <= 1500, "a short pause after Send");
+  assert.strictEqual(left({ now: NOW + 1500 }), 0);
+  assert.ok(left({ now: NOW + 1500, last: NOW + 1400 }) > 0, "a second message starts the pause again");
+  assert.ok(left({ now: NOW + 3000, draft: true, typed: NOW + 2900 }) > 0, "still typing");
+  assert.strictEqual(left({ now: NOW + 6000, draft: true, typed: NOW + 2900 }), 0, "words left in the box don't hold it up");
+  assert.strictEqual(left({ now: NOW + 12000, draft: true, typed: NOW + 11999 }), 0, "not for ever");
+  assert.strictEqual(left({ hidden: true }), 0, "leaving the page sends it now");
+  assert.strictEqual(left({ now: NOW, first: NOW, last: NOW - 9000 }), 0, "one that waited through a reply goes straight on");
+});
+
+test("messages in a row become one turn, files and all, and are found as one question", function () {
+  const file = function (n) { return { id: n }; };
+  const turns = [{ role: "user", content: "hey", attachments: [file("a")] }, { role: "user", content: "", attachments: [file("b")] }, { role: "user", content: "look" }, { role: "assistant", content: "nice" }, { role: "user", content: "right?" }];
+  same(C.joinTurns(turns), [{ role: "user", content: "hey\n\nlook", attachments: [file("a"), file("b")] }, { role: "assistant", content: "nice" }, { role: "user", content: "right?" }]);
+  assert.strictEqual(turns[0].content, "hey", "the chat itself isn't changed");
+  same(C.unanswered([user("old"), from("lumi", "yo"), user("one"), user("two")]).map(function (m) { return m.content; }), ["one", "two"]);
+  same(C.unanswered([user("old"), from("lumi", "yo")]), []);
+});
+
+test("closed before it was answered: your message goes out on the next start", function () {
+  same(C.settle([{ role: "user", content: "a", queued: "next" }, { role: "user", content: "b", open: true }, { role: "user", content: "c" }]),
+    [{ role: "user", content: "a", held: true }, { role: "user", content: "b", held: true }, { role: "user", content: "c" }]);
+});
+
 test("a group turn alternates roles and names the others", function () {
   const r = C.groupRequest(CREW[1], { members: CREW, group: { name: "Crew" }, you: "Alex", now: NOW, history: [user("hi"), from("nova", "yo"), from("sage", "hello"), from("volt", "HEY"), user("pizza?"), from("nova", "yes")] });
   same(r.turns.map(function (t) { return [t.role, t.content]; }), [["user", "[Alex]: hi\n\n[Nova]: yo"], ["assistant", "hello"], ["user", "[Volt]: HEY\n\n[Alex]: pizza?\n\n[Nova]: yes"]]);

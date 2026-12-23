@@ -209,6 +209,63 @@ enum TaskTalkTest {
         try? await Task.sleep(for: .milliseconds(400))
         check("the main chat can't send notes", chat.messages(s.companions.active.id).allSatisfy { $0.between == nil })
 
+        // Several messages in a row, with the real pause.
+        func done(_ n: Int) async {
+            for _ in 0..<400 where calls.count < n || chat.generating || chat.pause != nil { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+        func text(_ t: String) {
+            s.chat.send(t, companion: s.companions.active, settings: s.settings, todos: s.todos, auth: s.auth, account: s.account)
+        }
+        let me = s.companions.active.id
+        func mine(_ n: Int) -> [String] { chat.messages(me).suffix(n).map(\.text) }
+        chat.pauses = true
+        calls = []
+        script = ["Ramen.", "Yes, both days."]
+        text("hey")
+        text("quick one")
+        text("pizza or ramen")
+        check("they show at once, before any answer", mine(3) == ["hey", "quick one", "pizza or ramen"] && calls.isEmpty, mine(3))
+        await done(1)
+        check("three in a row get one answer", calls.count == 1 && mine(1) == ["Ramen."], calls.count)
+        check("it reads all three as one turn", calls.first?.last.hasSuffix("hey\n\nquick one\n\npizza or ramen") == true
+              && calls.first?.system.contains("one after another") == true, calls.first?.last ?? "")
+        calls = []
+        script = ["Sunny.", "Saturday too."]
+        onCall = { if $0 == 1 { text("and saturday?"); text("or sunday") } }
+        text("weather?")
+        await done(2)
+        onCall = nil
+        check("two more while it writes: one more answer, in order", calls.count == 2
+              && mine(5) == ["weather?", "Sunny.", "and saturday?", "or sunday", "Saturday too."], mine(5))
+        check("it's told they came meanwhile", calls.last?.system.contains("while you were still writing") == true
+              && calls.last?.last.hasSuffix("and saturday?\n\nor sunday") == true)
+        calls = []
+        script = ["Once upon a time", "Short: they lived."]
+        onCall = { if $0 == 1 { text("make it short"); chat.stopReply() } }
+        text("tell me a story")
+        await done(2)
+        onCall = nil
+        check("Stop ends that reply, what you sent meanwhile is still answered", calls.count == 2 && mine(1) == ["Short: they lived."], mine(4))
+        calls = []
+        script = ["Night."]
+        text("night")
+        chat.skipPause()
+        check("leaving the app sends it now", chat.generating && chat.pause == nil)
+        await done(1)
+        check("and only once", calls.count == 1 && mine(1) == ["Night."], calls.count)
+        if let group = s.companions.groups.first {
+            let members = s.companions.members(of: group)
+            func crew(_ t: String) { chat.sendGroup(t, group: group, members: members, settings: s.settings, auth: s.auth, account: s.account) }
+            calls = []
+            script = members.map { _ in "Pizza." }
+            crew("@\(members[0].name) hi")
+            crew("pizza?")
+            await done(1)
+            check("group: a tag in the first message counts, both are read", calls.count == 1
+                  && calls[0].last.contains("hi") && calls[0].last.contains("pizza?"), calls.count)
+        }
+        chat.pauses = false
+
         // The thinking slider: each level is really sent, in the companion's
         // chat, a to-do's chat and a group. A question to another task and a
         // call stay low.

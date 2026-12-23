@@ -427,9 +427,168 @@ async function web(b) {
 
     await say("stop this one");
     await until(() => b.rows().filter((r) => r.status === "running").length === 1, "the fourth reply to start");
-    await page.click("#bot-send");
+    await page.click("#bot-more");
+    await page.click('.bmenu-item:has-text("Stop response")');
     await until(() => b.rows().filter((r) => r.status === "stopped").length === 1, "the server to stop");
-    check("Lumina Bot: Stop also stops the server", await done(), b.rows().map((r) => r.status));
+    check("Lumina Bot: Stop in the menu also stops the server", await done(), b.rows().map((r) => r.status));
+    await ctx.close();
+  });
+
+  /* texting Lumina Bot from a phone the way you text a friend */
+  await scenario("Lumina Bot, several in a row", async function () {
+    b.reset(); b.wordMs = 250;
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    await ctx.addInitScript(signIn, { token: TOKEN, user: user() });
+    await ctx.addInitScript(() => localStorage.setItem("lumina_bot_met_lumi", "1"));
+    const open = async () => {
+      const p = await ctx.newPage();
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.goto(b.url + "/index.html?view=bot&ui=phone");
+      await p.waitForSelector("#bot-input", { state: "attached" });
+      await wait(600);
+      if (!(await p.isVisible("#bot-input"))) await p.tap('.bot-item[data-id="lumi"]');
+      await p.waitForSelector("#bot-input");
+      return p;
+    };
+    let page = await open();
+    const typed = () => page.evaluate(() => document.activeElement === document.getElementById("bot-input"));
+    const say = async (text) => { await page.type("#bot-input", text); await page.tap("#bot-send"); };
+    const rowsNow = () => page.$$eval("#bot-thread .bm", (l) => l.map((x) => (x.classList.contains("bm-me") ? "me: " : "them: ") + ((x.querySelector(".bm-text") || {}).textContent || "").trim()));
+    const mine = async () => (await rowsNow()).filter((x) => /^me/.test(x)).map((x) => x.slice(4));
+    const quiet = () => until(async () => !(await page.$("#bot-composer-area.generating")) && !(await page.$("#bot-thread .bm-dots")), "the replies to end", 40000);
+    const asked = (i) => { const m = b.calls[i].messages[b.calls[i].messages.length - 1]; return typeof m.content === "string" ? m.content : JSON.stringify(m.content); };
+    const looks = async (name) => {
+      for (const th of [["light", "light"], ["lumina-dark", "dark"]]) {
+        await page.evaluate((t) => { LM.storage.updateSection("appearance", { theme: t }); LM.themes.apply(); }, th[0]);
+        await wait(150); await shot(page, name + "-" + th[1]);
+      }
+    };
+
+    await page.tap("#bot-input");
+    await say("hey");
+    await say("quick one");
+    await say("pizza or ramen");
+    check("in a row: all three show at once, as their own bubbles, before any answer", (await rowsNow()).join("|") === "me: hey|me: quick one|me: pizza or ramen" && b.calls.length === 0, await rowsNow());
+    check("in a row: the box keeps the focus, so the keyboard stays up", await typed());
+    await until(() => (b.rows()[0] || {}).status === "running", "the reply to start");
+    /* the empty box, tapped where the button is */
+    const at = await page.$eval("#bot-send", (x) => { const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    for (let i = 0; i < 3; i++) await page.touchscreen.tap(at.x, at.y);
+    check("in a row: tapping Send on an empty box does nothing, and keeps the keyboard", (await typed()) && b.rows()[0].status === "running" && (await page.$eval("#bot-send", (x) => x.getAttribute("aria-label"))) === "Send message");
+    await looks("bot-row-1-writing");
+    await say("also");
+    await say("is it going to rain?");
+    let t = await rowsNow();
+    check("in a row: two more show at once while it writes, with one note", t.slice(-2).join("|") === "me: also|me: is it going to rain?" && (await page.$$("#bot-thread .bm-me .bm-small")).length === 1 && b.rows()[0].status === "running", t);
+    await looks("bot-row-2-waiting");
+    await quiet();
+    t = await rowsNow();
+    check("in a row: five messages, two replies, in order", b.calls.length === 2 && t.map((x) => x.split(":")[0]).join() === "me,me,me,them,me,me,them" && t[3] === "them: " + FULL && t[6] === "them: " + FULL, t);
+    check("in a row: each reply was asked about all of its messages", /hey\n\nquick one\n\npizza or ramen$/.test(asked(0)) && /also\n\nis it going to rain\?$/.test(asked(1)) && /one after another/.test(b.calls[0].messages[0].content) && /while you were still writing/.test(b.calls[1].messages[0].content), [asked(0), asked(1)]);
+    check("in a row: the note is gone", (await page.$$("#bot-thread .bm-small")).length === 0);
+    await looks("bot-row-3-answered");
+
+    /* a slow typist: the answer waits for the second message */
+    b.reset(); b.wordMs = 60;
+    await say("so");
+    await page.type("#bot-input", "what do you think about it", { delay: 130 });
+    check("in a row: no answer while you're still typing the next one", b.calls.length === 0, b.calls.length);
+    await page.tap("#bot-send");
+    await quiet();
+    check("in a row: then one answer for both", b.calls.length === 1 && /so\n\nwhat do you think about it$/.test(asked(0)), b.calls.length);
+
+    /* sent in the same moment the reply lands */
+    b.reset();
+    await say("tell me");
+    await page.waitForSelector("#bot-thread .bm-dots");
+    await page.evaluate(() => new Promise((done) => {
+      const seen = new MutationObserver(() => {
+        if (document.querySelector("#bot-thread .bm-dots")) return;
+        seen.disconnect();
+        const i = document.getElementById("bot-input");
+        i.value = "just in time"; i.dispatchEvent(new Event("input")); document.getElementById("bot-send").click(); done();
+      });
+      seen.observe(document.getElementById("bot-thread"), { childList: true, subtree: true });
+    }));
+    await until(() => b.calls.length === 2, "the second answer"); await quiet();
+    check("in a row: a message sent just as a reply lands is answered", /just in time$/.test(asked(1)) && (await rowsNow()).slice(-2)[1] === "them: " + FULL, await rowsNow());
+
+    /* a file, then words right after it, both while a reply is being written */
+    b.reset(); b.wordMs = 200;
+    await say("one sec");
+    await until(() => (b.rows()[0] || {}).status === "running", "the reply to start");
+    await page.setInputFiles("#bot-attach input[type=file]:not([capture])", { name: "list.txt", mimeType: "text/plain", buffer: Buffer.from("eggs and rice") });
+    await page.waitForFunction(() => !document.getElementById("bot-send").disabled);
+    await page.evaluate(() => {
+      const i = document.getElementById("bot-input"), go = (x) => { i.value = x; i.dispatchEvent(new Event("input")); document.getElementById("bot-send").click(); };
+      go("my list"); go("what's missing?");
+    });
+    await until(() => b.calls.length === 2, "the second answer"); await quiet();
+    check("in a row: a file can go while it writes, in order, once", /eggs and rice/.test(asked(1)) && asked(1).indexOf("eggs and rice") < asked(1).indexOf("what's missing?") && (asked(1).match(/eggs and rice/g) || []).length === 1 && (await mine()).slice(-2).join("|") === "my list|what's missing?", [asked(1), await mine()]);
+
+    /* Stop is in the menu; what you sent meanwhile is still answered */
+    b.reset(); b.wordMs = 400;
+    await say("a long story please");
+    await until(() => (b.rows()[0] || {}).status === "running", "the reply to start");
+    await say("make it short actually");
+    await page.tap("#bot-more"); await wait(250);
+    await looks("bot-row-4-stop");
+    b.wordMs = 60;
+    await page.tap('.bmenu-item:has-text("Stop response")');
+    await until(() => b.rows().some((r) => r.status === "stopped"), "the server to stop");
+    await until(() => b.calls.length === 2, "the next answer"); await quiet();
+    check("in a row: after a stop, what you sent meanwhile is answered", /make it short actually$/.test(asked(1)) && (await rowsNow()).pop() === "them: " + FULL, await rowsNow());
+    await page.tap("#bot-more"); await wait(200);
+    check("in a row: the menu has no Stop when nothing is being written", !(await page.$('.bmenu-item:has-text("Stop response")')));
+    await page.keyboard.press("Escape"); await page.evaluate(() => LM.botUI.closeMenu());
+
+    /* closed right after Send, then closed again with a message waiting */
+    b.reset();
+    await say("bye for now");
+    await page.close();
+    page = await open();
+    await until(async () => b.calls.length >= 1 && (await rowsNow()).pop() === "them: " + FULL, "the answer after coming back", 40000); await quiet();
+    check("in a row: closed right after sending, it's answered once", b.calls.length === 1 && /bye for now$/.test(asked(0)), b.calls.length);
+    b.reset(); b.wordMs = 250;
+    await say("first thing");
+    await until(() => (b.rows()[0] || {}).status === "running", "the reply to start");
+    await say("second thing");
+    await page.close();
+    page = await open();
+    await until(async () => b.calls.length === 2 && (await rowsNow()).slice(-4).join("|") === "me: first thing|them: " + FULL + "|me: second thing|them: " + FULL, "both answers", 40000); await quiet();
+    check("in a row: closed mid-reply, the message that waited is answered too", b.calls.length === 2 && /second thing$/.test(asked(1)), await rowsNow());
+
+    /* written without a connection, then more once it's back */
+    b.reset(); b.wordMs = 60;
+    await ctx.setOffline(true); b.cut();
+    await say("in the tunnel");
+    await say("still here");
+    await ctx.setOffline(false);
+    await say("ok out");
+    await until(async () => (await rowsNow()).pop() === "them: " + FULL, "the answer", 40000); await quiet(); await wait(1500);
+    check("in a row: offline messages and a new one are all answered, none twice", /in the tunnel/.test(asked(0)) && b.calls.length <= 2 && /ok out$/.test(asked(b.calls.length - 1)) && (await page.$$("#bot-thread .bm-small")).length === 0, b.calls.map((c, i) => asked(i)));
+
+    /* a group: everyone reads all of it and answers once */
+    b.reset();
+    await page.evaluate(() => {
+      const S = LM.botStore;
+      S.data.groups.push({ id: "g1", name: "Crew", members: ["nova", "sage", "volt"], messages: [], createdAt: Date.now(), updatedAt: Date.now() });
+      S.setActive("g1"); LM.bot.onVisible();
+    });
+    await say("@Nova @Sage hi");
+    await say("pizza?");
+    await quiet();
+    t = await rowsNow();
+    check("in a row, group: only the two tagged in the first message answer, once each, both messages read", b.calls.length === 2 && b.calls.every((c, i) => /hi\n\n.*pizza\?/.test(asked(i))) && t.length === 4, [t, asked(0)]);
+    b.reset(); b.wordMs = 150;
+    await say("and tomorrow?");
+    await until(() => b.calls.length === 1, "the first of the group");
+    await say("or sunday");
+    await until(() => b.calls.length >= 4, "the round and the rest", 40000); await quiet();
+    const said2 = b.calls.map((c) => /^You are (\w+)/.exec(c.messages[0].content)[1]);
+    t = await rowsNow();
+    check("in a row, group: a message sent mid-round is read by the rest and answered by whoever had already spoken", b.calls.length === 4 && said2[3] === said2[0] && b.calls.slice(1).every((c, i) => /or sunday/.test(asked(i + 1))), { who: said2, rows: t });
+    await looks("bot-row-5-group");
     await ctx.close();
   });
 

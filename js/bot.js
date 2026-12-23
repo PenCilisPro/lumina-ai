@@ -33,8 +33,10 @@
   };
   /* the one reply being written: { thread, who, controller, stopped, talking } */
   let run = null;
-  const waiting = [];   /* chats with messages sent while a reply was being written */
+  const waiting = [];   /* chats with messages nobody has answered yet */
+  let working = false;  /* one chat is being answered, or about to be */
   let callHost = null;  /* the call that is on */
+  const busy = function () { return working || !!callHost; };
 
   function userName() {
     const n = (LM.account && LM.account.state.name) || "";
@@ -109,7 +111,7 @@
   async function writing(t, who, fn, replyId) {
     const me = run = { thread: t, who: who, controller: new AbortController(), stopped: false, talking: false, late: false, replyId: replyId };
     const limit = setTimeout(function () { me.late = true; me.controller.abort(); }, LM.config.requestTimeout);
-    /* the server is writing: no time limit, only the Stop button */
+    /* the server is writing: no time limit, only Stop in the ⋯ menu */
     me.patient = function () { clearTimeout(limit); if (me.late) { me.late = false; me.controller = new AbortController(); } };
     refresh();
     try { await fn(me); return null; }
@@ -162,7 +164,9 @@
      `again`: an unfinished message to pick up from the server */
   async function answer(t, o, again) {
     o = o || {};
-    const asked = lastAsk(t), said = asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
+    /* what they just said: one message, or several sent in a row */
+    const asked = lastAsk(t), several = o.call || o.checkIn ? [] : C.unanswered(t.messages);
+    const said = several.length ? several.map(function (x) { return x.content || ""; }).filter(Boolean).join("\n") : asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.call && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP);
@@ -178,8 +182,8 @@
       const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
       const r = await send({
         system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages) }), skill,
-          o.followUp ? C.FOLLOW_UP : "", o.call ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
-        turns: history.map(function (x) { return { role: x.role, content: C.forModel(x), attachments: x.attachments }; }),
+          o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.call ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
+        turns: C.joinTurns(history.map(function (x) { return { role: x.role, content: C.forModel(x), attachments: x.attachments }; })),
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
         connectors: connectors, voice: !!o.call, memory: o.call || o.checkIn ? "read" : true, signal: me.controller.signal,
         onStatus: function (s) { m.lookingUp = s === "searching_web"; updateRow(t, m); },
@@ -191,7 +195,7 @@
     delete m.streaming;
     delete m.lookingUp;
     delete m.pending;
-    if (err === "waiting" && lives) { hold(t, m, LM.replies.supported()); return m; }
+    if (err === "waiting" && lives) { hold(t, m, asked, LM.replies.supported()); return m; }
     const parsed = C.parseActions(C.tidy(raw, !skill));
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
@@ -240,7 +244,7 @@
      o: { call, lang, onLine(text, id) } -> false when it was stopped or failed */
   async function round(g, o) {
     o = o || {};
-    const members = S.members(g), q = C.roundQueue(g.messages, members);
+    const members = S.members(g), q = C.roundQueue(g.messages, members), asked = lastAsk(g);
     for (let i = 0; i < q.queue.length; i++) {
       const c = q.queue[i];
       const req = C.groupRequest(c, { members: members, group: g, you: userName(), history: g.messages, voice: !!o.call, language: o.lang,
@@ -259,7 +263,7 @@
         saved = r.memorySaved;
       });
       delete m.streaming;
-      if (err === "waiting") { hold(g, m); return false; }
+      if (err === "waiting") { hold(g, m, asked); return false; }
       const parsed = C.parseActions(raw);
       m.raw = m.content = C.tidy(C.groupVisible(raw, c.name));
       if (o.call) m.content = C.joinLines(m.content);
@@ -280,24 +284,79 @@
     return true;
   }
 
-  /* a chat whose last word is yours gets its answer, then the next one waiting */
-  async function reply(t, o) {
-    const ok = S.isGroup(t) ? await round(t, o) : !(await answer(t, o)).error;
+  /* One chat is answered at a time. Whoever answers takes the floor, and
+     what was sent meanwhile, in whichever chat, is next: also after a stop
+     or an error. */
+  async function floor(fn) {
+    working = true;
+    refresh();
+    try { return await fn(); }
+    finally { working = false; refresh(); pump(); }
+  }
+  const unsent = function (m) { return m.queued || m.held; };
+  /* the end of this chat gets its answer: one, for everything you sent */
+  async function speak(t, o) {
+    const mine = t.messages.filter(unsent);
+    mine.forEach(function (m) { delete m.queued; delete m.held; });
+    mine.forEach(function (m) { uncap(t, m); });
+    let ok;
+    if (S.isGroup(t)) {
+      /* closed before everyone has answered: the rest do next time (settle) */
+      const asked = lastAsk(t);
+      if (asked) asked.open = true;
+      S.save();
+      try { ok = await round(t, {}); }
+      finally { if (asked) delete asked.open; S.save(); }
+    } else ok = !(await answer(t, o)).error;
     if (LM.account) LM.account.refresh();
-    await answerWaiting();
     return ok;
   }
-  /* what you sent meanwhile, in whichever chat, also after a stop or an error */
-  async function answerWaiting() {
-    const t = waiting.shift();
-    if (!t) return;
-    if (!hasQueued(t)) { await answerWaiting(); return; }
-    t.messages.forEach(function (m) { delete m.queued; });
-    S.save();
-    render();
-    await reply(t, S.isGroup(t) ? {} : { followUp: true });
+  function pump() {
+    if (busy() || !waiting.length) return;
+    const id = waiting.shift().id;
+    floor(async function () {
+      const t = S.thread(id), first = t && t.messages.find(isQueued);
+      if (!first) return;
+      /* another tab that opens now leaves it to this one */
+      await LM.replies.lock("held-" + first.id, async function () {
+        await finished(t);
+        const mine = t.messages.filter(isQueued);
+        if (!mine.length || S.thread(id) !== t) return; /* cleared or deleted meanwhile */
+        if (LM.replies.offline()) {
+          mine.forEach(function (m) { delete m.queued; m.held = true; });
+          S.save();
+          mine.forEach(function (m) { updateRow(t, m); });
+          refresh();
+          return;
+        }
+        await speak(t, { followUp: mine.some(function (m) { return m.queued === "next"; }) });
+      });
+    });
   }
-  function hasQueued(t) { return t.messages.some(function (m) { return m.queued; }); }
+  /* waits until you seem done: a short pause after the last message, longer
+     while you're typing the next one */
+  async function finished(t) {
+    const from = Date.now();
+    t.messages.filter(isQueued).forEach(function (m) { uncap(t, m); }); /* nobody else is being answered now */
+    for (;;) {
+      const mine = t.messages.filter(isQueued);
+      if (!mine.length) return;
+      const ms = C.pauseLeft({ now: Date.now(), first: from, last: mine[mine.length - 1].createdAt, typed: ui.typedAt || 0,
+        draft: shown(t) && drafting(), hidden: document.hidden });
+      if (!ms) return;
+      await new Promise(function (r) {
+        const end = function () { clearTimeout(timer); document.removeEventListener("visibilitychange", end); r(); };
+        const timer = setTimeout(end, Math.min(ms, 300));
+        document.addEventListener("visibilitychange", end); /* leaving the app: send it now */
+      });
+    }
+  }
+  /* the note under a message ("answers this next", "no connection") is out of date */
+  function uncap(t, m) {
+    const row = shown(t) && rowOf(m);
+    if (row && row.querySelector(".bm-small")) updateRow(t, m);
+  }
+  const drafting = function () { return !!els.input.value.trim() || !!ui.tray.count() || ui.tray.busy(); };
 
   function stop() {
     if (!run) return;
@@ -311,9 +370,10 @@
   let holdTimer = 0;
   const all = function () { return S.data.bots.concat(S.data.groups); };
   const isHeld = function (m) { return m.held; };
-  function hold(t, m, tried) {
+  const isQueued = function (m) { return m.queued; };
+  /* `mine`: the message this reply was for; you may have sent more since */
+  function hold(t, m, mine, tried) {
     t.messages = t.messages.filter(function (x) { return x !== m; });
-    const mine = lastAsk(t);
     if (mine) { mine.held = true; if (tried && m.replyId) mine.askId = m.replyId; }
     S.save();
     if (shown(t)) render(); else refresh();
@@ -325,44 +385,44 @@
   /* unfinished replies and held messages: on start, and when the connection returns */
   async function resume() {
     if (!els.view) return;
-    if (run || callHost) { soon(); return; }
-    for (const t of all()) {
-      const m = t.messages.find(function (x) { return x.pending; });
-      if (m && !run) await LM.replies.lock(m.replyId, function () { return answer(t, {}, m); });
-    }
-    for (const t of all()) {
-      const mine = t.messages.find(isHeld);
-      if (!mine || LM.replies.offline()) continue;
-      if (run || callHost) { soon(); return; }
-      await LM.replies.lock("held-" + mine.id, function () {
-        t.messages.forEach(function (x) { delete x.held; });
-        S.save();
-        if (shown(t)) render();
-        return reply(t);
-      });
-    }
-    await answerWaiting();
+    if (busy()) { soon(); return; }
+    await floor(async function () {
+      for (const t of all()) {
+        const m = t.messages.find(function (x) { return x.pending; });
+        if (m) await LM.replies.lock(m.replyId, function () { return answer(t, {}, m); });
+      }
+      for (const t of all()) {
+        const mine = t.messages.find(isHeld);
+        if (!mine || LM.replies.offline()) continue;
+        await LM.replies.lock("held-" + mine.id, function () { return speak(t, {}); });
+      }
+    });
   }
 
   /* ================= sending ================= */
 
-  function submit(t, m) {
-    if (run) {
-      m.queued = true;
+  /* Your message shows at once. The answer comes when you've stopped sending
+     (`now`: right away, for the chips), and covers everything you sent. */
+  function submit(t, m, now) {
+    const last = t.messages.filter(isQueued).pop();
+    if (!busy() && LM.replies.offline()) m.held = true;
+    else if (!now) {
+      m.queued = run && run.thread === t ? "next" : "now";
       if (waiting.indexOf(t) < 0) waiting.push(t);
-    } else if (LM.replies.offline()) m.held = true;
+    }
     S.push(t, m);
     S.seen();
     addRow(t, m);
-    if (m.queued || m.held) return Promise.resolve();
-    return reply(t);
+    if (last) uncap(t, last); /* only the newest one says it's waiting */
+    if (m.held) return;
+    if (now) floor(function () { return speak(t, {}); }); else pump();
   }
 
-  async function send() {
+  let packing = Promise.resolve(), packs = 0; /* files being saved, so messages stay in the order you sent them */
+  function send() {
     const t = thread();
     if (!t) return;
     let text = els.input.value.trim();
-    if (!text && !ui.tray.count() && run) { stop(); return; }
     if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
     /* "/skill-name your message": turn that skill on, send the rest */
     const rest = S.isGroup(t) ? null : ui.skills.consume(text);
@@ -371,34 +431,37 @@
     if (!text && !ui.tray.count()) { autoGrow(); return; }
     if (ui.mic) ui.mic.stop();
     ui.micBase = null;
-    const quote = ui.replyTo;
+    const m = { id: C.uid(), role: "user", content: text, createdAt: Date.now() };
+    if (ui.replyTo) m.replyTo = ui.replyTo;
+    const files = ui.tray.count() ? ui.tray.take() : null;
     els.input.value = "";
     setReply(null);
     autoGrow();
-    const files = await ui.tray.take();
-    const m = { id: C.uid(), role: "user", content: text, createdAt: Date.now() };
-    if (files.length) m.attachments = files;
-    if (quote) m.replyTo = quote;
-    submit(t, m);
+    if (!files && !packs) { submit(t, m); return; }
+    packs++;
+    packing = packing.then(function () { return files; }).then(function (l) {
+      packs--;
+      if (l && l.length) m.attachments = l;
+      submit(S.thread(t.id) || t, m);
+    });
   }
 
   /* the chips and menu: "Plan my day" and "How was today?" */
   function brief(kind) {
     const t = thread();
-    if (run || S.isGroup(t)) return;
+    if (busy() || S.isGroup(t)) return;
     showPage("chat");
-    submit(t, { id: C.uid(), role: "user", content: tr(C.BRIEFS[kind].label), raw: C.BRIEFS[kind].ask, checkIn: kind, createdAt: Date.now() });
+    submit(t, { id: C.uid(), role: "user", content: tr(C.BRIEFS[kind].label), raw: C.BRIEFS[kind].ask, checkIn: kind, createdAt: Date.now() }, true);
   }
-  function say(text) { submit(thread(), { id: C.uid(), role: "user", content: text, createdAt: Date.now() }); }
 
   /* drop the failed reply and ask again */
   function retry(t) {
     const last = t.messages[t.messages.length - 1];
-    if (run || !last || !last.error) return;
+    if (busy() || !last || !last.error) return;
     t.messages.pop();
     S.save();
     render();
-    if (lastAsk(t)) reply(t);
+    if (lastAsk(t)) floor(function () { return speak(t, {}); });
   }
 
   /* ================= the chat pane ================= */
@@ -492,14 +555,12 @@
     const t = thread();
     if (!t || !els.view) return;
     const typed = !!els.input.value.trim() || !!(ui.tray && ui.tray.count());
-    els.composer.classList.toggle("generating", !!run);
-    const stops = !!run && !typed;
-    els.send.classList.toggle("is-stop", stops);
-    els.send.disabled = !stops && (!typed || ui.tray.busy());
-    els.send.setAttribute("aria-label", tr(stops ? "Stop" : "Send message"));
-    els.send.title = tr(stops ? "Stop" : run ? "Send (answered next)" : "Send message");
-    if (ui.tray) ui.tray.disable(!!run);
-    els.call.disabled = !!run;
+    els.composer.classList.toggle("generating", working || !!run);
+    /* always Send: stopping a reply is in the ⋯ menu */
+    els.send.disabled = !typed || ui.tray.busy();
+    els.send.setAttribute("aria-label", tr("Send message"));
+    els.send.title = tr("Send message");
+    els.call.disabled = busy();
     els.chips.hidden = !!run || S.isGroup(t) || typed || !!t.messages.length;
     const pct = LM.account && LM.account.usedPct ? LM.account.usedPct() : null;
     els.used.textContent = pct === null || pct === undefined ? "" : pct + "%";
@@ -585,7 +646,7 @@
           (m.reaction || m.botReaction ? '<span class="bm-badges">' + (m.botReaction ? badge(m.botReaction, (S.companion(m.botReactor) || t).name) : "") + (m.reaction ? badge(m.reaction) : "") + "</span>" : "") + "</div>" +
           (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
         (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + te("Looking it up") + "</span></p>" : "") +
-        (m.queued ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
+        (m.queued && run && t.messages.filter(isQueued).pop() === m ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
         (m.held && !frozen ? '<p class="bm-small">' + icon("clock") + te("No connection. This sends by itself when you're back online.") + "</p>" : "") +
         (m.reported ? '<p class="bm-small">' + icon("flag") + te("Reported") + "</p>" : "") +
         (m.notes || []).map(function (n) {
@@ -770,7 +831,7 @@
 
   function startCall() {
     const t = thread();
-    if (run || callHost) return;
+    if (busy()) return;
     if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
     const group = S.isGroup(t), members = group ? S.members(t) : [t], p = S.prefs();
     const thai = /^th/.test(navigator.language || "");
@@ -828,6 +889,7 @@
         callHost = null;
         render();
         els.call.focus();
+        pump();
       }
     };
     LM.voice.start(host);
@@ -868,6 +930,7 @@
   function autoGrow() {
     els.input.style.height = "auto";
     els.input.style.height = Math.min(els.input.scrollHeight, 200) + "px";
+    ui.typedAt = Date.now();
     refresh();
     mentions();
   }
@@ -973,7 +1036,7 @@
 
   function moreMenu(at) {
     const t = thread(), group = S.isGroup(t);
-    U.menu(at, (group ? [] : [
+    U.menu(at, (run ? [{ label: tr("Stop response"), icon: "stop", act: stop }, null] : []).concat(group ? [] : [
       { label: tr("Morning brief"), icon: "sun", act: function () { brief("morning"); } },
       { label: tr("Evening check-in"), icon: "moon", act: function () { brief("evening"); } }, null
     ]).concat([{ label: tr("Call history"), icon: "history", act: function () { P.history(t); } }],
@@ -1007,7 +1070,7 @@
   async function onCheckIn(slot) {
     if (LM.account && !LM.account.canSpace("bot")) return "skipped";
     if (LM.auth && LM.auth.isConfigured() && !(await LM.auth.getSession())) return "retry";
-    if (run || callHost || navigator.onLine === false) return "retry";
+    if (busy() || navigator.onLine === false) return "retry";
     const c = S.companion(S.data.activeId);
     const turns = c.messages.filter(C.usable).slice(-C.HISTORY_CAP).map(function (x) { return { role: x.role, content: C.forModel(x), attachments: [] }; });
     turns.push({ role: "user", content: "(Daily check-in)" });
@@ -1045,8 +1108,8 @@
     place();
     wide.addEventListener("change", place);
 
-    ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return !!run || S.isGroup(thread()); } });
-    ui.tray = LM.attach.create({ mount: id("bot-attach"), tray: id("bot-attach-tray"), input: els.input, dropZone: els.chat, onChange: refresh, extras: [
+    ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return S.isGroup(thread()); } });
+    ui.tray = LM.attach.create({ mount: id("bot-attach"), tray: id("bot-attach-tray"), input: els.input, dropZone: els.chat, onChange: function () { ui.typedAt = Date.now(); refresh(); }, extras: [
       { id: "model", top: true, label: tr("Model"), desc: function () { return P.shortModel(modelName()); }, icon: icon("chip"), open: modelMenu },
       ui.skills.extra,
       { id: "connectors", label: tr("Connectors"), desc: function () { return S.prefs().useConnectors ? tr("Used when you ask about your apps") : tr("Off"); }, icon: icon("plug"),
@@ -1114,13 +1177,17 @@
     els.reply.addEventListener("click", function (e) { if (e.target.closest("button")) { setReply(null); els.input.focus(); } });
     els.mentions.addEventListener("click", function (e) { const b = e.target.closest("[data-name]"); if (b) mention(b.dataset.name); });
     els.send.addEventListener("click", send);
+    /* a tap on Send, or on the bar around it, keeps the phone's keyboard open */
+    els.send.parentNode.addEventListener("mousedown", function (e) {
+      if (e.target === e.currentTarget || els.send.contains(e.target)) e.preventDefault();
+    });
     els.input.addEventListener("input", autoGrow);
     els.input.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && ui.replyTo) { e.preventDefault(); setReply(null); return; }
       if (e.key === "Tab" && !els.mentions.hidden) { e.preventDefault(); mention(els.mentions.firstElementChild.dataset.name); return; }
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
-        if (els.input.value.trim() || ui.tray.count()) send(); /* an empty Enter never stops a reply */
+        send();
       }
     });
 
@@ -1134,7 +1201,7 @@
       if (what === "bots") { ui.shownFor = null; if (ui.page === "chat") render(); }
       refresh();
     });
-    S.follow(function () { return !!run || !!callHost; });
+    S.follow(busy);
     labels();
     document.addEventListener("lumina:i18n", function () { labels(); render(); });
     document.addEventListener("lumina:plan", function () { ui.effort.refresh(); refresh(); });

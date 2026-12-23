@@ -144,10 +144,11 @@
   }
 
   /* messages a reload cut off mid-reply. One the server is still writing
-     (`pending`) stays, and js/bot.js picks it up again. */
+     (`pending`) stays, and js/bot.js picks it up again. What you had sent
+     and nobody had answered yet goes out by itself. */
   function settle(messages) {
     return messages.filter(function (m) { return !(m.role === "assistant" && m.streaming && !m.content && !m.pending); })
-      .map(function (m) { delete m.streaming; delete m.queued; return m; });
+      .map(function (m) { delete m.streaming; if (m.queued || m.open) m.held = true; delete m.queued; delete m.open; return m; });
   }
 
   /* ================= how companions talk (Core/Natural.swift) ================= */
@@ -429,6 +430,38 @@
 
   const FOLLOW_UP = "They sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said.";
 
+  const IN_A_ROW = "They sent their latest messages one after another, the way people text. Read them together as one thought and send one reply that covers everything they asked, not a separate answer to each.";
+
+  /* your messages since anyone last answered, oldest first */
+  function unanswered(messages) {
+    let i = messages.length;
+    while (i > 0 && messages[i - 1].role === "user") i--;
+    return messages.slice(i);
+  }
+
+  /* messages in a row from the same side become one turn: some models refuse two */
+  function joinTurns(turns) {
+    const out = [];
+    turns.forEach(function (x) {
+      const last = out[out.length - 1];
+      if (!last || last.role !== x.role) { out.push(Object.assign({}, x)); return; }
+      last.content = [last.content, x.content].filter(Boolean).join("\n\n");
+      last.attachments = (last.attachments || []).concat(x.attachments || []);
+    });
+    return out;
+  }
+
+  /* How long to wait before answering what you sent, in ms: friends don't
+     answer the first of three texts while you're typing the second.
+     o: { now, first: waiting since, last: your newest message, typed: the last
+     key, draft: there's something in the box, hidden: you left the page } */
+  const PAUSE = 1200, TYPING = 2500, PAUSE_MAX = 12000;
+  function pauseLeft(o) {
+    if (o.hidden) return 0;
+    const until = o.draft ? Math.max(o.last + PAUSE, o.typed + TYPING) : o.last + PAUSE;
+    return Math.max(0, Math.min(until, o.first + PAUSE_MAX) - o.now);
+  }
+
   /* on a call: speak the language they just spoke */
   function spokenLanguageNote(lang) {
     let s = " Answer in the language the user is speaking now, which can change from one sentence to the next. If they mix Thai and English the way Thai speakers often do, answer mostly in Thai and keep the English words they used. If they ask you to use a language (\"speak English\", \"พูดไทย\"), switch to it completely and stay in it, even if you or the others used another language before.";
@@ -500,7 +533,8 @@
     messages.forEach(function (m, i) { if (m.role === "user") last = i; });
     const answered = messages.slice(last + 1).map(function (m) { return m.speaker; });
     const waiting = function (c) { return answered.indexOf(c.id) < 0; };
-    const said = last >= 0 ? messages[last].content || "" : "";
+    /* all of what you just said: the tag can be in the first of three messages */
+    const said = unanswered(messages.slice(0, last + 1)).map(function (m) { return m.content || ""; }).join("\n");
     const tagged = mentions(said, members);
     if (tagged.length) return { queue: tagged.filter(waiting), tagged: tagged };
     const queue = members.filter(waiting);
@@ -628,11 +662,12 @@
 
   LM.botCore = {
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
-    HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
+    HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,
     tidy: tidy, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
     todo: todo, clock: clock, dayText: dayText, startOfDay: startOfDay, ymd: ymd, hm: hm, proposalWhen: proposalWhen, ics: ics,
     forModel: forModel, usable: usable, canReact: canReact, systemPrompt: systemPrompt, voiceNote: voiceNote, joinLines: joinLines,
+    unanswered: unanswered, joinTurns: joinTurns, pauseLeft: pauseLeft,
     needsWebSearch: needsWebSearch, needsConnectors: needsConnectors,
     mentions: mentions, roundQueue: roundQueue, groupVisible: groupVisible, groupRequest: groupRequest,
     nextSlot: nextSlot, lastSlot: lastSlot, checkInDue: checkInDue, checkInInstructions: checkInInstructions, cleanCheckIn: cleanCheckIn,

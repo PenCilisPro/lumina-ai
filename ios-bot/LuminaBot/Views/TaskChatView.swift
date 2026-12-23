@@ -29,8 +29,6 @@ struct TaskChatView: View {
     private var messages: [BotMessage] { chat.messages(thread) }
     private var companion: Companion { companions.active }
     private var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    /// The round button stops the reply only while there's nothing typed.
-    private var stopShown: Bool { chat.generating && !canSend }
 
     var body: some View {
         ZStack {
@@ -116,6 +114,10 @@ struct TaskChatView: View {
 
     private func menu(_ item: TodoItem) -> some View {
         Menu {
+            if chat.generating {
+                Button { chat.stopReply() } label: { Label("Stop response", systemImage: "stop.circle") }
+                Divider()
+            }
             Button { todos.toggle(item.id) } label: {
                 Label(item.done ? "Mark not done" : "Mark done", systemImage: item.done ? "arrow.uturn.backward" : "checkmark")
             }
@@ -148,7 +150,7 @@ struct TaskChatView: View {
                         } else {
                             MessageRow(message: m, companion: companion,
                                        quoteName: m.replyTo.map(name(for:)),
-                                       lookingUp: chat.lookingUp && m.id == messages.last?.id,
+                                       lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
                                        onRetry: {
                                            chat.retry(companion: companion, settings: settings, todos: todos, auth: auth,
                                                       account: account, task: item)
@@ -168,7 +170,9 @@ struct TaskChatView: View {
                                            chat.react("❤️", message: m.id, in: thread)
                                        },
                                        reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
-                                       waitsForConnection: m.queued == true && !chat.generating, threadID: thread)
+                                       waitsForConnection: m.queued == true && !chat.generating,
+                                       lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id,
+                                       threadID: thread)
                                 .equatable()
                                 .id(m.id)
                                 .transition(.opacity)
@@ -223,21 +227,19 @@ struct TaskChatView: View {
                 .padding(.leading, 16)
                 .padding(.vertical, 12)
                 .submitLabel(.send)
-                .onSubmit { send(item) }
-            Button {
-                if stopShown { chat.stop() } else { send(item) }
-            } label: {
-                Image(systemName: stopShown ? "stop.fill" : "arrow.up")
+                .onSubmit { send(item); focused = true }
+                .onChange(of: draft) { _, _ in chat.typing(canSend, in: thread) }
+            Button { send(item) } label: {
+                Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
-                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.gradient))
-                    .opacity(chat.generating || canSend ? 1 : 0.4)
+                    .opacity(canSend ? 1 : 0.4)
             }
             .buttonStyle(PressableStyle())
             .padding(5)
-            .accessibilityLabel(Text(stopShown ? "Stop" : "Send"))
+            .accessibilityLabel(Text("Send"))
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 12)
