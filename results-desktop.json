@@ -1,0 +1,82 @@
+[
+  {
+    "name": "desktop: closing the window keeps Lumina in the tray",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, window closed: the reply finishes and a notification says so",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "name": "desktop: no second notification from the server",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=362c762c2732d874",
+        "tag": "reply-8c430c3d-3f81-4e65-a9e7-80db19969926",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "8c430c3d-3f81-4e65-a9e7-80db19969926",
+          "conversation": "362c762c2732d874"
+        }
+      },
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=c21f7f55fd4022e4",
+        "tag": "reply-7917ccc6-9140-4fef-bf71-26cbd347bd42",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "7917ccc6-9140-4fef-bf71-26cbd347bd42",
+          "conversation": "c21f7f55fd4022e4"
+        }
+      }
+    ]
+  },
+  {
+    "name": "desktop: a click on it opens the chat",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, app killed mid-reply: the whole reply is there on the next start",
+    "ok": false,
+    "detail": {
+      "before": [
+        "8c43"
+      ],
+      "left": "start t=33987 w= box= c= | run 7917 W n=1 lumina://app/js/b-1f3626b4be.js:171:17707 t=36092 | start t=51174 w= box=7917 c=u,asent7917 | "
+    }
+  },
+  {
+    "name": "desktop, Lumina unreachable: the message goes out by itself later, once",
+    "ok": false,
+    "detail": [
+      [
+        "count for me"
+      ],
+      [
+        "count for me"
+      ],
+      [
+        "are you there"
+      ]
+    ]
+  },
+  {
+    "name": "desktop: no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
