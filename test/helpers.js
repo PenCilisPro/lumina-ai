@@ -34,8 +34,9 @@ function createMock() {
     nvidia: function (payload) {
       return json(200, { model: payload.model, choices: [{ message: { role: "assistant", content: "ok" } }] });
     },
-    ddgHtml: "",
-    ddgCalls: 0,
+    found: [],                 /* what a web search finds: { url, title, publish_date, excerpts } */
+    searches: [],              /* { service, query } of each one */
+    searchDown: [],            /* services that refuse: "parallel", "exa", "wikipedia" */
     reports: [],               /* { token, row } inserted into lumina_reports */
     reportsMissing: false      /* the reports migration hasn't run */
   };
@@ -93,9 +94,23 @@ function createMock() {
       state.nvidiaCalls.push(payload);
       return state.nvidia(payload, state.nvidiaCalls.length - 1, init);
     }
-    if (url.hostname === "html.duckduckgo.com") {
-      state.ddgCalls++;
-      return new Response(state.ddgHtml, { status: 200, headers: { "Content-Type": "text/html" } });
+    if (url.hostname === "search.parallel.ai") {
+      const a = JSON.parse(init.body).params.arguments;
+      state.searches.push({ service: "parallel", query: a.objective, sent: init.body });
+      if (state.searchDown.indexOf("parallel") >= 0) return json(429, {});
+      return json(200, { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: JSON.stringify({ results: state.found }) }] } });
+    }
+    if (url.hostname === "mcp.exa.ai") {
+      state.searches.push({ service: "exa", query: JSON.parse(init.body).params.arguments.query });
+      const result = state.searchDown.indexOf("exa") >= 0
+        ? { _meta: { "ai.exa/rateLimited": true }, content: [{ type: "text", text: "You've hit the limit" }], isError: true }
+        : { content: [{ type: "text", text: "Title: First\nURL: https://exa.example/1\nPublished: 2026-12-02T15:04:11.000Z\nAuthor: N/A\nHighlights:\nOne\n\n---\n\nTitle: Second\nURL: https://exa.example/2\nPublished: N/A\nAuthor: N/A\nHighlights:\nTwo" }] };
+      return new Response("event: message\ndata: " + JSON.stringify({ result: result, jsonrpc: "2.0", id: 1 }) + "\n\n", { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    }
+    if (/\.wikipedia\.org$/.test(url.hostname)) {
+      state.searches.push({ service: "wikipedia", query: url.searchParams.get("gsrsearch"), host: url.hostname });
+      if (state.searchDown.indexOf("wikipedia") >= 0) return json(503, {});
+      return json(200, { query: { pages: { 2: { index: 2, title: "B", fullurl: "https://th.wikipedia.org/wiki/B", extract: "b" }, 1: { index: 1, title: "A", fullurl: "https://th.wikipedia.org/wiki/A", touched: "2026-12-20T00:00:00Z", extract: "a" } } } });
     }
     throw new Error("test tried to reach the network: " + url.href);
   }

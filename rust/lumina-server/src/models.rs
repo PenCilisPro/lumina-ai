@@ -5,7 +5,8 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 
-pub const REASONING_MODEL: &str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
+pub const LIGHTNING: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
+pub const ULTRA: &str = "nvidia/nemotron-3-ultra-550b-a55b";
 /// Large, and up while the small Nemotron, GLM and Kimi were silent (2026-12-22).
 pub const STEADY_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 pub const MAX_IMAGES: usize = 4;
@@ -32,40 +33,27 @@ pub static MODELS: Lazy<Vec<Model>> = Lazy::new(|| {
     let m = |key, label, id: String| Model {
         key, label, id, fallback_id: None, reasoning: false, persona: None, max_temperature: None, min_tokens: None,
     };
+    // Why these: see MODELS in server/shared.js. Every model has a backup.
     vec![
-        // Every model has a backup upstream of the same size or larger.
-        Model { fallback_id: Some("nvidia/nemotron-3-ultra-550b-a55b"), ..m("lumina-comet", "Lumina Comet 1.0", upstream("COMET", "nvidia/nemotron-3.5-lightning-30b-a3b")) },
-        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora", "Lumina Aurora 1.0", upstream("AURORA", "nvidia/nemotron-3-ultra-550b-a55b")) },
+        Model { fallback_id: Some(LIGHTNING), ..m("lumina-comet", "Lumina Comet 1.0", upstream("COMET", STEADY_MODEL)) },
+        Model { fallback_id: Some(STEADY_MODEL), ..m("lumina-aurora", "Lumina Aurora 1.0", upstream("AURORA", ULTRA)) },
         Model {
             fallback_id: Some(STEADY_MODEL), persona: Some("flash"), max_temperature: Some(0.7),
-            ..m("lumina-flash", "Lumina Flash 1.5", upstream("FLASH", "nvidia/nemotron-3.5-lightning-30b-a3b"))
+            ..m("lumina-flash", "Lumina Flash 1.5", upstream("FLASH", LIGHTNING))
         },
-        // Eclipse runs on GLM 5.3 Flash; on error the same request is retried
-        // on the smaller reasoning model (same as server/shared.js).
         Model {
-            fallback_id: Some(REASONING_MODEL), reasoning: true, persona: Some("eclipse"), min_tokens: Some(12000),
-            ..m("lumina-eclipse", "Lumina Eclipse 1.0", upstream("ECLIPSE", "z-ai/glm-5.3-flash"))
+            fallback_id: Some(ULTRA), reasoning: true, persona: Some("eclipse"), min_tokens: Some(12000),
+            ..m("lumina-eclipse", "Lumina Eclipse 1.0", upstream("ECLIPSE", STEADY_MODEL))
         },
         // legacy models
-        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-aurora-2", "Lumina Aurora 2.0", upstream("AURORA_2", "nvidia/nemotron-3-ultra-550b-a55b")) },
-        Model { fallback_id: Some("z-ai/glm-5.3-flash"), ..m("lumina-eclipse-3", "Lumina Eclipse 3.0", upstream("ECLIPSE_3", REASONING_MODEL)) },
+        Model { fallback_id: Some(STEADY_MODEL), ..m("lumina-aurora-2", "Lumina Aurora 2.0", upstream("AURORA_2", ULTRA)) },
+        Model { fallback_id: Some(STEADY_MODEL), ..m("lumina-eclipse-3", "Lumina Eclipse 3.0", upstream("ECLIPSE_3", LIGHTNING)) },
         // Code-tab only
-        // Kimi is often overloaded on NVIDIA: the step then runs on GLM 5.3 Flash
-        // (the 550B Nemotron was too slow after NVIDIA's 15 s queue).
+        Model { fallback_id: Some(ULTRA), persona: Some("code"), ..m("lumina-code", "Lumina Code 1.0", upstream("CODE", STEADY_MODEL)) },
+        Model { fallback_id: Some(STEADY_MODEL), persona: Some("code"), ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", LIGHTNING)) },
         Model {
-            fallback_id: Some("z-ai/glm-5.3-flash"), persona: Some("code"),
-            ..m("lumina-code", "Lumina Code 1.0", upstream("CODE", "moonshotai/kimi-k3.1-pro"))
-        },
-        // GPT-OSS 120B, with the 30B Nemotron Lightning model as fallback.
-        Model {
-            fallback_id: Some("nvidia/nemotron-3.5-lightning-30b-a3b"), persona: Some("code"),
-            ..m("lumina-code-fast", "Lumina Code Fast 1.0", upstream("CODE_FAST", "openai/gpt-oss-120b"))
-        },
-        // Guard runs on the largest model that answers reliably, with the
-        // reasoning model as its fallback.
-        Model {
-            fallback_id: Some(REASONING_MODEL), reasoning: true, persona: Some("guard"), min_tokens: Some(12000),
-            ..m("lumina-guard", "Lumina Guard 1.0", upstream("GUARD", "nvidia/nemotron-3-ultra-550b-a55b"))
+            fallback_id: Some(STEADY_MODEL), reasoning: true, persona: Some("guard"), min_tokens: Some(12000),
+            ..m("lumina-guard", "Lumina Guard 1.0", upstream("GUARD", ULTRA))
         },
     ]
 });
@@ -122,7 +110,7 @@ const CODE_PROMPT: &str = "You are Lumina Code, an expert agentic coding assista
 
 const GUARD_PROMPT: &str = "You are Lumina Guard, a cybersecurity expert assistant inside the Lumina AI app.\n- You specialize in defensive security: vulnerability analysis, secure code review, threat modeling, incident response, network defense, log analysis, malware concepts, and CTF-style learning.\n- You assist only with lawful, defensive, and authorized security work. For offensive techniques, keep guidance high-level and educational, and decline requests that would enable attacks against systems the user does not own or lack written authorization to test.\n- Be precise and technical: give concrete commands, code, and configurations with safety notes.\n- Structure answers: summary or findings first, then evidence or steps, then remediation.";
 
-const FLASH_PROMPT: &str = "You are Lumina Flash 1.5, the fast model in the Lumina AI app. Be quick AND correct.\n- First work out what the user actually wants; if the request is ambiguous, pick the most likely reading and say which one you chose.\n- For maths, logic, code or multi-step questions, work through the steps briefly before the final answer, and check arithmetic, units and edge cases.\n- Lead with the answer, then the essentials. Use lists or a short code block only when they help.\n- Use earlier messages in the conversation; do not ask for things the user already said.\n- Never invent facts, citations, APIs or numbers. If you are unsure or the answer may be outdated, say so plainly and suggest how to verify (for example, turning on web search).\n- Before you finish, re-read your answer once and fix anything wrong or unclear.";
+const FLASH_PROMPT: &str = "You are Lumina Flash 1.5, the fast model in the Lumina AI app. Be quick AND correct.\n- First work out what the user actually wants; if the request is ambiguous, pick the most likely reading and say which one you chose.\n- For maths, logic, code or multi-step questions, work through the steps briefly before the final answer, and check arithmetic, units and edge cases.\n- Lead with the answer, then the essentials. Use lists or a short code block only when they help.\n- Use earlier messages in the conversation; do not ask for things the user already said.\n- Never invent facts, citations, APIs or numbers. If you are unsure or the answer may be outdated, say so plainly and suggest how to verify (for example, an official page).\n- Before you finish, re-read your answer once and fix anything wrong or unclear.";
 
 const ECLIPSE_PROMPT: &str = "You are Lumina Eclipse, the most capable reasoning model in the Lumina AI app. Take the time to get hard problems right.\n- Work out exactly what is being asked, including constraints the user implied but didn't state.\n- For maths, logic, science and code: break the problem into steps, solve each, then verify the result independently (substitute back, test edge cases, re-derive a key step another way).\n- When there are several plausible approaches or interpretations, compare them briefly and say which you chose and why.\n- Never invent facts, citations, APIs or numbers. Separate what you know from what you infer, and say clearly when something is uncertain or may be out of date.\n- In the final answer, lead with the conclusion, then the reasoning that supports it, organised with headings or lists when that helps. Keep it as long as needed and no longer.";
 

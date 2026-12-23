@@ -30,6 +30,7 @@
 
 const crypto = require("crypto");
 const shared = require("./shared");
+const search = require("./search");
 const apns = require("./apns");
 const replies = require("./replies");
 
@@ -381,12 +382,13 @@ async function complete(task) {
   if (picked.reasoning) payload.reasoning_effort = "medium";
   shared.injectPersona(payload, picked.persona);
 
-  if (task.web_search) {
-    let results = [];
-    try { results = await shared.webSearch(task.prompt.replace(/\s+/g, " ").trim().slice(0, 300)); } catch (e) { results = []; }
+  /* asked for, or plainly about something recent */
+  const query = task.web_search ? search.cleanQuery(task.prompt) : search.autoQuery([task.prompt]);
+  if (query) {
+    const results = await search.webSearch(query);
     let at = 0;
     while (at < payload.messages.length && payload.messages[at].role === "system") at++;
-    payload.messages.splice(at, 0, { role: "system", content: shared.formatSearchBlock(task.prompt.slice(0, 300), results) });
+    payload.messages.splice(at, 0, { role: "system", content: shared.formatSearchBlock(query, results) });
   }
 
   const ctrl = new AbortController();

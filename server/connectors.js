@@ -1000,6 +1000,13 @@ async function chatWithTools(o) {
   const kit = await loadTools(account);
   if (!kit.count) return false;
 
+  if (o.search) {
+    const run = kit.run;
+    kit.tools = kit.tools.concat(require("./search").TOOL);
+    kit.labels = Object.assign({ web_search: "Web search" }, kit.labels);
+    kit.run = function (name, args) { return name === "web_search" ? o.search(args.query) : run(name, args); };
+  }
+
   const res = o.res;
   const stream = !!o.payload.stream;
   const send = function (obj) { if (stream) res.write("data: " + JSON.stringify(obj) + "\n\n"); };
