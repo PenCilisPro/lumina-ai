@@ -434,7 +434,7 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
   .bm-look span { color: var(--text-secondary); background: none; }
 }
 
-/* ================= the main app's bottom area ==========
+/* ================= the main app's bottom area =================
    The message box is the main chat's: words on top, "+" on the left and the
    rest on the right. */
 #bot-composer-area { padding: 4px 16px calc(10px + env(safe-area-inset-bottom)); }
@@ -443,7 +443,7 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bot-box #bot-input { order: -1; flex: 1 0 100%; min-height: 44px; padding: 10px 10px 6px; }
 .bot-box #bot-attach { margin-right: auto; }
 .bot-box .attach-btn { width: 36px; height: 36px; border: 1px solid var(--border-strong); border-radius: 50%; }
-.bot-box .send-btn, .bot-mic { width: 36px; height: 36px; }
+.bot-box .send-btn, .bot-box .voice-btn, .bot-mic { width: 36px; height: 36px; }
 .bot-effort { align-self: center; }
 
 @media (max-width: 860px) {
@@ -455,7 +455,7 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
     border: 1px solid var(--border); box-shadow: var(--composer-shadow);
   }
   :root[data-ui="phone"] .bot-box #bot-input { padding: 10px 10px 4px; }
-  :root[data-ui="phone"] .bot-box :is(.attach-btn, .send-btn, .bot-mic) { width: 40px; height: 40px; }
+  :root[data-ui="phone"] .bot-box :is(.attach-btn, .send-btn, .voice-btn, .bot-mic) { width: 40px; height: 40px; }
 
   /* one bar at the bottom, like the main app: Tasks and You are round
      buttons at the top of the companion list, next to "+" */
@@ -468,7 +468,6 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
   .bot-tabs button[aria-pressed="true"] { background: none; }
   .view-bot.show-chat .bot-page { padding-top: 52px; } /* the page's title clears the back arrow */
 }
-=======
 /* the voice button beside Send, and the talk bar in the message box's place */
 #bot-composer-area .voice-btn { margin: 0; }
 #bot-composer-area .voice-btn[hidden] { display: none; }
