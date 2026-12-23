@@ -122,7 +122,7 @@
   }
   function closePanel() { if (side) side.close(); }
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && side && !e.defaultPrevented && !menuEl && !document.querySelector(".bsheet, .modal-backdrop:not([hidden]), .voice-call:not([hidden])") && side.el.offsetParent) { e.preventDefault(); side.close(); }
+    if (e.key === "Escape" && side && !e.defaultPrevented && !menuEl && !document.querySelector(".bsheet, .modal-backdrop:not([hidden]), .voice-bar:not([hidden])") && side.el.offsetParent) { e.preventDefault(); side.close(); }
   });
 
   function confirm(title, body, yes) {

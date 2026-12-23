@@ -162,7 +162,8 @@
     "- Ask at most one question, and only when you really want to know. Don't end every reply with a question.",
     "- No em dashes, no emoji spam (one emoji now and then is fine), no exclamation marks on every sentence.",
     "- If they write lowercase or slang, you can be that casual too. In Thai, write the way Thai friends chat, with natural particles like นะ, อะ, จ้า, เลย, ไม่ใช่ภาษาเขียนทางการ.",
-    "Being natural doesn't mean pretending: you're still an AI and never claim to be human."
+    "Being natural doesn't mean pretending: you're still an AI and never claim to be human.",
+    "- In Thai, never use the polite endings ครับ, ค่ะ, คะ, คับ or ค่า. Friends don't; end with นะ, เลย, อะ or nothing. If they ask you to write a message for someone else or to translate, put that text in quotation marks and write it however it should read."
   ].join("\n");
   const SPOKEN = "Sound like someone talking, not reading: short sentences, contractions, and a natural \"oh\", \"hmm\" or \"yeah\" when it fits. Never read out a list; say the one or two things that matter.";
 
@@ -203,6 +204,35 @@
     if (!s) return text;
     if (s !== before && /^[a-z]/.test(s)) s = s.charAt(0).toUpperCase() + s.slice(1);
     return lead + s + (tail ? "\n" + tail : "");
+  }
+
+  /* ================= no khrap, no kha (Core/Natural.swift) =================
+     The companions never end a phrase with the Thai polite particles, whatever
+     a model writes. Only the particle goes: words that merely contain those
+     letters (คะแนน, คะน้า, ค่าใช้จ่าย, ราคา) stay, and so does anything in
+     quotes or code, which is text to send, a translation or a quotation. */
+  const QUOTED = /(```[\s\S]*?(?:```|$)|`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|«[^»\n]*»)/;
+  const END = "(?![\\u0E00-\\u0E7F])";               /* nothing Thai follows: the phrase ends */
+  /* "value", "tight" and the like, not the particle */
+  const WORD_BEFORE = "(?<!หา|มี|คุ้ม|ราคา|เสีย|จ่าย|ตั้ง|เก็บ|ลด|เพิ่ม|ไร้|ด้อย|เกิน|เสื้อ|กางเกง|รองเท้า|แน่น|อัด)";
+  const POLITE = [
+    /ครับผม(?![\u0E30-\u0E4E])/g,                  /* "krub pom" */
+    /ครับ/g, /ค่ะ/g,                                 /* no other word holds these */
+    new RegExp("(?<=นะ|จ้|ไหม|สิ)คะ(?!แน|น้|เน|นอ)", "g"),
+    new RegExp("คะ" + END, "g"),
+    new RegExp(WORD_BEFORE + "(?:ค่า|คับ|ค้า|ฮะ)" + END, "g")
+  ];
+  function noPolite(text) {
+    return String(text || "").split(QUOTED).map(function (part, i) {
+      if (i % 2) return part;                        /* quoted: as written */
+      let s = part;
+      POLITE.forEach(function (re) { s = s.replace(re, ""); });
+      if (s === part) return s;
+      s = s.replace(/[ \t]+([,.!?])/g, "$1").replace(/(\S)[ \t]{2,}/g, "$1 ").replace(/[ \t]+$/gm, "");
+      if (!/^\s/.test(part)) s = s.replace(/^[ \t]+/, "");
+      /* the particle was the whole answer ("ค่ะ." meaning yes) */
+      return /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(s) || !/[\p{L}]/u.test(part) || part.trim().length > 12 ? s : "ได้เลย";
+    }).join("");
   }
 
   /* ================= markers (Core/ActionParser.swift) =================
@@ -665,8 +695,8 @@
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,
-    tidy: tidy, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
-    todo: todo, clock: clock, dayText: dayText, startOfDay: startOfDay, ymd: ymd, hm: hm, proposalWhen: proposalWhen, ics: ics,
+    tidy: tidy, noPolite: noPolite, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
+    todo: todo, clock: clock, dayText: dayText, startOfDay: startOfDay, ymd: ymd, hm: hm, stamp: stamp, proposalWhen: proposalWhen, ics: ics,
     forModel: forModel, usable: usable, canReact: canReact, systemPrompt: systemPrompt, voiceNote: voiceNote, joinLines: joinLines,
     unanswered: unanswered, joinTurns: joinTurns, pauseLeft: pauseLeft,
     needsWebSearch: needsWebSearch, needsConnectors: needsConnectors,

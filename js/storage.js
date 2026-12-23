@@ -54,7 +54,6 @@
       useConnectors: false,
       checkIn: "",             // daily check-in: "on" | "off" ("" = on in the desktop app only)
       checkInMinutes: 540,     // after midnight; 540 = 9:00
-      callLanguage: "auto",    // auto|en-US|th-TH
       voiceSpeed: 1,
       voiceVolume: 1,
       voices: {},              // companion id -> { en: voiceURI, th: voiceURI }

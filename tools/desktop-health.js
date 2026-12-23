@@ -376,7 +376,7 @@ async function main() {
       note("starting a voice call");
       await within(page.evaluate(() => LM.voice.start()), 60000);
       await sleep(45000);
-      note("heard " + JSON.stringify(await within(page.evaluate(() => [document.querySelector(".vc-status").textContent, document.querySelector(".vc-heard").textContent]), 30000)));
+      note("heard " + JSON.stringify(await within(page.evaluate(() => [document.querySelector(".vb-status").textContent, document.querySelector(".vb-heard").textContent]), 30000)));
       const s = Date.now();
       await within(page.evaluate(() => LM.voice.stop()), 90000);
       check("the call ends when you hang up", Date.now() - s < 1000, { ms: Date.now() - s });

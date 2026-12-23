@@ -391,7 +391,7 @@ async function run(el) {
   await p.evaluate(function () { window.__hear = [{ text: "hey can you hear me", lang: "en" }, { text: "พรุ่งนี้หกโมงเย็นเตือนซื้อ tea หน่อย", lang: "th" }]; });
   await p.click("#bot-call");
   await sleep(700);
-  await shot("call-ringing");
+  await shot("call-starting");
   await p.waitForFunction(function () { return window.__spoken.length >= 1; }, null, { timeout: 25000 });
   await shot("call");
   let spoken = await p.evaluate(function () { return window.__spoken; });
@@ -403,16 +403,12 @@ async function run(el) {
   check("Calls only read memory", last().memory === "read");
   check("Calls stay at Low, whatever the slider says", last().reasoning_effort === "low", last().reasoning_effort);
   await sleep(500);
-  await p.click(".vc-end");
+  await p.click(".vb-end");
   await idle();
-  check("The chat folds the call into one row", (await p.$$(".bm-call")).length === 1 && /Added: Buy tea/.test(await p.textContent("#bot-thread")));
+  check("Both sides are in the chat as voice bubbles", (await p.$$("#bot-thread .bm.by-voice")).length === 4 && !(await p.$(".bm-call")) && /Added: Buy tea/.test(await p.textContent("#bot-thread")),
+    await p.$$eval("#bot-thread .bm.by-voice", function (l) { return l.length; }));
   await sleep(300);
   await shot("after-call");
-  await p.click(".bm-call button");
-  check("The transcript has both sides", (await p.$$("#bot-side.bc-sheet .bm")).length === 4, await p.$$eval(".bc-sheet .bm", function (l) { return l.length; }));
-  await shot("transcript");
-  await p.keyboard.press("Escape");
-  check("Escape closes what's beside the chat", await p.$eval("#bot-side", function (x) { return x.hidden; }));
   await p.click('.bot-item:has-text("The crew")');
   await p.evaluate(function () { window.__spoken = []; window.__hear = [{ text: "pizza or ramen", lang: "en" }]; });
   await p.click("#bot-call");

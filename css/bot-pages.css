@@ -169,33 +169,6 @@ textarea.bf { width: 100%; resize: vertical; }
 .emo-tabs button { width: 38px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; font-size: 18px; cursor: pointer; }
 .emo-tabs button:hover { background: var(--bg-hover); }
 
-/* ================= calls (js/voice.js draws the screen) ================= */
-
-.voice-call.is-bot { background: var(--bg-primary); }
-.is-bot .vc-top { flex-direction: column; gap: 4px; max-width: none; padding-top: 4vh; text-align: center; }
-.is-bot .vc-title { font-size: 30px; font-weight: 700; letter-spacing: -0.015em; }
-.is-bot .vc-timer { font-size: 15px; }
-.is-bot .vc-lang { margin-top: 8px; padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-primary); color: var(--text-secondary); font: 13.5px var(--font-sans); }
-.is-bot :is(.vc-lang, .vc-gear, .vc-members)[hidden] { display: none; }
-.vc-notice { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); margin: 0; padding: 9px 16px; border-radius: 999px; background: var(--bg-hover); font-size: 14px; }
-.vc-notice[hidden], .vc-members[hidden], .vc-lang[hidden], .vc-gear[hidden] { display: none; }
-.is-bot .vc-orb { width: auto; height: auto; min-height: 220px; border-radius: 40px; }
-.is-bot :is(.vc-orb-core, .vc-orb-ring) { display: none; }
-.voice-call:not(.is-bot) .vc-av { display: none; }
-.vc-av { display: flex; justify-content: center; align-items: center; transform: scale(calc(1 + 0.05 * var(--vc-lvl))); }
-.vc-av > span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.vc-av small { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
-.vc-av.group > span { opacity: 0.6; transform: scale(0.88); transition: opacity 0.25s ease, transform 0.25s ease; }
-.vc-av.group > span.on { opacity: 1; transform: none; }
-.vc-av.group > span.on small { color: var(--text-primary); }
-.is-bot .vc-status { margin-top: 14px; }
-.is-bot .vc-heard { font-size: 16px; }
-.is-bot :is(.vc-heard):not(:empty)::before, .is-bot .vc-heard:not(:empty)::after { content: none; }
-.is-bot .vc-saying { font-size: 22px; font-weight: 600; text-wrap: balance; }
-.is-bot .vc-controls { gap: 56px; }
-.is-bot .vc-btn { position: relative; margin-bottom: 26px; }
-.is-bot .vc-btn::after { content: attr(data-label); position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 8px; font: 13px var(--font-sans); color: var(--text-secondary); white-space: nowrap; }
-
 @media (max-width: 560px) {
   .bv-picks { width: 100%; }
   .bv-pick { flex: 1; } .bv-pick select { width: 100%; }
