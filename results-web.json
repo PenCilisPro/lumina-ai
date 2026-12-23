@@ -1,0 +1,449 @@
+[
+  {
+    "name": "a normal reply: shown, saved, no mark left, no notification",
+    "ok": true,
+    "detail": {
+      "c": {
+        "id": "9b753f80ed429768",
+        "role": "assistant",
+        "content": "One two three four five six seven eight nine ten eleven twelve.",
+        "createdAt": 1798035567702,
+        "streaming": false,
+        "replyId": "37416067-60f6-442b-a70f-6df81c7fbad9",
+        "via": ""
+      },
+      "told": []
+    }
+  },
+  {
+    "name": "tab closed mid-reply: the server finished it and sent one notification",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "tab closed mid-reply: the notification's link opens the chat with the whole reply, once",
+    "ok": true,
+    "detail": [
+      "One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "connection lost mid-reply: the rest appears when it's back, with one model call",
+    "ok": true,
+    "detail": "One two three four five six seven eight nine ten eleven twelve."
+  },
+  {
+    "name": "offline: Lumina opens and old chats can be read",
+    "ok": true,
+    "detail": "One two three four five six seven eight nine ten eleven twelve."
+  },
+  {
+    "name": "offline: messages wait, one note for both",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "offline, then closed: sent once on the next start, both questions in it",
+    "ok": true,
+    "detail": {
+      "n": 2,
+      "sent": [
+        "an old chat",
+        "first question\n\nsecond question"
+      ]
+    }
+  },
+  {
+    "name": "a waiting message can be called off",
+    "ok": true,
+    "detail": 0
+  },
+  {
+    "name": "another chat: the composer is free while the first reply goes on",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "two chats: both replies are whole",
+    "ok": true,
+    "detail": [
+      "One two three four five six seven eight nine ten eleven twelve.",
+      "One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "Stop: ends on the server too, and keeps what was written",
+    "ok": true,
+    "detail": "One twoGeneration stopped."
+  },
+  {
+    "name": "in a row: two quick messages get one reply",
+    "ok": true,
+    "detail": [
+      [
+        "first thought\n\nsecond thought"
+      ]
+    ]
+  },
+  {
+    "name": "in a row: what you send while it writes is answered next, and nothing is stopped",
+    "ok": true,
+    "detail": [
+      [
+        [
+          "first thought\n\nsecond thought"
+        ],
+        [
+          "first thought\n\nsecond thought",
+          "count for me"
+        ],
+        [
+          "first thought\n\nsecond thought",
+          "count for me",
+          "and one more"
+        ]
+      ],
+      [
+        "first thought",
+        "second thought",
+        "count for me",
+        "and one more"
+      ]
+    ]
+  },
+  {
+    "name": "in a row: closed before the reply started, it goes out on the next start",
+    "ok": true,
+    "detail": [
+      [
+        "sent just before closing"
+      ]
+    ]
+  },
+  {
+    "name": "two devices: both end up with the same reply, one model call",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "offline with an expired sign-in: still in the app, not on the landing page",
+    "ok": true,
+    "detail": {
+      "url": "http://127.0.0.1:37219/index.html",
+      "chats": [
+        "an old chat"
+      ],
+      "kept": [
+        "lumina.code.active.v1",
+        "lumina.chat.waiting.v1",
+        "lumina.connectors.v1",
+        "sb-127-auth-token",
+        "lumina.sync.v1",
+        "lumina.replies.on.v1",
+        "lumina.projects.sync.v1",
+        "lumina.settings.v1",
+        "lumina.outbox.v1",
+        "lumina.sidebar.collapsed",
+        "lumina.conversations.v1",
+        "lumina.code.sessions.v1"
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot closed mid-reply: the whole reply is there, once",
+    "ok": true,
+    "detail": "bot"
+  },
+  {
+    "name": "Lumina Bot offline: nothing was sent or answered yet",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "Lumina Bot offline, then closed: one reply answers both messages",
+    "ok": true,
+    "detail": 2
+  },
+  {
+    "name": "Lumina Bot loses the connection mid-reply: the reply still arrives whole",
+    "ok": true,
+    "detail": 3
+  },
+  {
+    "name": "Lumina Bot loses the connection before the first word: still one model call",
+    "ok": true,
+    "detail": {
+      "calls": 4,
+      "rows": 4
+    }
+  },
+  {
+    "name": "Lumina Bot, the AI says nothing: the backup answers",
+    "ok": true,
+    "detail": [
+      "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    ]
+  },
+  {
+    "name": "Lumina Bot, no AI answers: the typing ends with a message and Try again",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Lumina Bot: Try again works once the AI is back",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Lumina Bot: Stop in the menu also stops the server",
+    "ok": true,
+    "detail": [
+      "done",
+      "done",
+      "done",
+      "done",
+      "done",
+      "failed",
+      "done",
+      "stopped"
+    ]
+  },
+  {
+    "name": "in a row: all three show at once, as their own bubbles, before any answer",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen"
+    ]
+  },
+  {
+    "name": "in a row: the box keeps the focus, so the keyboard stays up",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "in a row: tapping Send on an empty box does nothing, and keeps the keyboard",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "in a row: two more show at once while it writes, with one note",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen",
+      "them: ",
+      "me: also",
+      "me: is it going to rain?"
+    ]
+  },
+  {
+    "name": "in a row: five messages, two replies, in order",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: also",
+      "me: is it going to rain?",
+      "them: One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "in a row: each reply was asked about all of its messages",
+    "ok": true,
+    "detail": [
+      "hey\n\nquick one\n\npizza or ramen",
+      "also\n\nis it going to rain?"
+    ]
+  },
+  {
+    "name": "in a row: the note is gone",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "in a row: no answer while you're still typing the next one",
+    "ok": true,
+    "detail": 0
+  },
+  {
+    "name": "in a row: then one answer for both",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "in a row: a message sent just as a reply lands is answered",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: also",
+      "me: is it going to rain?",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: so",
+      "me: what do you think about it",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: tell me",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: just in time",
+      "them: One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "in a row: a file can go while it writes, in order, once",
+    "ok": true,
+    "detail": [
+      "[Attached file: list.txt]\n```txt\neggs and rice\n```\n\nmy list\n\nwhat's missing?",
+      [
+        "hey",
+        "quick one",
+        "pizza or ramen",
+        "also",
+        "is it going to rain?",
+        "so",
+        "what do you think about it",
+        "tell me",
+        "just in time",
+        "one sec",
+        "my list",
+        "what's missing?"
+      ]
+    ]
+  },
+  {
+    "name": "in a row: after a stop, what you sent meanwhile is answered",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: also",
+      "me: is it going to rain?",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: so",
+      "me: what do you think about it",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: tell me",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: just in time",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: one sec",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: my list",
+      "me: what's missing?",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: a long story please",
+      "them: One two three",
+      "me: make it short actually",
+      "them: One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "in a row: the menu has no Stop when nothing is being written",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "in a row: closed right after sending, it's answered once",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "name": "in a row: closed mid-reply, the message that waited is answered too",
+    "ok": true,
+    "detail": [
+      "me: hey",
+      "me: quick one",
+      "me: pizza or ramen",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: also",
+      "me: is it going to rain?",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: so",
+      "me: what do you think about it",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: tell me",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: just in time",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: one sec",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: my list",
+      "me: what's missing?",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: a long story please",
+      "them: One two three",
+      "me: make it short actually",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: bye for now",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: first thing",
+      "them: One two three four five six seven eight nine ten eleven twelve.",
+      "me: second thing",
+      "them: One two three four five six seven eight nine ten eleven twelve."
+    ]
+  },
+  {
+    "name": "in a row: offline messages and a new one are all answered, none twice",
+    "ok": true,
+    "detail": [
+      "in the tunnel\n\nstill here",
+      "ok out"
+    ]
+  },
+  {
+    "name": "in a row, group: only the two tagged in the first message answer, once each, both messages read",
+    "ok": true,
+    "detail": [
+      [
+        "me: @Nova @Sage hi",
+        "me: pizza?",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "them: One two three four five six seven eight nine ten eleven twelve."
+      ],
+      "[x]: @Nova @Sage hi\n\n[x]: pizza?"
+    ]
+  },
+  {
+    "name": "in a row, group: a message sent mid-round is read by the rest and answered by whoever had already spoken",
+    "ok": true,
+    "detail": {
+      "who": [
+        "Lumina",
+        "Lumina",
+        "Lumina",
+        "Lumina"
+      ],
+      "rows": [
+        "me: @Nova @Sage hi",
+        "me: pizza?",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "me: and tomorrow?",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "me: or sunday",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "them: One two three four five six seven eight nine ten eleven twelve.",
+        "them: One two three four five six seven eight nine ten eleven twelve."
+      ]
+    }
+  },
+  {
+    "name": "phone size: nothing runs off the screen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
