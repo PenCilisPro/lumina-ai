@@ -1,0 +1,82 @@
+[
+  {
+    "name": "desktop: closing the window keeps Lumina in the tray",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, window closed: the reply finishes and a notification says so",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "name": "desktop: no second notification from the server",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=2869a4280215126d",
+        "tag": "reply-5813a869-4d95-4abd-b518-88e9613beca4",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "5813a869-4d95-4abd-b518-88e9613beca4",
+          "conversation": "2869a4280215126d"
+        }
+      },
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=8d51023c994ebf9e",
+        "tag": "reply-5701e7fd-aa4e-4a0b-8895-28e4d1d6654e",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "5701e7fd-aa4e-4a0b-8895-28e4d1d6654e",
+          "conversation": "8d51023c994ebf9e"
+        }
+      }
+    ]
+  },
+  {
+    "name": "desktop: a click on it opens the chat",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, app killed mid-reply: the whole reply is there on the next start",
+    "ok": false,
+    "detail": {
+      "before": [
+        "5813"
+      ],
+      "left": "start w= box= c= | run 5701 W n=1 lumina://app/js/b-6191a61a5c.js:171:17707 | start w= box=5701 c=u,asent5701 | "
+    }
+  },
+  {
+    "name": "desktop, Lumina unreachable: the message goes out by itself later, once",
+    "ok": false,
+    "detail": [
+      [
+        "count for me"
+      ],
+      [
+        "count for me"
+      ],
+      [
+        "are you there"
+      ]
+    ]
+  },
+  {
+    "name": "desktop: no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
