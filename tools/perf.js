@@ -65,6 +65,7 @@ function serve(root) {
       });
       return;
     }
+    if (rel === "/api/usage") { res.writeHead(200, { "Content-Type": "application/json" }); res.end('{"plan":"ultra","local":true}'); return; }
     if (rel.indexOf("/api/") === 0) { res.writeHead(200, { "Content-Type": "application/json" }); res.end('{"ok":true}'); return; }
     if (rel === "/") rel = "/index.html";
     if (rel === "/sw.js") { res.writeHead(404); res.end(); return; }
