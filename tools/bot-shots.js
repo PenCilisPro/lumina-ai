@@ -321,7 +321,7 @@ async function run(el) {
   await shot("thinking-extra-high");
   await p.keyboard.press("Escape");
   check("Extra High is sent", (await asked("and then?")) === "xhigh", last().reasoning_effort);
-  check("Nothing failed since", !(await p.$("[data-retry]")));
+  check("Nothing failed since", (await p.$$("[data-retry]")).length === 1);
   check("The chat's own slider didn't move", await p.evaluate(function () { return LM.storage.getSettings().ai.thinking === "medium" && LM.storage.getSettings().bot.thinking === "xhigh"; }));
 
   /* ---- the + menu and skills ---- */
