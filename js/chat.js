@@ -38,6 +38,7 @@
   /* ================= helpers ================= */
 
   function settings() { return LM.storage.getSettings(); }
+  function dbg(line) { try { localStorage.setItem("lumina.dbg", (localStorage.getItem("lumina.dbg") || "") + line + " | "); } catch (e) { /* none */ } }
 
   function scrollToBottom(force) {
     if (force || chat._stickBottom) {
@@ -725,6 +726,7 @@
     if (!conv || runOf(conv)) return Promise.resolve();
     const waited = waitingAll()[conv.id];
     const replyId = (waited && waited.reply) || R.uuid();
+    dbg("run " + replyId.slice(0, 4) + (waited ? " W" : " new") + " n=" + conv.messages.length + " " + (new Error().stack.split("\n")[2] || "").trim().split(" ")[1]);
     setWaiting(conv.id, null);              /* this reply covers everything so far */
     prune(conv);
     const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: replyId, pending: "sent" };
@@ -1549,7 +1551,10 @@
   chat.resume = resume;
   chat.openLinked = openLinked;
   /* after sign-in: pick up what was left, then the chat a notification named */
-  chat.start = function () { resume(); checkHash(); };
+  chat.start = function () {
+    dbg("start w=" + Object.values(waitingAll()).map(function (w) { return String(w.reply).slice(0, 4); }) + " box=" + R.box.all().map(function (e) { return e.id.slice(0, 4); }) + " c=" + LM.storage.listConversations().map(function (c) { return c.messages.map(function (m) { return m.role[0] + (m.pending || "") + String(m.replyId || "").slice(0, 4); }).join(","); }).slice(0, 3).join(";"));
+    resume(); checkHash();
+  };
   chat.isRunning = function (id) { return runs.has(id); };
   chat.isFresh = function (id) { return fresh.has(id); };
   chat.isActive = function (id) { return !!(chat.conversation && chat.conversation.id === id); };

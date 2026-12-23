@@ -718,10 +718,10 @@ async function desktop(b) {
     await until(() => b.rows()[0].status === "done", "the server to finish");
     const before = b.rows().map((r) => r.id);
     ({ app, page } = await launch());
-    const left = await page.evaluate(() => [localStorage.getItem("lumina.chat.waiting.v1"), localStorage.getItem("lumina.outbox.v1"), LM.storage.listConversations().slice(0, 1).map((c) => c.messages.map((m) => [m.role, m.pending || "", m.replyId || ""]))]);
+    const left = await page.evaluate(() => localStorage.getItem("lumina.dbg").slice(-380));
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
-    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { asked: asked(), before: before, rows: b.rows().map((r) => [r.id, r.status]), left: left });
+    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { before: before.map((x) => x.slice(0, 4)), left: left });
 
     /* the network goes away while the computer still thinks it's online */
     await page.evaluate(() => LM.chat.newChat());
