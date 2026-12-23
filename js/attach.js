@@ -731,8 +731,10 @@
 
     /* persist ready items and return message metadata; clears the tray */
     async function take() {
-      const meta = [];
-      for (const it of readyItems()) {
+      const meta = [], ready = readyItems();
+      t.items = []; /* first: the next message can be sent while these are saved */
+      render();
+      for (const it of ready) {
         try { await files.put(it.id, it.payload); }
         catch (e) { memory[it.id] = it.payload; }
         const m = { id: it.id, kind: it.kind, name: it.name, thumb: it.thumb || "" };
@@ -741,8 +743,6 @@
         else { m.lines = it.lines; m.truncated = !!it.truncated; }
         meta.push(m);
       }
-      t.items = [];
-      render();
       return meta;
     }
 

@@ -137,6 +137,15 @@ final class ChatStore {
     /// you sent while the companion was still answering. Like Claude Duet,
     /// you can keep typing; one reply then answers everything that waited.
     @ObservationIgnored private var nextUp: [(thread: String, run: () -> Void)] = []
+    /// Chats where a waiting message was sent while a reply was being written.
+    @ObservationIgnored private var followUps: Set<String> = []
+    /// Set while the next reply waits for you to finish sending (Core/Pause.swift).
+    var pause: Task<Void, Never>? = nil
+    /// The last key you pressed, and the chat with words left in its box.
+    @ObservationIgnored var typedAt = Date.distantPast
+    @ObservationIgnored var draftIn: String? = nil
+    /// Screenshot mode answers at once, unless a check wants the pause.
+    @ObservationIgnored var pauses = !DemoMode.isOn
     /// The phone's Calendar, Reminders and alarms; set by RootView.
     var device: DeviceStore? = nil
     /// The VM's live screen (VMScreenSheet), opened from the + sheet, a
@@ -209,8 +218,12 @@ final class ChatStore {
 
     /// Screenshot mode, send-demo: send a message and stream a made-up reply,
     /// to record the send, typing and reply animations. No network.
-    func demoSend(_ text: String, to cid: String, answer: String? = nil, searching: Bool = false) {
+    func demoSend(_ text: String, to cid: String, answer: String? = nil, searching: Bool = false, more: Bool = false) {
         guard demo else { return }
+        if more {   // the first of several in a row
+            threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text))
+            return
+        }
         if generating {
             // Sent while the reply is still being written: it waits its turn.
             threads[cid, default: []].append(BotMessage(role: .user, text: text, raw: text, queued: true))
@@ -260,11 +273,19 @@ final class ChatStore {
         persist()
     }
 
-    /// Stop the reply in progress. Anything you sent meanwhile stays in the
-    /// chat, unanswered, and goes with your next message.
-    func stop() {
+    /// Stop response in the ⋯ menu: this reply ends here. What you sent
+    /// meanwhile is answered next.
+    func stopReply() {
         if let ticket, let live { ServerReplies.stop(ticket.id, auth: live.auth) }
         task?.cancel()
+    }
+
+    /// Stop everything (signing out, clearing chats). Anything you sent
+    /// meanwhile stays in the chat, unanswered, and goes with your next message.
+    func stop() {
+        stopReply()
+        pause?.cancel()
+        pause = nil
         nextUp.removeAll()
         // What waits for a connection keeps waiting.
         for cid in threads.keys where threads[cid]?.contains(where: { $0.queued == true }) == true && !isHeld(cid) { clearQueued(in: cid) }
@@ -277,14 +298,25 @@ final class ChatStore {
         else { nextUp.append((thread, run)) }
     }
 
-    /// Start the next waiting reply, if any chat has messages waiting.
-    func runNext() {
-        guard !generating else { return }
-        while !nextUp.isEmpty {
-            let next = nextUp.removeFirst()
-            guard threads[next.thread]?.contains(where: { $0.queued == true }) == true else { continue }
-            next.run()
+    /// Start the next waiting reply, if any chat has messages waiting: once
+    /// you seem done sending, or `now`.
+    func runNext(now: Bool = false) {
+        guard !generating, pause == nil else { return }
+        nextUp.removeAll { n in threads[n.thread]?.contains { $0.queued == true } != true }
+        guard let cid = nextUp.first?.thread else { return }
+        let since = Date()
+        guard !now, pauseLeft(cid, since: since) > 0 else {
+            nextUp.removeFirst().run()
             return
+        }
+        pause = Task { [weak self] in
+            while let left = self?.pauseLeft(cid, since: since), left > 0, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(min(left, 0.3)))
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.pause = nil
+            self.runNext(now: true)
+            if !self.generating { self.pickUp() }   // that chat is gone: whatever else waits
         }
     }
 
@@ -321,26 +353,31 @@ final class ChatStore {
         guard !trimmed.isEmpty || !attachments.isEmpty else { return }
         // A to-do's own chat, or the companion's.
         let cid = task.map { TaskTalk.thread($0.id) } ?? companion.id
-        if generating {
-            // Calls and check-ins take turns as before. A typed message waits
-            // in the chat and the next reply answers it.
-            guard !voice, checkIn == nil, callID == nil else { return }
-            var list = threads[cid] ?? []
-            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
-                                   replyTo: replyTo, queued: true))
-            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
-            threads[cid] = list
-            persist()
-            scheduleReply(companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
-            return
-        }
-        if !voice, checkIn == nil, callID == nil, !demo, !Connectivity.shared.isOnline {
+        let typed = !voice && checkIn == nil && callID == nil
+        // Calls and check-ins take turns.
+        guard typed || !generating else { return }
+        if !generating, typed, !demo, !Connectivity.shared.isOnline {
             // No connection: it waits in the chat and goes out by itself.
             var list = threads[cid] ?? []
             list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments, replyTo: replyTo))
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[cid] = list
             holdMessages(in: cid)
+            return
+        }
+        if typed {
+            // Like texting a friend: it shows at once, and one reply answers
+            // everything you sent, after a short pause or the reply being
+            // written now.
+            var list = threads[cid] ?? []
+            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
+                                   replyTo: replyTo, queued: true))
+            if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
+            threads[cid] = list
+            persist()
+            if generating { followUps.insert(cid) }
+            scheduleReply(companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
+            runNext()
             return
         }
         let shown = checkIn == nil ? trimmed : (checkIn == "evening" ? String(localized: "Evening check-in") : String(localized: "Morning check-in"))
@@ -361,8 +398,9 @@ final class ChatStore {
             guard let self else { return }
             let waiting = (self.threads[cid] ?? []).filter { $0.queued == true }
             let said = waiting.map(\.raw).filter { !$0.isEmpty }.joined(separator: "\n")
+            let followUp = self.followUps.remove(cid) != nil && waiting.last?.replyId == nil
             self.clearQueued(in: cid)
-            self.startReply(said: said, followUp: waiting.last?.replyId == nil, companion: companion, settings: settings,
+            self.startReply(said: said, followUp: followUp, companion: companion, settings: settings,
                             todos: todos, auth: auth, account: account, task: task)
         }
     }
@@ -377,10 +415,22 @@ final class ChatStore {
         // files as text, built the same way as the main app.
         // What waits for the reply after this one isn't part of it.
         let history = list.filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
-        let asChat = history.map { m in
-            if let note = m.between, let about { return ChatMessage(role: .user, content: note.history(in: about.id)) }
-            return ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments)
+        var asChat: [ChatMessage] = []
+        var before: BotMessage? = nil
+        for m in history {
+            defer { before = m }
+            if let note = m.between, let about {
+                asChat.append(ChatMessage(role: .user, content: note.history(in: about.id)))
+            } else if m.role == .user, let b = before, b.role == .user, b.between == nil, let last = asChat.indices.last {
+                // Several in a row are one turn: some models refuse two.
+                asChat[last].content = [asChat[last].content, m.forModel].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                asChat[last].attachments = (asChat[last].attachments ?? []) + (m.attachments ?? [])
+            } else {
+                asChat.append(ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments))
+            }
         }
+        let sinceReply = history.reversed().prefix(while: { $0.role == .user && $0.between == nil })
+        let inARow = !voice && sinceReply.count > 1
         var system = Self.systemPrompt(companion, todos: todos, device: device,
                                        canReact: !voice && Self.canReact(in: list), task: about)
         if let about { system += TaskTalk.prompt(about, others: others, afterAnswer: afterAnswer) }
@@ -393,6 +443,8 @@ final class ChatStore {
         }
         if followUp {
             system += "\n\nThey sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said."
+        } else if inARow {
+            system += "\n\nThey sent their latest messages one after another, the way people text. Read them together as one thought and send one reply that covers everything they asked, not a separate answer to each."
         }
         if let old, !old.isEmpty {
             system += "\n\nThey asked for a different version of your last reply. It was: \"\(old.prefix(600))\" Answer their message again, taking a different angle or wording. Don't mention that this is a second try."
@@ -579,9 +631,10 @@ final class ChatStore {
             // The other task answers, then this one replies with it.
             askTask(question, from: about, companion: companion, settings: settings, todos: todos,
                     auth: auth, account: account)
-        } else if !r.cancelled {
-            // Anything you sent while this was written gets its reply now.
-            if callID == nil { pickUp() } else { runNext() }
+        } else {
+            // Anything you sent while this was written gets its reply now,
+            // also when you stopped this one.
+            if callID == nil && !r.cancelled { pickUp() } else { runNext() }
         }
         // The server is the source of truth (it may also have refunded a
         // failed reply, or the main app may have spent some): read it back.
@@ -631,7 +684,7 @@ final class ChatStore {
     /// a companion's chat is one long thread, and going back further would
     /// throw away everything said since.
     private func lastExchange(_ cid: String) -> (asks: Range<Int>, replies: Range<Int>)? {
-        guard !generating, let list = threads[cid],
+        guard !generating, pause == nil, let list = threads[cid],
               let last = list.lastIndex(where: { $0.role == .user }), list[last].call == nil else { return nil }
         var first = last
         while first > 0, list[last].checkIn == nil, list[first - 1].role == .user,
@@ -1128,7 +1181,7 @@ final class ChatStore {
                                 account: account, task: task, asked: done)
             } else {
                 self.persist()
-                if !r.cancelled { self.pickUp() }
+                if r.cancelled { self.runNext() } else { self.pickUp() }
                 await account.refresh(auth: auth)
             }
         }
@@ -1167,20 +1220,21 @@ final class ChatStore {
                    settings: BotSettings, auth: AuthService, account: AccountState) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
-        let offline = !demo && !Connectivity.shared.isOnline && !voice && callID == nil
-        if generating || offline {
-            // As in a one-to-one chat: a typed message waits for the round to end
-            // (or for a connection).
+        let typed = !voice && callID == nil
+        guard typed || !generating else { return }
+        if typed {
+            // As in a one-to-one chat: it shows at once, and waits for a short
+            // pause, for the round to end, or for a connection.
             // The companions still to speak in this round already see it.
-            guard !voice, callID == nil else { return }
             var list = threads[group.id] ?? []
             list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
                                    replyTo: replyTo, queued: true))
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[group.id] = list
             persist()
-            if offline && !generating { holdMessages(in: group.id); return }
+            if !generating, !demo, !Connectivity.shared.isOnline { holdMessages(in: group.id); return }
             scheduleRound(group, members: members, settings: settings, auth: auth, account: account)
+            runNext()
             return
         }
         var list = threads[group.id] ?? []
@@ -1220,12 +1274,15 @@ final class ChatStore {
         var queue = members.filter { !answered.contains($0.id) }
         let callID = lastUser >= 0 ? list[lastUser].call : nil
         // @Name: only the companions you tagged answer, in the order you tagged them.
-        let tagged = lastUser >= 0 ? Self.mentions(in: list[lastUser].text, members: members) : []
+        // The tag or the name can be in the first of several messages in a row.
+        let sinceReply = list.prefix(lastUser + 1).reversed().prefix(while: { $0.role == .user })
+        let words = sinceReply.reversed().map(\.text).joined(separator: "\n")
+        let tagged = lastUser >= 0 ? Self.mentions(in: words, members: members) : []
         if !tagged.isEmpty {
             queue = tagged.filter { !answered.contains($0.id) }
         } else if lastUser >= 0 {
             // Someone you named goes first.
-            let said = list[lastUser].text.lowercased()
+            let said = words.lowercased()
             if let i = queue.firstIndex(where: { said.contains($0.name.lowercased()) }), i > 0 {
                 queue.insert(queue.remove(at: i), at: 0)
             }
@@ -1296,7 +1353,7 @@ final class ChatStore {
             self.talking = false
             self.task = nil
             self.persist()
-            if !Task.isCancelled { if voice { self.runNext() } else { self.pickUp() } }
+            if voice || Task.isCancelled { self.runNext() } else { self.pickUp() }
             await account.refresh(auth: auth)
         }
     }

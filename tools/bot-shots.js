@@ -66,7 +66,7 @@ function startServer() {
       const body = JSON.parse(raw);
       seen.push(body);
       const last = body.messages[body.messages.length - 1].content;
-      if (/break it/.test(last)) return json(500, { error: { message: "nope" } });
+      if (/break it$/.test(last)) /* the next message carries this one along: only this one fails */ return json(500, { error: { message: "nope" } });
       res.writeHead(200, { "Content-Type": "text/event-stream" });
       const send = function (v) { res.write("data: " + JSON.stringify(v) + "\n\n"); };
       if (body.web_search) send({ lumina_status: "searching_web" });
@@ -214,8 +214,8 @@ async function run(el) {
 
   /* ---- chat ---- */
   await say("what should I do first today?");
-  await sleep(250);
-  check("Typing dots while it writes", await p.$(".bm-dots"));
+  await p.waitForSelector(".bm-dots", { timeout: 5000 });
+  check("Typing dots while it writes", true);
   await say("also skip the gym?");
   check("A message sent meanwhile waits", /Lumi answers this next/.test(await p.textContent("#bot-thread")));
   await shot("queue");
@@ -321,6 +321,7 @@ async function run(el) {
   await shot("thinking-extra-high");
   await p.keyboard.press("Escape");
   check("Extra High is sent", (await asked("and then?")) === "xhigh", last().reasoning_effort);
+  check("Nothing failed since", (await p.$$("[data-retry]")).length === 1);
   check("The chat's own slider didn't move", await p.evaluate(function () { return LM.storage.getSettings().ai.thinking === "medium" && LM.storage.getSettings().bot.thinking === "xhigh"; }));
 
   /* ---- the + menu and skills ---- */

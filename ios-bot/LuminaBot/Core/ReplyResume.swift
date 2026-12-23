@@ -108,7 +108,7 @@ extension ChatStore {
 
     /// Sends what waited, oldest first, one chat at a time.
     func sendWaiting() {
-        guard !generating, !locked, !demo, Connectivity.shared.isOnline, let l = live else { return }
+        guard !generating, pause == nil, !locked, !demo, Connectivity.shared.isOnline, let l = live else { return }
         let waiting = threads.compactMap { cid, list in
             list.first { $0.queued == true }.map { (cid: cid, at: $0.createdAt) }
         }.sorted { $0.at < $1.at }
@@ -145,7 +145,7 @@ extension ChatStore {
     /// during the last reply, a reply left with the server, then what waits.
     func pickUp() {
         runNext()
-        guard !generating, !locked, let l = live else { return }
+        guard !generating, pause == nil, !locked, let l = live else { return }
         for (cid, list) in threads {
             guard let m = list.last(where: { $0.pending == "sent" }), let id = m.replyId else { continue }
             guard let o = owner(of: cid, l) else {
@@ -195,6 +195,7 @@ extension ChatStore {
     func leave() {
         flush()
         guard !demo, !locked, !BackgroundReplies.shared.handedOver, let l = live else { return }
+        skipPause()     // sent a moment ago: it goes out with the rest
         let current = ticket
         let held = threads.keys.filter { heldMessage($0) != nil && owner(of: $0, l) != nil }
         guard generating || !held.isEmpty else { return }

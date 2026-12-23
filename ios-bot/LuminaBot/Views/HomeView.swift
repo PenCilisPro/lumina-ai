@@ -309,7 +309,7 @@ struct HomeView: View {
     private func messageRow(_ m: BotMessage) -> some View {
         MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                    quoteName: m.replyTo.map(name(for:)),
-                   lookingUp: chat.lookingUp && m.id == messages.last?.id,
+                   lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
                    onRetry: retry,
                    onProposal: { pid, accept in
                        chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
@@ -330,7 +330,8 @@ struct HomeView: View {
                        }
                    },
                    reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
-                   waitsForConnection: m.queued == true && !chat.generating, threadID: threadID)
+                   waitsForConnection: m.queued == true && !chat.generating,
+                   lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id, threadID: threadID)
             .equatable()
             .id(m.id)
             .background { foundMark(m.id) }
@@ -405,9 +406,13 @@ struct HomeView: View {
                     .accessibilityLabel(Text("Today's usage \(p) percent"))
             }
             CallButton(demoPress: DemoMode.screen == "call-demo") { calling = true }
-            .disabled(chat.generating)
+            .disabled(chat.generating || chat.pause != nil)
             .accessibilityLabel(Text("Call \(title)"))
             Menu {
+                if chat.generating {
+                    Button { chat.stopReply() } label: { Label("Stop response", systemImage: "stop.circle") }
+                    Divider()
+                }
                 if group == nil {
                     Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
                     Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
@@ -515,9 +520,6 @@ struct HomeView: View {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     }
 
-    /// The round button stops the reply only while there's nothing typed.
-    private var stopShown: Bool { chat.generating && !canSend }
-
     /// Tag a companion: the group's companions that match what you typed after @.
     private var mentionBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -568,7 +570,7 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating, onTap: {
+                         onTap: {
                              // The whole menu doesn't fit above the keyboard on a small iPhone.
                              if !menuOpen { focused = false }
                              withAnimation(menuAnimation) { menuOpen.toggle() }
@@ -615,48 +617,42 @@ struct HomeView: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .submitLabel(.send)
-            .onSubmit { send(draft) }
+            .onSubmit { send(draft); focused = true }
             .onChange(of: dictation.text) { _, said in
                 guard dictation.listening || !said.isEmpty else { return }
                 let base = draftBeforeDictation.trimmingCharacters(in: .whitespaces)
                 draft = base.isEmpty ? said : base + " " + said
             }
 
-            if !chat.generating || !canSend {
-                Button { toggleDictation() } label: {
-                    Image(systemName: dictation.listening ? "mic.fill" : "mic")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
-                        .symbolEffect(.pulse, isActive: dictation.listening)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(PressableStyle())
-                .padding(.vertical, 5)
-                .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
+            Button { toggleDictation() } label: {
+                Image(systemName: dictation.listening ? "mic.fill" : "mic")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
+                    .symbolEffect(.pulse, isActive: dictation.listening)
+                    .contentShape(Circle())
             }
+            .buttonStyle(PressableStyle())
+            .padding(.vertical, 5)
+            .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
 
-            // While a reply is being written: Stop, or Send as soon as you type
-            // (your message waits and the next reply answers it).
-            Button {
-                if stopShown { chat.stop() } else { send(draft) }
-            } label: {
-                Image(systemName: stopShown ? "stop.fill" : "arrow.up")
+            // Always Send, also while a reply is being written. Stopping one
+            // is in the ⋯ menu; with an empty box this does nothing.
+            Button { send(draft) } label: {
+                Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
-                    .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce.up, options: .speed(1.4), value: sendBounce)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.gradient))
-                    .scaleEffect(chat.generating || canSend ? 1 : 0.9)
-                    .opacity(chat.generating || canSend ? 1 : 0.4)
+                    .scaleEffect(canSend ? 1 : 0.9)
+                    .opacity(canSend ? 1 : 0.4)
                     .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.65), value: canSend)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: chat.generating)
             }
             .buttonStyle(PressableStyle())
             .padding(5)
-            .accessibilityLabel(Text(stopShown ? "Stop" : "Send"))
+            .accessibilityLabel(Text("Send"))
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -710,7 +706,8 @@ struct HomeView: View {
         }
         .sensoryFeedback(trigger: menuOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
         .onChange(of: focused) { _, on in if on && menuOpen { closeMenu() } }
-        .onChange(of: chat.generating) { _, busy in if busy && menuOpen { closeMenu() } }
+        .onChange(of: draft) { _, _ in chat.typing(canSend, in: threadID) }
+        .onChange(of: attachments.count) { _, _ in chat.typing(canSend, in: threadID) }
         .onDisappear { dictation.stop() }
     }
 
@@ -741,7 +738,7 @@ struct HomeView: View {
         return q.isEmpty ? BotSkill.all : BotSkill.all.filter { $0.label.lowercased().contains(q) || $0.key.contains(q) }
     }
 
-    private var slashOpen: Bool { !chat.generating && !slashMatches.isEmpty }
+    private var slashOpen: Bool { !slashMatches.isEmpty }
 
     /// Typing / in the box: the skills, narrowed as you type; picking one
     /// turns it on and clears the /word. Same card as the + menu.
@@ -991,9 +988,12 @@ struct HomeView: View {
                 try? await UIApplication.shared.setAlternateIconName("AppIcon-Frosted")
             }
         case "send-queue":
-            // Send, then send again while the reply is still being written.
+            // Two in a row, then another while the reply is still being written.
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
+                sendBounce += 1
+                chat.demoSend("ok im up", to: threadID, more: true)
+                try? await Task.sleep(for: .seconds(0.8))
                 sendBounce += 1
                 chat.demoSend("what should I do first today?", to: threadID)
                 try? await Task.sleep(for: .seconds(1.0))
@@ -1115,6 +1115,8 @@ struct MessageRow: View {
     var reactorName: String? = nil
     /// Messages here wait for a connection, not for the reply before them.
     var waitsForConnection = false
+    /// The newest of the messages that wait: it says so for all of them.
+    var lastWaiting = false
     var threadID = ""
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1182,7 +1184,7 @@ struct MessageRow: View {
                     if message.queued == true && waitsForConnection {
                         // The last one says it for all of them.
                         if message.replyId != nil { HeldMessageNote(thread: threadID) }
-                    } else if message.queued == true {
+                    } else if message.queued == true && lastWaiting {
                         // Sent while the companion was still answering.
                         Label(showName ? String(localized: "Waiting for the round to end")
                                        : String(localized: "\(companion.name) answers this next"),
@@ -1514,6 +1516,7 @@ extension MessageRow: Equatable {
         a.message == b.message && a.companion == b.companion && a.showName == b.showName
             && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
             && a.lookingUp == b.lookingUp && a.waitsForConnection == b.waitsForConnection
+            && a.lastWaiting == b.lastWaiting
     }
 }
 
