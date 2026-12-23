@@ -263,6 +263,18 @@ const server = http.createServer(function (req, res) {
     return;
   }
 
+  if (pathname === "/api/speak") {
+    (req.method === "POST" ? shared.readBody(req) : Promise.resolve(""))
+      .then(function (raw) { return require("./speak").speakApi(req.method, raw, req.headers.authorization); })
+      .then(function (r) {
+        if (!r.audio) { shared.sendJSON(res, r.status, r.body); return; }
+        res.writeHead(200, { "Content-Type": "audio/wav", "Cache-Control": "no-store" });
+        res.end(r.audio);
+      })
+      .catch(function (err) { shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } }); });
+    return;
+  }
+
   /* scheduled tasks: /api/tasks, /api/tasks/tick (pg_cron), /api/push */
   if (pathname === "/api/tasks" || pathname === "/api/tasks/tick" || pathname === "/api/push") {
     const tasks = require("./tasks");

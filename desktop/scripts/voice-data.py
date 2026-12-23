@@ -33,5 +33,6 @@ for name in ["us_silver.json", "us_gold.json"]:
 save("en.tsv.gz", en)
 
 pack = np.load(voices)
-for v in ["af_heart", "af_bella", "af_sarah", "am_fenrir", "am_michael", "am_puck"]:
+for v in ["af_heart", "af_bella", "af_sarah", "am_fenrir", "am_michael", "am_puck",
+          "af_nicole", "af_aoede", "af_kore", "am_onyx", "bf_emma", "bm_george"]:
     (out / f"voice-{v}.bin").write_bytes(pack[v].astype("<f2").tobytes())

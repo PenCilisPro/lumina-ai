@@ -10,6 +10,7 @@ node_modules/
 
 # Build output (made by Vercel on deploy: npm run build)
 dist/
+server/voice-model/
 
 # OS / editor noise
 Thumbs.db

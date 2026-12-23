@@ -1,5 +1,5 @@
-/* Lumina desktop — Lumina's own voice, made on this computer.
-   Free and without an account: two Kokoro-82M voices (Apache-2.0), an English
+/* Lumina desktop — Lumina's own voices, made on this computer.
+   Free and without an account: two Kokoro-82M models (Apache-2.0), an English
    one and the Thai one AWS Labs trained. Each is downloaded once, the first
    time someone talks to Lumina in that language, and checked against the hash
    below. They run in a process of their own (host.js) that ends when nobody
@@ -13,6 +13,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const REST_MS = 60000;
+const THAI_VOICES = ["som", "mali", "fah", "tawan", "nont"];   /* host.js */
 const GITHUB = "https://github.com/";
 const FILES = {
   th: [
@@ -128,7 +129,7 @@ function createVoice(o) {
     say: function (m) {
       const lang = m && m.lang === "th" ? "th" : "en";
       if (!can || state[lang].state !== "ready") return false;
-      const id = String(m.id).slice(0, 40), voice = lang === "th" ? "som" : /^[ab][fm]_[a-z]{3,10}$/.test(m.voice) ? m.voice : "af_heart";
+      const id = String(m.id).slice(0, 40), voice = lang === "th" ? (THAI_VOICES.indexOf(m.voice) >= 0 ? m.voice : "som") : m.voice === "dawn" || /^[ab][fm]_[a-z]{3,10}$/.test(m.voice) ? m.voice : "af_heart";
       const h = start();
       lines.add(id); clearTimeout(rest);
       h.postMessage({ act: "say", id: id, lang: lang, text: String(m.text || "").slice(0, 4000), voice: voice, speed: Math.min(2, Math.max(0.5, +m.speed || 1)) });

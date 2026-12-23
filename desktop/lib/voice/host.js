@@ -29,11 +29,28 @@ function half(h) {
   const e = (h >> 10) & 31, f = h & 1023, s = h & 32768 ? -1 : 1;
   return e === 0 ? s * f * Math.pow(2, -24) : s * (1 + f / 1024) * Math.pow(2, e - 15);
 }
+/* Voices made by mixing others. A row is 256 numbers: the first 128 are how
+   it sounds, the rest how it talks (pitch, pace, melody).
+   English "dawn": two voices averaged, warm and easy.
+   Thai: the Thai voice (som) is the only one trained, so the others lean it
+   towards an English voice by these two amounts. Checked by having Whisper
+   read them back: as clear as som's own. */
+const BLENDS = { dawn: [["af_heart", 0.6], ["bf_emma", 0.4]] };
+const THAI = { mali: ["af_bella", 0.5, 0.6], fah: ["am_michael", 0.5, 0.6], tawan: ["am_michael", 0.5, 1], nont: ["am_puck", 0.5, 1] };
+
 /* 510 rows of 256: which row depends on how much is said */
 function voice(name) {
   if (!voices[name]) {
     if (name === "som") voices[name] = npy(fs.readFileSync(files.thVoice));
-    else {
+    else if (THAI[name]) {
+      const [other, sound, talk] = THAI[name], a = voice("som"), b = voice(other), v = new Float32Array(a.length);
+      for (let i = 0; i < v.length; i++) { const w = i % 256 < 128 ? sound : talk; v[i] = a[i] * (1 - w) + b[i] * w; }
+      voices[name] = v;
+    } else if (BLENDS[name]) {
+      const parts = BLENDS[name].map(function (p) { return [voice(p[0]), p[1]]; }), v = new Float32Array(parts[0][0].length);
+      parts.forEach(function (p) { for (let i = 0; i < v.length; i++) v[i] += p[0][i] * p[1]; });
+      voices[name] = v;
+    } else {
       const b = fs.readFileSync(path.join(__dirname, "data", "voice-" + name + ".bin")), v = new Float32Array(b.length / 2);
       for (let i = 0; i < v.length; i++) v[i] = half(b.readUInt16LE(i * 2));
       voices[name] = v;
@@ -168,4 +185,4 @@ if (port) port.on("message", function (e) {
   if (m.act === "say") line = line.then(function () { return say(m); });
 });
 
-module.exports = { plan: plan, trim: trim, speak: speak, _files: function (f) { files = f; } };
+module.exports = { plan: plan, trim: trim, speak: speak, _files: function (f) { files = f; }, _voice: voice, THAI: Object.keys(THAI), BLENDS: Object.keys(BLENDS) };
