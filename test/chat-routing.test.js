@@ -246,57 +246,56 @@ test("when the backup model fails too, its upstream error passes through", async
     [shared.MODELS["lumina-comet"].id, shared.MODELS["lumina-comet"].fallbackId, shared.VISION_MODEL], "each once, then stop");
 });
 
-test("Code falls back to the fast GLM model when Kimi is overloaded", async function (t) {
+test("Code falls back to its backup when its model is overloaded", async function (t) {
   const req = await serve(t, chat);
-  assert.equal(shared.MODELS["lumina-code"].fallbackId, "z-ai/glm-5.3-flash");
   mock.nvidia = function (payload, i) {
     if (payload.model === shared.MODELS["lumina-code"].id) return json(503, { error: "overloaded" });
     return DEFAULT_NVIDIA(payload, i);
   };
   const r = await send(req, { model: "lumina-code", messages: MSG });
   assert.equal(r.status, 200);
-  assert.equal(last().model, "z-ai/glm-5.3-flash");
+  assert.equal(last().model, shared.MODELS["lumina-code"].fallbackId);
 });
 
 test("after a 503, the next request skips the overloaded model for a while", async function (t) {
   const req = await serve(t, chat);
-  const kimi = shared.MODELS["lumina-code"].id;
+  const first = shared.MODELS["lumina-code"].id;
   mock.nvidia = function (payload, i) {
-    if (payload.model === kimi) return json(503, { error: "overloaded" });
+    if (payload.model === first) return json(503, { error: "overloaded" });
     return DEFAULT_NVIDIA(payload, i);
   };
   await send(req, { model: "lumina-code", messages: MSG });
   const before = mock.nvidiaCalls.length;
   const r = await send(req, { model: "lumina-code", messages: MSG });
   assert.equal(r.status, 200);
-  assert.equal(mock.nvidiaCalls.length - before, 1, "straight to the backup, no second wait on Kimi");
+  assert.equal(mock.nvidiaCalls.length - before, 1, "straight to the backup, no second wait on it");
   assert.equal(last().model, shared.MODELS["lumina-code"].fallbackId);
   shared.clearOverloaded();
   mock.nvidia = DEFAULT_NVIDIA;
   await send(req, { model: "lumina-code", messages: MSG });
-  assert.equal(last().model, kimi, "back to Kimi once the memory clears");
+  assert.equal(last().model, first, "back to it once the memory clears");
 });
 
-test("Kimi was skipped as busy: it is asked last, and only if nobody else answers", async function (t) {
+test("a model skipped as busy is asked last, and only if nobody else answers", async function (t) {
   const req = await serve(t, chat);
-  const kimi = shared.MODELS["lumina-code"].id;
-  const glm = shared.MODELS["lumina-code"].fallbackId;
-  const steady = shared.VISION_MODEL;
-  let kimiBusy = true;
+  const first = shared.MODELS["lumina-code"].id;
+  const backup = shared.MODELS["lumina-code"].fallbackId;
+  const steady = shared.MODELS["lumina-flash"].id;   /* always the last resort */
+  let firstBusy = true;
   mock.nvidia = function (payload, i) {
-    if (payload.model === kimi && kimiBusy) return json(503, { error: "overloaded" });
-    if (payload.model === glm && !kimiBusy) return json(503, { error: "overloaded" });
+    if (payload.model === first && firstBusy) return json(503, { error: "overloaded" });
+    if (payload.model === backup && !firstBusy) return json(503, { error: "overloaded" });
     return DEFAULT_NVIDIA(payload, i);
   };
-  await send(req, { model: "lumina-code", messages: MSG });   /* Kimi 503 -> remembered */
-  kimiBusy = false;                                            /* Kimi recovers, GLM gets busy */
+  await send(req, { model: "lumina-code", messages: MSG });   /* 503 -> remembered */
+  firstBusy = false;                                            /* it recovers, the backup gets busy */
   let before = mock.nvidiaCalls.length;
   assert.equal((await send(req, { model: "lumina-code", messages: MSG })).status, 200);
-  assert.deepEqual(mock.nvidiaCalls.slice(before).map(function (c) { return c.model; }), [glm, steady]);
-  mock.nvidia = function (payload, i) { return payload.model === kimi ? DEFAULT_NVIDIA(payload, i) : json(503, { error: "overloaded" }); };
+  assert.deepEqual(mock.nvidiaCalls.slice(before).map(function (c) { return c.model; }), [backup, steady]);
+  mock.nvidia = function (payload, i) { return payload.model === first ? DEFAULT_NVIDIA(payload, i) : json(503, { error: "overloaded" }); };
   before = mock.nvidiaCalls.length;
   assert.equal((await send(req, { model: "lumina-code", messages: MSG })).status, 200);
-  assert.deepEqual(mock.nvidiaCalls.slice(before).map(function (c) { return c.model; }), [steady, kimi]);
+  assert.deepEqual(mock.nvidiaCalls.slice(before).map(function (c) { return c.model; }), [steady, first]);
 });
 
 test("when every model is busy, the 503 reaches the person (and isn't retried forever)", async function (t) {

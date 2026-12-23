@@ -158,7 +158,7 @@ The four thinking levels map to `reasoning_effort` strings defined in `js/config
 
 Models that stream `reasoning_content` deltas (Nemotron 3, GLM hybrid thinkers, DeepSeek-R1…) automatically get the collapsible "Thought for Ns" deep-thinking block in the UI — no extra wiring needed.
 
-Web search (`web_search: true` in the payload) is served by the bundled backend: it searches DuckDuckGo (no key required), injects the top results as context, and emits `{"lumina_status":"searching_web"|"search_done"}` SSE events the UI renders as status chips. The search host is allowlisted and result URLs are validated (public http/https only).
+Web search (`server/search.js`) runs in the bundled backend. The server looks a message up by itself when it is about something recent (a price, the news, who holds a post, a new version), in English and Thai; `web_search: true` always searches and `web_search: false` never does. In streamed chats the model can also ask for a search itself. It uses keyless services in turn (Parallel, Exa, Wikipedia), sends them only the search words, injects the top results as context, and emits `{"lumina_status":"searching_web"|"search_done"}` SSE events the UI renders as status chips. Result URLs are validated (public http/https only). Optional: `EXA_API_KEY` for more searches, `LUMINA_SEARCH_TOOL=0` to stop models asking for one.
 
 ### Minimal Express example
 
@@ -239,7 +239,7 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 - Automatic graceful fallback when the backend rejects reasoning/temperature
 
 **Tools**
-- **Web search** toggle: the backend runs a keyless DuckDuckGo search on your message and feeds the results to the model as context; the UI shows a "Searching the web…" status chip and answers cite sources as markdown links
+- **Web search**: happens by itself for questions about recent things; the toggle searches for every message. The backend feeds the results to the model as context; the UI shows a "Searching the web…" status chip and answers cite sources as markdown links
 - **Lumina Code tab** (`Ctrl/⌘+J`): a Claude Code–style terminal session with its own persisted history, slash commands (`/clear`, `/help`, `/model`), arrow-key prompt recall, and `esc` to interrupt — its two exclusive models are **Lumina Code** (agentic coding persona) and **Lumina Guard** (cybersecurity persona: vulnerability analysis, secure code review, threat modeling, CTF learning; defensive and authorized security work only). Both are routed in `server.js → MODELS` and never exposed to the chat picker
 
 **Interface**
