@@ -336,7 +336,8 @@ async function web(b) {
     await said(page, FULL_RE, "the one reply");
     check("in a row: two quick messages get one reply", b.calls.length === 1 && asked()[0].slice(-1)[0] === "first thought\n\nsecond thought", asked());
     await type(page, "count for me");
-    await said(page, /two/, "two words");
+    await until(() => b.calls.length === 2, "the second reply to start");
+    await wait(900);
     await type(page, "and one more");
     await until(async () => b.calls.length === 3 && FULL_RE.test(await last(page)) && !(await page.evaluate(() => LM.chat.generating)), "the reply to what was sent meanwhile", 60000);
     check("in a row: what you send while it writes is answered next, and nothing is stopped", asked()[2].slice(-1)[0] === "and one more" && b.stopped === 0 && (await mine()).join("|") === "first thought|second thought|count for me|and one more", [asked(), await mine()]);
@@ -715,10 +716,12 @@ async function desktop(b) {
     await said(page, /two/, "two words");
     await quit();
     await until(() => b.rows()[0].status === "done", "the server to finish");
+    const before = b.rows().map((r) => r.id);
     ({ app, page } = await launch());
+    const left = await page.evaluate(() => [localStorage.getItem("lumina.chat.waiting.v1"), localStorage.getItem("lumina.outbox.v1"), LM.storage.listConversations().slice(0, 1).map((c) => c.messages.map((m) => [m.role, m.pending || "", m.replyId || ""]))]);
     await page.click(".conv-item .conv-title");
     await said(page, FULL_RE, "the reply after starting again");
-    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { meta: b.rows()[0].meta, asked: asked() });
+    check("desktop, app killed mid-reply: the whole reply is there on the next start", b.calls.length === 1 && b.rows()[0].meta.source === "desktop", { asked: asked(), before: before, rows: b.rows().map((r) => [r.id, r.status]), left: left });
 
     /* the network goes away while the computer still thinks it's online */
     await page.evaluate(() => LM.chat.newChat());
