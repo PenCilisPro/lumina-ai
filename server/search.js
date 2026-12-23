@@ -171,6 +171,9 @@ const CLOCK = /\b(what|which) (time|day|date|year|month) is\b|\bwhat'?s (the )?(
    "OpenAI"): it may be newer than the model, which then says it doesn't exist */
 const NAME = "(?:[A-Z][\\w.'-]*(?: (?:of |the |de )?[A-Z0-9][\\w.'-]*)+|[A-Z][a-z0-9]+[A-Z]\\w*)";
 const NAMED = new RegExp("(?:[Tt]ell me (?:more |something )?about|[Ww]hat(?:['’]?s| is| are| does)|[Ww]ho(?:['’]?s| is)|[Kk]now(?: about| of)?|[Hh]eard (?:of|about)|[Ii]nfo(?:rmation)? (?:on|about)|[Ee]xplain|เกี่ยวกับ|รู้จัก) ?(?:the |an? )?" + NAME + "|" + NAME + " ?(?:คือ|เป็นใคร|เป็นอะไร)");
+/* the same typed in small letters: Flash, the quickest model, makes something
+   up for these instead of searching, whatever it is told */
+const ABOUT = /\b(tell me (more |something )?about|(have you |ever )heard (of|about)|do (you|u) know( about)?|who (sings?|sang|made|makes|wrote|directed|plays?|played|invented|founded|created|voices?))\b(?!\s+(yourself|you|u|me|it|that|this|how|why|what|if)\b)|[a-z][a-z0-9 .'-]{2,}\s*(คืออะไร|คือใคร|คือ\s*$)|รู้จัก/i;
 /* carries on from the message before */
 const FOLLOW = /^\s*(and|what about|how about|or|also|then|แล้ว|ส่วน|กับ)\b|^\s*(แล้ว|ส่วน)/i;
 
@@ -193,7 +196,7 @@ function worthALook(t, now, code) {
   if (PERSONAL.test(t)) return false;
   if (LIVE.test(t)) return true;
   if (!QUESTION.test(t)) return t.length < 80 && /\b(latest|newest)\b|ล่าสุด/i.test(t);
-  return NAMED.test(t) || ROLE.test(t) || WHO.test(t) || RECENT.test(t) || recentYear(t, now);
+  return NAMED.test(t) || ABOUT.test(t) || ROLE.test(t) || WHO.test(t) || RECENT.test(t) || recentYear(t, now);
 }
 
 /* texts: what the person said, oldest first (their last few messages).
