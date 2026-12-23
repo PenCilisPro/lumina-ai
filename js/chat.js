@@ -137,7 +137,7 @@
 
   function buildMessageEl(msg) {
     const wrap = document.createElement("div");
-    wrap.className = "msg msg-" + msg.role;
+    wrap.className = "msg msg-" + msg.role + (msg.voice ? " by-voice" : "");
     wrap.dataset.id = msg.id;
 
     const avatar = msg.role === "assistant"
@@ -249,7 +249,14 @@
     }
 
     if (msg.content) {
-      html += LM.markdown.render(msg.content);
+      /* a spoken reply may end in to-do markers (js/voice.js): they're never shown */
+      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content);
+    }
+    if (msg.notes && msg.notes.length) {
+      html += '<div class="msg-tasks" data-no-i18n>' + msg.notes.map(function (n) {
+        return '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+          (n.kind === "done" ? "M20 6 9 17l-5-5" : "M12 5v14M5 12h14") + '"/></svg>' + ui.escapeHtml(n.text) + "</span>";
+      }).join("") + "</div>";
     }
 
     if (msg.streaming && msg.connectionLost) {
@@ -593,6 +600,7 @@
 
     const conv = ensureConversation();
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    if (chat.speaking) userMsg.voice = true;
     const files = chat.tray.count() ? chat.tray.take() : null;
     els.input.value = "";
     autoGrow();
@@ -728,12 +736,15 @@
     setWaiting(conv.id, null);              /* this reply covers everything so far */
     prune(conv);
     const aiMsg = { id: ui.uid(), role: "assistant", content: "", createdAt: Date.now(), streaming: true, replyId: replyId, pending: "sent" };
+    const spoken = !!chat.speaking;      /* said out loud, on the talk bar (js/voice.js) */
+    if (spoken) aiMsg.voice = true;
     conv.messages.push(aiMsg);
     const entry = {
       id: aiMsg.replyId, conv: conv.id, msg: aiMsg.id, at: Date.now(), sent: false, tried: false,
       opts: {
-        model: LM.ai.resolveModelId(conv.model || currentModelName()), thinking: currentThinking(),
-        web_search: !!chat.webSearch, deep_think: !!chat.deepThink, connectors: hasConnectors()
+        /* a spoken turn has to start talking soon: no long thinking first */
+        model: quick(LM.ai.resolveModelId(conv.model || currentModelName()), spoken), thinking: spoken ? "light" : currentThinking(),
+        web_search: !!chat.webSearch, deep_think: !spoken && !!chat.deepThink, connectors: hasConnectors()
       }
     };
     if (isOpen(conv)) {
@@ -742,6 +753,9 @@
     }
     return drive(conv, aiMsg, entry);
   }
+
+  /* Eclipse thinks before it says anything, far too long to wait in a talk */
+  function quick(model, spoken) { return spoken && model === "lumina-eclipse" ? "lumina-flash" : model; }
 
   /* messages were cut out of the chat (edit, resend, regenerate, another
      message before the last one went out): forget what was queued for them */
@@ -833,6 +847,7 @@
     msg.streaming = false;
     delete msg.connectionLost;
     if (msg.reasoning && !msg.thinkMs) msg.thinkMs = Date.now() - (msg.thinkStart || msg.createdAt);
+    if (msg.voice && LM.voice && LM.voice.finishReply) LM.voice.finishReply(msg);   /* to-dos asked for out loud */
     if (!isOpen(conv) && !msg.stopped) fresh.add(conv.id);
     if (isOpen(conv)) { syncComposer(); refreshMessageEl(msg); scrollToBottom(); }
     /* deleted while it was being written: stays deleted */

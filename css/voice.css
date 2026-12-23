@@ -1,4 +1,5 @@
-/* Lumina AI — voice chat (js/voice.js): the composer button and the call screen */
+/* Lumina AI — voice chat (js/voice.js): the composer button, the talk bar and
+   the voice mark on messages */
 
 .voice-btn {
   width: 36px;
@@ -20,105 +21,84 @@
 .voice-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 #composer-area.generating .voice-btn { display: none; }
 
-.voice-call {
-  --vc-lvl: 0;
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: max(18px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
-  background:
-    radial-gradient(60% 45% at 50% 42%, color-mix(in srgb, var(--accent-secondary) 16%, transparent), transparent 70%),
-    var(--bg-primary);
-  color: var(--text-primary);
-  outline: none;
-  animation: vc-in 0.22s ease both;
-}
-.voice-call[hidden] { display: none; }
-@keyframes vc-in { from { opacity: 0; transform: scale(0.985); } }
-body.voice-on { overflow: hidden; }
+/* ---------- the talk bar: in the message box's place, the chat above it ---------- */
 
-.vc-top { width: 100%; max-width: 720px; display: flex; align-items: center; gap: 10px; }
-.vc-title { font-weight: 600; font-size: 15px; }
-.vc-timer { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 14px; }
-.vc-icon {
-  margin-left: auto;
-  width: 40px; height: 40px;
-  display: grid; place-items: center;
-  border: none; border-radius: 12px;
-  background: transparent; color: var(--text-secondary);
-  cursor: pointer;
-}
-.vc-icon:hover { background: var(--bg-hover); color: var(--text-primary); }
-.vc-icon .icon { width: 20px; height: 20px; }
-
-.vc-orb {
+.voice-bar {
+  --vb-lvl: 0;
   position: relative;
-  margin-top: auto;
-  width: 188px; height: 188px;
-  border: none; padding: 0;
-  border-radius: 50%;
-  background: transparent;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: 46px;
+  color: var(--text-primary);
+  animation: vb-in 0.25s ease both;
+}
+.voice-bar[hidden] { display: none; }
+@keyframes vb-in { from { opacity: 0; transform: translateY(14px); } }
+/* the message box and what hangs on it step aside while you talk */
+.talking > .composer, .talking > #bot-mic-note, .talking > #bot-reply, .talking > #bot-mentions,
+.talking > #edit-banner, .talking > .composer-note { display: none !important; }
+body.voice-on #bot-chips { display: none; }
+
+.vb-face {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex; align-items: flex-end; justify-content: center; gap: 4px;
+  height: 92px;
+  padding: 0; border: none; background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.vc-orb:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 10px; }
-.vc-orb-core, .vc-orb-ring { position: absolute; inset: 0; border-radius: 50%; }
-.vc-orb-core {
-  background:
-    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 42%),
-    var(--gradient-accent);
-  box-shadow: 0 0 calc(30px + 60px * var(--vc-lvl)) color-mix(in srgb, var(--accent-primary) 45%, transparent);
-  transform: scale(calc(0.86 + 0.22 * var(--vc-lvl)));
-  transition: transform 0.08s linear, filter 0.3s ease, opacity 0.3s ease;
+.vb-face:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; border-radius: 50%; }
+.vb-face > canvas, .vb-face > .bav, .vb-face > span { transform: scale(calc(1 + 0.08 * var(--vb-lvl))); transition: transform 0.08s linear; }
+.voice-bar.is-group .vb-face .bav { width: 60px !important; height: 60px !important; }
+.voice-bar.is-group .vb-face > span { display: flex; flex-direction: column; align-items: center; opacity: 0.55; font-size: 11px; color: var(--text-secondary); }
+.voice-bar.is-group .vb-face > span.on { opacity: 1; }
+.vb-orb { width: 72px; height: 72px; margin-bottom: 8px; border-radius: 50%; background: var(--gradient-accent); }
+
+.vb-panel {
+  padding: 50px 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--bg-elevated, var(--bg-secondary));
+  box-shadow: var(--shadow-pop);
+  text-align: center;
 }
-.vc-orb-ring {
-  border: 2px solid color-mix(in srgb, var(--accent-primary) 50%, transparent);
-  opacity: 0;
-}
-.voice-call[data-phase="thinking"] .vc-orb-core,
-.voice-call[data-phase="transcribing"] .vc-orb-core,
-.voice-call[data-phase="connecting"] .vc-orb-core { animation: vc-breathe 1.6s ease-in-out infinite; }
-.voice-call[data-phase="thinking"] .vc-orb-ring { animation: vc-ring 1.6s ease-out infinite; }
-.voice-call[data-phase="speaking"] .vc-orb-core { filter: saturate(1.25) brightness(1.08); }
-.voice-call.is-muted .vc-orb-core,
-.voice-call[data-phase="failed"] .vc-orb-core,
-.voice-call[data-phase="ended"] .vc-orb-core { filter: grayscale(1); opacity: 0.55; }
-@keyframes vc-breathe { 50% { transform: scale(0.8); } }
-@keyframes vc-ring { from { opacity: 0.7; transform: scale(0.9); } to { opacity: 0; transform: scale(1.35); } }
+.vb-status { margin: 0; font-size: 13px; font-weight: 500; color: var(--text-muted); min-height: 1.4em; }
+.voice-bar[data-phase="failed"] .vb-status { color: var(--danger); }
+.vb-notice { margin: 6px auto 0; padding: 4px 12px; width: fit-content; max-width: 100%; border-radius: var(--radius-pill); background: var(--bg-hover); font-size: 13px; }
+.vb-notice[hidden] { display: none; }
+/* what you're saying: the newest words matter more than how it began */
+.vb-heard { margin: 4px 0 0; min-height: 1.45em; max-height: 4.4em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 15px; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
 
-.vc-status { margin: 30px 0 0; font-size: 16px; color: var(--text-secondary); text-align: center; min-height: 1.4em; }
-.voice-call[data-phase="failed"] .vc-status { color: var(--danger); max-width: 420px; }
-
-.vc-captions { width: 100%; max-width: 620px; margin-top: 18px; text-align: center; min-height: 5.5em; }
-.vc-heard { margin: 0 0 8px; color: var(--text-muted); font-size: 14px; }
-.vc-heard:not(:empty)::before { content: "“"; }
-.vc-heard:not(:empty)::after { content: "”"; }
-.vc-saying { margin: 0; font-size: 19px; line-height: 1.45; color: var(--text-primary); }
-
-.vc-controls { margin-top: auto; display: flex; gap: 28px; }
-.vc-btn {
-  width: 64px; height: 64px;
+.vb-controls { margin-top: 8px; display: flex; align-items: center; gap: 12px; }
+.vb-level { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; height: 24px; }
+.vb-level i { width: 4px; height: calc(4px + 20px * var(--vb-lvl)); border-radius: 2px; background: var(--accent-primary); transition: height 0.08s linear; }
+.vb-level i:nth-child(2), .vb-level i:nth-child(4) { height: calc(4px + 14px * var(--vb-lvl)); }
+.vb-level i:nth-child(1), .vb-level i:nth-child(5) { height: calc(4px + 8px * var(--vb-lvl)); opacity: 0.6; }
+.vb-btn {
+  width: 44px; height: 44px; flex-shrink: 0;
   display: grid; place-items: center;
   border: none; border-radius: 50%;
   background: var(--bg-hover); color: var(--text-primary);
   cursor: pointer;
   transition: transform 0.12s ease, background 0.15s ease;
 }
-.vc-btn:active { transform: scale(0.93); }
-.vc-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
-.vc-btn .icon { width: 26px; height: 26px; }
-.vc-mute[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
-.vc-end { background: #ef4444; color: #fff; }
-.vc-end:hover { background: #dc2626; }
+.vb-btn:active { transform: scale(0.93); }
+.vb-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.vb-btn .icon { width: 20px; height: 20px; }
+.vb-mute[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
+.vb-end { background: #ef4444; color: #fff; }
+.vb-end:hover { background: #dc2626; }
 
-.vc-settings {
+.vb-settings {
   position: absolute;
-  top: 64px; right: max(16px, calc(50% - 360px));
-  width: min(360px, calc(100% - 32px));
-  max-height: calc(100% - 96px);
+  bottom: calc(100% - 40px); left: 0;
+  z-index: 5;
+  width: min(360px, 100%);
+  max-height: 60vh;
   overflow: auto;
   padding: 16px;
   display: grid; gap: 12px;
@@ -127,11 +107,14 @@ body.voice-on { overflow: hidden; }
   background: var(--bg-secondary);
   box-shadow: var(--shadow-pop);
   font-size: 14px;
+  text-align: left;
 }
-.vc-settings[hidden] { display: none; }
-.vc-set-head { margin: 0; font-weight: 600; }
-.vc-settings label { display: grid; gap: 6px; color: var(--text-secondary); }
-.vc-settings select {
+.vb-settings[hidden] { display: none; }
+/* Lumina Bot picks voices per companion, in its own settings */
+.voice-bar.is-bot .vb-own { display: none; }
+.vb-set-head { margin: 0; font-weight: 600; }
+.vb-settings label { display: grid; gap: 6px; color: var(--text-secondary); }
+.vb-settings select {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border-strong);
@@ -140,25 +123,49 @@ body.voice-on { overflow: hidden; }
   color: var(--text-primary);
   font: inherit;
 }
-.vc-settings input[type="range"] { width: 100%; accent-color: var(--accent-primary); }
-.vc-settings output { color: var(--text-primary); }
-.vc-settings .vc-check { display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
-.vc-set-row { display: flex; gap: 8px; justify-content: flex-end; }
-.vc-set-row button {
+.vb-settings input[type="range"] { width: 100%; accent-color: var(--accent-primary); }
+.vb-settings output { color: var(--text-primary); }
+.vb-settings .vb-check { display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
+.vb-set-row { display: flex; gap: 8px; justify-content: flex-end; }
+.vb-set-row button {
   padding: 8px 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
   background: transparent; color: var(--text-primary);
   font: inherit; cursor: pointer;
 }
-.vc-set-row .vc-done { background: var(--text-primary); color: var(--bg-primary); border-color: transparent; }
-.vc-note { margin: 0; color: var(--text-muted); font-size: 12.5px; }
-.vc-note:empty { display: none; }
+.vb-set-row .vb-done { background: var(--text-primary); color: var(--bg-primary); border-color: transparent; }
+.vb-note { margin: 0; color: var(--text-muted); font-size: 12.5px; }
+.vb-note:empty { display: none; }
 
-@media (max-width: 560px) {
-  .vc-orb { width: 150px; height: 150px; }
-  .vc-saying { font-size: 17px; }
+/* ---------- a spoken message: a small voice mark before its first word ---------- */
+
+.by-voice .user-text::before,
+.by-voice.msg-assistant .msg-content > p:first-of-type::before,
+.by-voice.msg-assistant .msg-content > h1:first-child::before,
+.by-voice.msg-assistant .msg-content > h2:first-child::before,
+.by-voice.msg-assistant .msg-content > h3:first-child::before,
+.by-voice.msg-assistant .msg-content > ul:first-child > li:first-child::before,
+.by-voice.msg-assistant .msg-content > ol:first-child > li:first-child::before,
+.bm.by-voice .bm-text:not(.msg-content)::before,
+.bm.by-voice .bm-text.msg-content > p:first-of-type::before {
+  content: "";
+  display: inline-block;
+  width: 0.95em; height: 0.95em;
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+  background: currentColor;
+  opacity: 0.65;
+  -webkit-mask: var(--voice-mark) center / contain no-repeat;
+  mask: var(--voice-mark) center / contain no-repeat;
 }
+.by-voice {
+  --voice-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4'/%3E%3C/svg%3E");
+}
+.msg-tasks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.msg-tasks span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: 13px; color: var(--text-secondary); }
+.msg-tasks svg { width: 14px; height: 14px; flex-shrink: 0; }
+
 @media (prefers-reduced-motion: reduce) {
-  .voice-call, .vc-orb-core, .vc-orb-ring { animation: none !important; transition: none !important; }
+  .voice-bar, .vb-face > *, .vb-level i { animation: none !important; transition: none !important; }
 }

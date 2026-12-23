@@ -160,20 +160,20 @@
   }
 
   /* One companion answers the end of its chat.
-     o: { followUp, checkIn, call, lang, onText(visible so far) } -> the message
+     o: { followUp, checkIn, voice, lang, onText(visible so far) } -> the message
      `again`: an unfinished message to pick up from the server */
   async function answer(t, o, again) {
     o = o || {};
     /* what they just said: one message, or several sent in a row */
-    const asked = lastAsk(t), several = o.call || o.checkIn ? [] : C.unanswered(t.messages);
+    const asked = lastAsk(t), several = o.voice || o.checkIn ? [] : C.unanswered(t.messages);
     const said = several.length ? several.map(function (x) { return x.content || ""; }).filter(Boolean).join("\n") : asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
-    const connectors = !o.call && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
+    const connectors = !o.voice && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP);
     const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
-    const lives = !o.call && !o.checkIn;
+    const lives = !o.voice && !o.checkIn;
     m.streaming = true;
-    if (o.call) m.call = o.call;
+    if (o.voice) m.voice = true;
     if (lives && !again) { m.replyId = askId(t, asked); m.pending = "sent"; }
     if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
     let raw = "", saved = false, slot = null;
@@ -182,10 +182,10 @@
       const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
       const r = await send({
         system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages) }), skill,
-          o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.call ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
+          o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.voice ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
         turns: C.joinTurns(history.map(function (x) { return { role: x.role, content: C.forModel(x), attachments: x.attachments }; })),
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
-        connectors: connectors, voice: !!o.call, memory: o.call || o.checkIn ? "read" : true, signal: me.controller.signal,
+        connectors: connectors, voice: !!o.voice, memory: o.voice || o.checkIn ? "read" : true, signal: me.controller.signal,
         onStatus: function (s) { m.lookingUp = s === "searching_web"; updateRow(t, m); },
         onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } if (o.onText) o.onText(C.visible(x)); }
       });
@@ -196,42 +196,27 @@
     delete m.lookingUp;
     delete m.pending;
     if (err === "waiting" && lives) { hold(t, m, asked, LM.replies.supported()); return m; }
-    const parsed = C.parseActions(C.tidy(raw, !skill));
+    const reply = C.noPolite(C.tidy(raw, !skill)), parsed = C.parseActions(reply);
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
-    m.raw = C.tidy(raw, !skill);
-    m.content = o.call ? C.joinLines(parsed.text) : parsed.text;
-    if (saved && !o.call) did.notes.push({ kind: "memory", text: tr("Saved to memory") });
+    m.raw = reply;
+    m.content = o.voice ? C.joinLines(parsed.text) : parsed.text;
+    if (saved && !o.voice) did.notes.push({ kind: "memory", text: tr("Saved to memory") });
     const something = did.notes.length || did.proposals.length;
-    if (!o.call) {
-      if (did.notes.length) m.notes = did.notes;
-      if (did.proposals.length) m.proposals = did.proposals;
-    }
+    if (did.notes.length) m.notes = did.notes;
+    if (did.proposals.length) m.proposals = did.proposals;
+    /* said out loud: show on the talk bar what just changed */
+    if (o.voice && something) LM.voice.notice(did.notes.length ? did.notes[0].text : tr("In the chat: {what}", { what: did.proposals[0].title }));
     if (err === "stopped") { if (!m.content) m.error = { title: tr("Stopped"), detail: tr("You stopped {name} mid-reply.", { name: t.name }) }; }
     else if (err) m.error = err;
     else if (!m.content && !something) m.error = { title: tr("No reply"), detail: tr("{name} went quiet. Try sending that again.", { name: t.name }) };
-    if (o.call && something) afterCallNote(t, did, said, o.call);
-    if (!err) landed(o.call);
+    if (!err) landed(o.voice);
     t.updatedAt = Date.now();
     S.save();
     if (lives && slot.owned) LM.replies.ended({ id: m.replyId, conversation: "", title: t.name, body: m.content, ok: !m.error });
     updateRow(t, m, true);
     refresh();
     return m;
-  }
-
-  /* on a call the chat shows one row, so what the companion added or proposed
-     gets a message of its own */
-  function afterCallNote(t, did, said, callId) {
-    const quote = said.length > 140 ? said.slice(0, 140) + "…" : said;
-    const m = { id: C.uid(), role: "assistant", raw: "", createdAt: Date.now(), fromCall: callId,
-      content: did.proposals.length ? tr("From our call, when you said “{quote}”. Click Add to keep it:", { quote: quote }) : tr("From our call, when you said “{quote}”:", { quote: quote }) };
-    if (did.notes.length) m.notes = did.notes;
-    if (did.proposals.length) m.proposals = did.proposals;
-    S.push(t, m);
-    const first = did.notes.length ? did.notes[0].text : did.proposals[0].title;
-    LM.voice.notice(did.proposals.length ? tr("In the chat after the call: {what}", { what: first }) : first);
-    setTimeout(function () { LM.voice.notice(""); }, 4000);
   }
 
   function landed(onCall) {
@@ -241,23 +226,23 @@
   }
 
   /* everyone in the group who hasn't answered yet, in turn.
-     o: { call, lang, onLine(text, id) } -> false when it was stopped or failed */
+     o: { voice, lang, onLine(text, id) } -> false when it was stopped or failed */
   async function round(g, o) {
     o = o || {};
     const members = S.members(g), q = C.roundQueue(g.messages, members), asked = lastAsk(g);
     for (let i = 0; i < q.queue.length; i++) {
       const c = q.queue[i];
-      const req = C.groupRequest(c, { members: members, group: g, you: userName(), history: g.messages, voice: !!o.call, language: o.lang,
+      const req = C.groupRequest(c, { members: members, group: g, you: userName(), history: g.messages, voice: !!o.voice, language: o.lang,
         tagged: q.tagged.length > 0, canReact: C.canReact(g.messages) });
       const m = { id: C.uid(), role: "assistant", speaker: c.id, content: "", createdAt: Date.now(), streaming: true };
-      if (o.call) m.call = o.call;
+      if (o.voice) m.voice = true;
       S.push(g, m);
       addRow(g, m);
       if (o.onTurn) o.onTurn(c.id);
       let raw = "", saved = false;
       const err = await writing(g, c.id, async function (me) {
         /* only the first answer may save to memory: the rest would save it again */
-        const r = await ask({ system: req.system, turns: req.turns, voice: !!o.call, memory: o.call || i ? "read" : true, signal: me.controller.signal,
+        const r = await ask({ system: req.system, turns: req.turns, voice: !!o.voice, memory: o.voice || i ? "read" : true, signal: me.controller.signal,
           onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } } });
         raw = r.text;
         saved = r.memorySaved;
@@ -265,10 +250,10 @@
       delete m.streaming;
       if (err === "waiting") { hold(g, m, asked); return false; }
       const parsed = C.parseActions(raw);
-      m.raw = m.content = C.tidy(C.groupVisible(raw, c.name));
-      if (o.call) m.content = C.joinLines(m.content);
+      m.raw = m.content = C.noPolite(C.tidy(C.groupVisible(raw, c.name)));
+      if (o.voice) m.content = C.joinLines(m.content);
       if (!err) apply(g, c, parsed.actions.filter(function (a) { return a.kind === "react"; }));
-      if (saved && !o.call) m.notes = [{ kind: "memory", text: tr("Saved to memory") }];
+      if (saved && !o.voice) m.notes = [{ kind: "memory", text: tr("Saved to memory") }];
       if (err === "stopped") {
         if (!m.content) g.messages = g.messages.filter(function (x) { return x !== m; });
       } else if (err) m.error = err;
@@ -277,9 +262,9 @@
       if (g.messages.indexOf(m) < 0) render(); else updateRow(g, m, true);
       refresh();
       if (err || m.error) return false;
-      landed(o.call);
+      landed(o.voice);
       if (o.onLine) o.onLine(m.content, c.id);
-      if (o.call && !callHost) return false; /* hung up */
+      if (o.voice && !callHost) return false; /* the talk bar was closed */
     }
     return true;
   }
@@ -629,7 +614,7 @@
       return el;
     }
     const mine = m.role === "user", c = mine ? null : speakerOf(t, m);
-    el.className = "bm " + (mine ? "bm-me" : "bm-them") + (m.reaction || m.botReaction ? " has-badge" : "");
+    el.className = "bm " + (mine ? "bm-me" : "bm-them") + (m.reaction || m.botReaction ? " has-badge" : "") + (m.voice ? " by-voice" : "");
     const quote = m.replyTo ? '<button type="button" class="bm-quote" data-jump="' + m.replyTo.id + '"><strong>' + esc(m.replyTo.role === "user" ? tr("You") : m.replyTo.name || t.name) + "</strong><span>" + esc(m.replyTo.text) + "</span></button>" : "";
     let bubble = "";
     if (mine) {
@@ -811,7 +796,7 @@
     return row && e.target.closest(".bm-bubble") && !e.target.closest("a, button") ? thread().messages.find(function (x) { return x.id === row.dataset.id; }) : null;
   };
 
-  /* ================= calls ================= */
+  /* ================= talking ================= */
 
   /* close to a real voice: a big pitch shift is what makes speech sound robotic */
   const STYLE = {
@@ -825,41 +810,35 @@
     const top = vs.length ? LM.voice.voiceScore(vs[0]) : 0;
     const good = vs.filter(function (v) { return LM.voice.voiceScore(v) >= top - 5; });
     const i = Math.max(0, S.data.bots.findIndex(function (b) { return b.id === id; }));
-    return { voice: vs.find(function (v) { return v.voiceURI === mine; }) || good[i % (good.length || 1)] || null,
-      rate: st[0] * p.voiceSpeed, pitch: st[1], volume: p.voiceVolume };
+    const v = vs.find(function (x) { return x.voiceURI === mine; }) || good[i % (good.length || 1)] || null;
+    /* the pitch nudge is for the system's voices; Lumina's own sound right as they
+       are. `system` is for when the system's voice has to read after all */
+    const natural = v && (v.own || v.cloud), system = { rate: st[0] * p.voiceSpeed, pitch: st[1] };
+    return { voice: v, rate: natural ? p.voiceSpeed : system.rate, pitch: natural ? 1 : system.pitch, volume: p.voiceVolume, system: system };
   }
 
+  /* the voice button: you talk, they answer out loud, and both sides land in
+     the chat as it happens */
   function startCall() {
     const t = thread();
     if (busy()) return;
     if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
-    const group = S.isGroup(t), members = group ? S.members(t) : [t], p = S.prefs();
-    const thai = /^th/.test(navigator.language || "");
-    const record = S.calls.begin(t);
+    const group = S.isGroup(t), members = group ? S.members(t) : [t];
     let faces = [];
     const host = callHost = {
-      bot: true, title: t.name, who: members[0].id, members: members,
-      lang: p.callLanguage === "auto" ? (thai ? "th-TH" : "en-US") : p.callLanguage, auto: p.callLanguage === "auto",
-      mount: function (orb, box) {
-        const draw = function (c, size) { return '<span data-who="' + c.id + '">' + A.html(c, size, { live: true }) + (group ? "<small>" + esc(c.name) + "</small>" : "") + "</span>"; };
-        orb.innerHTML = members.map(function (c) { return draw(c, group ? 118 : 220); }).join("");
-        orb.classList.toggle("group", group);
-        box.hidden = true;
-        faces = Array.from(orb.querySelectorAll("[data-who]"));
-        A.paint(orb);
+      bot: true, title: t.name, thread: t.id, who: members[0].id, members: members,
+      lang: LM.voice.lastLang(t.messages), auto: true,
+      mount: function (el) {
+        el.innerHTML = members.map(function (c) { return group ? '<span data-who="' + c.id + '">' + A.html(c, 60, { live: true }) + "<small>" + esc(c.name) + "</small></span>" : '<span data-who="' + c.id + '">' + A.html(c, 92, { live: true }) + "</span>"; }).join("");
+        faces = Array.from(el.querySelectorAll("[data-who]"));
+        A.paint(el);
       },
-      setLang: function (lang, auto) { S.setPref({ callLanguage: auto ? "auto" : lang }); },
       voice: voiceOf,
-      ring: async function () {
-        if (!S.prefs().callSounds) { await later(500); return; }
-        LM.botSound.ring(S.prefs().ringtone, true);
-        await later(LM.botSound.period(S.prefs().ringtone) * 1000);
-        LM.botSound.stop();
-      },
+      clean: C.noPolite,
       tone: function (on) { if (S.prefs().callSounds) LM.botSound.call(on); },
       onPhase: function (ph, who) {
         faces.forEach(function (f) {
-          const speaks = f.dataset.who === who;
+          const speaks = !group || f.dataset.who === who;
           f.classList.toggle("on", speaks && (ph === "speaking" || ph === "thinking"));
           A.mood(f.querySelector("canvas"), ph === "speaking" && speaks ? "talking" : ph === "thinking" && speaks ? "thinking" : ph === "connecting" || ph === "ended" ? "idle" : "listening");
         });
@@ -867,32 +846,35 @@
       busy: function () { return !!run; },
       stop: stop,
       send: async function (text, out) {
-        S.push(t, { id: C.uid(), role: "user", content: text, createdAt: Date.now(), call: record.id });
+        const said = { id: C.uid(), role: "user", content: text, createdAt: Date.now(), voice: true };
+        S.push(t, said);
         S.seen();
+        addRow(t, said);
         if (group) {
           const n = t.messages.length;
-          await round(t, { call: record.id, lang: out.lang, onTurn: function (id) { host.onPhase("thinking", id); }, onLine: out.line });
+          await round(t, { voice: true, lang: out.lang, onTurn: function (id) { host.onPhase("thinking", id); }, onLine: out.line });
           const bad = t.messages.slice(n).find(function (m) { return m.error; });
           return bad ? { error: bad.error.title } : {};
         }
-        let said = "";
-        const m = await answer(t, { call: record.id, lang: out.lang, onText: function (v) {
-          if (v.length > said.length && v.indexOf(said) === 0) { out.delta(v.slice(said.length)); said = v; }
+        let heard = "";
+        const m = await answer(t, { voice: true, lang: out.lang, onText: function (v) {
+          if (v.length > heard.length && v.indexOf(heard) === 0) { out.delta(v.slice(heard.length)); heard = v; }
         } });
         return m.error ? { error: m.error.title } : {};
       },
       onEnd: function () {
-        LM.botSound.stop();
         host.tone(false);
+        if (callHost !== host) return;
         stop();
-        S.calls.finish(record.id);
         callHost = null;
-        render();
-        els.call.focus();
+        refresh();
+        if (els.call.offsetParent) els.call.focus({ preventScroll: true });
         pump();
       }
     };
     LM.voice.start(host);
+    if (!LM.voice.active()) callHost = null;     /* it didn't open */
+    refresh();
   }
 
   /* ---------- the mic beside Send ---------- */
@@ -905,11 +887,11 @@
   }
   function toggleMic() {
     if (ui.mic) { ui.mic.stop(); return; }
-    const p = S.prefs().callLanguage, base = els.input.value.trim();
+    const last = LM.voice.lastLang(thread().messages), base = els.input.value.trim();
     let shown = els.input.value, had = "";
     ui.micBase = base;
     ui.mic = LM.voice.dictate({
-      lang: p === "auto" ? (/^th/.test(navigator.language || "") ? "th-TH" : "en-US") : p, auto: p === "auto",
+      lang: last || (/^th/.test(navigator.language || "") ? "th-TH" : "en-US"), auto: true,
       onText: function (s) {
         if (ui.micBase === null) return; /* sent already */
         /* you typed something meanwhile: keep it, and add only what's new */
@@ -988,6 +970,7 @@
     if (page === "chat") { bottom(); A.paint(els.chat); }
   }
   function open(id) {
+    if (callHost && callHost.thread !== id) LM.voice.stop();
     if (thread().id !== id) { S.setActive(id); setReply(null); U.closePanel(); }
     ui.shownFor = null;
     showPage("chat");
@@ -1039,7 +1022,7 @@
     U.menu(at, (run ? [{ label: tr("Stop response"), icon: "stop", act: stop }, null] : []).concat(group ? [] : [
       { label: tr("Morning brief"), icon: "sun", act: function () { brief("morning"); } },
       { label: tr("Evening check-in"), icon: "moon", act: function () { brief("evening"); } }, null
-    ]).concat([{ label: tr("Call history"), icon: "history", act: function () { P.history(t); } }],
+    ]).concat(S.calls.of(t.id).length ? [{ label: tr("Call history"), icon: "history", act: function () { P.history(t); } }] : [],
       t.builtIn ? [] : [{ label: tr("Edit"), icon: "pencil", act: function () { edit(t); } }], [null,
       { label: tr("Clear this chat"), icon: "trash", danger: true, act: function () { clearChat(t); } }],
       t.builtIn ? [] : [{ label: tr("Delete"), icon: "trash", danger: true, act: function () { remove(t); } }]));
@@ -1076,7 +1059,7 @@
     turns.push({ role: "user", content: "(Daily check-in)" });
     try {
       const r = await ask({ system: C.systemPrompt(c, { todos: S.data.todos, canReact: false }) + "\n\n" + C.checkInInstructions(slot), turns: turns, memory: "read", daily: true });
-      const text = C.cleanCheckIn(r.text);
+      const text = C.noPolite(C.cleanCheckIn(r.text));
       if (!text) return "skipped";
       const m = { id: C.uid(), role: "assistant", content: text, raw: text, createdAt: Date.now(), daily: true };
       S.push(c, m);
@@ -1128,7 +1111,7 @@
     const can = LM.voice && LM.voice.available();
     els.call.hidden = !can;
     els.mic.hidden = !can;
-    els.call.innerHTML = icon("phone");
+    els.call.innerHTML = can ? LM.voice.icon : "";
     els.more.innerHTML = icon("more");
     els.mic.innerHTML = icon("mic");
 

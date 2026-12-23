@@ -135,7 +135,6 @@
     return '<div class="bp-wrap"><header class="bp-head"><button type="button" class="bot-round" data-go="" aria-label="' + te("Back") + '">' + icon("left") + "</button><h2>" + te(title) + "</h2></header>" + body + "</div>";
   };
 
-  const LANGS = [["auto", "Automatic (Thai and English)"], ["en-US", "English only"], ["th-TH", "ไทยเท่านั้น (Thai only)"]];
   function checkInText() {
     return S.checkInOn() ? C.clock(C.nextSlot(S.prefs().checkInMinutes)) : tr("Off");
   }
@@ -191,7 +190,6 @@
 
     voice: function () {
       const p = S.prefs();
-      const pick = function (name, opts, val) { return '<select class="bf" name="' + name + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? " selected" : "") + ">" + te(o[1]) + "</option>"; }).join("") + "</select>"; };
       const range = function (name, label, min, max, val) { return '<label class="bp-row"><span class="bp-label">' + te(label) + '</span><input type="range" name="' + name + '" min="' + min + '" max="' + max + '" step="0.05" value="' + val + '"><output>' + Math.round(val * 100) + "%</output></label>"; };
       const vs = function (lang) { return LM.voice.voicesFor(lang); };
       const voices = S.data.bots.map(function (b) {
@@ -205,11 +203,10 @@
           '</span><button type="button" class="bot-round" data-sample="' + b.id + '" aria-label="' + te("Hear {name}", { name: b.name }) + '">' + icon("play") + "</button></div>";
       }).join("");
       return sub("Voice and sound",
-        "<h3>" + te("Calls") + "</h3>" + '<div class="bp-group"><label class="bp-row"><span class="bp-label">' + te("Call language") + "</span>" + pick("callLanguage", LANGS, p.callLanguage) + "</label>" +
+        "<h3>" + te("Voice chat") + "</h3>" + '<div class="bp-group">' +
           range("voiceSpeed", "Speaking speed", 0.7, 1.3, p.voiceSpeed) + range("voiceVolume", "Voice volume", 0.2, 1, p.voiceVolume) + "</div>" +
-        '<p class="bp-note">' + te("Automatic listens for Thai and English and answers in the one you just spoke.") + "</p>" +
         "<h3>" + te("Voices") + "</h3>" + '<div class="bp-group">' + voices + "</div>" +
-        '<p class="bp-note">' + te(LM.tts.own ? "The ones marked Natural are Lumina's own and run on this computer. The first call in a language downloads them once. The others come with Windows." : "These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
+        '<p class="bp-note">' + te(LM.tts.own ? "The ones marked Natural are Lumina's own and run on this computer. The first voice chat in a language downloads them once. The others come with Windows." : "These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
         "<h3>" + te("Sound") + "</h3>" + '<div class="bp-group">' + sw("callSounds", "Call sounds", p.callSounds) + sw("replySound", "Sound when a reply arrives", p.replySound) + "</div>" +
         "<h3>" + te("Ringtone") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
           return '<button type="button" class="bp-row" data-tone="' + t.id + '" aria-pressed="' + (t.id === p.ringtone) + '"><span class="bp-label">' + te(t.name) + "</span>" + (t.id === p.ringtone ? icon("check", "bp-on") : "") + "</button>";
@@ -238,7 +235,7 @@
 
   let sampling = null;
   function sample(id) {
-    const b = S.companion(id), lang = S.prefs().callLanguage === "th-TH" || (S.prefs().callLanguage === "auto" && /^th/.test(navigator.language || "")) ? "th-TH" : "en-US";
+    const b = S.companion(id), lang = /^th/.test(navigator.language || "") ? "th-TH" : "en-US";
     const text = lang === "th-TH" ? "สวัสดี เราชื่อ" + b.name + " วันนี้เป็นไงบ้าง" : "Hey, it's " + b.name + ". How's your day going?";
     if (sampling) sampling.cancel();
     LM.tts.warm([lang]);
@@ -281,7 +278,6 @@
         if (m) S.setPref({ checkInMinutes: +m[1] * 60 + +m[2] });
       } else if (t.type === "checkbox") { p[t.name] = t.checked; S.setPref(p); }
       else if (t.type === "range") { p[t.name] = +t.value; S.setPref(p); }
-      else if (t.name === "callLanguage") S.setPref({ callLanguage: t.value });
     });
     el.addEventListener("input", function (e) { if (e.target.type === "range") e.target.nextElementSibling.textContent = Math.round(e.target.value * 100) + "%"; });
   }
@@ -419,7 +415,7 @@
     const s = U.panel({ title: tr("Call history"), cls: "narrow", html: l.length ? '<div class="bp-group">' + l.map(function (r) {
       const said = callLines(t, r.id).find(function (m) { return m.role === "user"; });
       return '<button type="button" class="bp-row" data-call="' + r.id + '"><span class="bp-ic bc-ic">' + icon("phone") + '</span><span class="bp-label"><span>' + esc(when(r.startedAt)) + "</span><small>" + (said ? esc(said.content) : te("Nothing was said")) + '</small></span><span class="bp-val">' + esc(callLength(t, r.id)) + "</span></button>";
-    }).join("") + "</div>" : '<p class="bot-none">' + te("No calls yet. Click the phone button at the top of the chat to start one.") + "</p>" });
+    }).join("") + "</div>" : '<p class="bot-none">' + te("No calls yet.") + "</p>" });
     s.body.addEventListener("click", function (e) { const b = e.target.closest("[data-call]"); if (b) transcript(t, b.dataset.call); });
   }
 

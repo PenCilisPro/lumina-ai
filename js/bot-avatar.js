@@ -314,7 +314,7 @@
   let raf = 0, last = 0;
   function tick(ms) {
     raf = 0;
-    const live = reduce.matches ? [] : Array.prototype.filter.call(document.querySelectorAll("canvas[data-live]"), function (el) { return el.offsetParent !== null || el.closest(".voice-call:not([hidden])"); });
+    const live = reduce.matches ? [] : Array.prototype.filter.call(document.querySelectorAll("canvas[data-live]"), function (el) { return el.offsetParent !== null; });
     if (!live.length) return;
     if (ms - last >= 32) {
       last = ms;

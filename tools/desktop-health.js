@@ -308,13 +308,17 @@ async function main() {
         LM.whisper = { ready: () => true, use: () => Promise.resolve(), rest() { /* nothing to end */ }, hear: async () => (log.heard ? { text: "", lang: "en-US", ms: 100 } : { text: "what should I do today", lang: "en-US", ms: 100 }) };
         const words = "Start with the chemistry sheet, because it's due first. Then take a break and go outside for a while. After that, finish the video.".split(/(?<= )/);
         const host = {
-          bot: true, title: "Lumi", who: "lumi", members: [], lang: "en-US", auto: false, setLang() { /* fixed */ }, mount() { /* no face */ }, busy: () => false, stop() { /* done */ },
+          bot: false, title: "Lumi", who: "lumi", members: [], lang: "en-US", auto: false, setLang() { /* fixed */ }, mount() { /* no face */ }, busy: () => false, stop() { /* done */ },
           onPhase: (p) => log.phases.push([p, Math.round(performance.now())]),
           send: async (text, o) => { log.heard = log.heard || performance.now(); for (const w of words) { await new Promise((r) => setTimeout(r, 60)); log.firstWord = log.firstWord || performance.now(); o.delta(w); } return {}; }
         };
+        /* the fake microphone beeps all the time: don't let that interrupt */
+        const kept = localStorage.getItem("lumina.voice.v1");
+        localStorage.setItem("lumina.voice.v1", JSON.stringify(Object.assign(JSON.parse(kept || "{}"), { bargeSet: true, bargeIn: false })));
         LM.voice.start(host);
         await new Promise((r) => { const i = setInterval(() => { const p = log.phases.map((x) => x[0]), s = p.lastIndexOf("speaking"); if (s > 0 && p.indexOf("listening", s) > 0) { clearInterval(i); r(); } }, 50); setTimeout(r, 50000); });
         LM.voice.stop();
+        if (kept === null) localStorage.removeItem("lumina.voice.v1"); else localStorage.setItem("lumina.voice.v1", kept);
         LM.whisper = real;
         const speaking = log.phases.filter((p) => p[0] === "speaking").map((p) => p[1]);
         return { firstWordToVoiceMs: Math.round(speaking[0] - log.firstWord), sentences: speaking.length, tookMs: Math.round(speaking[speaking.length - 1] - speaking[0]), phases: log.phases.map((p) => p[0]).join(" ") };
@@ -376,7 +380,7 @@ async function main() {
       note("starting a voice call");
       await within(page.evaluate(() => LM.voice.start()), 60000);
       await sleep(45000);
-      note("heard " + JSON.stringify(await within(page.evaluate(() => [document.querySelector(".vc-status").textContent, document.querySelector(".vc-heard").textContent]), 30000)));
+      note("heard " + JSON.stringify(await within(page.evaluate(() => [document.querySelector(".vb-status").textContent, document.querySelector(".vb-heard").textContent]), 30000)));
       const s = Date.now();
       await within(page.evaluate(() => LM.voice.stop()), 90000);
       check("the call ends when you hang up", Date.now() - s < 1000, { ms: Date.now() - s });

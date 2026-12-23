@@ -17,6 +17,8 @@
       parts.push("The user is talking with you in a voice call and your reply is read aloud. " +
         "Answer in short, natural spoken sentences (two to four unless they ask for more). " +
         "No markdown, lists, tables, emoji or links. If code is needed, keep it short; it is shown in the chat.");
+      const tasks = LM.voice.taskPrompt ? LM.voice.taskPrompt() : "";
+      if (tasks) parts.push(tasks);
     }
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");

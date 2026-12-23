@@ -81,8 +81,9 @@
         const u = new SpeechSynthesisUtterance(text), v = how.voice && !how.voice.own ? how.voice : best(how.lang, "", system());
         u.lang = how.lang;
         if (v) u.voice = v;
-        u.rate = Math.min(2, Math.max(0.6, how.rate || 1));
-        if (how.pitch) u.pitch = how.pitch;
+        const style = how.system || how;    /* a companion's own style for a system voice */
+        u.rate = Math.min(2, Math.max(0.6, style.rate || 1));
+        if (style.pitch) u.pitch = style.pitch;
         if (how.volume) u.volume = how.volume;
         guard = setTimeout(function () { synth.cancel(); finish(); }, 4000 + text.length * 110 / u.rate);
         u.onend = finish; u.onerror = finish;
