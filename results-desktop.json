@@ -1,0 +1,117 @@
+[
+  {
+    "name": "desktop: closing the window keeps Lumina in the tray",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, window closed: the reply finishes and a notification says so",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve."
+      }
+    ]
+  },
+  {
+    "name": "desktop: no second notification from the server",
+    "ok": true,
+    "detail": [
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=15b072c0003a9a7a",
+        "tag": "reply-3c8e10f1-a8e6-41f8-801f-d05025cb9447",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "3c8e10f1-a8e6-41f8-801f-d05025cb9447",
+          "conversation": "15b072c0003a9a7a"
+        }
+      },
+      {
+        "title": "count for me",
+        "body": "One two three four five six seven eight nine ten eleven twelve.",
+        "url": "/index.html#chat=068cfae59ed50d2b",
+        "tag": "reply-0ff4d255-aaac-4660-88b4-7caa4d3a6451",
+        "app": "chat",
+        "to": "web",
+        "data": {
+          "reply": "0ff4d255-aaac-4660-88b4-7caa4d3a6451",
+          "conversation": "068cfae59ed50d2b"
+        }
+      }
+    ]
+  },
+  {
+    "name": "desktop: a click on it opens the chat",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "desktop, app killed mid-reply: the whole reply is there on the next start",
+    "ok": false,
+    "detail": {
+      "asked": [
+        [
+          "count for me"
+        ],
+        [
+          "count for me"
+        ]
+      ],
+      "before": [
+        "3c8e10f1-a8e6-41f8-801f-d05025cb9447"
+      ],
+      "rows": [
+        [
+          "3c8e10f1-a8e6-41f8-801f-d05025cb9447",
+          "done"
+        ],
+        [
+          "0ff4d255-aaac-4660-88b4-7caa4d3a6451",
+          "done"
+        ]
+      ],
+      "left": [
+        "{}",
+        "{\"0ff4d255-aaac-4660-88b4-7caa4d3a6451\":{\"id\":\"0ff4d255-aaac-4660-88b4-7caa4d3a6451\",\"conv\":\"068cfae59ed50d2b\",\"msg\":\"d69cce9dbb25d5e7\",\"at\":1798033290501,\"sent\":true,\"tried\":true,\"opts\":{\"model\":\"lumina-flash\",\"thinking\":\"medium\",\"web_search\":false,\"deep_think\":false,\"connectors\":false}}}",
+        [
+          [
+            [
+              "user",
+              "",
+              ""
+            ],
+            [
+              "assistant",
+              "sent",
+              "0ff4d255-aaac-4660-88b4-7caa4d3a6451"
+            ]
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "name": "desktop, Lumina unreachable: the message goes out by itself later, once",
+    "ok": false,
+    "detail": [
+      [
+        "count for me"
+      ],
+      [
+        "count for me"
+      ],
+      [
+        "are you there"
+      ]
+    ]
+  },
+  {
+    "name": "desktop: no script errors",
+    "ok": true,
+    "detail": []
+  }
+]
