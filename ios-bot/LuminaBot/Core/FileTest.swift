@@ -154,7 +154,8 @@ enum FileTest {
 
         // Thai.
         m = await say("ช่วยทำตารางอ่านหนังสือเป็น PDF ให้หน่อย", ReplyResult(text: "ได้แล้วค่ะ สู้ ๆ นะคะ\n[[file: ตารางอ่านหนังสือ.pdf]]\n\(DemoMode.studyPDF)\n\nขอบคุณครับ\n[[/file]]"))
-        let thai = pdfText(m.made?.first)
+        // PDFKit reads small gaps between Thai letters as spaces ("ฟิ สิกส์").
+        let thai = pdfText(m.made?.first).filter { !$0.isWhitespace }
         check("a Thai PDF with a Thai name", m.made?.first?.name == "ตารางอ่านหนังสือ.pdf" && m.made?.first?.url() != nil, m)
         check("its Thai words can be read back", thai.contains("ตารางอ่านหนังสือ") && thai.contains("ฟิสิกส์") && thai.contains("นอนก่อนสี่ทุ่ม"), thai)
         check("no khrap or kha in the message, the file is left alone", m.text == "ได้แล้ว สู้ ๆ นะ" && m.made?.first?.source.contains("ขอบคุณครับ") == true, m.text)
