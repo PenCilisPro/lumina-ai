@@ -295,6 +295,7 @@
 
   function render(el, t, light) {
     const p = el.dataset.bav.split(",").map(Number);
+    if (el.closest(".term")) light = false;   /* Lumina Code's terminal is dark in every theme */
     const px = Math.max(1, Math.round(p[2] * Math.min(3, window.devicePixelRatio || 1)));
     if (el.width !== px) { el.width = px; el.height = px; }
     const g = el.getContext("2d");

@@ -134,10 +134,15 @@ Calls and languages (`Core/VoiceCall.swift`, Settings > Calls): Apple's
 recognizer listens in one language at a time: Automatic (Thai when Thai
 is one of the iPhone's languages, otherwise the iPhone's language),
 English or Thai. In Thai the companion is told to answer in spoken Thai
-and the reply is read by the iPhone's Thai voice. Thai recognition uses
+and the reply is read in one of Lumina's natural Thai voices, made on
+Lumina's server (`Core/CloudVoice.swift`, as English is), or by the iPhone's
+Thai voice without a connection, or if you downloaded a better one. Say
+"hang up" or "วางสาย" and the call ends with nothing sent or said
+(`Core/HangUp.swift`, a copy of the website's rule). The line of bars on the
+talk bar is how loud the microphone hears you. Thai recognition uses
 Apple's servers, so it needs a connection. The phone button in a group
 chat starts a group call: everyone answers in turn, each read in its own
-voice (pitch and speed differ, since iOS has one Thai voice), then the
+voice, then the
 call listens to you again. Tap whoever is talking to cut the round short.
 
 Avatar moods: idle (blinks, looks around), listening (you're typing),

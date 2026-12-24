@@ -73,7 +73,8 @@ enum CloudVoice {
     /// The server takes about 300 characters at a time. The first sentence
     /// goes alone, so the voice starts sooner; the rest go as many whole
     /// sentences as fit. Thai takes longer to make, so it goes in shorter
-    /// pieces, cut at its spaces, or between words where there's none.
+    /// pieces, cut at its spaces, or between words where there's none, and
+    /// the first one shorter still.
     static func pieces(_ text: String, lang: String = "en") -> [String] {
         let limit = lang == "th" ? 90 : 300
         var sentences: [String] = []
@@ -83,12 +84,13 @@ enum CloudVoice {
         }
         // A sentence longer than the limit is cut between words.
         var parts: [String] = []
+        func room() -> Int { lang == "th" && parts.isEmpty ? 45 : limit }
         for s in sentences {
             var line = ""
             for word in s.split(whereSeparator: \.isWhitespace) {
-                for (i, w) in cut(String(word), limit).enumerated() {
+                for (i, w) in cut(String(word), room()).enumerated() {
                     let gap = line.isEmpty || i > 0 ? "" : " "
-                    if !line.isEmpty, line.count + w.count + gap.count > limit {
+                    if !line.isEmpty, line.count + w.count + gap.count > room() {
                         parts.append(line)
                         line = w
                     } else {
