@@ -62,7 +62,7 @@ async function backend() {
     ["20261201000000_lumina_usage.sql", "20261202010000_lumina_conversations.sql", "20261222000000_lumina_replies.sql"], [UID]);
   const env = load({ SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test" });
   const base = globalThis.fetch;
-  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0, silent: [], firstMs: 0 };
+  const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0, silent: [], firstMs: 0, words: WORDS };
 
   env.mock.nvidia = function (payload, n, init) {
     state.calls.push(payload);
@@ -70,12 +70,13 @@ async function backend() {
     if (state.silent.indexOf(payload.model) >= 0) return new Promise(function (_, no) { init.signal.addEventListener("abort", function () { no(init.signal.reason); }); });
     const enc = new TextEncoder();
     let i = 0, off = false;
+    const words = state.words;
     return new Response(new ReadableStream({
       pull: async function (c) {
-        if (i >= WORDS.length) { c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); return; }
+        if (i >= words.length) { c.enqueue(enc.encode("data: [DONE]\n\n")); c.close(); return; }
         await wait(i ? state.wordMs : state.firstMs || state.wordMs);
         if (off) return;
-        c.enqueue(enc.encode("data: " + JSON.stringify({ choices: [{ index: 0, delta: { content: (i ? " " : "") + WORDS[i++] } }] }) + "\n\n"));
+        c.enqueue(enc.encode("data: " + JSON.stringify({ choices: [{ index: 0, delta: { content: (i ? " " : "") + words[i++] } }] }) + "\n\n"));
       },
       cancel: function () { off = true; state.stopped++; }
     }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
@@ -154,7 +155,7 @@ async function backend() {
     cut: function (down) { if (down) server.close(); sockets.forEach((s) => s.destroy()); },
     back: function () { return new Promise((r) => server.listen(port, "127.0.0.1", r)); },
     rows: function () { return JSON.parse(db.sql("select coalesce(json_agg(r order by created_at), '[]') from lumina_replies r;").join("\n")); },
-    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.waits = 0; state.wordMs = 250; state.firstMs = 0; state.silent = []; env.shared.clearOverloaded(); },
+    reset: function () { db.sql("delete from lumina_replies; delete from lumina_usage; delete from lumina_conversations;"); state.calls.length = 0; state.told.length = 0; state.stopped = 0; state.waits = 0; state.wordMs = 250; state.firstMs = 0; state.silent = []; state.words = WORDS; env.shared.clearOverloaded(); },
     close: function () { sockets.forEach((s) => s.destroy()); server.close(); cleanup.forEach((f) => f()); }
   });
 }
@@ -786,6 +787,29 @@ async function ios(b) {
     check(NAME + ", app killed mid-reply: the whole reply is there on the next start, once", calls().length === 1 && replies().length === 1, what());
   });
 
+  /* Lumina Bot writes a file inside its reply (Core/FileBlocks.swift): closed
+     halfway through one, the app has to end up with the whole file */
+  if (bot) await step("iPhone: closed while a file is written", async function () {
+    await fresh();
+    b.words = ("พร้อมปริ้นเลย\n[[file: แผน.pdf]]\n# แผนอ่านหนังสือ\nบทที่ หนึ่ง สอง สาม สี่ ห้า\n[[/file]]").split(" ");
+    launch("count for me and make it a pdf");
+    await until(() => /แผนอ่านหนังสือ/.test((b.rows()[0] || {}).content || ""), "half a file", 60000);
+    await wait(500); picture("bot-iphone-file-1-writing");
+    close();
+    await until(() => b.rows()[0].status === "done", "the server to finish");
+    launch();
+    const file1 = () => replies().find((m) => m.made && !m.pending);
+    await until(file1, "the file in the app", 40000);
+    await wait(2500); picture("bot-iphone-file-2-back");
+    const got = file1();
+    check(NAME + ", app killed while it wrote a file: the whole file is there on the next start", calls().length === 1 && replies().length === 1 &&
+      got.made.length === 1 && got.made[0].name === "แผน.pdf" && got.made[0].pages === 1 && /สาม สี่ ห้า$/.test(got.made[0].source) && got.text === "พร้อมปริ้นเลย", got);
+    const room = (calls()[0] || {}).max_tokens;
+    check(NAME + ", a file gets room to be finished", room === 8192, room);
+    close(); await wait(1000); launch(); await wait(3000);
+    check(NAME + ", closed again: the file is still there, once", replies().length === 1 && !!file1() && calls().length === 1, what());
+  });
+
   await step("iPhone: no connection", async function () {
     await fresh();
     b.cut(true);
@@ -828,7 +852,7 @@ async function ios(b) {
     const notes = () => { try { return Number(execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :replies.notes", path.join(data, "Library", "Preferences", id + ".plist")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch (e) { return 0; } };
     await until(() => notes() >= 1, "the notification", 60000);
     check(NAME + ", in the background: iOS waits for the reply and a notification is shown", notes() >= 1, notes());
-    sim("launch", udid, id);
+    launch();                                                 /* signed in, also when iOS closed it meanwhile */
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply on return", 40000);
     check(NAME + ", back from the background: the whole reply is there", calls().length === 1, what());
   });

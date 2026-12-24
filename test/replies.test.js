@@ -383,6 +383,9 @@ test("what the lock screen shows", function () {
   load();
   const r = require("../server/replies");
   assert.equal(r._plain("**Hi** [[todo: buy milk]] see [the page](https://x.y) `now`\n```js\ncode\n```", 100), "Hi see the page now [code]");
+  /* a file Lumina Bot made is only its name, finished or not */
+  assert.equal(r._plain("Here you go.\n[[file: ตารางสอบ.pdf]]\n# บทที่ 1\n```x```\n[[/file]]\n[[todo: print it]]", 100), "Here you go. ตารางสอบ.pdf");
+  assert.equal(r._plain("Here.\n[[file: a.pdf]]\n# Half", 100), "Here. a.pdf");
   assert.equal(r._cleanReply({ id: "nope" }), null);
   assert.equal(r._cleanReply({ id: "A1111111-1111-1111-1111-111111111111", app: "zzz", source: "x" }).app, "chat");
 });

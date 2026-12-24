@@ -70,6 +70,8 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var todosDone: [String]? = nil
     /// What was looked up for this reply: web searches and connectors.
     var steps: [ActivityStep]? = nil
+    /// Files the companion made in this reply (FileBlocks), shown under it.
+    var made: [MadeFile]? = nil
 
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
@@ -86,8 +88,12 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// "this one" and "what you said" make sense.
     /// A reply that proposed a VM command or a shortcut also carries what
     /// came of it, so the companion can talk about the result.
-    var forModel: String {
+    var forModel: String { forModel(showing: []) }
+
+    /// The same, with the files in `shown` written out and others only named.
+    func forModel(showing shown: Set<String>) -> String {
         var body = raw
+        if let made, !made.isEmpty { body += "\n" + FileBlocks.history(made, showing: shown) }
         let runs = (proposals ?? []).filter(\.isRun)
         if !runs.isEmpty { body += "\n" + runs.map(\.historyNote).joined(separator: "\n") }
         guard let q = replyTo else { return body }
@@ -127,6 +133,8 @@ final class ChatStore {
     private(set) var finishedAt: Date? = nil
     /// The server is searching the web for this reply ("Looking it up").
     private(set) var lookingUp = false
+    /// The file being written in this reply ("Writing tokyo-plan.pdf").
+    private(set) var writingFile: String? = nil
     var task: Task<Void, Never>? = nil
     /// Replies that go on without the app: Core/ReplyResume.swift.
     @ObservationIgnored var ticket: ReplyTicket? = nil
@@ -179,6 +187,7 @@ final class ChatStore {
             switch DemoMode.screen {
             case "home": threads["lumi"] = []
             case "activity": threads["lumi"] = DemoMode.activityMessages()
+            case let s where s.hasPrefix("file"): threads["lumi"] = DemoMode.fileMessages()
             case "device": threads["lumi"] = DemoMode.deviceMessages()
             case "runs", "screen-task", "vm-screen": threads["lumi"] = DemoMode.runMessages()
             case "call-actions": threads["lumi"] = DemoMode.callActionMessages()
@@ -263,6 +272,7 @@ final class ChatStore {
         stop()
         letGo(companionID)
         if !demo { AttachmentStore.remove((threads[companionID] ?? []).flatMap { ($0.attachments ?? []).map(\.id) }) }
+        MadeFile.forget((threads[companionID] ?? []).flatMap { $0.made ?? [] })
         threads[companionID] = []
         CallLog.shared.clear(thread: companionID)
         persist()
@@ -272,6 +282,7 @@ final class ChatStore {
         stop()
         for cid in threads.keys { letGo(cid) }
         if !demo { AttachmentStore.removeAll() }
+        MadeFile.forget(threads.values.flatMap { $0.flatMap { $0.made ?? [] } })
         threads = [:]
         CallLog.shared.clearAll()
         persist()
@@ -421,6 +432,7 @@ final class ChatStore {
         // files as text, built the same way as the main app.
         // What waits for the reply after this one isn't part of it.
         let history = list.filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments) }.suffix(Self.historyCap)
+        let files = FileBlocks.shown(in: history)
         var asChat: [ChatMessage] = []
         var before: BotMessage? = nil
         for m in history {
@@ -429,10 +441,10 @@ final class ChatStore {
                 asChat.append(ChatMessage(role: .user, content: note.history(in: about.id)))
             } else if m.role == .user, let b = before, b.role == .user, b.between == nil, let last = asChat.indices.last {
                 // Several in a row are one turn: some models refuse two.
-                asChat[last].content = [asChat[last].content, m.forModel].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                asChat[last].content = [asChat[last].content, m.forModel(showing: files)].filter { !$0.isEmpty }.joined(separator: "\n\n")
                 asChat[last].attachments = (asChat[last].attachments ?? []) + (m.attachments ?? [])
             } else {
-                asChat.append(ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel, attachments: m.attachments))
+                asChat.append(ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel(showing: files), attachments: m.attachments))
             }
         }
         let sinceReply = history.reversed().prefix(while: { $0.role == .user && $0.between == nil })
@@ -444,7 +456,7 @@ final class ChatStore {
             system += "\n\nSkill for this chat (\(skill.label)): \(skill.prompt) Keep your own name, personality and texting voice while you use it; use structure like steps or lists only when the content needs it, and keep using the to-do markers above."
         }
         if voice {
-            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm or a timer. Proposals wait in the chat with an Add button, so say it's in the chat for them to tap Add."
+            system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm or a timer. Proposals wait in the chat with an Add button, so say it's in the chat for them to tap Add. A file they ask for goes in its [[file: …]] block as always, after your spoken words; it isn't read aloud, so say it's in the chat."
             system += Self.spokenLanguageNote(language)
         }
         if followUp {
@@ -522,6 +534,7 @@ final class ChatStore {
         // own knowledge is months old, so the server searches the web first
         // and the reply is written from what it finds.
         let search = checkIn == nil && asked == nil && Self.needsWebSearch(trimmed)
+        let room = Self.maxTokens(for: list)
         task = Task { [weak self] in
             guard let self else { return }
             let options = search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil
@@ -537,6 +550,7 @@ final class ChatStore {
                 }
             }
             let onProgress: (ReplyResult) -> Void = { p in
+                self.noteFile(in: p.text)
                 // In the chat the reply shows up whole once it's
                 // written, with the typing dots until then. Only a
                 // call shows its words as they come.
@@ -550,12 +564,12 @@ final class ChatStore {
             if let ticket {
                 r = await ReplyRunner.runOwned(ticket, messages: payload, model: model, effort: effort,
                                                webSearch: search, connectors: useConnectors, memory: memoryUse,
-                                               search: options, auth: auth,
+                                               search: options, maxTokens: room, auth: auth,
                                                onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             } else {
                 r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
                                           webSearch: search, connectors: useConnectors, memory: memoryUse,
-                                          search: options, auth: auth,
+                                          search: options, maxTokens: room, auth: auth,
                                           onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             }
             if r.waiting { self.hold(replyID, in: cid); self.retryLater(); return }
@@ -572,7 +586,9 @@ final class ChatStore {
                   companion: Companion, about: TodoItem? = nil, others: [TaskRef] = [],
                   asked: TaskNote? = nil, settings: BotSettings, todos: TodoStore, auth: AuthService,
                   account: AccountState) async {
-        let parsed = ActionParser.parse(r.text)
+        // Files first: what's inside one is never read as a marker.
+        let filed = Self.files(in: r, thread: threads[cid] ?? [], before: replyID)
+        let parsed = ActionParser.parse(filed.text)
         var notes: [String] = []
         var added: [String] = [], done: [String] = []
         var proposals: [DeviceProposal] = []
@@ -605,7 +621,8 @@ final class ChatStore {
             m.pending = nil
             m.reach = nil
             m.steps?.end(r.error == nil && !r.cancelled ? .done : .failed)
-            m.raw = Natural.tidy(r.text, dashes: settings.skill == nil)
+            m.raw = Natural.tidy(filed.text, dashes: settings.skill == nil)
+            m.made = filed.made.isEmpty ? nil : filed.made
             m.text = voice ? Self.joinLines(shown) : shown
             if !notes.isEmpty { m.notes = notes }
             m.todosAdded = added.isEmpty ? nil : added
@@ -620,7 +637,7 @@ final class ChatStore {
                 m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
             }
         }
-        if voice { showCallNotice(notes: notes, proposals: proposals) }
+        if voice { showCallNotice(notes: notes + filed.made.map { String(localized: "In the chat: ") + $0.name }, proposals: proposals) }
         post(passed, after: replyID, in: cid)
         if r.error == nil && !r.cancelled {
             account.noteMessage(settings.model)
@@ -833,6 +850,8 @@ final class ChatStore {
                      "repo", "issue", "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel",
                      "dashboard", "invoice", "customer", "my files", "folder", "web search", "search the web", "look up",
                      "latest news", "อีเมล", "เมล", "ปฏิทิน", "ไฟล์", "ค้นหา", "เว็บ"]
+            // "Make me a spreadsheet" is for the companion, not for Drive.
+            .filter { !FileBlocks.wanted(text) || !["spreadsheet", "ไฟล์"].contains($0) }
         return names.contains { t.contains($0) } || words.contains { t.contains($0) }
     }
 
@@ -1197,6 +1216,7 @@ final class ChatStore {
             guard let list = threads[cid] else { continue }
             nextUp.removeAll { $0.thread == cid }
             if !demo { AttachmentStore.remove(list.flatMap { ($0.attachments ?? []).map(\.id) }) }
+            MadeFile.forget(list.flatMap { $0.made ?? [] })
             threads[cid] = nil
         }
         persist()
@@ -1292,6 +1312,7 @@ final class ChatStore {
         persist()
         task = Task { [weak self] in
             guard let self else { return }
+            let room = Self.maxTokens(for: list)
             for (turn, c) in queue.enumerated() {
                 var reply = BotMessage(role: .assistant, text: "", raw: "", speaker: c.id)
                 reply.voice = voice ? true : nil
@@ -1303,12 +1324,15 @@ final class ChatStore {
                                                 history: now.dropLast().filter { $0.error == nil && (!$0.raw.isEmpty || $0.hasAttachments) },
                                                 voice: voice, language: language,
                                                 tagged: tagged.contains { $0.id == c.id },
-                                                canReact: !voice && Self.canReact(in: now.dropLast()))
+                                                canReact: !voice && Self.canReact(in: now.dropLast()),
+                                                makesFiles: turn == 0)
                 // Only the first answer may save to memory: the rest would read
                 // the same message again and save it twice.
                 let r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
-                                              memory: (voice || turn > 0) ? .read : .use, auth: auth,
+                                              memory: (voice || turn > 0) ? .read : .use,
+                                              maxTokens: turn == 0 ? room : LuminaConfig.maxTokens, auth: auth,
                                               onProgress: { p in
+                                                  self.noteFile(in: p.text)
                                                   // Whole replies in the chat; words as they come on a call.
                                                   guard voice else { return }
                                                   if !p.text.isEmpty { self.talking = true }
@@ -1316,9 +1340,11 @@ final class ChatStore {
                                                       $0.text = Self.joinLines(Self.groupVisible(p.text, name: c.name))
                                                   }
                                               })
-                let visible = Natural.tidy(Self.groupVisible(r.text, name: c.name))
+                self.writingFile = nil
+                let filed = Self.files(in: r, thread: self.threads[gid] ?? [], before: reply.id, mayClaim: turn == 0)
+                let visible = Natural.tidy(Self.groupVisible(filed.text, name: c.name))
                 let shown = voice ? Self.joinLines(visible) : visible
-                if r.error == nil && !r.cancelled && !voice, let emoji = ActionParser.parse(r.text).actions.compactMap({ a -> String? in
+                if r.error == nil && !r.cancelled && !voice, let emoji = ActionParser.parse(filed.text).actions.compactMap({ a -> String? in
                     if case let .react(e) = a { return e } else { return nil }
                 }).first {
                     self.botReact(emoji, by: c.id, in: gid)
@@ -1327,6 +1353,7 @@ final class ChatStore {
                 self.edit(reply.id, in: gid) { m in
                     m.raw = shown
                     m.text = shown
+                    m.made = filed.made.isEmpty ? nil : filed.made
                     if r.memoryUpdated, !voice { m.notes = [Self.memoryNote] }
                     if r.cancelled {
                         stop = true
@@ -1345,6 +1372,7 @@ final class ChatStore {
             }
             self.finishedAt = Date()
             if !voice { Feedback.replyArrived() }
+            self.writingFile = nil
             self.generating = false
             self.talking = false
             self.task = nil
@@ -1354,11 +1382,49 @@ final class ChatStore {
         }
     }
 
+    // MARK: - Files (FileBlocks)
+
+    /// "Writing tokyo-plan.pdf" under the dots while a file is on its way.
+    func noteFile(in text: String) {
+        let name = FileBlocks.writing(text)
+        if name != writingFile { writingFile = name }
+    }
+
+    /// The files of a finished reply. `thread` is the chat it's in: whether
+    /// you asked for a file, and in which language, is read from what you
+    /// said before it, so a reply picked up after a restart works the same.
+    private static func files(in r: ReplyResult, thread: [BotMessage], before id: String, mayClaim: Bool = true) -> FileBlocks.Outcome {
+        let earlier = thread.prefix { $0.id != id }
+        let said = lastSaid(earlier)
+        let ending: FileBlocks.Ending = r.cancelled ? .stopped : r.error != nil ? .failed : r.saidStop && !r.cut ? .finished : .unsure
+        // About a file you sent, "here's your PDF" can be true with no new one.
+        let asked = mayClaim && FileBlocks.wanted(said) && !earlier.suffix(12).contains { $0.hasAttachments }
+        return FileBlocks.finish(r.text, ending: ending, thai: FileBlocks.isThai(said.isEmpty ? r.text : said), asked: asked)
+    }
+
+    /// What you said since the last reply.
+    private static func lastSaid<C: BidirectionalCollection>(_ list: C) -> String where C.Element == BotMessage {
+        guard let last = list.lastIndex(where: { $0.role == .user }) else { return "" }
+        var said: [String] = []
+        for m in list[...last].reversed() {
+            guard m.role == .user else { break }
+            said.insert(m.raw.isEmpty ? m.text : m.raw, at: 0)
+        }
+        return said.joined(separator: "\n")
+    }
+
+    /// Room for the answer: twice as much when a file is asked for, or one
+    /// was just made and this may be a change to it.
+    static func maxTokens(for list: [BotMessage]) -> Int {
+        FileBlocks.wanted(lastSaid(list)) || list.suffix(6).contains { $0.made != nil } ? LuminaConfig.fileTokens : LuminaConfig.maxTokens
+    }
+
     /// Nothing is being written any more.
     func endReply() {
         generating = false
         talking = false
         lookingUp = false
+        writingFile = nil
         task = nil
         ticket = nil
     }
@@ -1431,7 +1497,8 @@ final class ChatStore {
     /// with names in brackets, so roles always alternate.
     static func groupPayload(for c: Companion, members: [Companion], group: BotGroup, you: String,
                              history: [BotMessage], voice: Bool = false, language: String? = nil,
-                             tagged: Bool = false, canReact: Bool = true, now: Date = Date()) -> [[String: Any]] {
+                             tagged: Bool = false, canReact: Bool = true, makesFiles: Bool = false,
+                             now: Date = Date()) -> [[String: Any]] {
         let others = members.filter { $0.id != c.id }.map(\.name)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -1442,23 +1509,25 @@ final class ChatStore {
         Reply only as \(c.name), in your own voice: usually one or two short sentences, like texting friends. Answer \(you) first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for \(you).
         Use the language \(you) is using in their latest message. If \(you) asks for a language, everyone switches to it completely, even if the others used another one before; never mix two languages in one reply.
         \(Natural.rules)
-        The only marker you may use is [[react: one emoji]] at the very end, to put that emoji on \(you)'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages. \(canReact ? "" : "Someone already reacted to one of \(you)'s last few messages, so don't react this time.") It's \(f.string(from: now)).
+        \(makesFiles ? FileBlocks.prompt : "If \(you) asked for a file, the first of you to answer makes it. You can't make one this time: talk about it if you like, and never say you made it.")
+        Apart from that, the only marker you may use is [[react: one emoji]] at the very end, to put that emoji on \(you)'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages. \(canReact ? "" : "Someone already reacted to one of \(you)'s last few messages, so don't react this time.") It's \(f.string(from: now)).
         """ + (tagged ? "\n\n\(you) tagged you (@\(c.name)) in their latest message, so only you answer this time: answer them directly." : "")
           + (voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + Natural.spoken + " Don't use the react marker on a call." + spokenLanguageNote(language) : "")
         // Photos and files you add ride along with your turn, built the
         // same way as a one-to-one chat (the server reads photos with its
         // vision model).
         var turns: [(role: String, text: String, files: [Attachment])] = []
+        let shown = makesFiles ? FileBlocks.shown(in: history) : []
         for m in history.suffix(historyCap) {
             let mine = m.role == .assistant && m.speaker == c.id
             let line: String
             if m.role == .user {
                 line = "[\(you)]: " + m.forModel
             } else if mine {
-                line = m.raw
+                line = m.forModel(showing: shown)
             } else {
                 let who = members.first { $0.id == m.speaker }?.name ?? "Companion"
-                line = "[\(who)]: " + m.raw
+                line = "[\(who)]: " + m.forModel(showing: shown)
             }
             let role = mine ? "assistant" : "user"
             let files = m.role == .user ? (m.attachments ?? []) : []
@@ -1499,7 +1568,9 @@ final class ChatStore {
         if !demo {
             let token = try await auth.validAccessToken()
             try await LuminaAPI.request("POST", "api/report", body: [
-                "app": "bot", "reason": reason, "note": note, "message": m.text,
+                "app": "bot", "reason": reason, "note": note,
+                // A file is part of what was said: its name and how it starts.
+                "message": ([m.text] + (m.made ?? []).map { "[\($0.name)] " + $0.source.prefix(1500) }).joined(separator: "\n"),
                 "model": model, "companion": companion.name, "context": context
             ], token: token, timeout: 20)
         }
@@ -1604,6 +1675,8 @@ final class ChatStore {
         [[todo: short title]] adds one with no date
         [[done: title of an open to-do]] marks it done
         [[react: one emoji]] puts that emoji on their latest message, like a tapback
+
+        \(FileBlocks.prompt)
 
         Only add a to-do when they ask you to or clearly say yes to your suggestion, never on your own initiative (not in a check-in either, and never filler like "relax" or "enjoy the weekend"), and only mark one done when they say it's done. Never invent a time they didn't give or agree to. Don't mention the markers.
         React only now and then, when their message really lands (good news, a joke, something sweet or a win), about one message in five at most and never twice in a row; most replies have no reaction. \(reactNote)

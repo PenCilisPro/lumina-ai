@@ -98,6 +98,18 @@ for theme in midnight light; do
   mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
 done
 
+# Files a companion made (Dec 24): the checks, the cards, and files opened.
+mkdir -p "$OUT/files"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen file-selftest | tee "$OUT/files/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/files/selftest.txt"
+for theme in midnight light; do
+  for screen in files files-thai file-writing file-open file-open-thai file-open-csv-thai file-open-html; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/files/${screen}-${theme}.png"
+  done
+done
+
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"

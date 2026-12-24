@@ -1,5 +1,5 @@
 // Copied from ios/Lumina/Core/ServerReplies.swift for Lumina Bot.
-// Keep the two in step when one changes. Only `search` is the bot's own.
+// Keep the two in step when one changes. Only `search` and `maxTokens` are the bot's own.
 
 import Foundation
 import Network
@@ -194,7 +194,8 @@ extension ReplyRunner {
     static func runOwned(_ ticket: ReplyTicket,
                          messages: [[String: Any]], model: String, effort: Effort,
                          webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
-                         memory: ChatMemory = .off, search: WebSearchOptions? = nil, auth: AuthService,
+                         memory: ChatMemory = .off, search: WebSearchOptions? = nil,
+                         maxTokens: Int = LuminaConfig.maxTokens, auth: AuthService,
                          onStatus: @escaping (String) -> Void = { _ in },
                          onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                          onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
@@ -203,7 +204,7 @@ extension ReplyRunner {
             var owned = false, ended = false, continues = false
             var r = await run(messages: messages, model: model, effort: effort,
                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                              memory: memory, search: search, reply: ticket, auth: auth,
+                              memory: memory, search: search, maxTokens: maxTokens, reply: ticket, auth: auth,
                               onStatus: { s in
                                   switch s {
                                   case "reply_owned": owned = true; ServerReplies.supported = true
@@ -461,10 +462,12 @@ enum ReplyNotes {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "reply-" + t.id, content: c, trigger: nil))
     }
 
-    /// No code, markdown or Lumina Bot's [[markers]] on the lock screen.
+    /// No code, markdown or Lumina Bot's [[markers]] on the lock screen; a
+    /// file it made is only its name.
     private static func plain(_ s: String) -> String {
         var t = s
-        for (re, with) in [("```[\\s\\S]*?(```|$)", " [code] "), ("\\[\\[[\\s\\S]*?\\]\\]", " "), ("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1"),
+        for (re, with) in [("\\[\\[\\s*file\\s*:\\s*([^\\]\\n]+?)\\s*\\]\\][\\s\\S]*?(\\[\\[\\s*/\\s*file\\s*\\]\\]|$)", " $1 "),
+                           ("```[\\s\\S]*?(```|$)", " [code] "), ("\\[\\[[\\s\\S]*?\\]\\]", " "), ("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1"),
                            ("[#*_`>|]+", ""), ("\\s+", " ")] {
             t = t.replacingOccurrences(of: re, with: with, options: .regularExpression)
         }

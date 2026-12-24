@@ -96,10 +96,15 @@ struct RootView: View {
         .task {
             chat.device = device
             #if DEBUG
-            if ["task-demo", "task-selftest"].contains(DemoMode.screen) {
+            if ["task-demo", "task-selftest", "file-selftest", "file-writing"].contains(DemoMode.screen) {
                 let stores = TaskTalkTest.Stores(chat: chat, todos: todos, companions: companions,
                                                  settings: settings, auth: auth, account: account)
-                if DemoMode.screen == "task-demo" { await TaskTalkTest.demo(stores) } else { await TaskTalkTest.run(stores) }
+                switch DemoMode.screen {
+                case "task-demo": await TaskTalkTest.demo(stores)
+                case "file-writing": FileTest.writing(stores)
+                case "file-selftest": await FileTest.run(stores)
+                default: await TaskTalkTest.run(stores)
+                }
             }
             #endif
             guard !DemoMode.isOn else { return }

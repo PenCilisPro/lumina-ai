@@ -12,6 +12,14 @@ test("the activity rows are the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/Activity.swift"), read("ios-bot/LuminaBot/Shared/Activity.swift"));
 });
 
+test("Lumina Bot draws PDFs the way the main app does", function () {
+  const from = function (s, a, b) { const i = s.indexOf(a), j = b ? s.indexOf(b, i) : s.length; assert.ok(i >= 0 && j > i, a); return s.slice(i, j).trim(); };
+  const bot = read("ios-bot/LuminaBot/Shared/PDFMaker.swift");
+  const start = "/// Draws Markdown as an A4 PDF.";
+  assert.equal(from(bot, start, "/// Splits Markdown into"), from(read("ios/Lumina/Core/MadeFile.swift"), start));
+  assert.equal(from(bot, "    enum Block {").replace(/\n}$/, "").trim(), from(read("ios/Lumina/Views/MarkdownText.swift"), "    enum Block {", "    static func attributed("));
+});
+
 test("both iPhone apps tell spoken languages apart the same way", function (t) {
   assert.equal(read("ios/Lumina/Core/VoiceCatalog.swift"), read("ios-bot/LuminaBot/Core/VoiceCatalog.swift"));
   const bot = "ios-bot/LuminaBot/Core/SpeechLanguages.swift";
