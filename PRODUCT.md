@@ -8,6 +8,8 @@ web
 
 ## Users
 
+Thai students revising for exams are the group the study tools and the Thai front page are for (Dec 2026).
+
 Members of the public who sign up through the landing page and use Lumina as a general-purpose AI assistant, on whatever device they have: desktop browsers, tablets, and phones (including low-end Android on mobile data). They ask questions, write, study, code, and increasingly hand Lumina a photo, a screenshot, or a PDF and ask about it.
 
 ## Product Purpose
@@ -29,7 +31,9 @@ Unconfirmed. Today's differentiators in code are: no API keys on the client, key
 - Stack: static HTML/CSS/vanilla JS, no build step; Node backend (`server/server.js` locally, `api/*.js` as Vercel functions) proxying to NVIDIA NIM. Supabase email/password auth.
 - Chat models: Lumina Comet 1.0, Lumina Aurora 1.0, Lumina Eclipse 1.0 (Eclipse is a reasoning model), plus Lumina Flash 1.5 (small, fast, with a plan-then-check system prompt; listed under "More models"). Code-tab models: Lumina Code 1.0, Lumina Code Fast 1.0, Lumina Guard 1.0.
 - Plans: Free ($0, about 40 Flash messages/day, Flash only, Chat only), Pro ($19), Max ($100), Ultra ($250); Pro and up include every model and space. Defined in js/plans.js and enforced server-side.
-- Attachments (confirmed): images and PDFs. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF text is extracted in the browser; scanned PDFs without a text layer cannot be read.
+- Attachments (confirmed): images, PDFs, Word (.docx), code and text. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF and Word text is extracted in the browser. A scanned PDF goes as pictures of its pages, at most four pictures a message in all; the person picks which pages, and the reply says which were looked at. Pictures inside a Word file or a normal PDF are not read, and the file's chip says so.
+- Study: ```cards and ```quiz blocks in a reply become flashcards to flip and a quiz to tap (js/study.js), on every plan. The iPhone apps show the same block as plain text. Formulas are drawn with KaTeX (js/math.js, js/vendor/katex).
+- Front page: landing.html (English) and th.html (Thai, chosen for Thai browsers). Change both together.
 - Vercel serverless request bodies cap at about 4.5 MB, so images must be downscaled client-side before upload.
 - Eclipse is described as "Thinks before it answers", not as the most capable model: it runs on GLM 5.3 Flash, with the 30B Nemotron reasoning model as its fallback.
 - Tools: web search (server-side, by itself for recent things), Deep Think, skills (prompt presets), thinking-level selector.

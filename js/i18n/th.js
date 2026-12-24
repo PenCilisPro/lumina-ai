@@ -1121,7 +1121,7 @@ LM.i18n.register("th", {
  "You knew {n} of {m}.": "จำได้ {n} จาก {m} ใบ",
  "Practise the {n} you missed": "ทวน {n} ใบที่ยังไม่แม่น",
  "You got {n} of {m} right.": "ตอบถูก {n} จาก {m} ข้อ",
- "Try the {n} you missed again": "ลองทำ {n} ข้อที่ผิดอีกครั้ง",
+ "Try the {n} you missed again": "ทำซ้ำ {n} ข้อที่ผิด",
  "Start over": "เริ่มใหม่",
  "Next question": "ข้อถัดไป",
  "See your score": "ดูคะแนน",

@@ -109,6 +109,11 @@ test("a formula that expands forever stops, and quickly", function () {
   assert.ok(Date.now() - t < 3000, "took " + (Date.now() - t) + " ms");
 });
 
+test("reading aloud leaves out the LaTeX and the quiz's answers", function () {
+  assert.equal(md.spoken("So \\(x = \\frac{a}{\\sqrt{b}}\\) at $5 or $y^2$.").replace(/\s+/g, " "), "So x = a / √ b at $5 or y^2 .");
+  assert.equal(md.spoken("Ready?\n```quiz\nQ: a\n[x] b\n```").trim(), "Ready?\nQuiz.");
+});
+
 test("KaTeX's own files are all here, and only from this site", function () {
   const dir = path.join(__dirname, "..", "js/vendor/katex");
   const css = fs.readFileSync(path.join(dir, "katex.min.css"), "utf8");

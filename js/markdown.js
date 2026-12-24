@@ -608,6 +608,23 @@
     });
   }
 
+  /* for reading aloud: formulas without their LaTeX, and a word in place of
+     cards (reading a quiz out would give its answers away) */
+  function spoken(text) {
+    const say = function (tex) {
+      let s = tex.replace(/\\(?:text|mathrm|operatorname)\s*\{([^{}]*)\}/g, "$1");
+      for (let n = 0; n < 6 && /\\[dt]?frac|\\sqrt/.test(s); n++) {
+        s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, " $1 / $2 ").replace(/\\sqrt\s*\{([^{}]*)\}/g, " √ $1 ");
+      }
+      return " " + s.replace(/\\(?:times|cdot)\b/g, "×").replace(/\\(?:left|right|quad|qquad|displaystyle)\b|\\[,;:! ]/g, " ")
+        .replace(/\\([A-Za-z]+)/g, " $1 ").replace(/[{}\\$&]/g, " ").replace(/\s+/g, " ").trim() + " ";
+    };
+    return String(text || "")
+      .replace(/```(cards|quiz)\b[\s\S]*?(?:```|$)/g, function (m, k) { const w = k === "quiz" ? "Quiz" : "Flashcards"; return (LM.i18n ? LM.i18n.t(w) : w) + ".\n"; })
+      .replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g, function (m, a, b, c) { return say(a || b || c || ""); })
+      .replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, function (m, c) { return looksMath(c, true) ? say(c) : m; });
+  }
+
   /* first-line plain text, used for auto titles */
   function titleFrom(text, maxLen) {
     const line = String(text || "").split("\n")[0].replace(/[#>*`_\-\[\]]/g, "").replace(/\s+/g, " ").trim();
@@ -616,5 +633,5 @@
     return line.slice(0, maxLen - 1).trimEnd() + "…";
   }
 
-  LM.markdown = { render: render, lines: lines, highlight: highlight, titleFrom: titleFrom };
+  LM.markdown = { render: render, lines: lines, spoken: spoken, highlight: highlight, titleFrom: titleFrom };
 })();
