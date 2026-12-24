@@ -150,10 +150,15 @@ Calls and languages (`Core/VoiceCall.swift`, Settings > Calls): Apple's
 recognizer listens in one language at a time: Automatic (Thai when Thai
 is one of the iPhone's languages, otherwise the iPhone's language),
 English or Thai. In Thai the companion is told to answer in spoken Thai
-and the reply is read by the iPhone's Thai voice. Thai recognition uses
+and the reply is read in one of Lumina's natural Thai voices, made on
+Lumina's server (`Core/CloudVoice.swift`, as English is), or by the iPhone's
+Thai voice without a connection, or if you downloaded a better one. Say
+"hang up" or "วางสาย" and the call ends with nothing sent or said
+(`Core/HangUp.swift`, a copy of the website's rule). The line of bars on the
+talk bar is how loud the microphone hears you. Thai recognition uses
 Apple's servers, so it needs a connection. The phone button in a group
 chat starts a group call: everyone answers in turn, each read in its own
-voice (pitch and speed differ, since iOS has one Thai voice), then the
+voice, then the
 call listens to you again. Tap whoever is talking to cut the round short.
 
 Avatar moods: idle (blinks, looks around), listening (you're typing),
@@ -169,6 +174,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.9 (build 11):** natural Thai voices, a line on the talk bar that shows how loud you are, and "hang up" or "วางสาย" ends the call.
 - **1.8 (build 10):** Word, Excel and PowerPoint files, better looking PDFs with charts, changing a file you already have, reading web pages, and jobs with files on your computer that ask before each change.
 - **1.7 (build 9):** companions make files: ask for a PDF, a spreadsheet (CSV), a text or web page, and open, save or share it from the chat.
 - **1.6 (build 8):** replies start sooner (connectors only when a message mentions an app, since connector replies don't stream), a reply shows up whole once it's written (typing dots until then; calls still speak as words come), smoother no-bounce animations, saves in the background, changing the theme keeps you where you were, pick any installed voice for each companion, louder calls on the speaker, five original ringtones with a ringing animation, an animated call button, anything a call adds or proposes shows in the chat afterwards with what you said and an Add button, and send, typing and reply animations that follow Reduce Motion.

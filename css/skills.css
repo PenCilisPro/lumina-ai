@@ -17,11 +17,7 @@
 .skill-pop-more:hover { color: var(--text-primary); }
 .attach-menu-wrap.skill-open .attach-btn { background: var(--bg-hover); }
 
-/* Lumina Code: dark terminal */
-.term-attach .skill-pop { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
-.term-attach .skill-opt:hover, .term-attach .skill-opt:focus-visible { background: #2a2a31; }
-.term-attach .skill-pop-head, .term-attach .skill-opt small, .term-attach .skill-opt-name i { color: #8a8a94; }
-.term-attach .skill-pop-more { border-color: #33333a; color: #b4b4be; }
+/* Lumina Code */
 .term-skill {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; margin-right: 8px;
   border: 1px solid #3a3a48; border-radius: 999px; background: #20202a; color: #c4b5fd;

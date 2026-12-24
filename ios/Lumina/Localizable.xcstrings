@@ -30040,6 +30040,16 @@
           }
         }
       }
+    },
+    "Talk to Lumina Code": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุยกับ Lumina Code"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

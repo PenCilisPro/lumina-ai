@@ -22,7 +22,7 @@ and the same Supabase project for sign-in and chat sync
 | js/chat.js, js/ai.js | Core/ConversationStore.swift, Views/ChatView.swift |
 | js/attach.js | Core/AttachmentStore.swift, Views/AttachmentViews.swift |
 | js/sync.js | Core/SyncService.swift |
-| js/code.js | Core/CodeStore.swift, Views/CodeView.swift |
+| js/code.js | Core/CodeStore.swift, Views/CodeView.swift, Views/CodeAttachMenu.swift (the + menu, the chat's own) |
 | js/images.js | Core/ImagesStore.swift, Views/ImagesView.swift (inside Creations) |
 | (app only) | Core/Creations.swift, Views/CreationsView.swift: pages, code and documents read from Lumina's replies, plus Images |
 | js/skills*.js, js/connectors.js, js/market.js | Views/LibraryView.swift (Library in the sidebar), Views/CodeToolsViews.swift |

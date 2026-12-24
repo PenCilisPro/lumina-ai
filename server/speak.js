@@ -1,27 +1,55 @@
 /* Lumina AI — natural voices for the website and the iPhone apps.
-   Turns one short stretch of English into speech on the server, with
-   Supertonic 3 (Supertone, OpenRAIL-M), int8, from the sherpa-onnx release.
-   The build fetches the model (tools/fetch-voice.js); where it isn't there,
-   the pages keep using the device's own voices.
+   Turns one short stretch of text into speech on the server:
+     - English: Supertonic 3 (Supertone, OpenRAIL-M), int8, from the
+       sherpa-onnx release.
+     - Thai: Kokoro-82M as AWS Labs trained it for Thai (Apache-2.0), at full
+       precision (smaller versions of it sound clearly worse), with the
+       desktop app's own reading rules and voices (desktop/lib/voice).
+   The build fetches the models (tools/fetch-voice.js); where one isn't there,
+   the pages keep using the device's own voices for that language.
 
    GET  /api/speak                    -> { voices: [ids] }  ([] when off)
+   GET  /api/speak?warm=en,th         -> the same, once those are ready to talk
    POST /api/speak { text, voice, speed }   (signed in)    -> audio/wav
 
-   English only: the model has no Thai. About 0.3 s of one core per second
-   of speech.                                                            */
+   One core makes a second of English in about 0.3 s, of Thai in about 0.6. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 
 const DIR = process.env.LUMINA_VOICE_DIR || path.join(__dirname, "voice-model");
 const VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
-const STEPS = 5;
+const THAI_VOICES = ["mali", "fah", "tawan", "nont", "som"];     /* desktop/lib/voice/host.js */
+const THAI = /[\u0E00-\u0E7F]/;
+/* more steps and slightly calmer noise: scored higher than 5 and 1 on a
+   listening-test model, above all on short first lines */
+const STEPS = 6, NOISE = 0.85;
 const MAX_CHARS = 320;          /* the pages send a sentence at a time */
 const PER_MINUTE = 60;          /* stretches per person, per server instance */
 const PARTS = ["duration_predictor", "text_encoder", "vector_estimator", "vocoder"];
 
 function available() {
   return PARTS.every(function (p) { return fs.existsSync(path.join(DIR, p + ".int8.onnx")); }) && fs.existsSync(path.join(DIR, "voice.bin"));
+}
+
+const THAI_FILES = { th: path.join(DIR, "kokoro_thai.onnx"), thVoice: path.join(DIR, "thai_som.npy") };
+function thaiAvailable() { return fs.existsSync(THAI_FILES.th) && fs.existsSync(THAI_FILES.thVoice); }
+
+/* the server has one core: a second thread there only gets in the way */
+function cores() { return Math.max(1, Math.min(4, require("os").availableParallelism())); }
+
+let thaiHost = null, thaiLoading = null;
+function loadThai() {
+  if (!thaiLoading) {
+    thaiLoading = (async function () {
+      thaiHost = require("../desktop/lib/voice/host");
+      thaiHost._files(THAI_FILES, { intraOpNumThreads: cores() });
+      thaiHost.plan("th", "สวัสดี OK");       /* reads the word lists */
+      await thaiHost.session("th");
+    })();
+    thaiLoading.catch(function () { thaiLoading = null; });
+  }
+  return thaiLoading;
 }
 
 let loading = null;
@@ -44,7 +72,7 @@ function load() {
           dp: new ort.Tensor("float32", all.slice(h[0] * ttl + i * dp, h[0] * ttl + (i + 1) * dp), [1, h[4], h[5]])
         };
       });
-      const open = function (p) { return ort.InferenceSession.create(path.join(DIR, p + ".int8.onnx")); };
+      const open = function (p) { return ort.InferenceSession.create(path.join(DIR, p + ".int8.onnx"), { intraOpNumThreads: cores() }); };
       const sessions = [];
       for (const p of PARTS) sessions.push(await open(p));
       return { ort: ort, cfg: cfg, index: index, styles: styles, sessions: sessions };
@@ -54,7 +82,14 @@ function load() {
   return loading;
 }
 
-/* what the model can read: plain characters, ending like a sentence */
+/* Thai keeps its letters as they are (NFKD would take ำ apart) */
+function cleanThai(text) {
+  const s = String(text || "")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200B}-\u{200D}]/gu, "")
+    .replace(/[\[\]|/#_*~<>\\]/g, " ").replace(/\s+/g, " ").trim();
+  return /[\p{L}\p{N}]/u.test(s) ? s : "";
+}
+/* what the English model can read: plain characters, ending like a sentence */
 function clean(text) {
   let s = String(text || "").normalize("NFKD")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
@@ -80,7 +115,7 @@ async function synth(text, voice, speed) {
   const dims = m.cfg.ttl.latent_dim * m.cfg.ttl.chunk_compress_factor;
   const samples = Math.floor(seconds * rate), len = Math.ceil(samples / chunk);
   let x = new Float32Array(dims * len);
-  for (let i = 0; i < x.length; i++) x[i] = Math.sqrt(-2 * Math.log(Math.max(1e-10, Math.random()))) * Math.cos(2 * Math.PI * Math.random());
+  for (let i = 0; i < x.length; i++) x[i] = NOISE * Math.sqrt(-2 * Math.log(Math.max(1e-10, Math.random()))) * Math.cos(2 * Math.PI * Math.random());
   const latentMask = new ort.Tensor("float32", new Float32Array(len).fill(1), [1, 1, len]);
   const total = new ort.Tensor("float32", Float32Array.of(STEPS), [1]);
   for (let step = 0; step < STEPS; step++) {
@@ -93,16 +128,50 @@ async function synth(text, voice, speed) {
   return { pcm: wave.subarray(0, samples), rate: rate };
 }
 
-/* 16-bit mono at half the model's rate: plenty for speech, half the bytes */
-function wav(pcm, rate) {
-  const n = pcm.length >> 1, out = rate / 2, b = Buffer.alloc(44 + n * 2);
-  b.write("RIFF"); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16);
-  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(out, 24); b.writeUInt32LE(out * 2, 28);
-  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) {
-    const v = (pcm[i * 2] + pcm[i * 2 + 1]) / 2;
-    b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2);
+async function synthThai(text, voice, speed) {
+  await loadThai();
+  const parts = [];
+  for (const p of thaiHost.plan("th", text)) {
+    const pcm = await thaiHost.speak("th", p.sounds, voice, speed);
+    if (pcm && pcm.length) parts.push(pcm, new Float32Array(Math.round(p.pause * 24000)));
   }
+  const all = new Float32Array(parts.reduce(function (n, p) { return n + p.length; }, 0));
+  let at = 0;
+  parts.forEach(function (p) { all.set(p, at); at += p.length; });
+  return { pcm: all, rate: 24000 };
+}
+
+/* half the samples, with what no longer fits filtered out first: averaging
+   pairs instead dulls s and t sounds and folds hiss back into the speech */
+const HALF = (function () {
+  const n = 31, mid = (n - 1) / 2, h = new Float32Array(n);
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i - mid, sinc = x ? Math.sin(Math.PI * x * 0.47) / (Math.PI * x) : 0.47;
+    h[i] = sinc * (0.42 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)) + 0.08 * Math.cos(4 * Math.PI * i / (n - 1)));
+    sum += h[i];
+  }
+  return h.map(function (v) { return v / sum; });
+})();
+function halve(pcm) {
+  const out = new Float32Array(pcm.length >> 1), mid = (HALF.length - 1) / 2, last = pcm.length - 1;
+  for (let i = 0; i < out.length; i++) {
+    let v = 0;
+    for (let k = 0; k < HALF.length; k++) v += HALF[k] * pcm[Math.min(last, Math.max(0, i * 2 + k - mid))];
+    out[i] = v;
+  }
+  return out;
+}
+
+/* 16-bit mono; the English model's 44100 a second is halved: plenty for
+   speech, and half the bytes */
+function wav(pcm, rate) {
+  if (rate > 32000) { pcm = halve(pcm); rate /= 2; }
+  const n = pcm.length, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF"); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, pcm[i])) * 32767), 44 + i * 2);
   return b;
 }
 
@@ -121,25 +190,42 @@ let line = Promise.resolve();
 /* -> { status, body } (JSON) or { status: 200, audio } */
 async function speak(input, who) {
   const no = function (status, code, message) { return { status: status, body: { error: { message: message, code: code } } }; };
-  const text = clean(input && input.text);
+  const raw = String(input && input.text || ""), thai = THAI.test(raw), text = thai ? cleanThai(raw) : clean(raw);
   if (!text) return no(400, "no_text", "There is nothing to say.");
   if (text.length > MAX_CHARS) return no(413, "too_long", "That's too much to say at once.");
-  if (/[\u0E00-\u0E7F]/.test(text)) return no(422, "no_thai", "This voice doesn't speak Thai.");
-  if (!available()) return no(503, "voices_off", "Natural voices aren't available right now.");
+  if (thai && !thaiAvailable()) return no(422, "no_thai", "There is no natural Thai voice right now.");
+  if (!thai && !available()) return no(503, "voices_off", "Natural voices aren't available right now.");
   if (tooMany(who, Date.now())) return no(429, "slow_down", "Too much at once. Try again in a moment.");
-  const voice = VOICES.indexOf(input.voice) >= 0 ? input.voice : VOICES[0];
+  const mine = thai ? THAI_VOICES : VOICES, voice = mine.indexOf(input.voice) >= 0 ? input.voice : mine[0];
   const speed = Math.min(1.6, Math.max(0.7, +input.speed || 1));
-  const job = line.then(function () { return synth(text, voice, speed * 1.05); });
+  const job = line.then(function () { return thai ? synthThai(text, voice, speed) : synth(text, voice, speed * 1.05); });
   line = job.catch(function () { /* the next one still runs */ });
   const got = await job;
+  if (!got.pcm.length) return no(400, "no_text", "There is nothing to say.");
   return { status: 200, audio: wav(got.pcm, got.rate) };
 }
 
-function status() { return { voices: available() ? VOICES : [] }; }
+function status() { return { voices: (available() ? VOICES : []).concat(thaiAvailable() ? THAI_VOICES : []) }; }
+/* a talk is starting: load what it will need and say one word to nobody, so
+   the first line isn't the one that waits -> { en: ms, th: ms } */
+async function warm(langs) {
+  const want = String(langs || "").split(","), took = {};
+  for (const l of ["en", "th"]) {
+    if (want.indexOf(l) < 0 || !(l === "en" ? available() : thaiAvailable())) continue;
+    const from = Date.now(), job = line.then(function () { return l === "en" ? synth("Hi.", VOICES[0], 1) : synthThai("สวัสดี", THAI_VOICES[0], 1); });
+    line = job.catch(function () { /* the next one still runs */ });
+    await job;
+    took[l] = Date.now() - from;
+  }
+  return took;
+}
 
 /* GET says what there is; POST is for signed-in people only */
-async function speakApi(method, raw, authorization) {
-  if (method === "GET") return { status: 200, body: status() };
+async function speakApi(method, raw, authorization, url) {
+  if (method === "GET") {
+    const langs = new URL(String(url || "/"), "http://x").searchParams.get("warm");
+    return { status: 200, body: langs ? Object.assign(status(), { warm: await warm(langs) }) : status() };
+  }
   if (method !== "POST") return { status: 405, body: { error: { message: "Use POST /api/speak" } } };
   const who = await require("./shared").identify(authorization);
   if (!who.ok) return { status: who.status, body: { error: who.error } };
@@ -149,4 +235,4 @@ async function speakApi(method, raw, authorization) {
   return speak(body, who.account.id || "local");
 }
 
-module.exports = { speakApi: speakApi, speak: speak, status: status, synth: synth, wav: wav, clean: clean, available: available, load: load, VOICES: VOICES, MAX_CHARS: MAX_CHARS };
+module.exports = { speakApi: speakApi, speak: speak, status: status, synth: synth, wav: wav, clean: clean, cleanThai: cleanThai, synthThai: synthThai, warm: warm, thaiAvailable: thaiAvailable, available: available, load: load, VOICES: VOICES, THAI_VOICES: THAI_VOICES, MAX_CHARS: MAX_CHARS };

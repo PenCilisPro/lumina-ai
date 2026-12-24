@@ -1033,7 +1033,7 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
-        case "call", "call-thai", "call-auto", "call-added", "call-island", "call-ringing", "group-call": startTalking()
+        case "call", "call-thai", "call-auto", "call-added", "call-quiet", "call-loud", "call-island", "call-ringing", "group-call": startTalking()
         #if DEBUG
         case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
         #endif

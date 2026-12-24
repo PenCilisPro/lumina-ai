@@ -300,11 +300,12 @@
           <div class="term-body" id="code-output" aria-live="polite" aria-label="Lumina Code session output"></div>
           <div id="code-attach-tray" class="term-tray" hidden></div>
           <div class="term-cmds" id="code-cmds" role="listbox" aria-label="Commands" hidden></div>
-          <div class="term-input-row">
+          <div class="term-input-row" data-talk-seat>
             <div id="code-attach" class="term-attach"></div>
             <span class="term-prompt" aria-hidden="true">❯</span>
             <textarea id="code-input" rows="1" autocomplete="off" spellcheck="false"
                       placeholder="Ask Lumina Code to build, debug, or explain…" aria-label="Lumina Code prompt"></textarea>
+            <button type="button" class="term-voice" id="code-voice" aria-label="Start voice chat" title="Voice chat" hidden></button>
             <button type="button" class="term-send" id="code-send" aria-label="Send" title="Send (Enter)" disabled>
               <svg class="icon icon-send"><use href="#i-arrow-up"/></svg>
               <svg class="icon icon-stop"><use href="#i-stop"/></svg>

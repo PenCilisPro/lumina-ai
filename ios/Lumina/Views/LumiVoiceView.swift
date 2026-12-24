@@ -2,8 +2,8 @@ import AVFoundation
 import SwiftUI
 
 /// Settings › Chat › Lumi's voice: what Lumi sounds like when you talk.
-/// English can be one of Lumina's natural voices or one on the phone; Thai is
-/// one on the phone. Tapping one plays a sample.
+/// and when a reply is read aloud. English and Thai can each be one of
+/// Lumina's natural voices or one on the phone. Tapping one plays a sample.
 struct LumiVoiceView: View {
     @Environment(AuthService.self) private var auth
 
@@ -18,10 +18,10 @@ struct LumiVoiceView: View {
     var body: some View {
         List {
             Section {
-                row(Text("Automatic"), detail: Text(verbatim: CloudVoice.all[0].name), selected: english == nil) {
+                row(Text("Automatic"), detail: Text(verbatim: CloudVoice.english[0].name), selected: english == nil) {
                     pick(nil, lang: "en")
                 }
-                ForEach(CloudVoice.all) { v in
+                ForEach(CloudVoice.english) { v in
                     row(Text(verbatim: v.name), detail: Text("Natural"), selected: english == CloudVoice.key(v)) {
                         pick(CloudVoice.key(v), lang: "en")
                     }
@@ -45,7 +45,19 @@ struct LumiVoiceView: View {
                 .themedRows()
             }
             Section {
-                row(Text("Automatic"), detail: nil, selected: thai == nil) { pick(nil, lang: "th") }
+                row(Text("Automatic"), detail: CloudVoice.phoneHasGoodThai ? nil : Text(verbatim: CloudVoice.thai[0].name), selected: thai == nil) {
+                    pick(nil, lang: "th")
+                }
+                ForEach(CloudVoice.thai) { v in
+                    row(Text(verbatim: v.name), detail: Text("Natural"), selected: thai == CloudVoice.key(v)) {
+                        pick(CloudVoice.key(v), lang: "th")
+                    }
+                }
+            } header: {
+                Text("Thai")
+            }
+            .themedRows()
+            Section {
                 ForEach(phoneThai, id: \.identifier) { v in
                     row(Text(verbatim: v.name), detail: detail(v), selected: thai == v.identifier) {
                         pick(v.identifier, lang: "th")
@@ -120,12 +132,12 @@ struct LumiVoiceView: View {
         let onPhone = LumiCall.utterance(line, lang: lang)
         // Heard with the ring switch off too.
         try? AVAudioSession.sharedInstance().setCategory(.playback)
-        guard lang != "th", let voice = CloudVoice.voice(choice: choice, index: 0) else {
+        guard let voice = CloudVoice.voice(choice: choice, index: 0, lang: lang) else {
             synth.speak(onPhone)
             return
         }
         let auth = auth
-        cloud.speak(line, voice: voice, speed: 1, volume: 1, token: { try? await auth.validAccessToken() }) { rest in
+        cloud.speak([.init(text: line, voice: voice)], speed: 1, volume: 1, token: { try? await auth.validAccessToken() }) { rest in
             if !rest.isEmpty { synth.speak(onPhone) }
         }
     }

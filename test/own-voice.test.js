@@ -170,7 +170,7 @@ test("on the website the best system voice reads", async () => {
 test("in the desktop app Lumina's own voice reads, and starts once", async () => {
   const p = page({ own: READY, say: (m, send) => { send({ id: m.id, pcm: new Float32Array(2400), pause: 0.1 }); send({ id: m.id, pcm: new Float32Array(2400), pause: 0.1 }); send({ id: m.id, end: true }); return true; } });
   await sleep(5);
-  assert.equal(p.tts.best("th-TH").name, "Lumina Som (Natural)");
+  assert.equal(p.tts.best("th-TH").name, "Lumina Mali (Natural)");
   assert.equal(p.tts.best("en-US").name, "Lumina Heart (Natural)");
   assert.equal(await read(p.tts, "hello", "en-US"), 1);
   assert.deepEqual([p.log.system.length, p.log.played, p.log.own[0].voice], [0, 2, "af_heart"]);
@@ -193,6 +193,53 @@ test("a voice that failed isn't tried again, so companions sound different from 
   await read(p.tts, "two", "en-US");
   assert.equal(p.log.own.length, 1);
   assert.equal(p.log.system.length, 2);
+});
+/* the website's voices: what the page asks the server for, and what it does without an answer */
+function web(o) {
+  const p = page(), asked = [];
+  const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 60)), clearTimeout, Promise, Float32Array, AbortController, location: { protocol: "https:" },
+    LM: { voice: { active: () => false } }, Date: o.now ? { now: o.now } : Date,
+    speechSynthesis: { getVoices: () => o.system || [], cancel() {}, speak(u) { p.log.system.push(u.text); setTimeout(() => u.onend(), 2); } }, SpeechSynthesisUtterance: function (t) { this.text = t; },
+    AudioContext: function () { return { state: "running", currentTime: 0, destination: {}, suspend: async () => {}, resume: async () => {}, createGain: () => ({ gain: {}, connect() {} }),
+      decodeAudioData: (d, yes) => yes({ duration: 1 }), createBufferSource: () => { const s = { playbackRate: {}, connect() {}, stop() {}, start() { p.log.played++; setTimeout(() => s.onended && s.onended(), 2); } }; return s; } }; },
+    fetch: async (url, init) => { asked.push([url, init && init.body ? JSON.parse(init.body) : null]);
+      if (!init || !init.method) return { ok: true, json: async () => ({ voices: o.voices || ["F1", "M1", "mali", "fah"] }) };
+      const said = JSON.parse(init.body); return o.fail && o.fail(said) ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "tts.js"), "utf8"), ctx);
+  return { tts: ctx.LM.tts, log: p.log, asked };
+}
+test("on the website, Thai and English each get a voice made by the server", async () => {
+  const w = web({ system: [{ name: "Kanya", lang: "th-TH", voiceURI: "k" }] });
+  await sleep(5);
+  assert.equal(w.tts.best("th-TH").id, "mali");
+  assert.equal(w.tts.best("en-US").id, "F1");
+  await read(w.tts, "สวัสดี", "th-TH"); await read(w.tts, "Hello there.", "en-US");
+  assert.deepEqual(w.asked.filter((a) => a[1]).map((a) => a[1].voice), ["mali", "F1"]);
+  assert.deepEqual([w.log.played, w.log.system.length], [2, 0]);
+});
+test("Edge's own natural Thai voice, which sounds better, still goes first", async () => {
+  const w = web({ system: [{ name: "Microsoft Premwadee Online (Natural) - Thai (Thailand)", lang: "th-TH", voiceURI: "q" }] });
+  await sleep(5);
+  assert.match(w.tts.best("th-TH").name, /Premwadee/);
+});
+test("Thai failing on the server leaves English alone", async () => {
+  const w = web({ system: [{ name: "Kanya", lang: "th-TH", voiceURI: "k" }], fail: (s) => /[ก-๙]/.test(s.text) });
+  await sleep(5);
+  await read(w.tts, "หนึ่ง", "th-TH"); await read(w.tts, "สอง", "th-TH");
+  assert.deepEqual(w.log.system, ["หนึ่ง", "สอง"]);
+  assert.equal(w.tts.best("th-TH").name, "Kanya");
+  assert.equal(w.tts.best("en-US").id, "F1");
+});
+test("a talk gets the server's voices ready once, not at every line", async () => {
+  let now = 1e12;
+  const w = web({ now: () => now });
+  await sleep(5);
+  w.tts.warm(["en-US", "th-TH"]); w.tts.warm(["en-US"]);
+  now += 300000;
+  w.tts.warm(["th-TH"]);
+  assert.deepEqual(w.asked.map((a) => a[0]).filter((u) => /warm/.test(u)), ["/api/speak?warm=en,th", "/api/speak?warm=th"]);
 });
 test("while a voice downloads, the system's reads and the call can say so", async () => {
   const p = page({ own: { supported: true, th: { state: "none", mb: 326, percent: 0 }, en: { state: "ready", mb: 92 } } });

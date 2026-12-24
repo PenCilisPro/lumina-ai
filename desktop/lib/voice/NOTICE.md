@@ -1,5 +1,7 @@
 # Lumina's own voice: what it is made of
 
+The desktop app uses all of it. Lumina's website and iPhone apps use the Thai part, on Lumina's server (`server/speak.js`).
+
 Everything here is under the Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
 
 | Part | From | Changed |

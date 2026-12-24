@@ -9,11 +9,13 @@ struct LumiView: View {
 
     var mood: Mood = .idle
     var size: CGFloat = 96
+    /// On something dark whatever the theme (Lumina Code's terminal).
+    var onDark = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
         let still = systemReduceMotion || AppSettings.shared.reduceMotion
-        let ink: Color = Theme.isDark ? .white : Color(hex: 0x111018)
+        let ink: Color = Theme.isDark || onDark ? .white : Color(hex: 0x111018)
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: still)) { tl in
             let t: Double = still ? 1 : tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, sz in

@@ -264,8 +264,8 @@
   :root[data-ui="phone"] body.kb-open .mp-composer .mp-panel { bottom: calc(112px + env(safe-area-inset-bottom)); }
   /* the "+" menu: rows at thumb height */
   :root[data-ui="phone"] .attach-menu-item kbd { display: none; }   /* no keyboard, no shortcut */
-  :root[data-ui="phone"] .composer .attach-menu { border-radius: 20px; max-width: calc(100vw - 28px); }
-  :root[data-ui="phone"] .composer .attach-menu-item { min-height: 48px; padding: 0 12px; font-size: 15px; border-radius: 14px; }
+  :root[data-ui="phone"] :is(.composer, .term-attach) .attach-menu { border-radius: 20px; max-width: calc(100vw - 28px); }
+  :root[data-ui="phone"] :is(.composer, .term-attach) .attach-menu-item { min-height: 48px; padding: 0 12px; font-size: 15px; border-radius: 14px; }
 }
 
 /* ---------------- bottom sheets ---------------- */

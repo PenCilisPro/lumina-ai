@@ -1,9 +1,9 @@
 import AVFoundation
 import SwiftUI
 
-/// Settings > Sound > Voice: pick a companion's voice. English can be one of
-/// Lumina's natural voices or one on the phone; Thai is one on the phone.
-/// Tapping one plays a sample.
+/// Settings > Sound > Voice: pick a companion's voice, for English and for
+/// Thai: one of Lumina's natural voices or one on the phone. Tapping one
+/// plays a sample.
 struct VoicePickerView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -37,7 +37,7 @@ struct VoicePickerView: View {
                 row(title: String(localized: "Automatic"),
                     detail: String(localized: "A natural voice of its own"),
                     selected: english == nil) { pick(nil, language: "en") }
-                ForEach(CloudVoice.all) { v in
+                ForEach(CloudVoice.english) { v in
                     row(title: v.name, detail: String(localized: "Natural"),
                         selected: english == CloudVoice.key(v)) { pick(CloudVoice.key(v), language: "en") }
                 }
@@ -57,8 +57,19 @@ struct VoicePickerView: View {
             }
             Section {
                 row(title: String(localized: "Automatic"),
-                    detail: String(localized: "The best Thai voice on your iPhone"),
+                    detail: CloudVoice.phoneHasGoodThai ? String(localized: "The Thai voice you downloaded")
+                        : String(localized: "A natural voice of its own"),
                     selected: thai == nil) { pick(nil, language: "th") }
+                ForEach(CloudVoice.thai) { v in
+                    row(title: v.name, detail: String(localized: "Natural"),
+                        selected: thai == CloudVoice.key(v)) { pick(CloudVoice.key(v), language: "th") }
+                }
+            } header: {
+                Text("Thai · natural voices")
+            } footer: {
+                Text("Made online too, and Thai takes a little longer to start than English.")
+            }
+            Section {
                 ForEach(phoneThai, id: \.identifier) { v in
                     row(title: v.name, detail: detail(v), selected: thai == v.identifier) {
                         pick(v.identifier, language: "th")
@@ -67,7 +78,7 @@ struct VoicePickerView: View {
             } header: {
                 Text("Thai · on this iPhone")
             } footer: {
-                Text("Lumina has no Thai voice of its own on iPhone. For more natural ones, download them in iPhone Settings > Accessibility > Spoken Content > Voices. New voices show up here.")
+                Text("You can download more in iPhone Settings > Accessibility > Spoken Content > Voices. New voices show up here.")
             }
             }
             .themedRows()
@@ -102,7 +113,7 @@ struct VoicePickerView: View {
         sampler.play(companion, thai: isThai, speed: settings.voiceSpeed, volume: settings.voiceVolume,
                      voice: choice.flatMap { AVSpeechSynthesisVoice(identifier: $0) }
                         ?? VoiceCall.voice(as: companion.id, language: language),
-                     natural: isThai ? nil : CloudVoice.voice(choice: choice, index: VoiceCall.voiceIndex(companion.id)),
+                     natural: CloudVoice.voice(choice: choice, index: VoiceCall.voiceIndex(companion.id), lang: language),
                      token: { try? await auth.validAccessToken() })
     }
 

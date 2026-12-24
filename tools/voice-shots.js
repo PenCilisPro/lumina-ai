@@ -14,6 +14,9 @@
    2. The desktop app: the page gets a desktop bridge, Chrome's fake
       microphone plays <speech.wav>, and the real Whisper model transcribes
       it on the machine. Checks that the transcript becomes a message.
+   3. Lumina Bot's loudness line against a microphone that plays quiet, then
+      loud; asking it to hang up; and the same talk bar and attach menu in
+      Lumina Code.
    Exits non-zero if a check fails; results.json lists what was seen.   */
 "use strict";
 const fs = require("fs");
@@ -343,6 +346,150 @@ async function talkChecks(browser, base) {
   } finally { await ctx.close(); }
 }
 
+/* a microphone: 2 s of a quiet room, 2 s of soft talk, 2 s of loud talk, over and over */
+function micFile(file) {
+  const rate = 48000, n = rate * 6, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF"); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, how = [0.0008, 0.02, 0.45][Math.floor(t / 2)];
+    const voice = [1, 2, 3, 4, 5].reduce(function (v, h) { return v + Math.sin(2 * Math.PI * 150 * h * t) / h; }, 0) / 2;
+    b.writeInt16LE(Math.round(32767 * how * voice * (0.55 + 0.45 * Math.sin(2 * Math.PI * 4 * t))), 44 + i * 2);
+  }
+  fs.writeFileSync(file, b);
+}
+
+async function botAndCode(base) {
+  const mic = path.join(OUT, "mic.wav");
+  micFile(mic);
+  const browser = await chromium.launch({
+    channel: process.env.CHROME_PATH ? undefined : process.env.CHROME_CHANNEL || "chrome", executablePath: process.env.CHROME_PATH || undefined,
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + mic, "--autoplay-policy=no-user-gesture-required"]
+  });
+  const errors = [];
+  const open = async function (size, seen) {
+    const ctx = await browser.newContext({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: 2, isMobile: !!size.mobile, hasTouch: !!size.mobile, colorScheme: size.light ? "light" : "dark", permissions: ["microphone"] });
+    await ctx.addInitScript(fakeSpeech);
+    await ctx.route("**/api/chat", chatRoute(seen));
+    const page = await ctx.newPage();
+    page.on("pageerror", function (e) { errors.push(e.message); console.error("[page] " + e.message); });
+    await page.goto(base + "/index.html");
+    await page.waitForSelector("#composer-voice", { timeout: 15000 });
+    if (size.light) await page.evaluate(function () { document.documentElement.setAttribute("data-theme", "light"); });
+    await page.waitForTimeout(400);
+    return page;
+  };
+  const show = function (page, view) { return page.evaluate(function (v) { document.querySelector('[data-view="' + v + '"]').click(); }, view); };
+  const closed = function (page) { return page.waitForFunction(function () { const r = document.querySelector(".voice-bar"); return !r || r.hidden; }, null, { timeout: 8000, polling: 50 }).then(function () { return true; }, function () { return false; }); };
+  try {
+    /* ---------- Lumina Bot ---------- */
+    const seen = [];
+    let page = await open({ w: 393, h: 852, mobile: true }, seen);
+    await show(page, "bot");
+    await page.waitForTimeout(600);
+    const meet = async function () { const b = await page.$(".bm-sheet .bot-primary"); if (b) { await b.click(); await page.waitForTimeout(400); } };
+    await meet();
+    await page.click('#bot-list [data-id="lumi"]');
+    await page.waitForTimeout(600);
+    await meet();
+    await page.waitForSelector("#bot-call", { timeout: 15000 });
+    await page.click("#bot-call");
+    await waitPhase(page, "listening");
+    /* what the line shows against what the microphone hears, for a whole round */
+    const line = await page.evaluate(async function () {
+      const bars = Array.from(document.querySelectorAll(".vb-line i")), tall = function (b) { return +(/scaleY\(([\d.]+)\)/.exec(b.style.transform) || [0, 0])[1]; }, out = [];
+      for (let i = 0; i < 80; i++) { await new Promise(function (r) { setTimeout(r, 90); }); out.push(Math.max.apply(null, bars.slice(-3).map(tall))); }
+      return { shown: !!bars[0].offsetParent, bars: bars.length, levels: out };
+    });
+    const sorted = line.levels.slice().sort(function (a, b) { return a - b; }), at = function (f) { return sorted[Math.floor(f * (sorted.length - 1))]; };
+    results.loudness = { quiet: at(0.08), soft: at(0.5), loud: at(0.92) };
+    check("Lumina Bot: the line follows the microphone: flat when quiet, tall when loud", line.shown && at(0.08) < 0.2 && at(0.5) > at(0.08) + 0.12 && at(0.92) > at(0.5) + 0.15 && at(0.92) > 0.75, results.loudness);
+    const until = async function (f) { for (let i = 0; i < 160; i++) { const l = await page.evaluate(function () { return Array.from(document.querySelectorAll(".vb-line i")).map(function (b) { return +(/scaleY\(([\d.]+)\)/.exec(b.style.transform) || [0, 0])[1]; }); }); if (f(l)) return; await page.waitForTimeout(50); } };
+    const mean = function (l) { return l.reduce(function (a, b) { return a + b; }, 0) / l.length; };
+    await until(function (l) { return mean(l) < 0.17; });
+    await page.screenshot({ path: path.join(OUT, "bot-line-1-quiet.png") });
+    await until(function (l) { return mean(l) > 0.62; });
+    await page.screenshot({ path: path.join(OUT, "bot-line-2-loud.png") });
+    await page.click(".vb-mute");
+    await page.waitForTimeout(2300);
+    check("Lumina Bot: muted, the line is flat", await page.evaluate(function () { return Array.from(document.querySelectorAll(".vb-line i")).every(function (b) { return /scaleY\(0\.12/.test(b.style.transform); }); }));
+    await page.evaluate(function () { LM.voice.stop(); });
+
+    const rows = function () { return page.evaluate(function () { return { n: document.querySelectorAll("#bot-thread .bm").length, spoken: window.__spoken.length, todos: LM.botStore.data.todos.length }; }); };
+    for (const words of ["okay thanks you can hang up now", "ขอบคุณนะ วางสายให้หน่อย"]) {
+      const before = await rows(), n = seen.length;
+      await page.evaluate(function (x) { window.__utterances = [x]; }, words);
+      await page.click("#bot-call");
+      const off = await closed(page);
+      await page.waitForTimeout(700);
+      check("Lumina Bot hangs up and does nothing else: " + words, off && seen.length === n && JSON.stringify(await rows()) === JSON.stringify(before), await rows());
+      if (!off) await page.evaluate(function () { LM.voice.stop(); });
+    }
+    for (const words of ["she hung up on me yesterday okay", "เมื่อวานเขาวางสายใส่ฉันนะ"]) {
+      const n = seen.length;
+      await page.evaluate(function (x) { window.__utterances = [x]; }, words);
+      await page.click("#bot-call");
+      for (let i = 0; i < 80 && seen.length === n; i++) await page.waitForTimeout(100);
+      await waitPhase(page, "speaking", 15000).catch(function () {});
+      check("Lumina Bot stays on when hanging up is only talked about: " + words, seen.length === n + 1 && (await phase(page)) === "speaking");
+      await page.evaluate(function () { LM.voice.stop(); });
+      await page.waitForTimeout(200);
+    }
+    await page.context().close();
+
+    /* ---------- Lumina Code ---------- */
+    for (const size of [{ name: "desktop", w: 1280, h: 800 }, { name: "phone", w: 393, h: 852, mobile: true }, { name: "light", w: 1280, h: 800, light: true }]) {
+      const asked = [];
+      page = await open(size, asked);
+      await page.click("#chat-attach .attach-btn");
+      await page.waitForTimeout(350);
+      const look = function (id) { return page.evaluate(function (x) {
+        const m = document.querySelector(x + " .attach-menu"), i = m.querySelector(".attach-menu-item"), b = document.querySelector(x + " .attach-btn"), c = getComputedStyle(m), d = getComputedStyle(i), e = getComputedStyle(b), r = m.getBoundingClientRect();
+        return { inside: r.top >= 0 && r.bottom <= innerHeight, rows: Array.from(m.querySelectorAll("[data-act]")).map(function (y) { return y.dataset.act; }).join(), style: [c.backgroundColor, c.borderColor, c.borderRadius, d.fontFamily, d.fontSize, d.minHeight, d.color, e.width, e.height, e.borderRadius].join(" | ") };
+      }, id); };
+      const main = await look("#chat-attach");
+      await page.screenshot({ path: path.join(OUT, "attach-chat-" + size.name + ".png") });
+      await page.keyboard.press("Escape");
+      await show(page, "code");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(OUT, "code-" + size.name + ".png") });
+      await page.click("#code-attach .attach-btn");
+      await page.waitForTimeout(350);
+      const mine = await look("#code-attach");
+      await page.screenshot({ path: path.join(OUT, "attach-code-" + size.name + ".png") });
+      check("Code (" + size.name + "): the attach button and menu look like main Lumina's, and fit the window", main.style === mine.style && main.rows === mine.rows && main.inside && mine.inside, main.style === mine.style ? [main.inside, mine.inside] : { main: main, code: mine });
+      await page.keyboard.press("Escape");
+      await page.evaluate(function () { window.__spoken.length = 0; window.__utterances = ["Write me a script that prints the date"]; });
+      await page.click("#code-voice");
+      await waitPhase(page, "speaking", 20000);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(OUT, "code-talk-" + size.name + ".png") });
+      await waitPhase(page, "listening", 60000);
+      const got = await page.evaluate(function () { return { spoken: window.__spoken.map(function (s) { return s.text; }), text: document.getElementById("code-output").innerText, typed: !!document.querySelector(".term-input-row").offsetParent }; });
+      check("Code (" + size.name + "): what you say is a prompt, the reply is read out and its code stays on the screen",
+        asked.length === 1 && /prints the date/.test(said(asked[0])) && /read aloud/.test(JSON.stringify(asked[0].messages[0])) && got.spoken.indexOf("The code is on the screen.") >= 0 && !got.spoken.some(function (s) { return /console\.log/.test(s); }) && /console\.log/.test(got.text) && !got.typed, got.spoken);
+      await page.click(".vb-end");
+      await page.waitForTimeout(200);
+      check("Code (" + size.name + "): the prompt is back afterwards", await page.evaluate(function () { return !!document.querySelector(".term-input-row").offsetParent && document.querySelector(".voice-bar").hidden; }));
+      await page.evaluate(function () { window.__spoken.length = 0; });
+      await page.click('.term-acts [data-tact="speak"]');
+      await page.waitForTimeout(500);
+      check("Code (" + size.name + "): Read aloud reads the reply", await page.evaluate(function () { return window.__spoken.length > 0; }));
+      /* the main chat's own talk still goes to the main chat */
+      if (size.name === "desktop") {
+        await show(page, "chat");
+        await page.evaluate(function () { window.__utterances = ["What's the capital of Thailand today"]; });
+        await page.click("#composer-voice");
+        await waitPhase(page, "speaking", 20000);
+        check("after a talk in Code, main Lumina's talk is its own again", await page.evaluate(function () { return !!document.querySelector("#composer-area .voice-bar") && document.querySelectorAll("#messages .msg.by-voice").length === 2; }));
+      }
+      await page.context().close();
+    }
+    check("no page errors in Lumina Bot and Code", errors.length === 0, errors);
+  } finally { await browser.close(); fs.rmSync(mic, { force: true }); }
+}
+
 async function desktopWhisper(base) {
   if (!WAV) { check("whisper: skipped (no wav given)", true); return; }
   const browser = await chromium.launch({
@@ -401,6 +548,12 @@ async function desktopWhisper(base) {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await serve();
   const base = "http://127.0.0.1:" + server.address().port;
+  try { await botAndCode(base); } catch (e) { check("Lumina Bot and Code run", false, String(e && e.stack || e).slice(0, 600)); }
+  if (process.env.ONLY === "bot-code") {
+    server.close();
+    fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
+    process.exit(results.checks.every(function (c) { return c.ok; }) ? 0 : 1);
+  }
   const browser = await chromium.launch({ channel: process.env.CHROME_PATH ? undefined : process.env.CHROME_CHANNEL || "chrome", executablePath: process.env.CHROME_PATH || undefined, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
   browser.on("disconnected", function () { console.error("[browser] disconnected"); });
   try {

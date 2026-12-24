@@ -12,7 +12,7 @@ import Foundation
 /// rows opened), chat-command (a command waiting for Allow), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
 /// call-listening or call-demo (talking with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
-/// code, code-add (the + sheet), code-connectors, code-skills, code-market
+/// code, code-add (the + menu), code-chat (a finished reply), code-talk (talking), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
 /// library-connectors, library-skills,

@@ -61,7 +61,7 @@ if [ -n "${ONLY:-}" ]; then
   for screen in $ONLY; do
     case "$screen" in *selftest) ;; *) continue ;; esac
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" | tee "$OUT/$screen.txt" || true
+    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/$screen.txt" || true
     grep -q "SELFTEST PASS" "$OUT/$screen.txt"
   done
   exit 0
@@ -126,7 +126,7 @@ done
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/small-features/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
 for theme in midnight light; do
   for screen in lock settings-lock settings-look search search-jump message-actions message-actions-mine edit-message; do

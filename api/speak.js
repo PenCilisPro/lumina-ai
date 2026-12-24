@@ -8,7 +8,7 @@ const voices = require("../server/speak");
 module.exports = async function handler(req, res) {
   try {
     res.setHeader("Cache-Control", "no-store");
-    const r = await voices.speakApi(req.method, req.method === "POST" ? await shared.readBody(req) : "", req.headers.authorization);
+    const r = await voices.speakApi(req.method, req.method === "POST" ? await shared.readBody(req) : "", req.headers.authorization, req.url);
     if (r.audio) {
       res.statusCode = 200;
       res.setHeader("Content-Type", "audio/wav");

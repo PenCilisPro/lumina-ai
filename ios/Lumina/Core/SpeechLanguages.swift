@@ -298,7 +298,7 @@ final class SpeechEars {
     var count: Int { ears.count }
     var allDone: Bool { ears.allSatisfy(\.done) }
 
-    /// Feeds every recognizer; also reports the loudness about five times a second.
+    /// Feeds every recognizer; also reports the loudness about twenty times a second.
     func tapBlock(level: (@Sendable (Float) -> Void)? = nil) -> AVAudioNodeTapBlock {
         Self.feeder(ears.map(\.request), level: level)
     }
@@ -310,13 +310,22 @@ final class SpeechEars {
             for req in reqs { req.append(buffer) }
             guard let level else { return }
             count += 1
-            guard count % 8 == 0, let data = buffer.floatChannelData?[0] else { return }
+            // The phone decides how big a buffer is: every second one when
+            // they're small, every one when they're not.
             let n = Int(buffer.frameLength)
-            guard n > 0 else { return }
-            var sum: Float = 0
-            for i in 0..<n { sum += data[i] * data[i] }
-            level(min(1, (sum / Float(n)).squareRoot() * 8))
+            guard n >= 2048 || count % 2 == 0, let data = buffer.floatChannelData?[0] else { return }
+            level(loudness(UnsafeBufferPointer(start: data, count: n)))
         }
+    }
+
+    /// 0 for a quiet room (-52 dB or less), 1 for a loud voice (-12 dB), in
+    /// even steps to the ear. The same scale as the website (js/voice.js).
+    nonisolated static func loudness(_ samples: UnsafeBufferPointer<Float>) -> Float {
+        guard !samples.isEmpty else { return 0 }
+        var sum: Float = 0
+        for v in samples { sum += v * v }
+        let db = 10 * log10(max(1e-10, sum / Float(samples.count)))
+        return min(1, max(0, (db + 52) / 40))
     }
 
     /// Start recognising. `onChange` runs on the main actor after any

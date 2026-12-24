@@ -76,6 +76,8 @@ final class AppRouter {
     var drawerOpen = false
     /// A call with Lumi is on: the screen stays awake.
     var inCall = false
+    /// The same in Lumina Code. One talk at a time: this one ends the chat's.
+    var codeTalk = false
     /// Open chat (nil = new chat).
     var chatID: String? = nil
     /// A picture to make again or change, picked from Library or Creations;
@@ -182,6 +184,9 @@ struct RootView: View {
             try? await UIApplication.shared.setAlternateIconName("AppIcon-Lumi")
         }
         .task {
+            // Read aloud uses the natural voices, for signed-in people.
+            let auth = auth
+            ReadAloud.shared.token = { try? await auth.validAccessToken() }
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)
             await tasks.load(auth: auth)
@@ -206,7 +211,7 @@ struct RootView: View {
             if !on { Task { await account.refresh(auth: auth) } }
         }
         // Settings › General › Keep screen on while replying.
-        .onChange(of: router.inCall || settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
+        .onChange(of: router.inCall || router.codeTalk || settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
             UIApplication.shared.isIdleTimerDisabled = awake
         }
         .onChange(of: router.tab) { _, tab in

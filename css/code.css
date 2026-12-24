@@ -467,14 +467,14 @@
   transition: background 0.2s ease;
 }
 
-.term-input-row .term-prompt { font-size: 14px; line-height: 30px; }
+.term-input-row .term-prompt { font-size: 14px; line-height: 36px; }
 .term-input-row .term-attach { align-self: flex-end; }
 
 #code-input {
   flex: 1;
   min-width: 0;
   max-height: 200px;
-  padding: 5px 0;
+  padding: 8px 0;
   border: none;
   background: transparent;
   color: #e8e8ec;
@@ -491,6 +491,7 @@
 
 .term-send {
   flex-shrink: 0;
+  margin-bottom: 3px;
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -509,6 +510,43 @@
 .term-send:active:not(:disabled) { transform: scale(0.94); }
 .term-send:disabled { background: #2a2a30; color: #5c5c66; cursor: default; }
 .term-send:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+/* the voice button beside Send, and the talk bar (css/voice.css) in the
+   prompt's place, in the terminal's own colors */
+.term-voice {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9c9d1;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.term-voice[hidden] { display: none; }
+.term-voice .icon { width: 17px; height: 17px; }
+.term-voice:hover:not(:disabled) { background: #26262c; }
+.term-voice:active:not(:disabled) { transform: scale(0.94); }
+.term-voice:disabled { opacity: 0.4; cursor: default; }
+.term-voice:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.term.talking > .term-input-row, .term.talking > .term-cmds { display: none; }
+.term > .voice-bar {
+  --text-primary: #e8e8ec; --text-secondary: #b4b4be; --text-muted: #8e8e98;
+  --bg-primary: #131316; --bg-secondary: #1b1b20; --bg-elevated: #1b1b20; --bg-hover: #2a2a31;
+  --border: #2a2a31; --border-strong: #3a3a42;
+  flex-shrink: 0;
+  max-width: none;
+  padding: 46px 12px 12px;
+  border-top: 1px solid #26262b;
+  background: #17171a;
+  font-family: var(--font-sans);
+}
+.term > .voice-bar > * { max-width: 560px; margin-inline: auto; }
+.term > .voice-bar .vb-settings { left: 12px; }
 
 .term-hint {
   flex-shrink: 1;

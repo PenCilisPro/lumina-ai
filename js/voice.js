@@ -19,8 +19,9 @@
    - Speaking (js/tts.js): Lumina's own voices, the system's otherwise, or
      the one chosen in the settings here. The next sentence is made while
      this one plays.
-   The same bar carries Lumina Bot (js/bot.js): it passes a host that says
-   who is talking, how they look and sound, and where the words go.
+   The same bar carries Lumina Bot (js/bot.js) and Lumina Code (js/code.js):
+   they pass a host that says who is talking, how they look and sound, and
+   where the words go.
    Settings live in localStorage (lumina.voice.v1), not the account.      */
 (function () {
   "use strict";
@@ -29,7 +30,7 @@
   const KEY = "lumina.voice.v1";
   const DEFAULTS = { engine: "auto", lang: "", voiceURI: "", voiceURITh: "", speed: 1, bargeIn: false };
   /* how long a pause ends your turn: see turnPause */
-  const PAUSE_DONE = 900, PAUSE_OPEN = 2300, PAUSE_MORE = 3200;
+  const PAUSE_DONE = 900, PAUSE_OPEN = 2300, PAUSE_MORE = 3200, PAUSE_HANG = 700;
   const PAUSE_DICTATE = 1200;     /* dictation writes a stretch down after this */
   const EARLY_MS = 500;           /* after this much of it, writing down what you said starts already... */
   const EARLY_FAST_MS = 1500;     /* ...on a computer that takes no longer than this for a turn */
@@ -176,6 +177,9 @@
     return DONE_EN.test(bare) && bare.split(/\s+/).length > 2 ? PAUSE_DONE + 300 : PAUSE_OPEN;
   }
 
+  /* the same on a talk: "hang up" is finished as soon as it's said */
+  function pauseFor(text) { return host.hangUp && host.hangUp(text) ? PAUSE_HANG : turnPause(text); }
+
   const THAI = /[\u0E00-\u0E7F]/;
   /* the language to listen in when nothing says otherwise: what you last wrote */
   function lastLang(messages) {
@@ -228,7 +232,9 @@
      where out.delta(text) streams a reply and out.line(text, who) hands over a
      whole one. A bot host adds: bot: true, who, members, lang, auto,
      mount(el), voice(who, lang), clean(text), tone(start), onPhase(phase),
-     onEnd().                                                             */
+     onEnd(), hangUp(text): true when that asks to end the talk.
+     Any host may add: seat(), the element whose .composer (or [data-talk-seat])
+     the bar replaces; gone(), true once what you were talking in is closed.  */
   const chatHost = {
     title: "Lumina",
     clean: null,
@@ -349,7 +355,7 @@
     else if ((!call.hearMs || call.hearMs < EARLY_FAST_MS) && w.quiet >= EARLY_MS && w.ms >= 350 && (!w.early || (w.early.stale && w.early.over)) && LM.whisper.ready("voice")) {
       const e = w.early = { stale: false, over: false };
       e.got = transcribe(w, call.lang, call.auto);
-      e.got.then(function (got) { e.over = true; if (!e.stale && got.text) { w.pause = turnPause(got.text); setHeard(got.text); } }, function () { e.over = true; });
+      e.got.then(function (got) { e.over = true; if (!e.stale && got.text) { w.pause = pauseFor(got.text); setHeard(got.text); } }, function () { e.over = true; });
     }
   }
 
@@ -501,7 +507,7 @@
     r.interimResults = true;
     const arm = function () {
       clearTimeout(silenceTimer);
-      silenceTimer = setTimeout(function () { if (rec === r && (finalText + interim).trim()) commit((finalText + interim).trim()); }, turnPause(finalText + interim));
+      silenceTimer = setTimeout(function () { if (rec === r && (finalText + interim).trim()) commit((finalText + interim).trim()); }, pauseFor(finalText + interim));
     };
     r.onresult = function (e) {
       interim = "";
@@ -556,6 +562,8 @@
   async function commit(text) {
     stopListening();
     if (!call.on) return;
+    /* "hang up": the talk ends here, and those words go nowhere */
+    if (host.hangUp && host.hangUp(text)) { stop(); return; }
     const turn = ++call.turn;
     setHeard(text);
     /* "speak English" / "พูดภาษาไทย": listen in that from now on */
@@ -570,7 +578,7 @@
     call.streamDone = false;
     let spoken = "";
     const chunker = Chunker(function (s) { spoken += (spoken ? " " : "") + s; say(s); },
-      function () { return t("I've put the code in the chat.", "ฉันใส่โค้ดไว้ในแชตแล้วนะ"); });
+      function () { return host.seat ? t("The code is on the screen.", "โค้ดอยู่บนหน้าจอแล้วนะ") : t("I've put the code in the chat.", "ฉันใส่โค้ดไว้ในแชตแล้วนะ"); });
     const live = function () { return call.on && turn === call.turn; };
     const res = await host.send(text, {
       lang: call.lang,
@@ -661,6 +669,7 @@
         '<div class="vb-controls">' +
           '<button class="vb-btn vb-gear" type="button" aria-label="Voice settings" aria-expanded="false" title="Voice settings">' + ICON_GEAR + '</button>' +
           '<span class="vb-level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' +
+          '<span class="vb-line" aria-hidden="true">' + "<i></i>".repeat(LINE_BARS) + "</span>" +
           '<button class="vb-btn vb-mute" type="button" aria-pressed="false" aria-label="Mute" title="Mute (M)">' + ICON_MIC + '</button>' +
           '<button class="vb-btn vb-end" type="button" aria-label="End voice chat" title="End (Esc)">' + ICON_END + '</button>' +
         '</div>' +
@@ -686,6 +695,7 @@
       notice: root.querySelector(".vb-notice"),
       heard: root.querySelector(".vb-heard"),
       level: root.querySelector(".vb-level"),
+      line: Array.from(root.querySelectorAll(".vb-line i")),
       mute: root.querySelector(".vb-mute"),
       end: root.querySelector(".vb-end"),
       gear: root.querySelector(".vb-gear"),
@@ -814,9 +824,29 @@
     return browserSttOk() ? "browser" : "whisper";
   }
 
+  /* Lumina Bot: how loud you are, right now on the right and the last two
+     seconds running off to the left. The microphone's own level, on a scale
+     like the ear's: -52 dB (a quiet room) is a dot, -12 dB (close and loud)
+     the full height. Flat while you're muted or someone else has the turn. */
+  const LINE_BARS = 32, LINE_MS = 60;
+  let lineAt = 0, linePeak = 0, lineLevels = [];
+  function loudness(rms) { return Math.min(1, Math.max(0, (20 * Math.log10(Math.max(rms, 1e-6)) + 52) / 40)); }
+  function drawLine(now) {
+    const live = call.phase === "listening" && audio && !call.muted;
+    if (live) linePeak = Math.max(linePeak, audio.level);
+    if (now - lineAt < LINE_MS) return;
+    lineAt = now;
+    lineLevels.push(live ? loudness(linePeak) : 0);
+    linePeak = 0;
+    if (lineLevels.length > LINE_BARS) lineLevels.shift();
+    const off = LINE_BARS - lineLevels.length;
+    els.line.forEach(function (b, i) { b.style.transform = "scaleY(" + (0.12 + 0.88 * (lineLevels[i - off] || 0)).toFixed(3) + ")"; });
+  }
+
   function animate() {
     raf = requestAnimationFrame(animate);
     if (!els.root) return;
+    if (host.bot) drawLine(performance.now());
     let lvl = 0;
     if (call.phase === "listening" && audio && !call.muted) lvl = Math.min(1, audio.level * 12);
     else if (call.phase === "speaking") lvl = 0.35 + 0.25 * Math.sin(performance.now() / 140) * Math.sin(performance.now() / 370);
@@ -840,7 +870,7 @@
 
   /* where the message box lives: the bar goes just above it */
   function seatOf() {
-    return document.getElementById(host.bot ? "bot-composer-area" : "composer-area");
+    return host.seat ? host.seat() : document.getElementById(host.bot ? "bot-composer-area" : "composer-area");
   }
 
   /* h: a bot host (js/bot.js); none for Lumina's own chat */
@@ -848,7 +878,8 @@
     if (call.on) return;
     if (dictation) dictation.stop();
     host = h || chatHost;
-    if (!host.bot && (!LM.chat || !LM.chat.sendText)) return;
+    const chat = host === chatHost;
+    if (chat && (!LM.chat || !LM.chat.sendText)) return;
     if (host.busy()) { LM.ui.toast("Wait for the current reply to finish first.", "warn"); return; }
     const seat = seatOf();
     if (!seat) return;
@@ -857,14 +888,14 @@
     call.on = true;
     call.muted = false;
     const two = String(navigator.language || "en").slice(0, 2);
-    call.lang = host.lang || lastLang(!host.bot && LM.chat.conversation && LM.chat.conversation.messages) || p.lang || defaultLang();
+    call.lang = host.lang || lastLang(chat && LM.chat.conversation && LM.chat.conversation.messages) || p.lang || defaultLang();
     /* Whisper can tell Thai from English by itself */
     call.auto = host.auto !== undefined ? !!host.auto : two === "en" || two === "th";
     call.who = host.who || "";
     call.engine = engineFor(p);
     call.queue = [];
     call.streamDone = true;
-    call.conv = !host.bot && LM.chat.conversation ? LM.chat.conversation.id : "";
+    call.conv = chat && LM.chat.conversation ? LM.chat.conversation.id : "";
     els.mute.innerHTML = ICON_MIC;
     els.mute.setAttribute("aria-pressed", "false");
     els.mute.setAttribute("aria-label", "Mute");
@@ -877,9 +908,10 @@
     els.root.setAttribute("aria-label", "Voice chat with " + host.title);
     setHeard("");
     els.notice.hidden = true;
+    lineLevels = []; linePeak = 0;
     /* the character; js/bot.js draws and moves its own companions */
     if (host.mount) host.mount(els.face); else lumi(els.face);
-    seat.insertBefore(els.root, seat.querySelector(".composer"));
+    seat.insertBefore(els.root, seat.querySelector(".composer, [data-talk-seat]"));
     seat.classList.add("talking");
     els.root.hidden = false;
     document.body.classList.add("voice-on");
@@ -890,7 +922,8 @@
     /* it ends itself once it's out of sight: another page, chat or companion */
     ticker = setInterval(function () {
       if (!els.root.offsetParent) { stop(); return; }
-      if (!host.bot && LM.chat.conversation) {
+      if (host.gone && host.gone()) { stop(); return; }
+      if (chat && LM.chat.conversation) {
         if (!call.conv && LM.chat.conversation.messages.length) call.conv = LM.chat.conversation.id;
         else if (call.conv && LM.chat.conversation.id !== call.conv) stop();
       }
@@ -1033,11 +1066,15 @@
         .sort(function (a, b) { return voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name); });
     },
     voiceScore: voiceScore,
+    /* the voice and speed picked in the settings here, for reading aloud */
+    pick: function (lang) { const p = prefs(); return { voice: pickVoice(lang, p), rate: +p.speed || 1 }; },
     notice: note,
+    th: function () { return call.lang.slice(0, 2) === "th"; },
     /* exposed for tests */
     _hear: hear,
     _Chunker: Chunker,
     _speakable: speakable,
+    _loudness: loudness,
     _requestedLanguage: requestedLanguage
   };
 })();

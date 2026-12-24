@@ -4,9 +4,10 @@ import Observation
 /// A voice call with Lumi inside the chat, all on the phone (a slimmer
 /// version of ios-bot/LuminaBot/Core/VoiceCall.swift): Listener turns what
 /// you say into text, it goes into the chat like any message, and the phone
-/// reads the reply: English in one of Lumina's natural voices (CloudVoice),
+/// reads the reply: English and Thai in Lumina's natural voices (CloudVoice),
 /// the rest in the phone's, each stretch in a voice for its own language. A
 /// pause ends your turn (TurnPause); tapping Lumi while it talks cuts it off.
+/// The chat and Lumina Code (CodeView) both talk through this.
 @MainActor
 @Observable
 final class LumiCall: NSObject {
@@ -47,6 +48,11 @@ final class LumiCall: NSObject {
     /// Parts of the reply still to be read (Thai and English are read as
     /// separate parts, each in its own voice).
     @ObservationIgnored private var unread = 0
+    /// Lumina Code said something while it's still working (`notice`): the
+    /// call goes back to waiting, not to listening. `after` is the reply, when
+    /// it came before the notice was read out.
+    @ObservationIgnored private var working = false
+    @ObservationIgnored private var after: String?
 
     init(language: String) {
         self.language = language
@@ -61,6 +67,10 @@ final class LumiCall: NSObject {
             heard = "What should I cook tonight with eggs and rice"
         case "call-demo":
             phase = .starting
+        case "code-talk":
+            phase = .speaking
+            heard = "Write me a debounce function"
+            saying = "Here's a small debounce. The code is on the screen. It waits until you stop typing, then runs once."
         default:
             phase = .speaking
             heard = "What should I cook tonight with eggs and rice?"
@@ -105,12 +115,15 @@ final class LumiCall: NSObject {
             return
         }
         startedAt = Date()
+        CloudVoice.warm(VoiceLanguage.listening(preferred: language).map { String($0.prefix(2)) }
+            .filter { Self.natural($0) != nil })
         listen()
     }
 
     func end() {
         guard phase != .ended else { return }
         phase = .ended
+        after = nil
         stopListening()
         synth.stopSpeaking(at: .immediate)
         cloud.stop()
@@ -178,7 +191,20 @@ final class LumiCall: NSObject {
 
     /// The reply arrived (or failed): read it out, then listen again.
     func reply(_ text: String) {
+        if phase == .speaking, working { after = text; return }
         guard phase == .thinking else { return }
+        working = false
+        say(text)
+    }
+
+    /// Something to say while the reply is still being made.
+    func notice(_ text: String) {
+        guard phase == .thinking else { return }
+        working = true
+        say(text)
+    }
+
+    private func say(_ text: String) {
         let spoken = Self.speakable(text)
         guard !spoken.isEmpty else { listen(); return }
         saying = spoken
@@ -188,14 +214,12 @@ final class LumiCall: NSObject {
         // The loudspeaker, unless headphones or a car are connected.
         if outs.isEmpty || outs.contains(.builtInReceiver) { try? s.overrideOutputAudioPort(.speaker) }
         let parts = SpeechLanguages.segments(spoken, languages: VoiceLanguage.listening(preferred: language))
-        // English goes in a natural voice; if the server can't, the phone
-        // reads what's left.
-        if let token, !DemoMode.isOn, let voice = Self.natural, CloudVoice.canRead(spoken),
-           parts.allSatisfy({ $0.lang == "en" }) {
+        // In natural voices; if the server can't, the phone reads what's left.
+        if let token, !DemoMode.isOn, let lines = CloudVoice.lines(parts, voice: Self.natural) {
             unread = 1
-            cloud.speak(spoken, voice: voice, speed: 1, volume: 1, token: token) { [weak self] rest in
+            cloud.speak(lines, speed: 1, volume: 1, token: token) { [weak self] rest in
                 guard let self, self.phase == .speaking else { return }
-                if rest.isEmpty { self.doneUtterance() } else { self.speakOnPhone([(rest, "en")]) }
+                if rest.isEmpty { self.doneUtterance() } else { self.speakOnPhone(rest.map { ($0.text, $0.voice.lang) }) }
             }
             return
         }
@@ -216,12 +240,21 @@ final class LumiCall: NSObject {
         guard phase == .speaking else { return }
         synth.stopSpeaking(at: .immediate)
         cloud.stop()
-        listen()
+        if working { stillWorking() } else { listen() }
     }
 
     fileprivate func doneUtterance() {
         unread -= 1
-        if unread <= 0, phase == .speaking { listen() }
+        guard unread <= 0, phase == .speaking else { return }
+        if working { stillWorking() } else { listen() }
+    }
+
+    /// The notice was read out: back to waiting, or on to the reply.
+    private func stillWorking() {
+        phase = .thinking
+        guard let text = after else { return }
+        after = nil
+        reply(text)
     }
 
     /// Lumi's voice: soft, a touch slower and brighter.
@@ -239,8 +272,11 @@ final class LumiCall: NSObject {
     nonisolated static func chosenVoice(_ lang: String) -> String? { UserDefaults.standard.string(forKey: chosenKey(lang)) }
     nonisolated static func choose(_ id: String?, lang: String) { UserDefaults.standard.set(id, forKey: chosenKey(lang)) }
 
-    /// The natural voice Lumi reads English in, unless a phone voice is picked.
-    static var natural: CloudVoice.Voice? { CloudVoice.voice(choice: chosenVoice("en"), index: 0) }
+    /// The natural voice Lumi reads a language in, or nil when the phone reads
+    /// it: another language, or a phone voice was picked.
+    static func natural(_ lang: String) -> CloudVoice.Voice? {
+        CloudVoice.voice(choice: chosenVoice(lang), index: 0, lang: lang)
+    }
 
     /// The best real voice on the phone for a language. The old Mac voices
     /// (Fred, Albert...) and novelty voices sound robotic, so they go last.

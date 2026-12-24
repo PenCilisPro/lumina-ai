@@ -17,7 +17,7 @@ const RATE = 24000;
 const MAX = 480;            /* sounds the voice takes in one go (its limit is 510) */
 const port = process.parentPort;
 const lists = {}, voices = {}, sessions = {};
-let files = {}, one = false, vocab = null, ort = null;
+let files = {}, one = false, vocab = null, ort = null, tuning = null;
 
 function list(name) {
   if (!lists[name]) {
@@ -33,10 +33,11 @@ function half(h) {
    it sounds, the rest how it talks (pitch, pace, melody).
    English "dawn": two voices averaged, warm and easy.
    Thai: the Thai voice (som) is the only one trained, so the others lean it
-   towards an English voice by these two amounts. Checked by having Whisper
-   read them back: as clear as som's own. */
+   towards an English voice by these two amounts. Picked from a dozen mixes by
+   a model that scores how natural speech sounds, and checked by having
+   Whisper read them back: as clear as som's own, or clearer. */
 const BLENDS = { dawn: [["af_heart", 0.6], ["bf_emma", 0.4]] };
-const THAI = { mali: ["af_bella", 0.5, 0.6], fah: ["am_michael", 0.5, 0.6], tawan: ["am_michael", 0.5, 1], nont: ["am_puck", 0.5, 1] };
+const THAI = { mali: ["af_heart", 0.5, 0.5], fah: ["am_michael", 0.5, 0.6], tawan: ["am_fenrir", 0.4, 0.6], nont: ["am_puck", 0.5, 0.7] };
 
 /* 510 rows of 256: which row depends on how much is said */
 function voice(name) {
@@ -67,7 +68,7 @@ async function session(lang) {
   if (!sessions[lang]) {
     ort = ort || require("onnxruntime-node");
     if (one) for (const l of Object.keys(sessions)) { const s = sessions[l]; delete sessions[l]; await (await s).release(); }
-    sessions[lang] = ort.InferenceSession.create(files[lang], {
+    sessions[lang] = ort.InferenceSession.create(files[lang], tuning || {
       /* its memory is handed back after every sentence instead of being kept */
       enableCpuMemArena: false, enableMemPattern: false,
       intraOpNumThreads: Math.max(1, Math.min(4, Math.round(os.cpus().length * 0.6)))
@@ -185,4 +186,4 @@ if (port) port.on("message", function (e) {
   if (m.act === "say") line = line.then(function () { return say(m); });
 });
 
-module.exports = { plan: plan, trim: trim, speak: speak, _files: function (f) { files = f; }, _voice: voice, THAI: Object.keys(THAI), BLENDS: Object.keys(BLENDS) };
+module.exports = { plan: plan, trim: trim, speak: speak, session: session, _files: function (f, t) { files = f; tuning = t || null; }, _voice: voice, THAI: Object.keys(THAI), BLENDS: Object.keys(BLENDS) };

@@ -3,88 +3,27 @@ import SafariServices
 import UIKit
 import UniformTypeIdentifiers
 
-/// Where Lumina Code's + sheet can go.
+/// Pages shared by Lumina Code's + menu and Library.
 enum CodeAddRoute: Hashable { case connectors, skills, market, images }
 
-/// Lumina Code's + sheet: Camera, Photos and Files, then Connectors and
-/// Skills, like the + menu in Lumina Code on the desktop app. Picking a
-/// source closes the sheet and hands the choice back through `onPick`,
-/// because iOS opens a picker only once the sheet has gone.
-struct CodeAddSheet: View {
-    @Environment(AuthService.self) private var auth
-    @Environment(AppSettings.self) private var settings
-    @Environment(AccountState.self) private var account
-    @Environment(SkillStore.self) private var skills
-    @Environment(ConnectorStore.self) private var connectors
+/// Connectors or Skills, from Lumina Code's + menu (CodeAttachMenu).
+struct CodeToolsSheet: View {
     @Environment(\.dismiss) private var dismiss
-
-    let imagesFull: Bool
-    let filesFull: Bool
-    let onPick: (AttachSource) -> Void
-
-    @State private var path: [CodeAddRoute]
-
-    init(imagesFull: Bool, filesFull: Bool, onPick: @escaping (AttachSource) -> Void) {
-        self.imagesFull = imagesFull
-        self.filesFull = filesFull
-        self.onPick = onPick
-        var start: [CodeAddRoute] = []
-        switch DemoMode.screen {
-        case "code-connectors": start = [.connectors]
-        case "code-skills": start = [.skills]
-        case "code-market": start = [.skills, .market]
-        default: break
-        }
-        _path = State(initialValue: start)
-    }
-
-    private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
+    let start: CodeAddRoute
+    @State private var path: [CodeAddRoute] = DemoMode.screen == "code-market" ? [.market] : []
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    HStack(spacing: 10) {
-                        if hasCamera { tile("Camera", icon: "camera", disabled: imagesFull) { onPick(.camera) } }
-                        tile("Photos", icon: "photo.on.rectangle", disabled: imagesFull) { onPick(.photos) }
-                        tile("Files", icon: "paperclip", disabled: filesFull) { onPick(.files) }
-                    }
-                    ToolCard {
-                        NavigationLink(value: CodeAddRoute.connectors) { connectorsRow }
-                            .buttonStyle(.plain)
-                        ToolDivider()
-                        NavigationLink(value: CodeAddRoute.skills) {
-                            ToolRow(title: "Skills", icon: "square.stack.3d.up",
-                                    detail: skills.get(settings.codeSkill)?.name ?? String(localized: "None"), chevron: true)
-                        }
-                        .buttonStyle(.plain)
+            page(start)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { dismiss() } label: { Icon("xmark", size: 17) }
+                            .accessibilityLabel("Close")
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .padding(.bottom, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .background(Theme.background)
-            .navigationTitle("Add to session")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Icon("xmark", size: 17) }
-                        .accessibilityLabel("Close")
-                }
-            }
-            .navigationDestination(for: CodeAddRoute.self) { route in
-                switch route {
-                case .connectors: CodeConnectorsView()
-                case .skills: CodeSkillsView()
-                case .market: SkillMarketView()
-                case .images: LibraryImagesView()
-                }
-            }
+                .navigationDestination(for: CodeAddRoute.self) { page($0) }
         }
-        .task { await connectors.load(auth: auth) }
-        .presentationDetents(DemoMode.isOn && DemoMode.screen != "code-add" ? [.large] : [.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(28)
         .presentationBackground(Theme.background)
@@ -92,48 +31,13 @@ struct CodeAddSheet: View {
         .tint(Theme.accent)
     }
 
-    private var connectorsRow: some View {
-        HStack(spacing: 12) {
-            Icon("square.grid.2x2", size: 19).foregroundStyle(Theme.textSecondary).frame(width: 24)
-            Text("Connectors").font(.system(size: 16)).foregroundStyle(Theme.text)
-            Spacer(minLength: 8)
-            let on = connectors.connected
-            if !on.isEmpty {
-                HStack(spacing: -7) {
-                    ForEach(on.prefix(4)) { info in
-                        ConnectorLogo(info: info, size: 24)
-                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Theme.surface, lineWidth: 2))
-                    }
-                }
-                Text(verbatim: settings.codeConnectors && account.canUse(space: "connectors")
-                     ? String(localized: "On") : String(localized: "Off"))
-                    .font(.system(size: 15)).foregroundStyle(Theme.muted)
-            } else {
-                Text("Add").font(.system(size: 15)).foregroundStyle(Theme.muted)
-            }
-            Icon("chevron.right", size: 14).foregroundStyle(Theme.muted)
+    @ViewBuilder private func page(_ route: CodeAddRoute) -> some View {
+        switch route {
+        case .connectors: CodeConnectorsView()
+        case .skills: CodeSkillsView()
+        case .market: SkillMarketView()
+        case .images: LibraryImagesView()
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 54)
-        .contentShape(Rectangle())
-    }
-
-    private func tile(_ title: LocalizedStringKey, icon: String, disabled: Bool,
-                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Icon(icon, size: 22).frame(height: 26)
-                Text(title).font(.system(size: 14, weight: .medium))
-            }
-            .foregroundStyle(Theme.text)
-            .frame(maxWidth: .infinity)
-            .frame(height: 84)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(disabled)
-        .opacity(disabled ? 0.4 : 1)
     }
 }
 

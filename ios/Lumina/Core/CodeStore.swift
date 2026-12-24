@@ -77,6 +77,14 @@ final class CodeStore {
         }
         let active = UserDefaults.standard.string(forKey: "code.active") ?? ""
         if let s = sessions.first(where: { $0.id == active }) { current = s }
+        // Screenshot mode: a finished session.
+        if DemoMode.screen == "code-chat" || DemoMode.screen == "code-talk" {
+            current = Self.blank()
+            current.messages = [
+                ChatMessage(role: .user, content: "Write me a debounce function"),
+                ChatMessage(role: .assistant, content: "Here's a small debounce:\n\n```js\nconst debounce = (fn, ms = 250) => {\n  let t;\n  return (...a) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...a), ms);\n  };\n};\n```\n\nIt waits until you stop typing, then runs once.")
+            ]
+        }
         if DemoMode.screen == "code-vm" || DemoMode.screen == "code-vm-screen" { showVMDemo() }
     }
 
@@ -235,14 +243,18 @@ final class CodeStore {
         sys("Switched to \(CodeModel.key(key).name).")
     }
 
+    /// Added when you're talking instead of typing (js/code.js, TALK_PROMPT).
+    static let talkPrompt = "The user is talking with you out loud and your reply is read aloud. Say what you did or found in one to four short spoken sentences, with no markdown, lists or tables around them. "
+        + "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question."
+
     /// `skill` is the skill that's on (its instructions go first, as a
     /// system message, like js/code.js); `connectors` lets the server read
     /// from the user's connected apps.
     func send(_ text: String, attachments: [Attachment], settings: AppSettings,
               auth: AuthService, account: AccountState,
-              skill: InstalledSkill? = nil, connectors: Bool = false) {
+              skill: InstalledSkill? = nil, connectors: Bool = false, talking: Bool = false) {
         guard !generating else { return }
-        if text.hasPrefix("/") { command(text, settings: settings, auth: auth); return }
+        if text.hasPrefix("/"), !talking { command(text, settings: settings, auth: auth); return }
         current.messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
         save()
         screenAllowedThisTurn = false
@@ -252,6 +264,7 @@ final class CodeStore {
             $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
         }.suffix(LuminaConfig.contextMessages)
         var payload = AttachmentStore.buildMessages(Array(history))
+        if talking { payload.insert(["role": "system", "content": Self.talkPrompt], at: 0) }
         if let skill { payload.insert(["role": "system", "content": SkillStore.prompt(for: skill)], at: 0) }
         if let via = AttachmentStore.describeReaders(current.messages.last, payload: payload) { sys(via) }
 
