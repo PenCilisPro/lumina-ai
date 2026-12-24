@@ -202,7 +202,7 @@ enum FileTest {
         var m = await say("make a pdf of the tokyo plan", ReplyResult(text: "Hakone's on the clear day.\n[[file: tokyo-plan.pdf]]\n\(DemoMode.planPDF)\n[[/file]]"))
         check("a PDF is made", m.made?.first?.name == "tokyo-plan.pdf" && m.made?.first?.kind == .pdf && m.error == nil, m)
         check("the message is only the message", m.text == "Hakone's on the clear day." && !m.raw.contains("Senso-ji"), m.text)
-        let words = await pdfText(m.made?.first)
+        let words = await pdfText(m.made?.first).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         check("the PDF has the words in it", words.contains("Three days in Tokyo") && words.contains("Ramen in Ueno"), words)
         let drawn = await DocPDF.draw(DocsJS.html(kind: "pdf", source: DemoMode.studyDOCX, name: "a.pdf") ?? "").flatMap { PDFDocument(data: $0) }
         check("drawn as a page, with its chart", (drawn?.pageCount ?? 0) >= 1 && drawn?.string?.contains("2B") == true, drawn?.string ?? "nothing")

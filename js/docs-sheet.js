@@ -271,7 +271,17 @@
     return sheets;
   }
 
-  function booked(source, name) { return calc(sheetsOf(source, name).map(sheetFrom)); }
+  /* one column, one way of writing numbers: 3,000 beside 14,000, not 3000 */
+  function evenly(sheets) {
+    sheets.forEach(function (s) {
+      for (let c = 0; c < s.cols; c++) {
+        const col = s.cells.map(function (r) { return r[c]; }).filter(function (q) { return q && q.fmt === "int" && typeof q.v === "number"; });
+        if (col.some(function (q) { return Math.abs(q.v) >= 10000; })) col.forEach(function (q) { q.fmt = "sep"; });
+      }
+    });
+    return sheets;
+  }
+  function booked(source, name) { return evenly(calc(sheetsOf(source, name).map(sheetFrom))); }
 
   /* ================= how a cell reads ================= */
 

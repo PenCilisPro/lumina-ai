@@ -140,6 +140,11 @@ test("a chart keeps to its numbers", function () {
   assert.match(x["xl/charts/chart1.xml"].toString("utf8"), /'?x?'?!\$B\$2:\$B\$3</, "the total isn't a bar");
 });
 
+test("a column writes its numbers one way", function () {
+  const h = D.html("xlsx", "| Item | Price | Year |\n|---|---|---|\n| A | 14000 | 2026 |\n| B | 3000 | 2027 |\n| Sum | =SUM(above) | |", { name: "a.xlsx" });
+  assert.ok(/>3,000</.test(h) && />17,000</.test(h) && />2026</.test(h), h.slice(-900));
+});
+
 test("the iPhone app carries the same files", function (t) {
   const dir = path.join(__dirname, "../ios-bot/LuminaBot/Resources");
   const files = ["docs.js", "docs-sheet.js", "docs-files.js", "bot-files.js"];

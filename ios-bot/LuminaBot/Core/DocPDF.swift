@@ -9,7 +9,10 @@ final class DocPDF: NSObject, WKNavigationDelegate {
     private var loaded: CheckedContinuation<Bool, Never>?
 
     /// nil when it couldn't be drawn (PDFMaker is the way back).
-    static func draw(_ html: String) async -> Data? {
+    static func draw(_ page: String) async -> Data? {
+        // iOS's own font keeps Thai readable for search and copying in the
+        // PDF; with others its letters look right but come out as nonsense.
+        let html = page.replacingOccurrences(of: "</head>", with: "<style>body{font-family:-apple-system,'Helvetica Neue',sans-serif}</style></head>")
         let wide = html.contains("@page{size:A4 landscape")
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
