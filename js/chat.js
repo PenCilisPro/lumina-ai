@@ -250,7 +250,7 @@
 
     if (msg.content) {
       /* a spoken reply may end in to-do markers (js/voice.js): they're never shown */
-      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content);
+      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content, { streaming: !!msg.streaming });
     }
     if (msg.notes && msg.notes.length) {
       html += '<div class="msg-tasks" data-no-i18n>' + msg.notes.map(function (n) {
@@ -305,7 +305,7 @@
      restarting or popping in.                                         */
   const FADE_MS = 650;
   const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
-  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .reply-wait, .katex-mathml";
+  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .reply-wait, .math, .study";
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fadeNewText(contentEl, msg) {

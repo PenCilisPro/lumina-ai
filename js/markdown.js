@@ -1,7 +1,9 @@
 /* Lumina AI — Markdown renderer + lightweight syntax highlighter.
    Self-contained (no external libraries): works offline, escapes all raw
    HTML in the source text, and renders headings, lists, tables, quotes,
-   links, images, inline code and fenced code blocks with highlighting. */
+   links, images, inline code and fenced code blocks with highlighting.
+   Formulas are found here and drawn by js/math.js; ```cards and ```quiz
+   blocks are drawn by js/study.js.                                      */
 (function () {
   "use strict";
   window.LM = window.LM || {};
@@ -220,6 +222,8 @@
 
   function codeBlockHtml(block) {
     const lang = block.lang || "";
+    if (LM.study && cur.opts.study !== false && LM.study.is(lang)) return LM.study.html(lang, block.code, !block.closed && !!cur.opts.streaming);
+    if (lang === "math" || lang === "katex") return '<p>' + mathHtml(block.code.trim(), true, block.code) + "</p>";
     return (
       '<div class="code-block" data-lang="' + esc(lang) + '">' +
         '<div class="code-head">' +
@@ -231,9 +235,123 @@
     );
   }
 
+  /* ---------------- formulas ----------------
+     They are taken out before anything else is parsed, so an underscore, a
+     star or a "|" inside one is never read as formatting or a table cell.
+     Each leaves a mark: \u0001M<n>\u0001 in a line, \u0001D<n>\u0001 on its own. */
+  const MARK = /\u0001([MDP])(\d+)\u0001/g;
+  const DISPLAY_LINE = /^\s*\u0001[DP]\d+\u0001[.,;:]?\s*$/;
+  const MAX_TEX = 6000;
+  const ENV = /^\\begin\{((?:equation|align|aligned|alignat|gather|gathered|multline|cases|split|array|[pbvBV]?matrix)\*?)\}/;
+
+  function mathHtml(tex, display, raw) {
+    return LM.math ? LM.math.html(tex, display, raw) : esc(raw);
+  }
+
+  /* Is it a formula, or just brackets or two prices? `dollar`: between
+     single $ signs, where a mistake is easy, so it has to look the part. */
+  function looksMath(c, dollar, display) {
+    const bare = c.replace(/\\(?:text|textbf|textit|mathrm|operatorname)\s*\{[^{}]*\}/g, "\\x");
+    if (!bare.trim()) return false;
+    if (/[^\u0000-\u024F\u0370-\u03FF\u2000-\u2BFF]/.test(bare) && !/\\[A-Za-z]/.test(bare)) return false; /* Thai, Chinese… words */
+    const plain = bare.replace(/\\[A-Za-z]+/g, " ");
+    const symbols = /\\[A-Za-z]|[\^_=<>≤≥≠±×÷√∑∫]/.test(bare);
+    if (!symbols && /[A-Za-z]{3,}/.test(plain) && !/^[A-Z]{3,4}$/.test(plain.trim())) return false;
+    if (!dollar) return symbols || /[A-Za-z0-9]/.test(plain) && !(display && /^\s*\d{1,3}\s*$/.test(plain));   /* "\[1\]" is a source */
+    if (/[\u0E3F€£¥]/.test(bare)) return false;
+    if (/[-+*/=,:;(|]$/.test(c) && !/\\[|,:;]$/.test(c)) return false;     /* "$5/$6", "$a|$b" */
+    if (/[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(plain)) return false;            /* "5 to the shop and 6" */
+    return symbols || /^[A-Za-z]'?$|^[A-Z]{2,4}$|^-?\d+(?:[.,]\d+)?%?$/.test(c) ||
+      (/^[\w\s.,'()+\-*/!|]+$/.test(c) && /[A-Za-z(]/.test(c) && /[+\-*/()!|]/.test(c));
+  }
+
+  function takeMath(text) {
+    if (!/[$\\]/.test(text)) return text;
+    const list = cur.math, streaming = !!cur.opts.streaming, dollars = cur.opts.dollars !== false;
+    let out = "", i = 0;
+    const lineStart = function () { return out.slice(out.lastIndexOf("\n") + 1); };
+    const add = function (tex, display, raw) {
+      if (/^\s*>/.test(lineStart())) tex = tex.replace(/\n\s*>\s?/g, "\n");   /* inside a quote */
+      list.push({ tex: tex.trim(), raw: raw });
+      out += "\u0001" + (display ? "D" : "M") + (list.length - 1) + "\u0001";
+    };
+    /* the end hasn't arrived yet: a quiet "…" instead of half a formula's source */
+    const wait = function (display) {
+      list.push({ raw: text.slice(i) });
+      out += (display && lineStart().trim() ? "\n" : "") + "\u0001P" + (list.length - 1) + "\u0001";
+      i = text.length;
+    };
+    const within = function (end) { return end >= 0 && end - i <= MAX_TEX && text.slice(i, end).indexOf("\u0001") < 0; };
+
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === "`") {                                     /* code stays code */
+        const run = /^`+/.exec(text.slice(i))[0];
+        let j = i + run.length;
+        for (;;) {
+          j = text.indexOf(run, j);
+          if (j < 0 || text[j + run.length] !== "`" && text[j - 1] !== "`") break;
+          while (text[j] === "`") j++;
+        }
+        const end = j < 0 || text.slice(i, j).indexOf("\n\n") >= 0 ? i + run.length : j + run.length;
+        out += text.slice(i, end); i = end;
+        continue;
+      }
+      if (ch === "\\") {
+        const next = text[i + 1];
+        if (next === "$") { out += dollars ? "$" : "\\$"; i += 2; continue; }
+        if (next === "\\") { out += "\\\\"; i += 2; continue; }
+        if (next === "[" || next === "(") {
+          const display = next === "[";
+          const end = text.indexOf(display ? "\\]" : "\\)", i + 2);
+          const body = end < 0 ? text.slice(i + 2) : text.slice(i + 2, end);
+          if (within(end) && (display || body.indexOf("\n\n") < 0)) {
+            if (looksMath(body, false, display)) add(body, display, text.slice(i, end + 2));
+            else out += (display ? "[" : "(") + body + (display ? "]" : ")");
+            i = end + 2; continue;
+          }
+          if (end < 0 && streaming && body.indexOf("\u0001") < 0 && body.length < MAX_TEX && (display || body.indexOf("\n\n") < 0)) { wait(display); break; }
+        }
+        const env = ENV.exec(text.slice(i, i + 40));
+        if (env) {
+          const close = "\\end{" + env[1] + "}", at = text.indexOf(close, i);
+          if (within(at)) { const raw = text.slice(i, at + close.length); add(raw, true, raw); i = at + close.length; continue; }
+          if (at < 0 && streaming) { wait(true); break; }
+        }
+        out += ch; i++;
+        continue;
+      }
+      if (ch === "$" && text[i + 1] === "$") {
+        const end = text.indexOf("$$", i + 2), body = end < 0 ? text.slice(i + 2) : text.slice(i + 2, end);
+        if (within(end) && looksMath(body, false, true)) { add(body, true, text.slice(i, end + 2)); i = end + 2; continue; }
+        if (end < 0 && streaming && !lineStart().replace(/[>\s*+-]|\d+[.)]/g, "") && body.indexOf("\u0001") < 0 && body.length < MAX_TEX) { wait(true); break; }
+        while (text[i] === "$") { out += "$"; i++; }
+        continue;
+      }
+      if (ch === "$" && dollars) {
+        /* the next $ on this line closes it: touching the formula, no digit after */
+        const line = /^[^\n$\\]*(?:\\[^\n][^\n$\\]*)*/.exec(text.slice(i + 1, i + 1 + MAX_TEX))[0];
+        const end = i + 1 + line.length;
+        const opens = line && !/^\s/.test(line);
+        if (opens && text[end] === "$" && !/\s$/.test(line) && !/\d/.test(text[end + 1] || "") && line.indexOf("\u0001") < 0 && looksMath(line, true)) {
+          add(line, false, text.slice(i, end + 1)); i = end + 1; continue;
+        }
+        if (opens && streaming && end >= text.length && /\\[a-z]|[\^_]/i.test(line)) { wait(false); break; }
+      }
+      out += ch; i++;
+    }
+    return out;
+  }
+
   function inline(text) {
     let s = esc(text);
     const codes = [];
+    /* a mark inside an address or a picture's description goes back to what
+       the model wrote: drawn, its quotes would end the attribute */
+    const source = function (t) {
+      return t.replace(MARK, function (m, k, n) { return cur.math[+n] ? esc(cur.math[+n].raw) : ""; })
+        .replace(/\u0001C(\d+)\u0001/g, function (m, n) { return codes[+n]; });
+    };
 
     /* code spans first so their contents are never formatted */
     s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, function (m, ticks, inner) {
@@ -254,10 +372,13 @@
       /(!?\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\))|(https?:\/\/[^\s<>()\[\]{}]+)/g,
       function (m, mdlink, label, url, bare) {
         if (bare) {
+          bare = source(bare);
           if (!isSafeUrl(bare)) return m;
           return '<a href="' + bare + '" target="_blank" rel="noopener noreferrer">' + bare + "</a>";
         }
+        url = source(url);
         if (mdlink.charAt(0) === "!") {
+          label = source(label);
           if (!isSafeUrl(url)) return label || "";
           /* Only inline (data:) and same-site images load by themselves. A
              remote image in a reply is shown as a link instead: loading it
@@ -281,7 +402,11 @@
       return "<code>" + codes[parseInt(i, 10)] + "</code>";
     });
 
-    return s;
+    return s.replace(MARK, function (m, k, n) {
+      const f = cur.math[+n];
+      if (!f) return "";
+      return k === "P" ? '<span class="math-coming">…</span>' : mathHtml(f.tex, k === "D", f.raw);
+    });
   }
 
   function parseTable(lines, i) {
@@ -408,7 +533,7 @@
 
       if (BLOCK_RE.test(line)) {
         const bi = parseInt(line.replace(/[^0-9]/g, ""), 10);
-        html += codeBlockHtml(currentBlocks[bi]);
+        if (cur.blocks[bi]) html += codeBlockHtml(cur.blocks[bi]);
         i++;
         continue;
       }
@@ -436,26 +561,51 @@
         p.push(lines[i]);
         i++;
       }
-      if (p.length) html += "<p>" + p.map(inline).join("<br>") + "</p>";
+      if (p.length) {
+        html += "<p>" + p.map(function (l, k) {
+          /* a formula on its own line brings its own space */
+          return (k && !DISPLAY_LINE.test(l) && !DISPLAY_LINE.test(p[k - 1]) ? "<br>" : "") + inline(l);
+        }).join("") + "</p>";
+      }
       else i++;
     }
     return html;
   }
 
-  let currentBlocks = [];
+  /* what one render() has set aside; a flashcard inside a reply is a render of its own */
+  let cur = { blocks: [], math: [], opts: {} };
 
-  function render(src) {
+  function fresh(opts, work) {
+    const outer = cur;
+    cur = { blocks: [], math: [], opts: opts || {} };
+    try { return work(); } finally { cur = outer; }
+  }
+
+  function tidy(src) { return String(src).replace(/\r\n?/g, "\n").replace(/\u0001/g, ""); }
+
+  /* opts.streaming: the reply is still arriving
+     opts.dollars === false: $ is never a formula (Lumina Code: $HOME)
+     opts.study === false: ```cards and ```quiz stay plain code blocks */
+  function render(src, opts) {
     if (src == null || src === "") return "";
-    currentBlocks = [];
-    let text = String(src).replace(/\r\n?/g, "\n");
-    text = text.replace(/```([^\n`]*)\n?([\s\S]*?)(?:```|$)/g, function (m, info, code) {
-      currentBlocks.push({
-        lang: (info || "").trim().split(/\s+/)[0].toLowerCase(),
-        code: code.replace(/\n$/, "")
+    return fresh(opts, function () {
+      const text = tidy(src).replace(/```([^\n`]*)\n?([\s\S]*?)(```|$)/g, function (m, info, code, end) {
+        cur.blocks.push({
+          lang: (info || "").trim().split(/\s+/)[0].toLowerCase(),
+          code: code.replace(/\n$/, ""),
+          closed: !!end
+        });
+        return "\n\u0001B" + (cur.blocks.length - 1) + "\u0001\n";
       });
-      return "\n\u0001B" + (currentBlocks.length - 1) + "\u0001\n";
+      return renderBlocks(takeMath(text).split("\n"));
     });
-    return renderBlocks(text.split("\n"));
+  }
+
+  /* a line or two with formulas, bold, code and links, but no blocks */
+  function lines(src, opts) {
+    return fresh(opts, function () {
+      return takeMath(tidy(src).trim()).split("\n").map(inline).join("<br>");
+    });
   }
 
   /* first-line plain text, used for auto titles */
@@ -466,5 +616,5 @@
     return line.slice(0, maxLen - 1).trimEnd() + "…";
   }
 
-  LM.markdown = { render: render, highlight: highlight, titleFrom: titleFrom };
+  LM.markdown = { render: render, lines: lines, highlight: highlight, titleFrom: titleFrom };
 })();
