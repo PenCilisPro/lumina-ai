@@ -22,12 +22,29 @@ test("nothing, too much and Thai are turned down", async () => {
   assert.equal((await voices.speak({ text: "สวัสดี" }, "a")).status, 422);
 });
 
-test("sound comes back as 16-bit mono at half the model's rate", () => {
-  const b = voices.wav(Float32Array.from([0.5, 0.5, -1, -1, 2, 2]), 44100);
+test("Thai keeps its letters, and never loses its vowels", () => {
+  assert.equal(voices.cleanThai("**ทำน้ำ** 😊 #1 ที่นี่"), "ทำน้ำ 1 ที่นี่");
+  assert.equal(voices.cleanThai("🎉"), "");
+});
+
+test("sound comes back as 16-bit mono: English at half the model's rate, Thai as it is", () => {
+  const tone = (hz) => Float32Array.from({ length: 8820 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * hz * i / 44100));
+  const loud = (b) => { let m = 0; for (let i = 44 + 400; i < b.length - 400; i += 2) m = Math.max(m, Math.abs(b.readInt16LE(i)) / 32767); return m; };
+  const b = voices.wav(tone(1000), 44100);
   assert.equal(b.toString("ascii", 0, 4), "RIFF");
   assert.equal(b.readUInt32LE(24), 22050);
-  assert.equal(b.length, 44 + 6);
-  assert.deepEqual([b.readInt16LE(44), b.readInt16LE(46), b.readInt16LE(48)], [16384, -32767, 32767]);
+  assert.equal(b.length, 44 + 4410 * 2);
+  assert.ok(Math.abs(loud(b) - 0.5) < 0.01);
+  assert.ok(loud(voices.wav(tone(7000), 44100)) > 0.48, "s and t stay crisp");
+  assert.ok(loud(voices.wav(tone(16000), 44100)) < 0.01, "what doesn't fit is left out, not folded back");
+  const t = voices.wav(Float32Array.from([0.5, -1, 2]), 24000);
+  assert.equal(t.readUInt32LE(24), 24000);
+  assert.deepEqual([t.readInt16LE(44), t.readInt16LE(46), t.readInt16LE(48)], [16384, -32767, 32767]);
+});
+
+test("the Thai voices are ones the desktop app's own voice process knows", () => {
+  const host = require("../desktop/lib/voice/host");
+  voices.THAI_VOICES.forEach((v) => assert.ok(v === "som" || host.THAI.includes(v), v));
 });
 
 test("the website stays within the 12 functions a Hobby deployment may have", () => {

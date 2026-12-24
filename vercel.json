@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "build": {
+    "env": {
+      "VERCEL_SUPPORT_LARGE_FUNCTIONS": "1"
+    }
+  },
   "functions": {
     "api/account/delete.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
@@ -31,7 +36,7 @@
     },
     "api/speak.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/supabase-config.js,js/plans.js,server/voice-model/**}",
+      "includeFiles": "{js/supabase-config.js,js/plans.js,server/voice-model/**,desktop/lib/voice/**}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/*/{darwin,win32,linux/arm64}/**"
     },
     "api/usage.js": {
