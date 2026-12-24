@@ -8,7 +8,7 @@ import WebKit
 struct MadeFileCard: View {
     let file: MadeFile
     @State private var url: URL?
-    /// Open in Quick Look (PDFs and spreadsheets)…
+    /// Open in Quick Look (PDFs)…
     @State private var preview: URL?
     /// …or in the app's own reader (everything else).
     @State private var reading = false
@@ -68,7 +68,7 @@ struct MadeFileCard: View {
 
     private func open() {
         url = file.url()
-        if file.kind == .pdf || file.ext == "csv" { preview = url } else { reading = true }
+        if file.kind == .pdf { preview = url } else { reading = true }
     }
 
     private var icon: String {
@@ -82,7 +82,7 @@ struct MadeFileCard: View {
     }
 }
 
-/// Text, code and web pages. A web page runs shut in: what a model wrote can
+/// Spreadsheets, text, code and web pages. A web page runs shut in: what a model wrote can
 /// use its own styles and scripts, but can't load or send anything.
 struct MadeFileReader: View {
     let file: MadeFile
@@ -94,6 +94,8 @@ struct MadeFileReader: View {
             Group {
                 if ["html", "htm"].contains(file.ext) {
                     ClosedWebPage(html: file.source).ignoresSafeArea(edges: .bottom)
+                } else if ["csv", "tsv"].contains(file.ext) {
+                    CSVTable(file: file)
                 } else {
                     ScrollView {
                         Text(verbatim: file.source)
@@ -116,29 +118,116 @@ struct MadeFileReader: View {
     }
 }
 
-private struct ClosedWebPage: UIViewRepresentable {
+/// A spreadsheet as a table. (iOS's own preview shows one the size of a stamp.)
+struct CSVTable: View {
+    let file: MadeFile
+    /// A longer one still has every row in the file itself.
+    static let most = 300
+
+    var body: some View {
+        let all = Self.rows(file.source, separator: file.ext == "tsv" ? "\t" : ",")
+        let rows = Array(all.prefix(Self.most))
+        let columns = rows.map(\.count).max() ?? 0
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                        ForEach(rows.indices, id: \.self) { r in
+                            GridRow {
+                                ForEach(0..<columns, id: \.self) { c in
+                                    Text(verbatim: c < rows[r].count ? rows[r][c] : "")
+                                        .font(.system(size: 15, weight: r == 0 ? .semibold : .regular))
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 10)
+                                        .frame(maxWidth: 280, maxHeight: .infinity, alignment: .leading)
+                                        .background(r == 0 ? Theme.elevated : .clear)
+                                }
+                            }
+                            if r < rows.count - 1 {
+                                Rectangle().fill(Theme.edge).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                            }
+                        }
+                    }
+                    .card(radius: 14)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(16)
+                }
+                if all.count > rows.count {
+                    Text("The first \(rows.count) of \(all.count) rows. The file has them all.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .padding(.horizontal, 18)
+                }
+            }
+        }
+        .foregroundStyle(Theme.text)
+        .background(Theme.background)
+    }
+
+    /// Rows and cells, with "quoted, cells" and doubled quotes read right.
+    static func rows(_ text: String, separator: Character = ",") -> [[String]] {
+        var rows: [[String]] = [], row: [String] = [], cell = "", quoted = false
+        var chars = Array(text)
+        if chars.first == "\u{FEFF}" { chars.removeFirst() }
+        var i = 0
+        func endRow() {
+            row.append(cell)
+            if row.contains(where: { !$0.isEmpty }) { rows.append(row) }
+            row = []
+            cell = ""
+        }
+        while i < chars.count {
+            let c = chars[i]
+            if quoted {
+                if c != "\"" { cell.append(c) }
+                else if i + 1 < chars.count, chars[i + 1] == "\"" { cell.append(c); i += 1 }
+                else { quoted = false }
+            } else if c == "\"", cell.isEmpty { quoted = true }
+            else if c == separator { row.append(cell); cell = "" }
+            else if c.isNewline { endRow() }
+            else { cell.append(c) }
+            i += 1
+        }
+        endRow()
+        return rows
+    }
+}
+
+/// A web page shut in (see MadeFileReader).
+struct ClosedWebPage: UIViewRepresentable {
     let html: String
 
     func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> WKWebView { Self.view(html, delegate: context.coordinator) }
+    func updateUIView(_ view: WKWebView, context: Context) {}
 
-    func makeUIView(context: Context) -> WKWebView {
+    /// One rule for each: WebKit's block rules have no "or" (a|b), and a list
+    /// it can't read is no list at all.
+    private static let rules = "[" + ["^https?://", "^wss?://", "^ftp://", "^file://"].map {
+        #"{"trigger":{"url-filter":""# + $0 + #""},"action":{"type":"block"}}"#
+    }.joined(separator: ",") + "]"
+    /// A page that doesn't say how wide it is would be shown tiny.
+    private static let fit = """
+        if (!document.querySelector('meta[name=viewport]')) {
+          const m = document.createElement('meta'); m.name = 'viewport'; m.content = 'width=device-width, initial-scale=1';
+          (document.head || document.documentElement).appendChild(m);
+        }
+        """
+
+    static func view(_ html: String, delegate: Coordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        config.userContentController.addUserScript(WKUserScript(source: fit, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         let view = WKWebView(frame: .zero, configuration: config)
-        view.navigationDelegate = context.coordinator
-        let html = html
-        // Nothing is shown until the rules are in place.
-        WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "closed", encodedContentRuleList: #"[{"trigger":{"url-filter":"^(https?|wss?|ftp)://"},"action":{"type":"block"}}]"#
-        ) { rules, _ in
-            guard let rules else { return }
-            view.configuration.userContentController.add(rules)
+        view.navigationDelegate = delegate
+        // Without the rules in place the page isn't loaded.
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "closed", encodedContentRuleList: rules) { list, error in
+            guard let list else { NSLog("Lumina web page rules: %@", String(describing: error)); return }
+            view.configuration.userContentController.add(list)
             view.loadHTMLString(html, baseURL: nil)
         }
         return view
     }
-
-    func updateUIView(_ view: WKWebView, context: Context) {}
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {

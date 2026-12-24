@@ -46,7 +46,8 @@ to the model with each message, so "add a day" works; a changed file is a
 new one. A reply with a file may be 8,192 tokens instead of 4,096, and counts
 as one message. What's in a file is never read as a marker, names lose
 folders and hidden characters, unknown types get `.txt`, and an HTML page
-opens shut in: it can't load or send anything.
+opens shut in: it can't load or send anything. A PDF opens in iOS's own preview; the rest in
+the app's reader, a spreadsheet as a table.
 
 Calendar, Reminders and Clock (`Core/DeviceStore.swift`): once you allow
 them, your next 7 days of events and your open reminders go to Lumina's

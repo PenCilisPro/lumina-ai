@@ -1644,6 +1644,8 @@ private struct ShimmerLabel: View {
                                        startPoint: .leading, endPoint: .trailing)
                             .frame(width: 60)
                             .offset(x: CGFloat(t) * 220 - 110)
+                            // As wide as the words, or the mask cuts a long line short.
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .mask(label)
                     .allowsHitTesting(false)

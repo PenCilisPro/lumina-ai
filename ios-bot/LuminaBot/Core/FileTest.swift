@@ -52,7 +52,7 @@ extension DemoMode {
     static let pageHTML = """
         <!doctype html><html><head><title>Quiz</title><style>body{font:18px -apple-system;padding:24px}button{font:inherit;padding:10px 16px;border-radius:12px;border:0;background:#3b82f6;color:#fff}</style></head>
         <body><h1>แบบทดสอบสั้น ๆ</h1><p>What is the capital of Japan?</p><button onclick="this.textContent='Tokyo ถูกต้อง'">Show the answer</button><p id="net"></p>
-        <script>setTimeout(()=>document.querySelector('button').click(),300);fetch('https://example.com').then(()=>net.textContent='online').catch(()=>net.textContent='closed in');</script></body></html>
+        <script>setTimeout(()=>document.querySelector('button').click(),300);fetch('https://example.com',{mode:'no-cors'}).then(()=>net.textContent='online').catch(()=>net.textContent='closed in');</script></body></html>
         """
 
     @MainActor
@@ -213,6 +213,20 @@ enum FileTest {
         check("nothing iOS would install or run", (try? MadeFile.make(name: "wifi.mobileconfig", content: "<plist/>"))?.name == "wifi.mobileconfig.txt")
         let html = PDFMaker.html("Hi <img src=\"https://example.com/x.png\"> <script>1</script>")
         check("a PDF loads nothing from outside", !html.contains("<img") && !html.contains("<script"), html)
+
+        // A web page runs, but can't reach anything.
+        let guardian = ClosedWebPage.Coordinator()
+        let page = ClosedWebPage.view(DemoMode.pageHTML, delegate: guardian)
+        var shown = ""
+        for _ in 0..<100 where !shown.contains("closed in") && !shown.contains("online") {
+            try? await Task.sleep(for: .milliseconds(200))
+            shown = (try? await page.evaluateJavaScript("document.body ? document.body.innerText : ''")) as? String ?? ""
+        }
+        check("a web page opens and its button works", shown.contains("capital of Japan") && shown.contains("ถูกต้อง"), shown)
+        check("a web page can't go online", shown.contains("closed in") && !shown.contains("online"), shown)
+
+        // The spreadsheet's table.
+        check("quoted cells", CSVTable.rows("a,\"b, \"\"c\"\"\"\r\n1,\n\n") == [["a", "b, \"c\""], ["1", ""]], CSVTable.rows("a,\"b, \"\"c\"\"\"\r\n1,\n\n"))
 
         // Saved and read back, after iOS cleared the copy it had drawn.
         let all = chat.messages(me)
