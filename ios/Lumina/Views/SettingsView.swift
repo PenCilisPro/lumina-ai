@@ -454,6 +454,12 @@ struct ChatSettings: View {
             }
             .themedRows()
             Section {
+                NavigationLink("Lumi's voice") { LumiVoiceView() }
+            } header: {
+                Text("Talk to Lumi")
+            }
+            .themedRows()
+            Section {
                 Picker("Reading speed", selection: $readSpeed) {
                     ForEach(ReadAloud.speeds, id: \.value) { Text(LocalizedStringKey($0.name)).tag($0.value) }
                 }

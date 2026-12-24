@@ -35,13 +35,27 @@ struct MessageView: View {
         }
     }
 
+    private var voiceIcon: some View {
+        Image(systemName: "waveform")
+            .font(.system(size: 13 * AppSettings.shared.textScale, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .accessibilityLabel(Text("Voice"))
+    }
+
+    /// What you said aloud starts with a small voice icon.
+    private func voiced(_ text: Text) -> Text {
+        guard message.voice == true else { return text }
+        return Text(Image(systemName: "waveform")).font(.system(size: 13 * AppSettings.shared.textScale, weight: .semibold))
+            .foregroundColor(Theme.muted) + Text(verbatim: " ") + text
+    }
+
     private var userBubble: some View {
         HStack {
             Spacer(minLength: 56)
             VStack(alignment: .trailing, spacing: 8) {
                 MessageAttachments(message: message)
                 if !message.content.isEmpty {
-                    Text(message.content)
+                    voiced(Text(message.content))
                         .font(.system(size: 16 * AppSettings.shared.textScale))
                         .lineSpacing(5 * AppSettings.shared.textScale)
                         .foregroundStyle(Theme.text)
@@ -98,10 +112,16 @@ struct MessageView: View {
                                 startOpen: DemoMode.screen == "chat-activity-open")
                 }
                 if !piece.text.isEmpty {
-                    MarkdownText(piece.text)
-                        .font(.system(size: 16 * AppSettings.shared.textScale))
-                        .lineSpacing(8 * AppSettings.shared.textScale)
-                        .foregroundStyle(Theme.text)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        // Before the reply's first word, when it was read aloud.
+                        if message.voice == true && piece.id == pieces.first(where: { !$0.text.isEmpty })?.id {
+                            voiceIcon
+                        }
+                        MarkdownText(piece.text)
+                            .font(.system(size: 16 * AppSettings.shared.textScale))
+                            .lineSpacing(8 * AppSettings.shared.textScale)
+                            .foregroundStyle(Theme.text)
+                    }
                 }
             }
 

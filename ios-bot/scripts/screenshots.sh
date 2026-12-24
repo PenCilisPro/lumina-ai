@@ -208,11 +208,10 @@ for screen in checkin settings-checkin; do
   shot light "$screen"
 done
 
-# 1.6 recordings: send (bubble rises, typing dots, reply streams in), the
-# call button opening a ringing call, and a theme change that stays put.
+# 1.6 recordings: send (bubble rises, typing dots, reply streams in) and a
+# theme change that stays put.
 record midnight send-demo 10 || true
 record light send-demo 10 || true
-record midnight call-demo 7 || true
 record midnight theme-demo 7 || true
 shot midnight theme-demo
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
@@ -224,18 +223,21 @@ xcrun simctl io "$UDID" screenshot --type=png "$OUT/island-compact-real.png" && 
 
 # Dec 22: a second message sent while Lumi is still replying (it waits, then
 # one reply answers it), a question about something new answered from a web
-# search ("Looking it up"), replies written in from the top, and a call on
-# Automatic hearing Thai with English in it.
+# search ("Looking it up") and replies written in from the top.
 mkdir -p "$OUT/dec22"
 for theme in midnight light; do
   record "$theme" send-queue 11 || true
   record "$theme" search-demo 9 || true
   mv "$OUT/send-queue-${theme}.mp4" "$OUT/search-demo-${theme}.mp4" "$OUT/dec22/" 2>/dev/null || true
 done
+
+# Talking in the chat (Dec 24): the small companion over the chat, what's
+# said as bubbles with the voice icon, Thai with English, something added.
+mkdir -p "$OUT/talk"
 for theme in midnight light; do
-  for screen in call-auto call-languages; do
+  for screen in call call-thai call-auto call-added group-call settings-voices; do
     shot "$theme" "$screen"
-    mv "$OUT/${screen}-${theme}.png" "$OUT/dec22/" || true
+    mv "$OUT/${screen}-${theme}.png" "$OUT/talk/${screen}-${theme}.png"
   done
 done
 

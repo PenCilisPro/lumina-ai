@@ -47,10 +47,11 @@ struct SettingsView: View {
     /// Bumped when a voice is picked, so the Voice row shows the new name.
     @State private var voiceRefresh = 0
 
-    /// "Ava · Premium": the voice your companion speaks with on calls.
+    /// "Mia · Natural" or "Ava · Premium": the voice your companion speaks
+    /// English with.
     private var voiceText: String {
-        let lang = String(settings.resolvedCallLanguage.prefix(2))
-        guard let v = VoiceCall.voice(as: companions.active.id, language: lang) else { return "—" }
+        if let v = VoiceCall.natural(as: companions.active.id) { return v.name + " · " + String(localized: "Natural") }
+        guard let v = VoiceCall.voice(as: companions.active.id, language: "en") else { return "—" }
         let quality: String
         switch v.quality {
         case .premium: quality = String(localized: "Premium")
@@ -167,7 +168,6 @@ struct SettingsView: View {
                     case .sound: soundPage
                     case .voices:
                         VoicePickerView(companion: companions.active,
-                                        language: String(settings.resolvedCallLanguage.prefix(2)),
                                         onChange: { voiceRefresh += 1 })
                     case .device: devicePage
                     case .lock: LockSettings(changed: { DailyCheckIn.lockChanged(companion: companions.active) })
@@ -394,18 +394,6 @@ struct SettingsView: View {
         @Bindable var settings = settings
         return page("Voice and sound") {
             Section {
-                Picker(selection: $settings.callLanguage) {
-                    ForEach(BotSettings.callLanguages, id: \.id) { l in Text(verbatim: l.name).tag(l.id) }
-                } label: {
-                    mono("Call language", "waveform")
-                }
-            } header: {
-                Text("Calls")
-            } footer: {
-                Text("What you speak on calls. Your companion answers in the same language. Automatic listens for a few languages at once, and you can choose them from the language menu during a call.")
-            }
-
-            Section {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         mono("Voice speed", "hare")
@@ -431,8 +419,11 @@ struct SettingsView: View {
                     }
                 }
                 Button {
+                    let auth = auth
                     sampler.play(companions.active, thai: settings.isThaiCall,
-                                 speed: settings.voiceSpeed, volume: settings.voiceVolume)
+                                 speed: settings.voiceSpeed, volume: settings.voiceVolume,
+                                 natural: VoiceCall.natural(as: companions.active.id),
+                                 token: { try? await auth.validAccessToken() })
                 } label: {
                     mono("Play a sample", "play.circle")
                 }
@@ -452,7 +443,7 @@ struct SettingsView: View {
             } header: {
                 Text("Sound")
             } footer: {
-                Text("Speed and volume are for your companions' voices on calls; the side buttons still set the overall volume. Call sounds ring while a call connects, then play a tone when it picks up and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nFor a more natural voice, download an Enhanced or Premium voice in iPhone Settings > Accessibility > Spoken Content > Voices. Lumina Bot uses the best one you have, or pick one under Voice.")
+                Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds ring while a call connects, then play a tone when it picks up and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish is read in one of Lumina's natural voices, made online. Thai is read by your iPhone: for a better one, download an Enhanced Thai voice in iPhone Settings > Accessibility > Spoken Content > Voices. Pick voices under Voice.")
             }
         }
     }

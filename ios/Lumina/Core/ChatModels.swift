@@ -99,6 +99,10 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// Files and images made in this reply.
     var made: [MadeFile]? = nil
 
+    /// Said aloud while talking to Lumi: shown with a small voice icon
+    /// before its first word (the same field as js/chat.js).
+    var voice: Bool? = nil
+
     init(role: Role, content: String, attachments: [Attachment]? = nil) {
         id = newID()
         self.role = role
@@ -110,7 +114,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
         case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, steps, made
-        case replyId, pending, cut
+        case replyId, pending, cut, voice
     }
 
     init(from decoder: Decoder) throws {
@@ -130,6 +134,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         replyId = try? c.decode(String.self, forKey: .replyId)
         pending = try? c.decode(String.self, forKey: .pending)
         cut = try? c.decode(Bool.self, forKey: .cut)
+        voice = try? c.decode(Bool.self, forKey: .voice)
         steps = try? c.decode([ActivityStep].self, forKey: .steps)
         made = try? c.decode([MadeFile].self, forKey: .made)
     }

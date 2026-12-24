@@ -166,6 +166,8 @@ struct ChatView: View {
         hideKeyboard()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
         c.onUtterance = { sayOnCall($0) }
+        let auth = auth
+        c.token = { try? await auth.validAccessToken() }
         callChat = router.chatID
         router.inCall = true
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }

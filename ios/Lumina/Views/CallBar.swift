@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// A call with Lumi, in place of the message box: Lumi pops up over a small
+/// Talking with Lumi, in place of the message box: Lumi pops up over a small
 /// glass panel with what's being said, and the chat stays in view above it,
 /// filling in as you talk.
 struct CallBar: View {
@@ -9,7 +9,6 @@ struct CallBar: View {
     let onEnd: () -> Void
 
     @State private var up = false
-    @State private var choosingLanguages = DemoMode.screen == "call-languages"
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
@@ -93,9 +92,7 @@ struct CallBar: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 14) {
-            languageMenu
-            Spacer(minLength: 0)
+        HStack(spacing: 40) {
             if failed {
                 Button("Open Settings") {
                     if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
@@ -107,50 +104,8 @@ struct CallBar: View {
                     call.muted.toggle()
                 }
             }
-            round("phone.down", label: "End call", fill: Theme.danger, tint: .white, action: onEnd)
+            round("xmark", label: "End call", fill: Theme.danger, tint: .white, action: onEnd)
         }
-    }
-
-    /// Automatic follows whichever of its languages you speak; or listen for
-    /// one only, or change which ones Automatic listens for.
-    private var languageMenu: some View {
-        let set = SpeechLanguages.listening(saved: VoiceLanguage.picked, preferred: call.language, auto: true)
-        return Menu {
-            Button { call.listen(in: VoiceLanguage.auto) } label: {
-                Label(String(localized: "Automatic: ") + set.map(Self.short).joined(separator: ", "),
-                      systemImage: call.auto ? "checkmark" : "waveform")
-            }
-            ForEach(set, id: \.self) { id in
-                Button { call.listen(in: id) } label: {
-                    Label(String(localized: "Only \(SpeechLanguages.name(id))"),
-                          systemImage: !call.auto && call.language.prefix(2) == id.prefix(2) ? "checkmark" : "character")
-                }
-            }
-            Divider()
-            Button { choosingLanguages = true } label: { Label("Choose languages…", systemImage: "globe") }
-        } label: {
-            HStack(spacing: 6) {
-                Icon("globe", size: 16)
-                Text(verbatim: Self.short(call.language)).lineLimit(1)
-            }
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, 12)
-            .frame(height: 44)
-            .background(Capsule().fill(Theme.surface))
-        }
-        .accessibilityLabel(Text("Call language"))
-        .accessibilityValue(Text(verbatim: Self.short(call.language)))
-        .sheet(isPresented: $choosingLanguages) {
-            CallLanguagesView(selected: set) { call.listen(in: VoiceLanguage.auto, languages: $0) }
-                .presentationDetents([.medium, .large])
-                .themedSheet()
-        }
-    }
-
-    /// A language by its own name: "ไทย", "日本語".
-    private static func short(_ id: String) -> String {
-        Locale(identifier: id).localizedString(forLanguageCode: String(id.prefix(2)))?.localizedCapitalized ?? id
     }
 
     private func round(_ icon: String, label: LocalizedStringKey, fill: Color, tint: Color, action: @escaping () -> Void) -> some View {

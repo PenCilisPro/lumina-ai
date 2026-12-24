@@ -243,13 +243,13 @@ struct ComposerView: View {
 
             if offersCall {
                 Button(action: onCall) {
-                    Icon("phone", size: 20)
+                    Icon("waveform", size: 20)
                         .foregroundStyle(Theme.text)
                         .frame(width: 42, height: 42)
                         .background(Circle().fill(Theme.surface))
                         .contentShape(Circle())
                 }
-                .accessibilityLabel(Text("Call Lumi"))
+                .accessibilityLabel(Text("Talk to Lumi"))
                 .transition(.iconSwap(reduceMotion: reduceMotion))
             } else {
                 SendButton(canSend: canSend, isStreaming: streaming,

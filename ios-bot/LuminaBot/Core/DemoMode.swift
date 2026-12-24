@@ -295,6 +295,35 @@ enum DemoMode {
         ]
     }
 
+    /// Talking in the chat: what was said has the voice icon, under a
+    /// message that was typed.
+    static func talkMessages(now: Date = Date()) -> [BotMessage] {
+        func ago(_ minutes: Double) -> Date { now.addingTimeInterval(-minutes * 60) }
+        func said(_ role: BotMessage.Role, _ text: String, _ minutes: Double, notes: [String]? = nil) -> BotMessage {
+            var m = BotMessage(role: role, text: text, raw: text, createdAt: ago(minutes), notes: notes)
+            m.voice = true
+            return m
+        }
+        let lines: [BotMessage]
+        switch screen {
+        case "call-thai":
+            lines = [said(.user, "วันนี้ควรทำอะไรก่อนดี", 1),
+                     said(.assistant, "เริ่มจากใบแจ้งหนี้ของใหม่ก่อนเลย ค้างมาจากเมื่อวาน ใช้แค่สิบนาที", 0.9)]
+        case "call-auto":
+            lines = [said(.user, "พรุ่งนี้มี meeting กับ client กี่โมงนะ", 1),
+                     said(.assistant, "สิบโมงเช้า เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย", 0.9)]
+        case "call-added":
+            lines = [said(.user, "add buy milk to my list", 1),
+                     said(.assistant, "Done, milk's on your list.", 0.9, notes: ["Added: Buy milk"])]
+        default:
+            lines = [said(.user, "What should I do first today?", 1),
+                     said(.assistant, "Start with Mai's invoice. It slipped from yesterday and it's a ten minute job.", 0.9)]
+        }
+        let typed = BotMessage(role: .assistant, text: "Morning. Light one today, just the dentist call at 6.", raw: "",
+                               createdAt: ago(30))
+        return [typed] + lines
+    }
+
     static var showsCall: Bool { ["group-callrow", "group-transcript", "group-history"].contains(screen) }
 
     /// The group call in the call screenshots: Thai first, then English

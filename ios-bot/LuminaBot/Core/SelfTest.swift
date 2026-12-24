@@ -94,6 +94,25 @@ enum SelfTest {
         check("no polite endings", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ") == "ได้เลย พรุ่งนี้เจอกัน", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ"))
         check("words and quotes are kept", Natural.noPolite("คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"") == "คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"")
 
+        // Natural voices: English only, in pieces the server takes.
+        let spoken = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
+        let pieces = CloudVoice.pieces(spoken)
+        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
+        check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 300 }
+              && pieces.joined(separator: " ") == spoken.trimmingCharacters(in: .whitespaces), pieces.map(\.count))
+        check("Thai stays on the phone", !CloudVoice.canRead("Call Mai พรุ่งนี้") && CloudVoice.canRead("Call Mai."))
+        check("a picked phone voice stays picked", CloudVoice.voice(choice: "com.apple.voice.compact.en-US.Samantha", index: 0) == nil
+              && CloudVoice.voice(choice: "lumina:M1", index: 0)?.name == "Leo" && CloudVoice.voice(choice: nil, index: 0)?.name == "Mia")
+        var aloud = me("add milk")
+        aloud.voice = true
+        let saved = (try? JSONEncoder().encode(aloud)).flatMap { try? JSONDecoder().decode(BotMessage.self, from: $0) }
+        check("said aloud is remembered", saved?.voice == true)
+        // What this Simulator has, for the record (a real iPhone may differ).
+        for lang in ["th", "en"] {
+            let list = VoiceCall.allVoices(for: lang)
+            print("VOICES \(lang): \(list.count): " + list.map { "\($0.name) \($0.language) q\($0.quality.rawValue)" }.joined(separator: ", "))
+        }
+
         // Search.
         chat.demoSet([me("The Istanbul final in 2005"), them("พรุ่งนี้มีประชุมตอนสิบโมง"), me("Café at noon")], in: c)
         chat.demoSet([them("istanbul again?", "nova")], in: g)

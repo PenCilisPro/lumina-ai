@@ -4,8 +4,9 @@ import Observation
 /// A voice call with Lumi inside the chat, all on the phone (a slimmer
 /// version of ios-bot/LuminaBot/Core/VoiceCall.swift): Listener turns what
 /// you say into text, it goes into the chat like any message, and the phone
-/// reads the reply, each stretch in a voice for its own language. A pause of about a second ends your
-/// turn; tapping Lumi while it talks cuts it off.
+/// reads the reply: English in one of Lumina's natural voices (CloudVoice),
+/// the rest in the phone's, each stretch in a voice for its own language. A
+/// pause ends your turn (TurnPause); tapping Lumi while it talks cuts it off.
 @MainActor
 @Observable
 final class LumiCall: NSObject {
@@ -27,8 +28,6 @@ final class LumiCall: NSObject {
     private(set) var startedAt = Date()
     /// The language you spoke last.
     private(set) var language: String
-    /// Automatic: listening in more than one language at once.
-    private(set) var auto = VoiceLanguage.choice == VoiceLanguage.auto
     var muted = false {
         didSet {
             guard muted != oldValue else { return }
@@ -37,6 +36,10 @@ final class LumiCall: NSObject {
     }
     /// Sends what you said; set by the chat.
     @ObservationIgnored var onUtterance: (String) -> Void = { _ in }
+    /// Your sign-in, for the natural voices; without it the phone's voices
+    /// do all the reading.
+    @ObservationIgnored var token: (() async -> String?)? = nil
+    @ObservationIgnored private let cloud = CloudSpeaker()
 
     @ObservationIgnored private var mic: Listener?
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
@@ -44,7 +47,6 @@ final class LumiCall: NSObject {
     /// Parts of the reply still to be read (Thai and English are read as
     /// separate parts, each in its own voice).
     @ObservationIgnored private var unread = 0
-    private static let pause: Duration = .milliseconds(1300)
 
     init(language: String) {
         self.language = language
@@ -111,21 +113,10 @@ final class LumiCall: NSObject {
         phase = .ended
         stopListening()
         synth.stopSpeaking(at: .immediate)
+        cloud.stop()
         if !DemoMode.isOn {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
-    }
-
-    /// Automatic (and which languages it listens for), or one language only,
-    /// from your next sentence on. Kept for the mic and the next call too.
-    func listen(in choice: String, languages: [String]? = nil) {
-        VoiceLanguage.choice = choice
-        if let languages { VoiceLanguage.picked = languages }
-        auto = choice == VoiceLanguage.auto
-        if !auto { language = choice }
-        guard !DemoMode.isOn else { return }
-        mic?.use(language)
-        if phase == .listening { listen() }
     }
 
     // MARK: - Listening
@@ -153,8 +144,9 @@ final class LumiCall: NSObject {
 
     private func waitForPause() {
         silence?.cancel()
+        let wait = TurnPause.after(heard)
         silence = Task { [weak self] in
-            try? await Task.sleep(for: Self.pause)
+            try? await Task.sleep(for: wait)
             guard !Task.isCancelled else { return }
             self?.finishTurn()
         }
@@ -196,6 +188,21 @@ final class LumiCall: NSObject {
         // The loudspeaker, unless headphones or a car are connected.
         if outs.isEmpty || outs.contains(.builtInReceiver) { try? s.overrideOutputAudioPort(.speaker) }
         let parts = SpeechLanguages.segments(spoken, languages: VoiceLanguage.listening(preferred: language))
+        // English goes in a natural voice; if the server can't, the phone
+        // reads what's left.
+        if let token, !DemoMode.isOn, let voice = Self.natural, CloudVoice.canRead(spoken),
+           parts.allSatisfy({ $0.lang == "en" }) {
+            unread = 1
+            cloud.speak(spoken, voice: voice, speed: 1, volume: 1, token: token) { [weak self] rest in
+                guard let self, self.phase == .speaking else { return }
+                if rest.isEmpty { self.doneUtterance() } else { self.speakOnPhone([(rest, "en")]) }
+            }
+            return
+        }
+        speakOnPhone(parts.map { ($0.text, $0.lang) })
+    }
+
+    private func speakOnPhone(_ parts: [(text: String, lang: String)]) {
         unread = parts.count
         for (i, part) in parts.enumerated() {
             let u = Self.utterance(part.text, lang: part.lang)
@@ -208,6 +215,7 @@ final class LumiCall: NSObject {
     func interrupt() {
         guard phase == .speaking else { return }
         synth.stopSpeaking(at: .immediate)
+        cloud.stop()
         listen()
     }
 
@@ -217,7 +225,7 @@ final class LumiCall: NSObject {
     }
 
     /// Lumi's voice: soft, a touch slower and brighter.
-    private static func utterance(_ text: String, lang: String) -> AVSpeechUtterance {
+    static func utterance(_ text: String, lang: String) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: text)
         u.voice = voice(for: lang)
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
@@ -225,9 +233,19 @@ final class LumiCall: NSObject {
         return u
     }
 
+    /// A voice picked in Settings › Chat › Lumi's voice, per language: a
+    /// phone voice's identifier, or "lumina:F1".
+    nonisolated static func chosenKey(_ lang: String) -> String { "set.lumiVoice." + lang }
+    nonisolated static func chosenVoice(_ lang: String) -> String? { UserDefaults.standard.string(forKey: chosenKey(lang)) }
+    nonisolated static func choose(_ id: String?, lang: String) { UserDefaults.standard.set(id, forKey: chosenKey(lang)) }
+
+    /// The natural voice Lumi reads English in, unless a phone voice is picked.
+    static var natural: CloudVoice.Voice? { CloudVoice.voice(choice: chosenVoice("en"), index: 0) }
+
     /// The best real voice on the phone for a language. The old Mac voices
     /// (Fred, Albert...) and novelty voices sound robotic, so they go last.
-    private static func voice(for lang: String) -> AVSpeechSynthesisVoice? {
+    static func voice(for lang: String) -> AVSpeechSynthesisVoice? {
+        if let id = chosenVoice(lang), let v = AVSpeechSynthesisVoice(identifier: id), v.language.hasPrefix(lang) { return v }
         let all = VoiceCatalog.all().filter {
             $0.language.hasPrefix(lang) && !$0.voiceTraits.contains(.isNoveltyVoice)
                 && !$0.voiceTraits.contains(.isPersonalVoice) && !$0.identifier.contains("speech.synthesis")

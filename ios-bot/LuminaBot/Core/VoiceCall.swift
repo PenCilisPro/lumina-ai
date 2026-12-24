@@ -44,10 +44,11 @@ final class VoiceCall: NSObject {
         didSet {
             guard held != oldValue, phase != .ended, !DemoMode.isOn else { return }
             if held {
-                if phase == .speaking { synth.pauseSpeaking(at: .immediate) }
+                if phase == .speaking { synth.pauseSpeaking(at: .immediate); cloud.pause() }
                 if deciding == nil { stopListening() }
             } else if phase == .speaking {
                 synth.continueSpeaking()
+                cloud.resume()
             } else if phase == .thinking, !queue.isEmpty {
                 let next = queue.removeFirst()
                 speak(next.text, as: next.speaker)
@@ -65,6 +66,10 @@ final class VoiceCall: NSObject {
 
     /// Sends what you said; set by the call screen.
     var onUtterance: (String) -> Void = { _ in }
+    /// Your sign-in, for Lumina's natural voices; without it the phone's
+    /// voices do all the reading.
+    @ObservationIgnored var token: (() async -> String?)? = nil
+    @ObservationIgnored private let cloud = CloudSpeaker()
 
     /// The language you spoke last, like "th-TH" (in Automatic, what was
     /// detected). Changes when you pick one on the call or say "speak
@@ -218,16 +223,6 @@ final class VoiceCall: NSObject {
         if phase == .listening { listen() }
     }
 
-    /// Picked on the call: Automatic (and which languages), or one language only.
-    func setMode(auto on: Bool, language id: String? = nil, languages: [String]? = nil) {
-        if let id { language = id }
-        if let languages { autoLanguages = languages }
-        auto = on
-        guard !DemoMode.isOn else { return }
-        makeRecognizers()
-        if phase == .listening { listen() }
-    }
-
     /// "Speak English please" or "พูดภาษาไทยหน่อย": the language you asked
     /// for, if you asked for one we can listen in.
     static func requestedLanguage(in text: String) -> String? {
@@ -262,6 +257,7 @@ final class VoiceCall: NSObject {
         stopListening()
         pendingUtterances = 0
         synth.stopSpeaking(at: .immediate)
+        cloud.stop()
         if !DemoMode.isOn {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
@@ -412,6 +408,22 @@ final class VoiceCall: NSObject {
         speaker = who
         saying = spoken
         phase = .speaking
+        // English goes in a natural voice; if the server can't, the phone
+        // reads what's left.
+        if let token, !DemoMode.isOn, let voice = Self.natural(as: who),
+           SpeechLanguages.segments(spoken, languages: listening.isEmpty ? [language] : listening).allSatisfy({ $0.lang == "en" }),
+           CloudVoice.canRead(spoken) {
+            pendingUtterances = 1
+            cloud.speak(spoken, voice: voice, speed: speed, volume: volume, token: token) { [weak self] rest in
+                guard let self, self.phase == .speaking else { return }
+                if rest.isEmpty { self.doneSpeaking() } else { self.speakOnPhone(rest, as: who) }
+            }
+            return
+        }
+        speakOnPhone(spoken, as: who)
+    }
+
+    private func speakOnPhone(_ spoken: String, as who: String) {
         let parts = Self.utterances(spoken, as: who, language: language, languages: listening, speed: speed, volume: volume)
         pendingUtterances = parts.count
         for u in parts { synth.speak(u) }
@@ -425,6 +437,7 @@ final class VoiceCall: NSObject {
         moreComing = false
         pendingUtterances = 0
         synth.stopSpeaking(at: .immediate)
+        cloud.stop()
         listen()
     }
 
@@ -540,9 +553,19 @@ final class VoiceCall: NSObject {
         }
         let pool = voices(for: lang)
         guard !pool.isEmpty else { return AVSpeechSynthesisVoice(language: lang == "th" ? "th-TH" : lang) }
+        return pool[voiceIndex(who) % pool.count]
+    }
+
+    /// Which of several voices is this companion's own.
+    static func voiceIndex(_ who: String) -> Int {
         let order = ["lumi": 0, "nova": 1, "sage": 2, "volt": 3]
-        let n = order[who] ?? abs(who.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 })
-        return pool[n % pool.count]
+        return order[who] ?? abs(who.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 })
+    }
+
+    /// The natural voice this companion reads English in, unless one of the
+    /// phone's voices was picked for it.
+    static func natural(as who: String) -> CloudVoice.Voice? {
+        CloudVoice.voice(choice: chosenVoice(for: who, language: "en"), index: voiceIndex(who))
     }
 
     /// Every real voice on the phone for a language (no novelty voices),
@@ -600,13 +623,26 @@ extension VoiceCall: AVSpeechSynthesizerDelegate {
 @MainActor
 final class VoiceSampler {
     private let synth = AVSpeechSynthesizer()
+    private let cloud = CloudSpeaker()
 
-    func play(_ who: Companion, thai: Bool, speed: Double, volume: Double, voice: AVSpeechSynthesisVoice? = nil) {
+    /// `natural` (with `token`) plays one of Lumina's own voices; otherwise,
+    /// or if the server can't, the phone's voice reads it.
+    func play(_ who: Companion, thai: Bool, speed: Double, volume: Double, voice: AVSpeechSynthesisVoice? = nil,
+              natural: CloudVoice.Voice? = nil, token: (() async -> String?)? = nil) {
         synth.stopSpeaking(at: .immediate)
+        cloud.stop()
         let line = thai ? "สวัสดี ฉันชื่อ\(who.name) เสียงแบบนี้โอเคไหม"
-                        : "Hi, I'm \(who.name). This is how I'll sound on calls."
+                        : "Hi, I'm \(who.name). This is how I'll sound when we talk."
         let u = VoiceCall.utterance(line, as: who.id, language: thai ? "th-TH" : "en-US", speed: speed, volume: volume)
         if let voice { u.voice = voice }
-        synth.speak(u)
+        guard !thai, let natural, let token else {
+            synth.speak(u)
+            return
+        }
+        // Heard with the ring switch off, like the phone's own voices here.
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        cloud.speak(line, voice: natural, speed: speed, volume: volume, token: token) { [weak self] rest in
+            if !rest.isEmpty { self?.synth.speak(u) }
+        }
     }
 }

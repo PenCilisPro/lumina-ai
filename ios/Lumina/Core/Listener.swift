@@ -1,37 +1,28 @@
 import AVFoundation
 import Speech
 
-/// The language setting the mic and calls share: Automatic (and which
-/// languages that listens for), or one language only.
+/// The languages the mic and talking listen for, several at once: whichever
+/// you speak is followed.
 enum VoiceLanguage {
-    static let auto = "auto"
-    private static let choiceKey = "set.voiceLanguage"
     private static let setKey = "set.voiceAutoLanguages"
 
-    /// "auto", or the one language picked on a call.
-    static var choice: String {
-        get { UserDefaults.standard.string(forKey: choiceKey) ?? auto }
-        set { UserDefaults.standard.set(newValue, forKey: choiceKey) }
-    }
-
-    /// The languages Automatic listens for, at most three (empty: the
+    /// The languages listened for, at most three (empty: the
     /// iPhone's own languages, then English and Thai).
     static var picked: [String] {
         get { UserDefaults.standard.stringArray(forKey: setKey) ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: setKey) }
     }
 
-    /// The language that wins a close call: the one picked, else Thai if
-    /// that's what you last wrote in, else the first one listened for.
+    /// The language that wins a close call: Thai if that's what you last
+    /// wrote in, else the first one listened for.
     static func preferred(recent: String? = nil) -> String {
-        if choice != auto { return choice }
         if let recent, SpeechLanguages.share(recent, in: .thai) > 0 { return "th-TH" }
         return SpeechLanguages.listening(saved: picked, preferred: "", auto: true).first ?? "en-US"
     }
 
     /// What's listened to now, the likeliest first.
     static func listening(preferred: String) -> [String] {
-        SpeechLanguages.listening(saved: picked, preferred: preferred, auto: choice == auto)
+        SpeechLanguages.listening(saved: picked, preferred: preferred, auto: true)
     }
 }
 
