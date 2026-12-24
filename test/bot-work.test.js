@@ -105,6 +105,14 @@ test("nothing outside the folder can be reached, also through a link or the fold
   assert.deepStrictEqual(fs.readdirSync(out), ["secret.txt"]);
 });
 
+test("an outside path is refused without even looking whether it exists", async function () {
+  const dir = tmp(), out = path.join(tmp(), "x.txt"), looked = [], was = {};
+  ["existsSync", "lstatSync", "statSync", "readFileSync", "realpathSync"].forEach(function (k) { was[k] = fs[k]; const f = function (p) { if (String(p) === out) looked.push(k); return was[k].apply(fs, arguments); }; Object.assign(f, was[k]); fs[k] = f; });
+  try { await job(dir, "x", [use("delete_file", { path: out }), use("write_file", { path: out, content: "x" }), use("make_document", { path: out, content: "x" }), use("move_file", { from: "a", to: out }), use("read_file", { path: out }), use("grep", { pattern: "x", path: out })], "allow"); }
+  finally { Object.assign(fs, was); }
+  assert.deepStrictEqual(looked, []);
+});
+
 test("a link swapped in while the question waits is caught", async function () {
   const dir = tmp(), out = tmp();
   fs.mkdirSync(path.join(dir, "d"));

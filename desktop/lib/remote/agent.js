@@ -367,6 +367,9 @@ async function runTask(o) {
   /* what a call is, for the policy; the bot's web tools aren't in tools.js */
   function describe(call) {
     const a = call.args || {};
+    /* before anything looks at it: on Windows even checking whether
+       \\\\server\\x exists signs in to that server */
+    if (["path", "from", "to"].some(function (k) { return a[k] && !tools.isInside(cwd, tools.resolveIn(cwd, a[k])); })) return { risk: "edit-outside" };
     if (!bot || (call.name !== "read_page" && call.name !== "web_search")) return tools.describe(call, cwd);
     if (call.name === "read_page") return net.knows(a.url) ? { risk: "net-read" } : { risk: "blocked", why: "Only addresses from the job, the search results or a page you opened can be read. Use web_search to find one." };
     return readFiles ? { risk: "search", title: "Search the web", detail: String(a.query || "") } : { risk: "net-read" };
