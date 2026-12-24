@@ -121,8 +121,7 @@ struct CodeView: View {
             code.send(text, attachments: [], settings: settings, auth: auth, account: account,
                       skill: activeSkill, connectors: useConnectors, talking: true)
         }
-        let auth = auth
-        c.token = { try? await auth.validAccessToken() }
+        c.token = { [auth] in try? await auth.validAccessToken() }
         callSession = code.current.id
         router.codeTalk = true
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
