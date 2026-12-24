@@ -1,7 +1,7 @@
 import Foundation
 
 /// How a companion hands over a file: its message, then
-///   [[file: tokyo-plan.pdf]]
+///   [[file: tokyo-plan.docx]]
 ///   …the whole file…
 ///   [[/file]]
 /// The app takes that out of the reply, makes the file (MadeFile) and shows
@@ -77,7 +77,9 @@ enum FileBlocks {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
         var lines = t.components(separatedBy: "\n")
         guard lines.count > 2, lines[0].hasPrefix("```"), lines[lines.count - 1] == "```",
-              !lines.dropFirst().dropLast().contains(where: { $0.hasPrefix("```") }) else { return t }
+              !lines[0].lowercased().hasPrefix("```chart"),
+              // A chart inside a fenced document is fine: its fences come in pairs.
+              lines.dropFirst().dropLast().filter({ $0.hasPrefix("```") }).count % 2 == 0 else { return t }
         lines.removeFirst()
         lines.removeLast()
         return lines.joined(separator: "\n")
@@ -88,7 +90,7 @@ enum FileBlocks {
         guard let head = raw.range(of: "[[file:", options: [.backwards, .caseInsensitive]),
               let close = raw.range(of: "]]", range: head.upperBound..<raw.endIndex),
               raw.range(of: "[[/file", options: .caseInsensitive, range: close.upperBound..<raw.endIndex) == nil else { return nil }
-        return MadeFile.clean(String(raw[head.upperBound..<close.lowerBound].prefix(200)))
+        return DocsJS.clean(String(raw[head.upperBound..<close.lowerBound].prefix(200)))
     }
 
     // MARK: - The end of a reply
@@ -123,7 +125,7 @@ enum FileBlocks {
                 if !b.closed, ending != .finished { throw ending == .stopped ? MadeFile.Problem.stopped : .cutOff }
                 made.append(try MadeFile.make(name: b.name, content: b.content))
             } catch {
-                let name = MadeFile.clean(b.name), why = ((error as? MadeFile.Problem) ?? .drawing).words(thai: thai)
+                let name = DocsJS.clean(b.name), why = ((error as? MadeFile.Problem) ?? .drawing).words(thai: thai)
                 missed.append(thai ? "ทำไฟล์ \(name) ไม่สำเร็จ \(why)" : "I couldn't make \(name). \(why)")
             }
         }
@@ -138,38 +140,18 @@ enum FileBlocks {
     }
 
     /// "Here's your PDF", "made you a file", "ทำไฟล์ให้แล้ว", or a file's name.
-    static func claims(_ text: String) -> Bool {
-        guard !text.hasSuffix("?") else { return false }   // offering one, not claiming it
-        let kinds = "(?:files?|pdfs?|csv|spreadsheet)"
-        return [#"\b(?:here['’]?s|here is|attached|i['’]?ve (?:made|created|saved)|(?:i|just) made)(?: you)?(?: (?:the|your|a|an))? (?:[^\s.!?]+ ){0,4}"# + kinds + #"\b"#,
-                #"(?:ทำ|สร้าง|แนบ|เขียน|เซฟ)[^\n]{0,40}(?:ไฟล์|pdf|csv)[^\n]{0,20}แล้ว"#, #"(?:นี่|อันนี้)[^\n]{0,10}(?:ไฟล์|pdf|csv)"#,
-                #"[\w\u0E00-\u0E7F-]+\.(?:pdf|csv|txt|md|html|json|docx|xlsx)\b"#]
-            .contains { text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
-    }
+    static func claims(_ text: String) -> Bool { DocsJS.claims(text) }
 
     /// Does this ask for a file? It gets a longer answer, and "ไฟล์" alone
     /// doesn't send it through the connected apps.
-    static func wanted(_ text: String) -> Bool {
-        let kinds = "(?:files?|pdfs?|csv|txt|html|json|markdown|spreadsheet|excel|word doc|docx|xlsx|document)"
-        return [#"\b(?:make|create|write|generate|export|save|give|send|turn|put|convert|build|draft|need|want|get)\b[\s\S]{0,80}\b"# + kinds + #"\b"#,
-                #"\bas an? "# + kinds + #"\b"#,
-                #"(?:ทำ|สร้าง|เขียน|ขอ|ส่ง|เซฟ|บันทึก|แปลง|เอา|อยากได้|เป็น)[\s\S]{0,80}(?:ไฟล์|เอกสาร|pdf|csv|html|excel|word)"#]
-            .contains { text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
-    }
+    static func wanted(_ text: String) -> Bool { DocsJS.wanted(text) }
 
     static func isThai(_ s: String) -> Bool { s.unicodeScalars.contains { (0x0E01...0x0E5B).contains($0.value) } }
 
     // MARK: - Prompt and history
 
-    static let prompt = """
-        When they ask for a file (a PDF, a document, a spreadsheet, a list to print or send), make it. Write your message first, one short line in your usual voice, then the file, exactly like this:
-        [[file: short-name.pdf]]
-        the whole finished file
-        [[/file]]
-        The app turns that into a real file under your message, which they can open, save and share. Pick the type that fits: .pdf for something to read or print (write it in Markdown: # headings, lists, tables), .csv for a spreadsheet (it opens in Excel, Numbers and Google Sheets), or .txt, .md, .html, .json or a code file.
-        The texting style is for your message only. The file itself is complete, properly written and laid out, in the language they want, up to about 1,200 words; if it needs more, make the most useful part and say so. Always end it with [[/file]]. Don't repeat in your message what's in it.
-        You can't make Word, Excel, PowerPoint, picture or zip files: say so and offer a PDF or a CSV. Never say you made, sent or attached a file unless its block is in that same reply. To change a file you made, write the whole new version the same way. Only make a file when they ask for one.
-        """
+    /// The same words as in the desktop app and on the website (js/bot-files.js).
+    static var prompt: String { DocsJS.prompt }
 
     /// How many characters of earlier files go back to the model in full, so
     /// "add a row for lunch" works. Older ones are only named.
@@ -191,6 +173,7 @@ enum FileBlocks {
     static func history(_ files: [MadeFile], showing shown: Set<String>) -> String {
         files.map { f in
             shown.contains(f.id) ? "[[file: \(f.name)]]\n\(f.source)\n[[/file]]"
+                    + (f.info?.problems.map { "\n(The app found mistakes in it: " + $0.joined(separator: "; ") + ")" } ?? "")
                 : "(\(f.name) was made here; its text isn't shown.)"
         }.joined(separator: "\n")
     }

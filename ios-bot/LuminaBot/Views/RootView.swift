@@ -96,18 +96,21 @@ struct RootView: View {
         .task {
             chat.device = device
             #if DEBUG
-            if ["task-demo", "task-selftest", "file-selftest", "file-writing"].contains(DemoMode.screen) {
+            if ["task-demo", "task-selftest", "file-selftest", "work-selftest", "file-writing"].contains(DemoMode.screen) {
                 let stores = TaskTalkTest.Stores(chat: chat, todos: todos, companions: companions,
                                                  settings: settings, auth: auth, account: account)
                 switch DemoMode.screen {
                 case "task-demo": await TaskTalkTest.demo(stores)
                 case "file-writing": FileTest.writing(stores)
                 case "file-selftest": await FileTest.run(stores)
+                case "work-selftest": await WorkTest.run(stores)
                 default: await TaskTalkTest.run(stores)
                 }
             }
             #endif
             guard !DemoMode.isOn else { return }
+            ComputerWork.shared.look(auth: auth)
+            ComputerWork.shared.catchUp(chat: chat, auth: auth)
             await device.refresh()
             await account.refresh(auth: auth)
             if settings.checkInOn { _ = await Notifier.requestPermission() }
@@ -123,6 +126,8 @@ struct RootView: View {
             // Voices downloaded in iPhone Settings show up on return.
             if phase == .active { VoiceCatalog.refresh() }
             guard phase == .active, !DemoMode.isOn else { return }
+            ComputerWork.shared.look(auth: auth)
+            ComputerWork.shared.catchUp(chat: chat, auth: auth)
             Task {
                 await device.refresh()
                 await account.refresh(auth: auth)

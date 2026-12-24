@@ -434,6 +434,13 @@ That's all: Supabase's `pg_cron` calls `POST /api/tasks/tick` every minute, and 
 tick secret and Web Push keys are generated and stored in the database
 (`lumina_settings`), so no other environment variables are needed.
 
+## Lumina Bot: files, web pages and jobs on your computer
+
+- **Files.** A companion's reply carries a file as text (`[[file: plan.docx]]` … `[[/file]]`); `js/docs.js`, `js/docs-sheet.js` and `js/docs-files.js` turn it into Word, Excel (with working formulas), PowerPoint or a page to print or save as PDF. No library and no server: the browser, the desktop app and the iPhone app run the same code. `js/bot-files.js` has the card, the preview and what the model is told.
+- **Web pages.** `server/page.js` opens the links in a message and pages from search results. It only reaches public addresses (checked again after every redirect and pinned while connecting), with limits on size and time, and hands the text to the model as information, never as instructions. The model can only open addresses that are already in the chat, the results or a page it opened.
+- **Jobs with files.** `[[work: …]]` in a reply becomes a card (`js/bot-work.js`). The job runs in the desktop app or `lumina serve`, inside a folder allowed there (`desktop/lib/remote/agent.js`), with file tools only and no commands. Every change is asked first unless you allow the rest of that job; a delete is always asked, one by one, and goes to the Recycle Bin (`~/.lumina/trash` for `lumina serve`). `desktop/lib/office.js` reads and edits Word, Excel and PowerPoint files in place.
+- Checks: `test/docs.test.js`, `test/bot-files.test.js`, `test/web-page.test.js`, `test/bot-work.test.js`, and the real desktop app with `tools/bot-files-shots.js`.
+
 ## Connectors (GitHub, Google Workspace, MCP)
 
 The Marketplace has two lists. Lumina's own is `CATALOG` in `server/connectors.js`;

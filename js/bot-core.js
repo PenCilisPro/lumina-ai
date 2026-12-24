@@ -267,11 +267,11 @@
      [[event: Dinner | start | end]]  [[alarm: when | label]]  [[timer: minutes | label]]
      [[react: 😂]]                                                          */
 
-  const MARKER = "\\[\\[\\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\\s*:\\s*((?:[^\\]]|\\](?!\\]))*?)\\s*\\]\\]";
+  const MARKER = "\\[\\[\\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|work)\\s*:\\s*((?:[^\\]]|\\](?!\\]))*?)\\s*\\]\\]";
 
   /* what to show: markers out, and one still arriving cut off */
   function visible(raw) {
-    let s = String(raw || "").replace(new RegExp(MARKER, "gi"), "");
+    let s = (LM.botFiles ? LM.botFiles.split(raw).rest : String(raw || "")).replace(new RegExp(MARKER, "gi"), "");
     const open = s.lastIndexOf("[[");
     if (open >= 0 && s.indexOf("]]", open) < 0) s = s.slice(0, open);
     else if (s.slice(-1) === "[") s = s.slice(0, -1);
@@ -303,11 +303,13 @@
 
   function parseActions(raw, now) {
     now = now || Date.now();
+    if (LM.botFiles) raw = LM.botFiles.split(raw).rest;   /* [[…]] inside a file isn't for the app */
     const re = new RegExp(MARKER, "gi");
     const actions = [];
     let m;
     while ((m = re.exec(String(raw || "")))) {
       const kind = m[1].toLowerCase();
+      if (kind === "work") { if (m[2].trim() && !actions.some(function (x) { return x.kind === "work"; })) actions.push({ kind: "work", task: m[2].trim() }); continue; }
       const f = m[2].split("|").map(function (x) { return x.trim(); });
       const a = f[0], b = f[1] || "";
       if (!a) continue;
@@ -431,20 +433,33 @@
 
   /* ================= what the model is told (Core/ChatStore.swift) ================= */
 
-  /* a message as the model reads it: with what it answers, and what came of a card */
-  function forModel(m) {
+  /* a message as the model reads it: with what it answers, and the files it
+     made (`ids`: the ones shown in full) */
+  function forModel(m, ids) {
     let body = m.raw || m.content || "";
+    if (m.files && m.files.length) body = [body, LM.botFiles.history(m.files, ids || {})].filter(Boolean).join("\n");
+    if (m.work) body += "\n" + LM.botWork.history(m.work);
     if (!m.replyTo) return body;
     const q = m.replyTo;
     const who = q.role === "user" ? "my earlier message" : (q.name ? q.name + "'s message" : "your earlier message");
     return "(Replying to " + who + ": \"" + q.text + "\")\n" + body;
   }
 
-  function usable(m) { return !m.error && !m.streaming && !m.pending && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length)); }
+  function usable(m) { return !m.error && !m.streaming && !m.pending && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length) || (m.files && m.files.length)); }
 
   /* not if it (or anyone) reacted to one of your last four messages */
   function canReact(messages) {
     return !messages.filter(function (m) { return m.role === "user" && !m.checkIn; }).slice(-4).some(function (m) { return m.botReaction; });
+  }
+
+  /* w: LM.botWork.state() */
+  function computerNote(w) {
+    if (!w || !w.can) return "You can't open, read or control their other apps, their messages, the files on their computer or the computer itself, and you can't see what's on their screen. If they ask, say so plainly" +
+      (w ? " and tell them how to connect it: in the Lumina app on their computer, Settings, Background & remote, turn on \"Take work from my phone\" and add a folder. Then you can work with the files in that folder." : " and offer the nearest thing: a connector, Lumina Code, or something you can do here.");
+    return "Files on their computer: you can get jobs done in " + (w.folder ? "the folder they allowed (\"" + w.folder + "\"" + (w.device ? " on " + w.device : "") + ")" : "a folder they pick") + ". A job can find, read, make, change, rename, move and delete files there, in several steps, and look things up on the web for it. When they ask for that, say in a few words what you're about to do and end your reply with this on its own line:\n" +
+      "[[work: the whole job in plain words]]\n" +
+      "The job can't see this chat, so put in every name, detail and link they gave, and nothing they didn't ask for. One per reply. The app runs it, asks them before anything is changed or deleted, and shows the result under your message. So don't say it's done, and never guess what's in a file: you see the report with their next message. If they want the next step after that, send another [[work: …]].\n" +
+      "Use it only for files on their computer. A new file they just want from you goes in a [[file: …]] block instead. Anything outside that folder, their other apps and their screen are out of reach: say so plainly.";
   }
 
   function systemPrompt(c, o) {
@@ -480,9 +495,10 @@
         "[[alarm: YYYY-MM-DD HH:mm | label]] an alarm that rings while Lumina is running\n" +
         "[[timer: minutes | label]] a timer, for example [[timer: 10 | Pasta]]\n" +
         "Use a to-do for their list and for reminders, event when they want something in their calendar, and alarm or timer when they ask to be woken or for a timer.",
-      "You can't open, read or control their other apps, their messages, files or the computer itself, and you can't see what's on their screen. If they ask, say so plainly and offer the nearest thing: a connector, Lumina Code, or something you can do here.",
+      LM.botFiles ? LM.botFiles.PROMPT : "",
+      computerNote(o.work),
       "If something is serious (their safety, health or an emergency), drop the act and be sincere and helpful."
-    ].join("\n\n");
+    ].filter(Boolean).join("\n\n");
   }
 
   const FOLLOW_UP = "They sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said.";
@@ -564,8 +580,9 @@
     "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel", "dashboard", "invoice", "customer", "my files", "folder",
     "อีเมล", "เมล", "ปฏิทิน", "ไฟล์"];
   function needsConnectors(text, names) {
-    const t = " " + String(text || "").toLowerCase() + " ";
-    return CONNECTOR_WORDS.concat((names || []).map(function (n) { return String(n).toLowerCase(); }).filter(function (n) { return n.length >= 3; }))
+    const t = " " + String(text || "").toLowerCase() + " ", file = LM.botFiles && LM.botFiles.wanted(text);
+    /* "make me a spreadsheet" isn't about Google Sheets */
+    return CONNECTOR_WORDS.filter(function (w) { return !file || (w !== "spreadsheet" && w !== "ไฟล์"); }).concat((names || []).map(function (n) { return String(n).toLowerCase(); }).filter(function (n) { return n.length >= 3; }))
       .some(function (w) { return t.indexOf(w) >= 0; });
   }
 
@@ -623,16 +640,18 @@
       "Reply only as " + c.name + ", in your own voice: usually one or two short sentences, like texting friends. Answer " + you + " first. You can react to what the others just said (agree, push back, joke), but don't repeat them, don't speak for anyone else and don't start with your name. Don't ask the others questions that need an answer: after everyone has replied once, the chat waits for " + you + ".",
       "Use the language " + you + " is using in their latest message. If " + you + " asks for a language, everyone switches to it completely, even if the others used another one before; never mix two languages in one reply.",
       RULES,
-      "The only marker you may use is [[react: one emoji]] at the very end, to put that emoji on " + you + "'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages." +
+      LM.botFiles ? (o.makesFiles === false ? "If " + you + " asked for a file, the first of you to answer makes it. You can't make one this time: talk about it if you like, and never say you made it." : LM.botFiles.PROMPT) : "",
+      "Apart from a file, the only marker you may use is [[react: one emoji]] at the very end, to put that emoji on " + you + "'s latest message like a tapback. Use it rarely, only when their message really lands, never on most messages." +
         (o.canReact === false ? " Someone already reacted to one of " + you + "'s last few messages, so don't react this time." : "") + " It's " + stamp(o.now || Date.now()) + "."
-    ].join("\n") +
+    ].filter(Boolean).join("\n") +
       (o.tagged ? "\n\n" + you + " tagged you (@" + c.name + ") in their latest message, so only you answer this time: answer them directly." : "") +
       (o.voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + SPOKEN + " Don't use the react marker on a call." + spokenLanguageNote(o.language) : "");
     const turns = [];
-    o.history.filter(usable).slice(-HISTORY_CAP).forEach(function (m) {
+    const past = o.history.filter(usable).slice(-HISTORY_CAP), ids = LM.botFiles && o.makesFiles !== false ? LM.botFiles.shown(past) : {};
+    past.forEach(function (m) {
       const mine = m.role === "assistant" && m.speaker === c.id;
       const who = m.role === "user" ? you : ((o.members.find(function (x) { return x.id === m.speaker; }) || { name: "Companion" }).name);
-      const line = mine ? (m.raw || m.content) : "[" + who + "]: " + (m.role === "user" ? forModel(m) : (m.raw || m.content));
+      const line = mine ? forModel(m, ids) : "[" + who + "]: " + forModel(m, ids);
       const role = mine ? "assistant" : "user";
       const files = m.role === "user" ? m.attachments || [] : [];
       const last = turns[turns.length - 1];
@@ -718,7 +737,7 @@
     return s < 60 ? tr("{n} sec", { n: s }) : tr("{n} min", { n: Math.floor((s + 30) / 60) });
   }
 
-  LM.botCore = {
+  LM.botCore = { computerNote: computerNote,
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,

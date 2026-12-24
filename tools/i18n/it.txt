@@ -1156,3 +1156,64 @@
 1156|In questo file Word non c'è testo.
 1157|I progetti accettano file di testo, codice, Word e PDF.
 1158|Immagini, video brevi, mp3, PDF, Word, codice e file di testo
+1159|Try again. This message didn't use any of your limit.
+1160|In the chat: {what}
+1161|Writing {name}
+1162|Reading {site}
+1163|Lumina was closed before this finished.
+1164|It goes to the Recycle Bin, so you can put it back.
+1165|Folder
+1166|Pick a folder
+1167|No folder picked yet
+1168|No computer connected
+1169|{n} steps before this
+1170|Start
+1171|Lumina only works in folders you pick.
+1172|Check again
+1173|Couldn't reach your computer. Try again.
+1174|Allow
+1175|Allow this?
+1176|Allow every search in this job
+1177|Allow every change in this job
+1178|Keep it
+1179|Don't
+1180|Your computer needs the newest Lumina for this. Update it there, then check again.
+1181|In the Lumina app on your computer, open Settings, Background & remote. Turn on “Take work from my phone” and add a folder.
+1182|1 step
+1183|{n} steps
+1184|Open {name}
+1185|Updated
+1186|Download {name}
+1187|Couldn't save {name}.
+1188|Allow pop-ups to open the PDF.
+1189|Print
+1190|1 formula to check
+1191|{n} formulas to check
+1192|Read {x}
+1193|Write {x}
+1194|Change {x}
+1195|Look in {x}
+1196|Find {x}
+1197|Search for {x}
+1198|Make {x}
+1199|Change cells in {x}
+1200|Move {x}
+1201|Delete {x}
+1202|Open {x}
+1203|Look up {x}
+1204|Delete this file?
+1205|Delete this folder and everything in it?
+1206|Make this file?
+1207|Replace this file?
+1208|Change this file?
+1209|Rename this?
+1210|Move this?
+1211|Change these cells?
+1212|Search the web for this?
+1213|Ready to start
+1214|Working
+1215|Waiting for your OK
+1216|Didn't finish
+1217|File moved to the Recycle Bin
+1218|Folder moved to the Recycle Bin
+1219|You said no.

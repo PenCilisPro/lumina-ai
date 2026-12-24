@@ -104,9 +104,21 @@ xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen file-selftest | tee "$OUT/files/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/files/selftest.txt"
 for theme in midnight light; do
-  for screen in files files-thai file-writing file-open file-open-thai file-open-csv-thai file-open-html; do
+  for screen in files files-thai files-office file-writing file-open file-open-thai file-open-docx-thai file-open-xlsx file-open-pptx file-open-csv-thai file-open-html; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/files/${screen}-${theme}.png"
+  done
+done
+
+# Jobs with files on a computer (Dec 24): the checks and the card.
+mkdir -p "$OUT/work"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen work-selftest | tee "$OUT/work/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/work/selftest.txt"
+for theme in midnight light; do
+  for screen in work-ask work-delete work-done-thai work-setup; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/work/${screen}-${theme}.png"
   done
 done
 

@@ -73,7 +73,7 @@ function createService(o) {
     const who = await owner();
     const sameAccount = !!config.deviceId && !!who && config.owner === who;
     const row = await relay.upsertDevice({
-      id: config.deviceId, name: config.deviceName || defaultName(), kind: o.kind, platform: process.platform,
+      id: config.deviceId, name: config.deviceName || defaultName(), kind: o.kind, platform: process.platform + ";bot",   /* takes Lumina Bot's jobs (agent.js) */
       folders: folders.publicList(config), accepting: config.enabled
     }, { create: !sameAccount });
     if (!row) {
