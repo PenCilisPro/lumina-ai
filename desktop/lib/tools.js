@@ -30,6 +30,13 @@ const googleMod = lazy("./google", NO_APP);
 const computerMod = lazy("./computer", NO_APP);
 const secrets = { get: function (k) { try { return secretsMod().get(k) || ""; } catch (e) { return ""; } } };
 
+const office = lazy("./office", null);
+
+/* What only the desktop app can do: { trash(path), pdf(html) }. Without it
+   deleted files go to ~/.lumina/trash, and PDFs aren't made. */
+let host = {};
+function setHost(h) { host = h || {}; }
+
 const MAX_OUT = 30000;
 const SKIP_DIRS = new Set([".git", "node_modules", ".next", "dist", "build", "out", ".venv", "venv", "__pycache__", ".cache", "target", ".idea", ".vs"]);
 const running = new Map();
@@ -173,6 +180,10 @@ function readFile(full, offset, limit) {
   if (st.isDirectory()) return { ok: false, output: full + " is a folder. Use list_dir." };
   if (st.size > 5 * 1024 * 1024) return { ok: false, output: "File is " + Math.round(st.size / 1048576) + " MB — too large. Use grep, or read part with bash." };
   const buf = fs.readFileSync(full);
+  if (office().isOffice(full)) {
+    const text = office().read(full, buf), all = text.split("\n"), from = Math.max(1, Number(offset) || 1), some = all.slice(from - 1, from - 1 + (Number(limit) || 2000));
+    return { ok: true, output: cap(some.join("\n") + (from - 1 + some.length < all.length ? "\n[more: read with offset " + (from + some.length) + "]" : ""), 120000) || "(no text in it)", summary: "Read " + path.basename(full) };
+  }
   if (isBinary(buf)) return { ok: false, output: "Binary file (" + st.size + " bytes) — not shown." };
   const lines = buf.toString("utf8").split(/\r?\n/);
   const start = Math.max(1, Number(offset) || 1);
@@ -197,6 +208,13 @@ function editFile(full, a) {
   const oldS = String(a.old_string == null ? "" : a.old_string);
   const newS = String(a.new_string == null ? "" : a.new_string);
   if (!oldS) return { ok: false, output: "old_string is empty. To create or replace a whole file use write_file." };
+  if (office().isOffice(full)) {
+    const r = office().edit(full, fs.readFileSync(full), oldS, newS, !!a.replace_all);
+    if (!r.hits) return { ok: false, output: "old_string was not found in " + path.basename(full) + ". Read the file again and copy one line of it exactly." };
+    fs.writeFileSync(full, r.data);
+    return { ok: true, output: "Changed " + full + (r.hits > 1 ? " in " + r.hits + " places" : ""), summary: "Changed " + r.hits + (r.hits === 1 ? " place" : " places") };
+  }
+  if (isBinary(fs.readFileSync(full))) return { ok: false, output: path.basename(full) + " isn't a text file, so it can't be edited this way." };
   let find = oldS;
   let repl = newS;
   if (src.indexOf(find) < 0 && /\r\n/.test(src)) { find = matchEol(src, oldS); repl = matchEol(src, newS); }
@@ -207,6 +225,56 @@ function editFile(full, a) {
   fs.writeFileSync(full, next, "utf8");
   const added = countLines(newS), removed = countLines(oldS);
   return { ok: true, output: "Edited " + full + (n > 1 ? " (" + n + " replacements)" : ""), summary: "Added " + added + " line" + (added === 1 ? "" : "s") + ", removed " + removed };
+}
+
+/* ---------------- Lumina Bot's file tools ---------------- */
+
+/* what is in a folder, for "Delete folder": up to 5000 things counted */
+function inside(dir) {
+  const names = [];
+  let n = 0;
+  const stack = [dir];
+  while (stack.length && n < 5000) {
+    const d = stack.pop();
+    let l = [];
+    try { l = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { continue; }
+    l.forEach(function (e) { n++; const p = path.join(d, e.name); if (names.length < 20) names.push(path.relative(dir, p).replace(/\\/g, "/") + (e.isDirectory() ? "/" : "")); if (e.isDirectory()) stack.push(p); });
+  }
+  return { count: n, names: names };
+}
+
+const BIN = process.platform === "win32" ? "the Recycle Bin" : "the Trash";
+/* to the Recycle Bin (or ~/.lumina/trash in a terminal), never gone for good */
+async function trash(full) {
+  if (host.trash) { await host.trash(full); return BIN; }
+  const dir = path.join(os.homedir(), ".lumina", "trash", new Date().toISOString().replace(/[:.]/g, "-"));
+  fs.mkdirSync(dir, { recursive: true });
+  const to = path.join(dir, path.basename(full));
+  try { fs.renameSync(full, to); }
+  catch (e) { if (e.code !== "EXDEV") throw e; fs.cpSync(full, to, { recursive: true }); fs.rmSync(full, { recursive: true }); }
+  return to;
+}
+
+const DOC = /\.(docx|xlsx|pptx|pdf)$/i;
+async function makeDocument(full, a) {
+  const kind = path.extname(full).slice(1).toLowerCase(), source = String(a.content || "");
+  if (!DOC.test(full)) return { ok: false, output: "make_document makes .docx, .xlsx, .pptx and .pdf files. For other files use write_file." };
+  if (!source.trim()) return { ok: false, output: "content is empty." };
+  const D = office().docs();
+  let data, note = "";
+  if (kind === "pdf") {
+    if (!host.pdf) return { ok: false, output: "PDFs can only be made by the Lumina desktop app. Make a .docx instead." };
+    data = await host.pdf(D.html("pdf", source, { name: path.basename(full) }));
+  } else {
+    const r = D.make(kind, source, { name: path.basename(full) });
+    data = Buffer.from(r.data);
+    if (r.problems.length) note = "\nThese formulas need fixing: " + r.problems.join("; ");
+  }
+  const had = fs.existsSync(full);
+  if (had) await trash(full);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, data);
+  return { ok: true, output: (had ? "Replaced " : "Created ") + full + (had ? " (the old one is in " + (host.trash ? BIN : "~/.lumina/trash") + ")" : "") + note, summary: (had ? "Replaced " : "Created ") + path.basename(full) };
 }
 
 /* ---------------- web, GitHub ---------------- */
@@ -288,6 +356,26 @@ function describe(call, cwd) {
       preview: cap(preview, 6000)
     };
   }
+  if (name === "delete_file") {
+    const full = resolveIn(cwd, a.path);
+    let st = null;
+    try { st = fs.lstatSync(full); } catch (e) { /* not there: run says so */ }
+    const dir = !!(st && st.isDirectory()), has = dir ? inside(full) : null;
+    return { risk: isInside(cwd, full) && full !== path.resolve(cwd) ? "delete" : "delete-outside", path: full, title: dir ? "Delete folder" : "Delete file", detail: full,
+      preview: has && has.count ? has.count + (has.count === 1 ? " item" : " items") + " inside:\n" + has.names.map(function (n) { return "- " + n; }).join("\n") + (has.count > has.names.length ? "\n… " + (has.count - has.names.length) + " more" : "") : "" };
+  }
+  if (name === "move_file") {
+    const from = resolveIn(cwd, a.from), to = resolveIn(cwd, a.to), ok = isInside(cwd, from) && isInside(cwd, to) && from !== path.resolve(cwd);
+    return { risk: ok ? "edit" : "edit-outside", path: from, path2: to, title: path.dirname(from) === path.dirname(to) ? "Rename" : "Move", detail: from + "\n→ " + to };
+  }
+  if (name === "make_document") {
+    const full = resolveIn(cwd, a.path), lines = String(a.content || "").split(/\r?\n/);
+    return { risk: isInside(cwd, full) ? "edit" : "edit-outside", path: full, title: fs.existsSync(full) ? "Replace file" : "Create file", detail: full, preview: cap(lines.slice(0, 40).map(function (l) { return "+ " + l; }).join("\n") + (lines.length > 40 ? "\n… " + (lines.length - 40) + " more lines" : ""), 6000) };
+  }
+  if (name === "set_cells") {
+    const full = resolveIn(cwd, a.path), list = Array.isArray(a.cells) ? a.cells : [];
+    return { risk: isInside(cwd, full) ? "edit" : "edit-outside", path: full, title: "Change cells", detail: full + (a.sheet ? " · " + a.sheet : ""), preview: cap(list.slice(0, 60).map(function (c) { return "+ " + (c && c.cell) + ": " + (c && c.value); }).join("\n") + (list.length > 60 ? "\n… " + (list.length - 60) + " more" : ""), 6000) };
+  }
   if (name === "bash") return { risk: "exec", title: "Run command (" + shellName() + ")", detail: String(a.command || "") + (a.cwd ? "\n(in " + a.cwd + ")" : "") };
   if (name === "web_fetch") return { risk: "net-read", title: "Fetch", detail: String(a.url || "") };
   if (name === "github") {
@@ -319,6 +407,7 @@ async function run(id, call, ctx) {
 
       case "write_file": {
         const full = resolveIn(cwd, a.path);
+        if (/\.(docx|xlsx|pptx)$/i.test(full)) return await makeDocument(full, a);   /* words alone would be a broken file */
         const old = fs.existsSync(full) ? fs.readFileSync(full, "utf8") : null;
         fs.mkdirSync(path.dirname(full), { recursive: true });
         const text = matchEol(old, String(a.content == null ? "" : a.content));
@@ -329,6 +418,34 @@ async function run(id, call, ctx) {
 
       case "edit_file":
         return editFile(resolveIn(cwd, a.path), a);
+
+      case "delete_file": {
+        const full = resolveIn(cwd, a.path), st = fs.lstatSync(full);
+        const to = await trash(full);
+        return { ok: true, output: "Deleted " + full + ". It is in " + to + " and can be put back from there.", summary: (st.isDirectory() ? "Folder" : "File") + " moved to " + (host.trash ? BIN : "the trash folder") };
+      }
+
+      case "move_file": {
+        const from = resolveIn(cwd, a.from), to = resolveIn(cwd, a.to);
+        fs.lstatSync(from);
+        /* the same name in other letters is a rename, not another file */
+        if (fs.existsSync(to) && from.toLowerCase() !== to.toLowerCase()) return { ok: false, output: "There already is a " + to + ". Pick another name." };
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.renameSync(from, to);
+        return { ok: true, output: "Moved " + from + " to " + to, summary: "Now " + path.relative(cwd, to).replace(/\\/g, "/") };
+      }
+
+      case "make_document":
+        return await makeDocument(resolveIn(cwd, a.path), a);
+
+      case "set_cells": {
+        const full = resolveIn(cwd, a.path), list = (Array.isArray(a.cells) ? a.cells : []).filter(function (c) { return c && c.cell; });
+        if (!/\.xlsx$/i.test(full)) return { ok: false, output: "set_cells works on .xlsx files. Use edit_file for others." };
+        if (!list.length || list.length > 2000) return { ok: false, output: "Give between 1 and 2000 cells, like [{\"cell\": \"B3\", \"value\": \"12\"}]." };
+        const r = office().set(fs.readFileSync(full), a.sheet, list);
+        fs.writeFileSync(full, r.data);
+        return { ok: true, output: "Changed " + list.length + " cells in " + full + " (sheet " + r.sheet + ")", summary: "Changed " + list.length + (list.length === 1 ? " cell" : " cells") };
+      }
 
       case "list_dir": {
         const full = resolveIn(cwd, a.path || ".");
@@ -408,4 +525,4 @@ async function run(id, call, ctx) {
 
 function busy() { return running.size > 0; }
 
-module.exports = { isInside: isInside, resolveIn: resolveIn, busy: busy, describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };
+module.exports = { setHost: setHost, isInside: isInside, resolveIn: resolveIn, busy: busy, describe: describe, run: run, cancel: cancel, cancelAll: cancelAll, shellName: shellName, githubWhoAmI: githubWhoAmI };

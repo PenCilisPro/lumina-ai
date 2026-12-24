@@ -33,6 +33,17 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   /* Lumina Bot: an event in the calendar app; the window, from a notification */
   openEvent: call("desktop:openEvent"),
   show: call("desktop:show"),
+  files: { pdf: call("files:pdf") },
+  /* Lumina Bot: jobs with files in an allowed folder (js/bot-work.js) */
+  work: {
+    folders: call("work:folders"),
+    addFolder: call("work:addFolder"),
+    start: call("work:start"),
+    events: call("work:events"),
+    answer: call("work:answer"),
+    stop: call("work:stop"),
+    onEvent: function (cb) { ipcRenderer.on("work:event", function (e, id, ev) { cb(id, ev); }); }
+  },
   /* Lumina's own voice (js/tts.js) */
   voice: {
     status: call("voice:status"),

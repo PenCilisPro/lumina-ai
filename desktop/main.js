@@ -411,6 +411,36 @@ on("desktop:info", function () {
   };
 });
 
+/* Lumina Bot: a file it made, as a PDF (js/bot-files.js) */
+on("files:pdf", function (e, html) { return require("./lib/pdf").htmlToPdf(html); });
+/* what the file tools can do here and not in a terminal */
+tools.setHost({ trash: function (p) { return shell.trashItem(p); }, pdf: function (html) { return require("./lib/pdf").htmlToPdf(html); } });
+
+/* Lumina Bot: jobs with files on this computer (js/bot-work.js), in the
+   folders allowed in Settings → Background & remote */
+let work = null;
+function works() {
+  if (!work) work = require("./lib/remote/local").createLocal({
+    configFile: path.join(app.getPath("userData"), "remote.json"), historyDir: path.join(app.getPath("userData"), "bot-work"),
+    tools: tools, backend: BACKEND, token: accessToken,
+    emit: function (id, ev) { if (win && !win.isDestroyed()) win.webContents.send("work:event", id, ev); },
+    log: function (m) { console.log("[lumina bot work] " + m); }
+  });
+  return work;
+}
+on("work:folders", function () { return works().folders(); });
+on("work:addFolder", async function () {
+  if (!service) throw new Error("This build can't work in folders.");
+  const r = await dialog.showOpenDialog(win, { title: "Pick a folder Lumina may work in", properties: ["openDirectory"] });
+  if (r.canceled || !r.filePaths.length) return null;
+  const f = service.addFolder(r.filePaths[0]);
+  return { id: f.id, name: f.name, path: f.path };
+});
+on("work:start", function (e, q) { return works().start(q); });
+on("work:events", function (e, id) { return works().events(String(id || "")); });
+on("work:answer", function (e, id, askId, choice) { return works().answer(String(id || ""), askId, choice); });
+on("work:stop", function (e, id) { return works().stop(String(id || "")); });
+
 on("desktop:pickFolder", async function () {
   const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Lumina Code", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths.length) return null;

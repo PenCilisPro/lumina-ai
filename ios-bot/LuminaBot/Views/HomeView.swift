@@ -1331,6 +1331,7 @@ struct MessageRow: View {
                             .background(Capsule().fill(Theme.accent.opacity(0.12)))
                     }
                     ForEach(message.made ?? []) { MadeFileCard(file: $0) }
+                    if let job = message.work { WorkCard(job: job, message: message.id) }
                     ForEach(message.proposals ?? []) { p in
                         ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) }, onWatch: onWatch)
                     }

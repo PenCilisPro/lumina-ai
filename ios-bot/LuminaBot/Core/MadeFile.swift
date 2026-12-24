@@ -2,70 +2,67 @@ import Foundation
 
 /// A file a companion made. Only its text is kept, with the message (in
 /// companion-chats.json, so it's there after a restart and goes when the chat
-/// is cleared). A PDF is drawn from it when it's opened or shared.
+/// is cleared). The file itself is made from it when it's opened or shared:
+/// Word, Excel and PowerPoint by DocsJS, a PDF by DocPDF.
 /// The main app's is ios/Lumina/Core/MadeFile.swift.
 struct MadeFile: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case pdf, text }
+    /// office: Word, Excel and PowerPoint.
+    enum Kind: String, Codable { case pdf, text, office }
+
+    /// What the card says about it (js/bot-files.js).
+    struct Info: Codable, Equatable {
+        var slides: Int? = nil
+        var sheets: Int? = nil
+        var rows: Int? = nil
+        var words: Int? = nil
+        var lines: Int? = nil
+        /// Formulas that don't work out.
+        var problems: [String]? = nil
+    }
 
     var id: String = newID()
     var name: String
     var kind: Kind
-    /// Markdown for a PDF, the file itself for text.
+    /// Markdown for a document, the file itself for text.
     var source: String
+    /// Files from before Word and Excel say their pages.
     var pages: Int? = nil
+    var info: Info? = nil
+    /// A new version of one made earlier in the chat.
+    var again: Bool? = nil
 
     /// Why a file couldn't be made, in the companion's words.
     enum Problem: Error, Equatable {
-        case empty, tooLong, drawing, cutOff, stopped
-        case type(String)
+        case drawing, cutOff, stopped
+        /// From the document writer, in English and Thai.
+        case said(String, String)
 
         func words(thai: Bool) -> String {
             switch self {
-            case .empty: return thai ? "ไฟล์ออกมาว่างเปล่า ลองบอกอีกทีนะ" : "It came out empty, ask me again."
-            case .tooLong: return thai ? "ยาวเกินไปสำหรับไฟล์เดียว" : "It's too long for one file."
-            case .drawing: return thai ? "วาด PDF ไม่ได้ ลองใหม่อีกที หรือเอาเป็นไฟล์ข้อความก็ได้" : "The PDF wouldn't draw. Ask me again, or for a text file."
+            case .drawing: return thai ? "ทำออกมาไม่สำเร็จ ลองบอกอีกทีนะ" : "It wouldn't come together. Ask me again."
             case .cutOff: return thai ? "เขียนยังไม่ทันจบก็โดนตัด ลองขอแบบสั้นลงนะ" : "It got cut off before the end, so try asking for a shorter one."
             case .stopped: return thai ? "หยุดไว้ก่อนเขียนเสร็จ" : "You stopped me before it was finished."
-            case .type(let ext): return thai ? "ยังทำไฟล์ .\(ext) ไม่ได้ เอาเป็น PDF หรือ CSV แทนได้นะ"
-                                             : "I can't do .\(ext) files yet. A PDF or a CSV works."
+            case .said(let english, let thaiWords): return thai ? thaiWords : english
             }
         }
     }
 
-    static let maxSource = 200_000
-    /// Asked for often, but this app can't write them.
-    private static let binary: Set<String> = ["docx", "doc", "xlsx", "xls", "pptx", "ppt", "pages", "numbers", "key", "rtf", "epub",
-                                              "zip", "rar", "png", "jpg", "jpeg", "gif", "webp", "heic", "mp3", "mp4", "mov",
-                                              "wav", "exe", "dmg", "apk", "ipa"]
-    /// What it writes. Anything else gets .txt added, so a name a model made
-    /// up never becomes something iOS or a computer would install or run.
-    private static let text: Set<String> = ["txt", "md", "markdown", "csv", "tsv", "html", "htm", "json", "xml", "yaml", "yml", "toml",
-                                            "ini", "log", "srt", "vtt", "tex", "svg", "css", "js", "jsx", "ts", "tsx", "py", "swift",
-                                            "sql", "java", "kt", "c", "h", "cpp", "cs", "go", "rs", "rb", "php", "lua", "luau", "r", "sh"]
-
-    private init(name: String, kind: Kind, source: String) {
+    private init(name: String, kind: Kind, source: String, info: Info?) {
         self.name = name
         self.kind = kind
         self.source = source
+        self.info = info
     }
 
-    /// Checks what the model wrote and makes the file.
-    @MainActor
+    /// Checks what the model wrote and makes the file. The types it can make,
+    /// and what a made-up one becomes, are decided in js/bot-files.js.
     static func make(name raw: String, content: String) throws -> MadeFile {
-        var name = clean(raw)
-        let ext = (name as NSString).pathExtension.lowercased()
-        if binary.contains(ext) { throw Problem.type(ext) }
-        guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Problem.empty }
-        guard content.count <= maxSource else { throw Problem.tooLong }
-        if ext != "pdf", !text.contains(ext) { name += ".txt" }
-        var file = MadeFile(name: name, kind: ext == "pdf" ? .pdf : .text, source: content)
-        if file.kind == .pdf {
-            let drawn = PDFMaker.make(markdown: content)
-            guard drawn.pages > 0 else { throw Problem.drawing }
-            file.pages = drawn.pages
-            try? file.write(drawn.data)
+        guard let made = DocsJS.make(name: raw, content: content) else { throw Problem.drawing }
+        guard let f = made.file else {
+            throw made.why.flatMap { $0.count == 2 ? Problem.said($0[0], $0[1]) : nil } ?? Problem.drawing
         }
-        return file
+        return MadeFile(name: f.name, kind: f.kind == "pdf" ? .pdf : ["docx", "xlsx", "pptx"].contains(f.kind) ? .office : .text,
+                        source: content, info: f.info)
     }
 
     /// A plain file name: no folders, nothing hidden or invisible, always an extension.
@@ -82,15 +79,20 @@ struct MadeFile: Codable, Identifiable, Equatable {
 
     var ext: String { (name as NSString).pathExtension.lowercased() }
 
-    /// "PDF · 3 pages", "CSV · 12 lines"
+    /// "Word · 240 words", "Excel · 12 rows"
     var meta: String {
-        if kind == .pdf {
+        if kind == .pdf, info == nil {
             let n = pages ?? 1
             return "PDF · " + (n == 1 ? String(localized: "1 page") : String(localized: "\(n) pages"))
         }
-        let n = source.trimmingCharacters(in: .newlines).components(separatedBy: "\n").count
-        return ext.uppercased() + " · " + (n == 1 ? String(localized: "1 line") : String(localized: "\(n) lines"))
+        let known = info ?? Info(lines: source.trimmingCharacters(in: .newlines).components(separatedBy: "\n").count)
+        let json = (try? JSONEncoder().encode(known)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        let what = DocsJS.meta(kind: ext, info: json) ?? ext.uppercased()
+        return again == true ? String(localized: "Updated") + " · " + what : what
     }
+
+    /// How it looks, for reading it in the app and for drawing the PDF.
+    var html: String? { DocsJS.html(kind: ext, source: source, name: name) }
 
     // MARK: - The file itself
 
@@ -101,23 +103,30 @@ struct MadeFile: Codable, Identifiable, Equatable {
     /// that says UTF-8: without it Excel and Quick Look can show Thai as
     /// nonsense.
     @MainActor
-    var data: Data {
-        if kind == .pdf { return PDFMaker.make(markdown: source).data }
-        return Data((["csv", "tsv", "txt"].contains(ext) && !source.hasPrefix("\u{FEFF}") ? "\u{FEFF}" : "").utf8) + Data(source.utf8)
-    }
-
-    private func write(_ data: Data) throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try data.write(to: folder.appendingPathComponent(Self.clean(name)), options: [.atomic, .completeFileProtection])
+    private func data() async -> Data? {
+        switch kind {
+        case .office: return DocsJS.bytes(kind: ext, source: source, name: name)
+        case .pdf:
+            if let html, let drawn = await DocPDF.draw(html) { return drawn }
+            let plain = PDFMaker.make(markdown: source)
+            return plain.pages > 0 ? plain.data : nil
+        case .text:
+            let words = ["csv", "tsv"].contains(ext) ? DocsJS.csv(source) : source
+            return Data((["csv", "tsv", "txt"].contains(ext) && !words.hasPrefix("\u{FEFF}") ? "\u{FEFF}" : "").utf8) + Data(words.utf8)
+        }
     }
 
     /// The file on disk, for opening and sharing; written again if iOS has
     /// cleared it.
     @MainActor
-    func url() -> URL? {
+    func url() async -> URL? {
         let u = folder.appendingPathComponent(Self.clean(name))
         if FileManager.default.fileExists(atPath: u.path) { return u }
-        do { try write(data) } catch { return nil }
+        guard let d = await data() else { return nil }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try d.write(to: u, options: [.atomic, .completeFileProtection])
+        } catch { return nil }
         return u
     }
 

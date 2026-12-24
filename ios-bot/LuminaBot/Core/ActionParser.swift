@@ -11,6 +11,7 @@ import Foundation
 ///   [[timer: 10 | Pasta]]   (minutes)
 ///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
 ///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
+///   [[work: read notes.txt and make summary.docx from it]]   (a job with files on their computer, ComputerWork)
 ///   [[screen: find the cheapest flight to Tokyo next Friday]]   (a task in the VM's browser)
 /// and now and then reacts to your message:
 ///   [[react: 😂]]
@@ -24,6 +25,8 @@ enum ActionParser {
         case add(title: String, due: Date?, allDay: Bool)
         case done(title: String)
         case propose(DeviceProposal)
+        /// A job with files on a computer that takes work (ComputerWork).
+        case work(String)
         /// An emoji on your latest message, like a tapback.
         case react(String)
         /// Pass a fact on to another task's chat.
@@ -35,7 +38,7 @@ enum ActionParser {
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|tell|ask)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|work|tell|ask)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -57,6 +60,11 @@ enum ActionParser {
                 let command = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard RunnerClient.isConfigured, !command.isEmpty, command.count <= 2000 else { continue }
                 actions.append(.propose(DeviceProposal(kind: .vm, title: command)))
+            case "work":
+                // The whole body is the job, in words. One per reply.
+                let task = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !task.isEmpty, !actions.contains(where: { if case .work = $0 { return true } else { return false } }) else { continue }
+                actions.append(.work(task))
             case "screen":
                 // The whole body is the task, in words.
                 let task = ns.substring(with: m.range(at: 2)).trimmingCharacters(in: .whitespacesAndNewlines)

@@ -136,7 +136,7 @@ test("when one search service refuses, the next one answers, and the busy one re
 test("the model can ask for a search itself; the call never shows, the answer follows", async function (t) {
   const req = await serve(t, chat);
   mock.nvidia = function (p) {
-    if (!p.tools) return sse(ANSWER);
+    if (!p.tools || p.tools[0].function.name !== "web_search") return sse(ANSWER);
     return sse([{ role: "assistant", content: "" }, { reasoning_content: "hm" },
       { tool_calls: [{ index: 0, id: "c1", type: "function", function: { name: "web_search", arguments: "" } }] },
       { tool_calls: [{ index: 0, function: { arguments: "{\"query\": \"thai " } }] }, { tool_calls: [{ index: 0, function: { arguments: "pm\"}" } }] }]);
@@ -148,7 +148,7 @@ test("the model can ask for a search itself; the call never shows, the answer fo
   assert.equal(mock.nvidiaCalls[0].tools[0].function.name, "web_search");
   assert.match(mock.nvidiaCalls[0].messages[0].content, /You have a web_search tool/);
   assert.doesNotMatch(mock.nvidiaCalls[1].messages[0].content, /You have a web_search tool/, "not told of a tool it no longer has");
-  assert.equal(mock.nvidiaCalls[1].tools, undefined, "one search a message");
+  assert.deepEqual(mock.nvidiaCalls[1].tools.map(function (x) { return x.function.name; }), ["read_page"], "one search a message; now it may open what was found");
   assert.match(block(1), /32nd prime minister/);
   assert.doesNotMatch(text, /tool_calls/);
   assert.equal(text.split("[DONE]").length, 2, "one end");

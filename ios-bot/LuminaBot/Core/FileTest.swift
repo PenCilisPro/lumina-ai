@@ -6,8 +6,48 @@ import WebKit
 /// files-thai, file-open, file-open-thai, file-open-csv-thai, file-open-html).
 extension DemoMode {
     static var openFile: String {
-        screen.contains("csv") ? "demo-csv" : screen.contains("html") ? "demo-html" : "demo-pdf"
+        ["csv", "html", "docx", "xlsx", "pptx"].first { screen.contains($0) }.map { "demo-" + $0 } ?? "demo-pdf"
     }
+
+    static let budgetXLSX = """
+        # Tokyo budget
+
+        ## Costs
+        | Item | Price | Qty | Total |
+        |---|---|---|---|
+        | Hotel, per night | 14000 | 3 | =[Price]*[Qty] |
+        | Trains and Suica | 3000 | 3 | =[Price]*[Qty] |
+        | teamLab | 4200 | 1 | =[Price]*[Qty] |
+        | Food, per day | 6000 | 3 | =[Price]*[Qty] |
+        | Total |  |  | =SUM(above) |
+        """
+    static let slidesPPTX = """
+        # Moving to one calendar
+        What changes for the team in March
+
+        ## Why now
+        - **Double bookings:** eleven in January alone
+        - **Lost time:** about two hours a week each
+        - **Cost:** we pay for two tools
+
+        ## What we need from you
+        - Check your shared events by Friday
+        - Tell Mai about anything missing
+        """
+    static let studyDOCX = studyPDF + """
+
+
+        ## ชั่วโมงที่ใช้
+        ```chart
+        type: bar
+        title: ชั่วโมงต่อวิชา
+        | วิชา | ชั่วโมง |
+        |---|---|
+        | คณิต | 6 |
+        | ฟิสิกส์ | 4 |
+        | อังกฤษ | 3 |
+        ```
+        """
 
     static let planPDF = """
         # Three days in Tokyo
@@ -69,6 +109,22 @@ extension DemoMode {
             return m
         }
         if screen == "file-writing" || screen == "file-selftest" { return [] }
+        if screen.contains("docx") {
+            return [
+                say(.user, "ทำตารางอ่านหนังสือเป็นไฟล์ Word ให้หน่อย", 6),
+                say(.assistant, "ได้แล้ว มีกราฟชั่วโมงให้ด้วย", 5, [("demo-docx", "ตารางอ่านหนังสือ.docx", studyDOCX)])
+            ]
+        }
+        if ["office", "xlsx", "pptx"].contains(where: screen.contains) {
+            return [
+                say(.user, "make a budget spreadsheet for tokyo", 6),
+                say(.assistant, "Totals work themselves out. Food's the one to watch.", 5, [("demo-xlsx", "tokyo-budget.xlsx", budgetXLSX)]),
+                say(.user, "and slides about the new calendar", 4),
+                say(.assistant, "Three slides, short and clear.", 3, [("demo-pptx", "one-calendar.pptx", slidesPPTX)]),
+                say(.user, "ขอตารางอ่านหนังสือเป็น Word ด้วย", 2),
+                say(.assistant, "ได้แล้ว มีกราฟชั่วโมงให้ด้วย", 1, [("demo-docx", "ตารางอ่านหนังสือ.docx", studyDOCX)])
+            ]
+        }
         if screen.contains("thai") {
             return [
                 say(.user, "ช่วยทำตารางอ่านหนังสือสอบเป็น PDF ให้หน่อย", 6),
@@ -134,8 +190,11 @@ enum FileTest {
             await quiet()
             return chat.messages(me).last ?? BotMessage(role: .user, text: "", raw: "")
         }
-        func pdfText(_ f: MadeFile?) -> String {
-            f?.url().flatMap { PDFDocument(url: $0)?.string } ?? ""
+        func pdfText(_ f: MadeFile?) async -> String {
+            await f?.url().flatMap { PDFDocument(url: $0)?.string } ?? ""
+        }
+        func bytes(_ f: MadeFile?) async -> Data {
+            await f?.url().flatMap { try? Data(contentsOf: $0) } ?? Data()
         }
         func system() -> String { (sent.last?.first?["content"] as? String) ?? "" }
 
@@ -143,28 +202,42 @@ enum FileTest {
         var m = await say("make a pdf of the tokyo plan", ReplyResult(text: "Hakone's on the clear day.\n[[file: tokyo-plan.pdf]]\n\(DemoMode.planPDF)\n[[/file]]"))
         check("a PDF is made", m.made?.first?.name == "tokyo-plan.pdf" && m.made?.first?.kind == .pdf && m.error == nil, m)
         check("the message is only the message", m.text == "Hakone's on the clear day." && !m.raw.contains("Senso-ji"), m.text)
-        check("the PDF has the words in it", pdfText(m.made?.first).contains("Three days in Tokyo") && pdfText(m.made?.first).contains("Ramen in Ueno"), pdfText(m.made?.first))
+        let words = await pdfText(m.made?.first).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        check("the PDF has the words in it", words.contains("Three days in Tokyo") && words.contains("Ramen in Ueno"), words)
+        let drawn = await DocPDF.draw(DocsJS.html(kind: "pdf", source: DemoMode.studyDOCX, name: "a.pdf") ?? "").flatMap { PDFDocument(data: $0) }
+        check("drawn as a page, with its chart", (drawn?.pageCount ?? 0) >= 1 && drawn?.string?.contains("2B") == true, drawn?.string ?? "nothing")
         check("the companion is told how", system().contains("[[/file]]"))
         let first = m
 
         // Changing it: the model gets the whole file back.
         m = await say("add a day in Nikko", ReplyResult(text: "Added Nikko.\n[[file: tokyo-plan.pdf]]\n# Four days\nNikko on Saturday\n[[/file]]"))
         check("the last file goes back to be changed", sent.last?.contains { ($0["content"] as? String)?.contains("Senso-ji") == true } == true)
-        check("the new version is its own file", m.made?.first?.id != first.made?.first?.id && pdfText(m.made?.first).contains("Nikko"))
-        check("the first one is still there", pdfText(chat.messages(me).first { $0.id == first.id }?.made?.first).contains("Senso-ji"))
+        let second = await pdfText(m.made?.first), earlier = await pdfText(chat.messages(me).first { $0.id == first.id }?.made?.first)
+        check("the new version is its own file, marked as updated", m.made?.first?.id != first.made?.first?.id && second.contains("Nikko") && m.made?.first?.again == true && first.made?.first?.again != true, second)
+        check("the first one is still there", earlier.contains("Senso-ji"))
+
+        // Word, Excel and PowerPoint: the same writer as on the website.
+        for (name, source, inside) in [("ตาราง.docx", DemoMode.studyDOCX, "word/document.xml"), ("budget.xlsx", DemoMode.budgetXLSX, "xl/workbook.xml"), ("deck.pptx", DemoMode.slidesPPTX, "ppt/presentation.xml")] {
+            m = await say("make a file", ReplyResult(text: "Here.\n[[file: \(name)]]\n\(source)\n[[/file]]"))
+            let d = await bytes(m.made?.first)
+            check("\(name) is a real Office file", m.made?.first?.name == name && m.made?.first?.kind == .office && d.starts(with: [0x50, 0x4B, 3, 4]) && d.range(of: Data(inside.utf8)) != nil, m.text)
+            check("\(name) can be read in the app", m.made?.first?.html?.contains("<body") == true)
+        }
+        check("the card says what's in it", (try? MadeFile.make(name: "a.xlsx", content: DemoMode.budgetXLSX))?.meta == "Excel · 5 rows", (try? MadeFile.make(name: "a.xlsx", content: DemoMode.budgetXLSX))?.meta ?? "none")
+        check("a broken formula is pointed out", (try? MadeFile.make(name: "a.xlsx", content: "| A | B |\n|---|---|\n| 1 | =[Nope]*2 |"))?.info?.problems?.isEmpty == false)
 
         // Thai.
         m = await say("ช่วยทำตารางอ่านหนังสือเป็น PDF ให้หน่อย", ReplyResult(text: "ได้แล้วค่ะ สู้ ๆ นะคะ\n[[file: ตารางอ่านหนังสือ.pdf]]\n\(DemoMode.studyPDF)\n\nขอบคุณครับ\n[[/file]]"))
         // PDFKit reads small gaps between Thai letters as spaces ("ฟิ สิกส์").
-        let thai = pdfText(m.made?.first).filter { !$0.isWhitespace }
-        check("a Thai PDF with a Thai name", m.made?.first?.name == "ตารางอ่านหนังสือ.pdf" && m.made?.first?.url() != nil, m)
+        let thai = await pdfText(m.made?.first).filter { !$0.isWhitespace }
+        check("a Thai PDF with a Thai name", m.made?.first?.name == "ตารางอ่านหนังสือ.pdf" && !thai.isEmpty, m)
         check("its Thai words can be read back", thai.contains("ตารางอ่านหนังสือ") && thai.contains("ฟิสิกส์") && thai.contains("นอนก่อนสี่ทุ่ม"), thai)
         check("no khrap or kha in the message, the file is left alone", m.text == "ได้แล้ว สู้ ๆ นะ" && m.made?.first?.source.contains("ขอบคุณครับ") == true, m.text)
 
         // A spreadsheet. What's inside a file is never a marker.
         let before = s.todos.items.count
         m = await say("งบเป็นไฟล์ csv", ReplyResult(text: "นี่เลย\n[[file: งบ.csv]]\n```csv\n\(DemoMode.budgetThaiCSV)\n[[todo: ไม่ใช่งาน]]\n```\n[[/file]]\n[[todo: ซื้อหนังสือ]]"))
-        let csv = m.made?.first?.url().flatMap { try? Data(contentsOf: $0) } ?? Data()
+        let csv = await bytes(m.made?.first)
         check("a CSV says it's UTF-8, so Excel shows Thai", csv.starts(with: [0xEF, 0xBB, 0xBF]) && String(decoding: csv, as: UTF8.self).contains("ค่าหนังสือ,450"))
         check("the fence around it is gone", m.made?.first?.source.contains("```") == false, m.made?.first?.source ?? "")
         check("markers outside still work, inside they don't", s.todos.items.count == before + 1 && m.notes?.count == 1 && m.made?.first?.source.contains("[[todo:") == true, m.notes ?? [])
@@ -176,8 +249,8 @@ enum FileTest {
         check("the same in Thai", m.made == nil && m.text.hasPrefix("ทำไฟล์ สรุป.pdf ไม่สำเร็จ"), m.text)
         m = await say("make a pdf note", ReplyResult(text: "Here.\n[[file: note.pdf]]\nAll of it.", saidStop: true))
         check("only the end marker was forgotten: the file is whole", m.made?.count == 1, m.text)
-        m = await say("as a word doc please", ReplyResult(text: "Here's the file.\n[[file: cv.docx]]\nCV\n[[/file]]"))
-        check("a type it can't make", m.made == nil && m.text.contains(".docx"), m.text)
+        m = await say("as a picture please", ReplyResult(text: "Here's the file.\n[[file: cv.png]]\nCV\n[[/file]]"))
+        check("a type it can't make", m.made == nil && m.text.contains(".png"), m.text)
         m = await say("make a txt file", ReplyResult(text: "Done.\n[[file: a.txt]]\n\n[[/file]]"))
         check("an empty one", m.made == nil && m.text.contains("empty"), m.text)
         m = await say("make me a pdf of that", ReplyResult(text: "Here's your PDF!"))
@@ -212,8 +285,9 @@ enum FileTest {
                      "": "file.txt", "report": "report.txt", "C:\\x\\y.csv": "Cxy.csv"]
         for (raw, want) in names { check("name \(raw.debugDescription)", MadeFile.clean(raw) == want, MadeFile.clean(raw)) }
         check("nothing iOS would install or run", (try? MadeFile.make(name: "wifi.mobileconfig", content: "<plist/>"))?.name == "wifi.mobileconfig.txt")
-        let html = PDFMaker.html("Hi <img src=\"https://example.com/x.png\"> <script>1</script>")
-        check("a PDF loads nothing from outside", !html.contains("<img") && !html.contains("<script"), html)
+        for html in [PDFMaker.html("Hi <img src=\"https://example.com/x.png\"> <script>1</script>"), DocsJS.html(kind: "docx", source: "Hi <img src=\"https://example.com/x.png\"> <script>1</script>", name: "a.docx") ?? "<script"] {
+            check("a document loads nothing from outside", !html.contains("<img") && !html.contains("<script"), html)
+        }
 
         // A web page runs, but can't reach anything.
         let guardian = ClosedWebPage.Coordinator()
@@ -234,7 +308,8 @@ enum FileTest {
         let copy = (try? JSONEncoder().encode(all)).flatMap { try? JSONDecoder().decode([BotMessage].self, from: $0) } ?? []
         check("files survive saving", copy == all)
         MadeFile.forget(all.flatMap { $0.made ?? [] })
-        check("and open again after a restart", pdfText(copy.first { $0.id == first.id }?.made?.first).contains("Senso-ji"))
+        let again = await pdfText(copy.first { $0.id == first.id }?.made?.first)
+        check("and open again after a restart", again.contains("Senso-ji"))
 
         // What goes back to the model stays small.
         var big = BotMessage(role: .assistant, text: "Here.", raw: "Here.")
@@ -242,7 +317,7 @@ enum FileTest {
         check("a very long file is only named", FileBlocks.shown(in: [big]).isEmpty && big.forModel(showing: []).contains("big.txt") && big.forModel.count < 200)
 
         // Asking for one.
-        for t in ["make me a pdf of this", "can you put that in a spreadsheet", "save it as a file", "ขอไฟล์ PDF หน่อย", "ทำเป็น csv ให้ที", "เขียนสรุปเป็นไฟล์"] {
+        for t in ["make me a pdf of this", "can you put that in a spreadsheet", "save it as a file", "make slides about bees", "ทำสไลด์เรื่องผึ้งให้หน่อย", "ขอไฟล์ PDF หน่อย", "ทำเป็น csv ให้ที", "เขียนสรุปเป็นไฟล์"] {
             check("asks for a file: \(t)", FileBlocks.wanted(t))
         }
         for t in ["how was your day", "remind me to call mum", "วันนี้เหนื่อยมาก", "เตือนให้โทรหาแม่"] { check("doesn't: \(t)", !FileBlocks.wanted(t)) }
@@ -268,7 +343,7 @@ enum FileTest {
         }
 
         // Clearing the chat takes the drawn copies along.
-        let link = copy.first { $0.id == first.id }?.made?.first?.url()
+        let link = await copy.first { $0.id == first.id }?.made?.first?.url()
         chat.clear(me)
         check("a cleared chat leaves no files", link.map { !FileManager.default.fileExists(atPath: $0.path) } == true)
 

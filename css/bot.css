@@ -255,6 +255,35 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bm-card-end { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
 .bm-card-end .icon { width: 15px; height: 15px; color: #22a55e; }
 
+/* the pages a reply read */
+.bm-read { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.bm-read a { display: inline-flex; align-items: center; gap: 5px; max-width: 220px; padding: 4px 10px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); font-size: 12.5px; font-weight: 500; text-decoration: none; }
+.bm-read a:hover { background: var(--bg-hover); color: var(--text-primary); }
+.bm-read span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-read .icon { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* a file the companion made (js/bot-files.js) */
+.bf-card { display: flex; align-items: center; width: min(340px, 100%); border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); transition: border-color 0.15s ease; }
+.bf-card:hover { border-color: var(--border-strong); }
+.bf-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 4px 11px 12px; border: 0; border-radius: 17px; background: none; color: var(--text-primary); font-family: inherit; text-align: left; cursor: pointer; }
+.bf-ic { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: var(--c); color: #fff; }
+.bf-ic .icon { width: 22px; height: 22px; }
+.bf-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bf-text strong { font-size: 14.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.bf-text small { font-size: 12.5px; color: var(--text-secondary); }
+.bf-text .bf-bad { color: var(--danger); }
+.bf-save { width: 42px; height: 42px; margin-right: 6px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; }
+.bf-save:hover { background: var(--bg-hover); color: var(--text-primary); }
+.bf-save .icon { width: 19px; height: 19px; }
+.bf-open:focus-visible, .bf-save:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+.bf-view .bot-side-body, .bf-view .bsheet-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.bf-bar { display: flex; gap: 8px; flex-shrink: 0; }
+.bf-bar .icon { width: 16px; height: 16px; }
+.bf-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color-scheme: light; }
+.bsheet .bf-frame { height: 62vh; flex: none; }
+.bf-code { flex: 1; min-height: 0; margin: 0; padding: 14px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--text-primary); font: 13px/1.55 var(--font-mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.bf-problems { margin: 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 10%, transparent); font-size: 13px; line-height: 1.45; }
+
 .bm-error { width: min(400px, 100%); padding: 13px 15px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elevated); }
 .bm-error strong { font-size: 14px; font-weight: 600; }
 .bm-error p { margin: 3px 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
@@ -472,3 +501,40 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 #bot-composer-area .voice-btn { margin: 0; }
 #bot-composer-area .voice-btn[hidden] { display: none; }
 #bot-composer-area .voice-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* a job with files on a computer (js/bot-work.js) */
+.bw-card { width: min(440px, 100%); margin-top: 6px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); color: var(--text-primary); overflow: hidden; }
+.bw-card header { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+.bw-card header > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bw-card header strong { font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bw-card header small { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.bw-ic { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: var(--bg-hover); color: var(--text-primary); }
+.bw-ic .icon { width: 20px; height: 20px; }
+.bw-state { flex-shrink: 0; padding-top: 2px; font-size: 12.5px; color: var(--text-secondary); }
+.is-waiting .bw-state { color: var(--text-primary); font-weight: 600; }
+.is-failed .bw-state { color: var(--danger); }
+.bw-where select { max-width: 100%; margin-top: 3px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; }
+.bw-steps { margin: 0; padding: 2px 14px 12px; list-style: none; display: grid; gap: 7px; }
+.bw-steps li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.4; color: var(--text-secondary); }
+.bw-steps li > span { min-width: 0; overflow-wrap: anywhere; }
+.bw-steps li .icon { width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; }
+.bw-steps li small { display: block; font-size: 12.5px; }
+.bw-steps .is-running { color: var(--text-primary); }
+.bw-steps .is-error, .bw-steps .is-blocked { color: var(--danger); }
+.bw-more { padding-left: 24px; }
+.bw-card details { border-top: 1px solid var(--border); }
+.bw-card summary { padding: 9px 14px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.bw-ask { display: grid; gap: 9px; padding: 13px 14px 0; border-top: 1px solid var(--border); }
+.bw-ask > strong { font-size: 14.5px; font-weight: 600; }
+.bw-ask > code { padding: 0; background: none; font-size: 12.5px; line-height: 1.5; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bw-ask > small { font-size: 12.5px; color: var(--text-secondary); }
+.bw-diff { max-height: 230px; margin: 0; padding: 10px 12px; overflow: auto; border-radius: 11px; background: var(--bg-hover); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bw-diff .add { color: color-mix(in srgb, #16a34a 60%, var(--text-primary)); }
+.bw-diff .del { color: var(--danger); }
+.bw-go { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 14px 13px; }
+.bw-ask .bw-go { padding: 2px 0 13px; }
+.bw-danger { background: #dc2626; }
+.bw-note { margin: 0; padding: 0 14px 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.bw-result { padding: 11px 14px 13px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.bw-result > :first-child { margin-top: 0; } .bw-result > :last-child { margin-bottom: 0; }
+.bw-error { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--danger); overflow-wrap: anywhere; }

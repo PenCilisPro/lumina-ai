@@ -53,6 +53,14 @@
         "to": "cli/lib/tools.js"
       },
       {
+        "from": "lib/office.js",
+        "to": "cli/lib/office.js"
+      },
+      {
+        "from": "lib/docs",
+        "to": "cli/lib/docs"
+      },
+      {
         "from": "lib/remote",
         "to": "cli/lib/remote"
       }
