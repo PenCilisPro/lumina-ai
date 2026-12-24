@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import WebKit
 
 /// Files a companion made, for the file screens (-BotScreen files,
 /// files-thai, file-open, file-open-thai, file-open-csv-thai, file-open-html).
