@@ -1203,8 +1203,57 @@
       .slice(-cap));
     /* the skill that is on in Lumina Code */
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    if (skill) msgs.unshift({ role: "system", content: skill });
+    const sys = [skill, code.talk ? TALK_PROMPT : ""].filter(Boolean).join("\n\n");
+    if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
+  }
+
+  /* ---------------- voice ----------------
+     The same talk bar as Lumina's chat (js/voice.js), in the prompt's place.
+     What you say is sent like a typed prompt; what comes back is read out,
+     code aside. On your computer Lumina works in steps: the text of each one
+     is read once it's written. */
+
+  const TALK_PROMPT = "The user is talking with you out loud and your reply is read aloud. Say what you did or found in one to four short spoken sentences, with no markdown, lists or tables around them. " +
+    "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question.";
+  code.talkPrompt = function () { return code.talk ? TALK_PROMPT : ""; };
+
+  function talkHost() {
+    const sess = code.session;
+    return {
+      title: "Lumina Code",
+      lang: LM.voice.lastLang(sess.messages),
+      seat: function () { return els.term; },
+      gone: function () { return code.session !== sess; },
+      busy: function () { return code.generating; },
+      stop: stop,
+      send: async function (text, out) {
+        const from = sess.messages.length, me = code.talk = { delta: function (d) { me.said = true; out.delta(d); }, said: false };
+        /* waiting for your OK on the screen: say so, once a request */
+        const asks = new MutationObserver(function (l) {
+          if (l.some(function (m) { return Array.from(m.addedNodes).some(function (n) { return n.classList && n.classList.contains("tl-ask"); }); })) {
+            LM.voice.notice("Lumina needs your OK on the screen.");
+            out.line(LM.voice.th() ? "ต้องกดอนุญาตบนหน้าจอก่อนนะ" : "I need your OK on the screen.");
+          }
+        });
+        asks.observe(els.output, { childList: true, subtree: true });
+        try { await send(text, null, true); }
+        finally { asks.disconnect(); if (code.talk === me) code.talk = null; }
+        const mine = sess.messages.slice(from).filter(function (m) { return m.role === "assistant"; }), last = mine[mine.length - 1];
+        if (!last) return { error: LM.voice.th() ? "ส่งไม่ได้ ดูรายละเอียดบนหน้าจอนะ" : "I couldn't send that. Check the screen for details." };
+        if (last.error && !last.stopped) return { error: String(last.error.title || "Something went wrong.") };
+        /* steps with tools aren't streamed here: read how it ended */
+        if (!me.said && last.content) out.delta(last.content);
+        return {};
+      },
+      onEnd: function () { if (els.voice.offsetParent) els.voice.focus({ preventScroll: true }); }
+    };
+  }
+  function startTalk() {
+    if (code.generating) return;
+    if (LM.account && !LM.account.canModel(activeModelId())) { LM.account.upgrade(); return; }
+    if (code.editing) { cancelEditing(); setInput(""); }
+    LM.voice.start(talkHost());
   }
 
   async function send(text, carry, raw) {
@@ -1234,6 +1283,7 @@
     code.histIdx = -1;
     const sess = code.session;
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    const talk = code.talk;          /* said on the talk bar: the reply is read aloud as it comes */
     const atts = carry || await code.tray.take();
     if (atts.length) userMsg.attachments = atts;
     sess.messages.push(userMsg);
@@ -1266,6 +1316,7 @@
             msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
           }
           msg.content += t;
+          if (talk) talk.delta(t);
           schedule(el, msg);
         },
         onReason: function (t) {
@@ -1441,6 +1492,7 @@
     b.disabled = !code.generating && !canSend();
     b.setAttribute("aria-label", code.generating ? "Stop response" : "Send");
     b.title = code.generating ? "Stop (Esc)" : "Send (Enter)";
+    els.voice.disabled = code.generating;
   }
 
   function autosize() {
@@ -1550,6 +1602,7 @@
       input: document.getElementById("code-input"),
       hint: document.getElementById("code-hint"),
       send: document.getElementById("code-send"),
+      voice: document.getElementById("code-voice"),
       clear: document.getElementById("code-clear"),
       cmds: document.getElementById("code-cmds"),
       tagline: document.getElementById("code-tagline"),
@@ -1620,6 +1673,12 @@
     /* Esc pressed anywhere while Lumina is out of the way during screen control */
     if (DESKTOP && LM.agent.bridge && LM.agent.bridge.onComputerStop) {
       LM.agent.bridge.onComputerStop(function () { if (code.generating) stop(); });
+    }
+
+    if (LM.voice && LM.voice.available()) {
+      els.voice.innerHTML = LM.voice.icon;
+      els.voice.hidden = false;
+      els.voice.addEventListener("click", startTalk);
     }
 
     els.clear.addEventListener("click", function () { handleCommand("/clear"); els.input.focus(); });

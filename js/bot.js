@@ -835,6 +835,7 @@
       },
       voice: voiceOf,
       clean: C.noPolite,
+      hangUp: C.hangUp,
       tone: function (on) { if (S.prefs().callSounds) LM.botSound.call(on); },
       onPhase: function (ph, who) {
         faces.forEach(function (f) {

@@ -76,7 +76,7 @@
     const f = langs.map(function (l) { return LM.tts.own && LM.tts.own[l.slice(0, 2)]; }).find(function (x) { return x && x.state !== "ready"; });
     if (f && !had) ui.toast("Getting Lumina's own voice (" + f.mb + " MB, only once). Until then your computer's voice reads.");
     function langOf(s) { return /[ก-๙]/.test(s) ? "th-TH" : /^th/.test(own) ? "en-US" : own; }
-    const make = function () { const s = say.shift(), lang = langOf(s); lines.push(LM.tts.line(s, { lang: lang, voice: LM.tts.best(lang) })); };
+    const make = function () { const s = say.shift(), lang = langOf(s); lines.push(LM.tts.line(s, Object.assign({ lang: lang }, LM.voice.pick ? LM.voice.pick(lang) : { voice: LM.tts.best(lang) }))); };
     (function next() {
       if (reading !== me) return;
       if (!lines.length && say.length) make();

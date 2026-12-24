@@ -222,6 +222,33 @@
     new RegExp("คะ" + END, "g"),
     new RegExp(WORD_BEFORE + "(?:ค่า|คับ|ค้า|ฮะ)" + END, "g")
   ];
+  /* ---------- "hang up" ----------
+     True only when the whole of what was said asks to end this talk: an order,
+     with nothing around it but the words people wrap one in. "She hung up on
+     me", "don't hang up" or "hang up the washing" are something to answer.
+     The iPhone app has the same rule (ios-bot, Core/HangUp.swift), and
+     test/hang-up.json holds the sentences both are checked with. */
+  const HANG_WHO = "(?:lumina ?bot|lumina|lumi|lumie|bot|you|buddy|dude|bro)";
+  const HANG_EN = new RegExp("^(?:(?:hey|hi|ok|okay|alright|all right|right|well|so|um+|uh+|oh|yeah|yes|yep|no|now|then|and|actually|please|just|anyway|cool|great|perfect|good|nice|thanks|thank you(?: so much| very much)?|bye|bye bye|goodbye|good night|goodnight|see you(?: later| tomorrow)?|talk (?:to you )?later|that's all|that's it|that is all|i'm done|we're done|i am done|i(?:'ve| have)? (?:got to|gotta|have to|need to) (?:go|sleep)|i'm (?:going|gonna go|going to go)(?: to (?:sleep|bed))?|i'm (?:gonna|going to) (?:sleep|get some rest|go to (?:sleep|bed))|" +
+    "(?:the )?" + HANG_WHO + "|can you|could you|will you|would you|you can|you may|go ahead and|go and|i want you to|i need you to|i'd like you to|i want (?:the )?" + HANG_WHO + " to|let's|let us|time to|i want to|i'd like to|i'm gonna|i'm going to|i'll|i will|gonna|for me) )*" +
+    "(?:hang up|hang it up|hang up (?:the phone|the call|this call|on me|now)|(?:end|stop|finish|close|cut|quit|leave) (?:the |this |our )?(?:call|phone call|voice chat|voice call|voice talk|talk|conversation)|disconnect(?: (?:the |this )?call)?|drop the call)" +
+    "(?: (?:now|right now|please|for me|for now|then|already|thanks|thank you|bye|goodbye|ok|okay|and|do nothing|don't (?:say|do) anything|just|as well|too|" + HANG_WHO + "|good night|goodnight|will you|can you|would you|could you))*$");
+  const HANG_TH = new RegExp("^(?:โอเค|โอเคร|เค|เอ่อ|อืม|เฮ้|นี่|งั้น|ถ้างั้น|ก็|เอาล่ะ|เอาละ|ลูมินาบอท|ลูมิน่าบอท|ลูมินา|ลูมิน่า|ลูมิ|ลูมี่|บอท|บอต|เธอ|นาย|แก|ขอบคุณ|ขอบใจ|มาก|นะ|ครับ|ค่ะ|คะ|คับ|จ้า|จ้ะ|บาย|บายบาย|ลาก่อน|ฝันดี|แค่นี้|แค่นี้แหละ|พอแล้ว|เสร็จแล้ว|จะไปนอนแล้ว|ไปนอนแล้ว|ไปนอนละ|ไปก่อน|ต้องไปแล้ว|ช่วย|ขอ|อยากให้|ให้|ผม|ฉัน|หนู|เรา|จะ|แล้ว|กด|ๆ)*" +
+    "(?:วางสาย|ตัดสาย|วางหู|ปิดสาย|จบสาย|เลิกสาย|จบการโทร|จบการสนทนา|จบการคุย|วางโทรศัพท์|เลิกโทร|หยุดโทร|ปิดการโทร|ปิดการสนทนา)" +
+    "(?:ให้|ผม|ฉัน|หนู|หน่อย|ที|ที่|ได้|เลย|ไป|ก่อน|แล้ว|ละ|ล่ะ|นะ|เถอะ|เหอะ|สิ|ซิ|ด้วย|ตอนนี้|เดี๋ยวนี้|ไหม|มั้ย|ครับ|ค่ะ|คะ|คับ|จ้า|จ้ะ|บาย|ขอบคุณ|ฝันดี|ลูมินาบอท|ลูมินา|ลูมิน่า|ลูมิ|บอท|ๆ)*$");
+  const HANG_TH_NOT = /(?:วางสาย|ตัดสาย)(?:ไหม|มั้ย)$|^(?:ผม|ฉัน|หนู|เรา|เธอ|นาย|แก)*(?:วางสาย|ตัดสาย)(?:ผม|ฉัน|หนู)(?:แล้ว|ไปแล้ว)$/;
+  function hangUp(text) {
+    const t = String(text || "").toLowerCase().replace(/[’‘]/g, "'");
+    if (!t.trim() || t.length > 160) return false;
+    if (/[\u0E00-\u0E7F]/.test(t)) {
+      const th = t.replace(/[^\u0E00-\u0E7Fa-z]+/g, "").replace(/(?:lumina ?bot|lumina|lumi|bot|ok|okay|bye)/g, "");
+      return HANG_TH.test(th) && !HANG_TH_NOT.test(th);
+    }
+    const en = t.replace(/[^a-z' ]+/g, " ").replace(/\s+/g, " ").trim();
+    /* a question about it ("should we…") never gets this far: its words aren't in the list */
+    return HANG_EN.test(en);
+  }
+
   function noPolite(text) {
     return String(text || "").split(QUOTED).map(function (part, i) {
       if (i % 2) return part;                        /* quoted: as written */
@@ -695,7 +722,7 @@
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,
-    tidy: tidy, noPolite: noPolite, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
+    tidy: tidy, noPolite: noPolite, hangUp: hangUp, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
     todo: todo, clock: clock, dayText: dayText, startOfDay: startOfDay, ymd: ymd, hm: hm, stamp: stamp, proposalWhen: proposalWhen, ics: ics,
     forModel: forModel, usable: usable, canReact: canReact, systemPrompt: systemPrompt, voiceNote: voiceNote, joinLines: joinLines,
     unanswered: unanswered, joinTurns: joinTurns, pauseLeft: pauseLeft,

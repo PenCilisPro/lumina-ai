@@ -1452,6 +1452,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   border: 1px solid var(--border);
   background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
+  overflow-y: auto;
   transform-origin: bottom left;
 }
 .attach-menu-item {
@@ -1477,21 +1478,14 @@ body[data-view="bot"] .topbar-model { display: none; }
 .attach-menu-note { margin: 4px 10px 6px; font-size: 12px; color: var(--text-muted); }
 .attach-menu-wrap.open .attach-btn { background: var(--bg-hover); }
 
-/* ================= Lumina Code: tray + button in the terminal ================= */
+/* ================= Lumina Code: tray + button in the terminal =================
+   The "+" and its menu are main Lumina's, font and all; the button only takes
+   its colors from the terminal, which is dark in every theme. */
 
-.term-attach { align-self: center; }
-.term-attach .attach-btn {
-  width: 30px;
-  height: 30px;
-  border-color: #3a3a42;
-  background: transparent;
-  color: #c9c9d1;
-}
-.term-attach .attach-btn .icon { width: 16px; height: 16px; color: inherit; }
-.term-attach .attach-btn:hover { background: #26262c; }
-.term-attach .attach-menu { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
-.term-attach .attach-menu-item { color: #e8e8ec; }
-.term-attach .attach-menu-item:hover, .term-attach .attach-menu-item:focus-visible { background: #2a2a31; }
+.term-attach { align-self: center; font-family: var(--font-sans); }
+.term-attach .attach-btn { border-color: #3a3a42; background: transparent; }
+.term-attach .attach-btn .icon { color: #e8e8ec; }
+.term-attach .attach-btn:hover, .term-attach.open .attach-btn { background: #2a2a31; }
 .term-tray { padding: 10px 14px 0; border-top: 1px solid #26262c; }
 .term-tray .att-chip { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
 .term-tray .att-remove { border-color: #141417; background: #e8e8ec; color: #141417; }

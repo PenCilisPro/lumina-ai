@@ -19,7 +19,7 @@ const path = require("path");
 
 const DIR = process.env.LUMINA_VOICE_DIR || path.join(__dirname, "voice-model");
 const VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
-const THAI_VOICES = ["mali", "tawan", "fah", "nont", "som"];     /* desktop/lib/voice/host.js */
+const THAI_VOICES = ["mali", "fah", "tawan", "nont", "som"];     /* desktop/lib/voice/host.js */
 const THAI = /[\u0E00-\u0E7F]/;
 /* more steps and slightly calmer noise: scored higher than 5 and 1 on a
    listening-test model, above all on short first lines */
@@ -223,8 +223,8 @@ async function warm(langs) {
 /* GET says what there is; POST is for signed-in people only */
 async function speakApi(method, raw, authorization, url) {
   if (method === "GET") {
-    const langs = /[?&]warm=([a-z,]{2,8})(?:&|$)/.exec(String(url || ""));
-    return { status: 200, body: langs ? Object.assign(status(), { warm: await warm(langs[1]) }) : status() };
+    const langs = new URL(String(url || "/"), "http://x").searchParams.get("warm");
+    return { status: 200, body: langs ? Object.assign(status(), { warm: await warm(langs) }) : status() };
   }
   if (method !== "POST") return { status: 405, body: { error: { message: "Use POST /api/speak" } } };
   const who = await require("./shared").identify(authorization);

@@ -170,3 +170,11 @@ test("turns that pile up behind a slow model go together, one at a time", async 
   assert.deepEqual(s.texts, ["one", "one two three four"]);
   mic.stop();
 });
+
+test("the loudness line: a quiet room is flat, talking is halfway, close and loud is full", () => {
+  assert.equal(voice._loudness(0), 0);
+  assert.equal(voice._loudness(0.0015), 0);
+  const talk = voice._loudness(0.03);
+  assert.ok(talk > 0.4 && talk < 0.7, String(talk));
+  assert.equal(voice._loudness(0.5), 1);
+});

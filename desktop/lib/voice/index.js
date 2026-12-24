@@ -13,7 +13,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const REST_MS = 60000;
-const THAI_VOICES = ["som", "mali", "fah", "tawan", "nont"];   /* host.js */
+const THAI_VOICES = ["mali", "fah", "tawan", "nont", "som"];   /* host.js */
 const GITHUB = "https://github.com/";
 const FILES = {
   th: [

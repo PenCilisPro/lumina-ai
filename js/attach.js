@@ -782,6 +782,9 @@
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       opts.mount.classList.toggle("open", open);
       if (open) {
+        /* on a short window it scrolls instead of running off the top */
+        const box = opts.mount.closest(".term");
+        menu.style.maxHeight = Math.max(160, btn.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : 0) - 18) + "px";
         menu.querySelectorAll("[data-tool]").forEach(function (b) {
           const x = opts.extras.find(function (e) { return e.id === b.dataset.tool; });
           if (!x) return;

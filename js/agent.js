@@ -530,7 +530,7 @@
       }
     });
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    out.unshift({ role: "system", content: systemPrompt(info) + (skill ? "\n\n" + skill : "") });
+    out.unshift({ role: "system", content: [systemPrompt(info), skill, LM.code && LM.code.talkPrompt ? LM.code.talkPrompt() : ""].filter(Boolean).join("\n\n") });
     return out;
   }
 

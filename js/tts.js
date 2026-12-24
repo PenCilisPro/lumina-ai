@@ -2,10 +2,10 @@
    Three kinds of voice behind one door:
      - Lumina's own, in the desktop app: made on this computer by a process
        outside the window (desktop/lib/voice), so the page only plays it.
-     - Lumina's own on the website: English, made by /api/speak
+     - Lumina's own on the website: English and Thai, made by /api/speak
        (server/speak.js) and played here.
-     - the system's (speechSynthesis): Thai on the website, while Lumina's own
-       is still on its way, and whenever it fails.
+     - the system's (speechSynthesis): while Lumina's own is still on its way,
+       and whenever it fails. Edge's own natural Thai voices go before ours.
    A line of Lumina's own is made ahead of time, while the one before plays.
 
      LM.tts.voices()             every voice there is, Lumina's own first once downloaded
@@ -21,20 +21,23 @@
 
   const bridge = window.luminaDesktop && window.luminaDesktop.voice && window.luminaDesktop.voice.say ? window.luminaDesktop.voice : null;
   const OWN = [
-    ["en-US", "af_heart", "Lumina Heart"], ["en-US", "am_michael", "Lumina Michael"], ["en-US", "af_bella", "Lumina Bella"],
-    ["en-US", "am_fenrir", "Lumina Fenrir"], ["en-US", "af_sarah", "Lumina Sarah"], ["en-US", "am_puck", "Lumina Puck"],
-    ["en-US", "dawn", "Lumina Dawn"], ["en-US", "af_aoede", "Lumina Aoede"], ["en-US", "af_kore", "Lumina Kore"],
-    ["en-US", "af_nicole", "Lumina Nicole (soft)"], ["en-US", "am_onyx", "Lumina Onyx (deep)"], ["en-US", "bf_emma", "Lumina Emma (British)"],
-    ["en-US", "bm_george", "Lumina George (British)"],
-    ["th-TH", "som", "Lumina Som"], ["th-TH", "mali", "Lumina Mali"], ["th-TH", "fah", "Lumina Fah"],
-    ["th-TH", "tawan", "Lumina Tawan"], ["th-TH", "nont", "Lumina Nont"]
-  ].map(function (v) { return { own: true, id: v[1], lang: v[0], name: v[2] + " (Natural)", voiceURI: "lumina:" + v[1], localService: true, default: false }; });
+    /* best first: how natural each scored (server/speak.js has the website's) */
+    ["en-US", "af_heart", "Lumina Heart"], ["en-US", "af_aoede", "Lumina Aoede"], ["en-US", "am_fenrir", "Lumina Fenrir"],
+    ["en-US", "am_puck", "Lumina Puck"], ["en-US", "bf_emma", "Lumina Emma (British)"], ["en-US", "am_michael", "Lumina Michael"],
+    ["en-US", "bm_george", "Lumina George (British)"], ["en-US", "af_bella", "Lumina Bella"], ["en-US", "af_sarah", "Lumina Sarah"],
+    ["en-US", "dawn", "Lumina Dawn"], ["en-US", "af_kore", "Lumina Kore"], ["en-US", "af_nicole", "Lumina Nicole (soft)"],
+    ["en-US", "am_onyx", "Lumina Onyx (deep)"],
+    ["th-TH", "mali", "Lumina Mali"], ["th-TH", "fah", "Lumina Fah"], ["th-TH", "tawan", "Lumina Tawan"],
+    ["th-TH", "nont", "Lumina Nont"], ["th-TH", "som", "Lumina Som"]
+  ].map(function (v, i) { return { own: true, rank: i, id: v[1], lang: v[0], name: v[2] + " (Natural)", voiceURI: "lumina:" + v[1], localService: true, default: false }; });
   const CLOUD = [
-    ["F1", "Mia"], ["F2", "Ivy"], ["F3", "Ruby"], ["F4", "June"], ["F5", "Nora"],
-    ["M1", "Leo"], ["M2", "Max"], ["M3", "Theo"], ["M4", "Finn"], ["M5", "Kai"]
-  ].map(function (v) { return { cloud: true, id: v[0], lang: "en-US", name: "Lumina " + v[1] + " (Natural)", voiceURI: "lumina-web:" + v[0], localService: false, default: false }; });
+    ["F1", "Mia"], ["F2", "Ivy"], ["M1", "Leo"], ["M3", "Theo"], ["F3", "Ruby"],
+    ["M2", "Max"], ["M4", "Finn"], ["M5", "Kai"], ["F5", "Nora"], ["F4", "June"],
+    ["mali", "Mali", "th-TH"], ["fah", "Fah", "th-TH"], ["tawan", "Tawan", "th-TH"], ["nont", "Nont", "th-TH"], ["som", "Som", "th-TH"]
+  ].map(function (v, i) { return { cloud: true, rank: i, id: v[0], lang: v[2] || "en-US", name: "Lumina " + v[1] + " (Natural)", voiceURI: "lumina-web:" + v[0], localService: false, default: false }; });
   const COLD_MS = 25000, WARM_MS = 12000;   /* no sound by then: the system's voice reads the line */
-  const CLOUD_MS = 4500;                     /* the same for the website's voices */
+  const CLOUD_MS = { en: 4500, th: 8000 };   /* the same for the website's voices; Thai takes longer to make */
+  const WARM_EVERY = 240000;                 /* a server that has rested this long may have to load them again */
 
   const two = function (l) { return String(l || "").toLowerCase().slice(0, 2); };
   const waiting = {};       /* line id -> what to do with its sound */
@@ -52,7 +55,8 @@
 
   /* the website's voices, when the server has them (and this isn't the
      desktop app, which makes its own) */
-  let cloud = [], cloudMisses = 0;
+  let cloud = [], cloudWarm = {};
+  const cloudMisses = { en: 0, th: 0 };
   if (!bridge && window.fetch && /^https?:$/.test((window.location || {}).protocol || "")) {
     fetch("/api/speak").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       const ids = j && j.voices || [];
@@ -62,12 +66,13 @@
   }
 
   function system() { try { return window.speechSynthesis ? Array.from(window.speechSynthesis.getVoices()) : []; } catch (e) { return []; } }
-  function voices() { return OWN.filter(function (v) { return ready(v.lang); }).concat(cloudMisses < 2 ? cloud : [], system()); }
+  function voices() { return OWN.filter(function (v) { return ready(v.lang); }).concat(cloud.filter(function (v) { return cloudMisses[two(v.lang)] < 2; }), system()); }
   function score(v) {
     const n = v.name || "";
     let s = 0;
     if (v.own) s += 100;
-    if (v.cloud) s += 80;
+    if (v.cloud) s += two(v.lang) === "th" ? 12 : 80;
+    if (v.rank) s -= v.rank * 0.1;
     if (/natural|neural/i.test(n)) s += 40;
     if (/online/i.test(n)) s += 15;
     if (/premium|enhanced|siri/i.test(n)) s += 30;
@@ -180,7 +185,7 @@
 
   /* one stretch from /api/speak; asked for at once, played when its turn comes */
   function cloudLine(text, how) {
-    const stop = window.AbortController ? new AbortController() : null;
+    const stop = window.AbortController ? new AbortController() : null, lang = two(how.voice.lang);
     let over = false, playing = null, buffer = null, source = null, backup = null, failed = false, late = 0;
     const me = { ready: false, play: play, cancel: cancel };
     const finish = function () { if (over) return; over = true; hush(); if (playing) playing.end(); };
@@ -189,7 +194,7 @@
       if (over || backup || source) return;
       failed = true;
       clearTimeout(late);
-      if (miss) cloudMisses++;
+      if (miss) cloudMisses[lang]++;
       if (stop) stop.abort();
       if (!playing) return;
       backup = systemLine(text, Object.assign({}, how, { voice: null }));
@@ -223,7 +228,7 @@
       /* the callback form: older Safari has no promise here */
       return new Promise(function (yes, no) { audio().decodeAudioData(data, yes, no); }).then(function (b) {
         if (over || failed) return;
-        buffer = b; me.ready = true; cloudMisses = 0;
+        buffer = b; me.ready = true; cloudMisses[lang] = 0;
         sound();
       });
     }).catch(function (e) {
@@ -234,7 +239,7 @@
       playing = { start: onStart, end: onEnd };
       if (failed) { failed = false; fail(false); return; }
       if (buffer) { sound(); return; }
-      late = setTimeout(function () { fail(true); }, CLOUD_MS);
+      late = setTimeout(function () { fail(true); }, CLOUD_MS[lang]);
     }
     function cancel() {
       if (over) return;
@@ -249,7 +254,7 @@
   function line(text, how) {
     how = how || {};
     if (how.voice && how.voice.own && bridge && ready(how.voice.lang)) return ownLine(text, how);
-    if (how.voice && how.voice.cloud && /^en/i.test(how.lang || "") && !/[\u0E00-\u0E7F]/.test(text) && text.length <= 320) return cloudLine(text, how);
+    if (how.voice && how.voice.cloud && two(how.voice.lang) === two(how.lang) && (two(how.lang) === "th" || !/[\u0E00-\u0E7F]/.test(text)) && text.length <= 320) return cloudLine(text, how);
     return systemLine(text, how);
   }
 
@@ -265,6 +270,11 @@
 
   /* loads Lumina's own voice, or downloads it the first time */
   function warm(langs) {
+    const now = Date.now(), want = langs.map(two).filter(function (l) { return !(now - cloudWarm[l] < WARM_EVERY) && cloud.some(function (v) { return two(v.lang) === l; }); });
+    if (want.length) {
+      want.forEach(function (l) { cloudWarm[l] = now; });
+      fetch("/api/speak?warm=" + want.join(",")).catch(function () { /* the first line waits a little longer */ });
+    }
     if (!bridge || !own) return;
     langs.map(two).forEach(function (l, i) { if (own[l] && !broken[l]) { if (ready(l)) bridge.warm(l, i > 0); else bridge.prepare(l); } });
   }

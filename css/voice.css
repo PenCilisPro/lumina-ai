@@ -78,6 +78,11 @@ body.voice-on #bot-chips { display: none; }
 .vb-level i { width: 4px; height: calc(4px + 20px * var(--vb-lvl)); border-radius: 2px; background: var(--accent-primary); transition: height 0.08s linear; }
 .vb-level i:nth-child(2), .vb-level i:nth-child(4) { height: calc(4px + 14px * var(--vb-lvl)); }
 .vb-level i:nth-child(1), .vb-level i:nth-child(5) { height: calc(4px + 8px * var(--vb-lvl)); opacity: 0.6; }
+/* Lumina Bot: a line that moves with how loud you are (drawLine in js/voice.js) */
+.vb-line { display: none; flex: 1; min-width: 0; align-items: center; justify-content: center; gap: 3px; height: 28px; overflow: hidden; }
+.vb-line i { flex: 0 1 3px; height: 100%; border-radius: 2px; background: var(--accent-primary); transform: scaleY(0.12); transition: transform 0.06s linear; }
+.voice-bar.is-bot .vb-line { display: flex; }
+.voice-bar.is-bot .vb-level { display: none; }
 .vb-btn {
   width: 44px; height: 44px; flex-shrink: 0;
   display: grid; place-items: center;
