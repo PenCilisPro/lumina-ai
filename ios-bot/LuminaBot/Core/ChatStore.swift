@@ -885,7 +885,7 @@ final class ChatStore {
                     done.append(item.id)
                     notes.append(String(localized: "Done: ") + item.title)
                 }
-            case .propose, .react, .tell, .ask:
+            case .propose, .work, .react, .tell, .ask:
                 continue
             }
         }
