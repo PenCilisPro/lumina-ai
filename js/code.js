@@ -1232,7 +1232,7 @@
         /* waiting for your OK on the screen: say so, once a request */
         const asks = new MutationObserver(function (l) {
           if (l.some(function (m) { return Array.from(m.addedNodes).some(function (n) { return n.classList && n.classList.contains("tl-ask"); }); })) {
-            LM.voice.notice("Lumina needs your OK on the screen.");
+            LM.voice.notice(LM.voice.th() ? "Lumina รอให้คุณกดอนุญาตบนหน้าจอ" : "Lumina needs your OK on the screen.");
             out.line(LM.voice.th() ? "ต้องกดอนุญาตบนหน้าจอก่อนนะ" : "I need your OK on the screen.");
           }
         });
