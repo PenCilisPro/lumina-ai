@@ -277,8 +277,10 @@ final class ComputerWork {
                         quiet = Date()
                         if let t = try? await call("GET", "lumina_remote_tasks?select=status,error&id=eq.\(id)", auth: auth),
                            t.isEmpty || ["done", "failed", "stopped"].contains(t[0]["status"] as? String ?? "") {
-                            chat.edit(message, in: cid) {
-                                $0.work?.take(id: ($0.work?.after ?? 0) + 1, kind: "status", data: t.first ?? ["status": "failed", "error": String(localized: "This job was removed.")])
+                            let end: [String: Any] = t.first ?? ["status": "failed", "error": String(localized: "This job was removed.")]
+                            chat.edit(message, in: cid) { m in
+                                let next = (m.work?.after ?? 0) + 1
+                                m.work?.take(id: next, kind: "status", data: end)
                             }
                             chat.persist()
                         }
