@@ -72,7 +72,7 @@ jobs:
       # screenshots/<branch>-bot, so they never overwrite the main app's
       # shots for the same branch (iOS screenshots uses screenshots/<branch>).
       - name: Keep the shots on a screenshots/ branch
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           SHOTS_BRANCH: ${{ github.event_name == 'pull_request' && format('screenshots/{0}-bot', github.head_ref) || format('screenshots/{0}', github.ref_name) }}
         run: |

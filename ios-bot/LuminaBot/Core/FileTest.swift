@@ -219,7 +219,7 @@ enum FileTest {
         let guardian = ClosedWebPage.Coordinator()
         let page = ClosedWebPage.view(DemoMode.pageHTML, delegate: guardian)
         var shown = ""
-        for _ in 0..<100 where !shown.contains("closed in") && !shown.contains("online") {
+        for _ in 0..<100 where !(shown.contains("ถูกต้อง") && (shown.contains("closed in") || shown.contains("online"))) {
             try? await Task.sleep(for: .milliseconds(200))
             shown = (try? await page.evaluateJavaScript("document.body ? document.body.innerText : ''")) as? String ?? ""
         }
