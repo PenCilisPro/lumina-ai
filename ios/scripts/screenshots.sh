@@ -103,7 +103,7 @@ done
 # Activity rows, commands, files, the mic and calls (Dec 22).
 mkdir -p "$OUT/activity"
 for theme in midnight light; do
-  for screen in chat-activity chat-activity-open chat-command chat-files mic call call-listening call-languages; do
+  for screen in chat-activity chat-activity-open chat-command chat-files mic call call-listening; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/activity/${screen}-${theme}.png"
   done

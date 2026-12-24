@@ -29950,6 +29950,96 @@
           }
         }
       }
+    },
+    "Talk to Lumi": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "คุยกับลูมิ"
+          }
+        }
+      }
+    },
+    "Lumi's voice": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียงของลูมิ"
+          }
+        }
+      }
+    },
+    "Natural": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียงธรรมชาติ"
+          }
+        }
+      }
+    },
+    "English on this iPhone": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาอังกฤษบน iPhone เครื่องนี้"
+          }
+        }
+      }
+    },
+    "Thai on this iPhone": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ภาษาไทยบน iPhone เครื่องนี้"
+          }
+        }
+      }
+    },
+    "Voice": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียง"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อัตโนมัติ"
+          }
+        }
+      }
+    },
+    "Natural voices are made online and take about a second longer to start. Without a connection your iPhone's voice reads instead.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เสียงธรรมชาติสร้างทางออนไลน์ จึงเริ่มพูดช้าลงประมาณหนึ่งวินาที เมื่อไม่มีอินเทอร์เน็ตจะใช้เสียงของ iPhone แทน"
+          }
+        }
+      }
+    },
+    "For a more natural voice, download one in iPhone Settings › Accessibility › Read & Speak › Voices.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากต้องการเสียงที่เป็นธรรมชาติกว่านี้ ให้ดาวน์โหลดใน การตั้งค่า › การช่วยการเข้าถึง › อ่านและพูด › เสียง"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

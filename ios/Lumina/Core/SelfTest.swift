@@ -13,6 +13,26 @@ enum SelfTest {
             print((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  got: \(got)"))
         }
 
+        // Talking to Lumi: the pause before your turn ends, natural voices
+        // for English only, and the voice flag on what was said.
+        check("unfinished waits longest", TurnPause.after("remind me to call mum and") == .milliseconds(3200)
+              && TurnPause.after("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
+        check("finished answers quickly", TurnPause.after("What time is it?") == .milliseconds(900))
+        let long = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
+        let pieces = CloudVoice.pieces(long)
+        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
+        check("no piece is too long", pieces.allSatisfy { $0.count <= 300 }, pieces.map(\.count))
+        check("Thai stays on the phone", !CloudVoice.canRead("สวัสดี") && CloudVoice.canRead("Hello."))
+        var aloud = ChatMessage(role: .user, content: "hi")
+        aloud.voice = true
+        let saved = (try? JSONEncoder().encode(aloud)).flatMap { try? JSONDecoder().decode(ChatMessage.self, from: $0) }
+        check("said aloud is remembered", saved?.voice == true)
+        // What this Simulator has, for the record (a real iPhone may differ).
+        for lang in ["th", "en"] {
+            let list = VoiceCatalog.all().filter { $0.language.hasPrefix(lang) && !$0.voiceTraits.contains(.isNoveltyVoice) }
+            print("VOICES \(lang): \(list.count): " + list.map { "\($0.name) \($0.language) q\($0.quality.rawValue)" }.joined(separator: ", "))
+        }
+
         let lines = SpokenText.plainLines("""
         ## Two-week *plan* 🎉
 

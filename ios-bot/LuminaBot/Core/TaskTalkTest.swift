@@ -288,7 +288,7 @@ enum TaskTalkTest {
         }
         s.settings.effort = .high
         ReplyRunner.asked = []
-        chat.send("hey", voice: true, callID: "test-call", companion: s.companions.active, settings: s.settings, todos: s.todos,
+        chat.send("hey", voice: true, companion: s.companions.active, settings: s.settings, todos: s.todos,
                   auth: s.auth, account: s.account)
         await quiet()
         check("a call stays low", ReplyRunner.asked == [.low], ReplyRunner.asked)

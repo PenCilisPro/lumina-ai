@@ -150,7 +150,9 @@ final class ConversationStore {
             conversations[i].title = makeTitle(from: text, fallback: fallback)
         }
         dropQueued(in: i, auth: auth)   // still waiting to go out: one reply answers both
-        conversations[i].messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
+        var mine = ChatMessage(role: .user, content: text, attachments: attachments)
+        mine.voice = options.voice ? true : nil
+        conversations[i].messages.append(mine)
         touch(i)
         save()
         startReply(in: convID, options: options, auth: auth, account: account)
@@ -244,6 +246,7 @@ final class ConversationStore {
 
         var reply = again ?? ChatMessage(role: .assistant, content: "")
         reply.via = AttachmentStore.describeReaders(lastUser, payload: payload)
+        reply.voice = options.voice ? true : nil
         // The server finishes a reply without the app. Not one that needs the
         // app itself (files, images, commands) or a call: those run here, and
         // only wait for a connection.

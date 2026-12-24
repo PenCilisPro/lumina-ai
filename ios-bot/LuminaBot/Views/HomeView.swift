@@ -31,7 +31,9 @@ struct HomeView: View {
         }
     }()
     @State private var connectors = ConnectorStore()
-    @State private var calling = ["call", "call-thai", "group-call", "call-island", "call-ringing", "call-added"].contains(DemoMode.screen)
+    /// The talk under way, if any. The chat owns it, so it starts and ends
+    /// only when asked, not when SwiftUI redraws the bar.
+    @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
     @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
@@ -112,15 +114,43 @@ struct HomeView: View {
     private var messages: [BotMessage] { chat.messages(threadID) }
     private var title: String { group?.name ?? companion.name }
 
+    /// The voice button: talk here in the chat.
+    private func startTalking() {
+        guard talk == nil else { return }
+        dictation.stop()
+        focused = false
+        if menuOpen { closeMenu() }
+        if editing != nil { cancelEdit() }
+        Feedback.tap(.medium)
+        let call = VoiceCall(companionID: members.first?.id ?? companion.id, language: settings.resolvedCallLanguage,
+                             auto: true, autoLanguages: settings.autoLanguages)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = call }
+    }
+
+    private func endTalking() {
+        guard let call = talk else { return }
+        call.end()
+        LiveCall.shared.end()
+        UIApplication.shared.isIdleTimerDisabled = false
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = nil }
+    }
+
     /// Siri, the Action Button or the Control Center button: call Lumi.
     private func startLumiCall() {
         // Behind the Face ID lock the call waits until you've unlocked.
         guard !AppLock.shared.locked else { LumiCallBridge.pendingStart = true; return }
         LumiCallBridge.pendingStart = false
-        guard !calling else { return }
+        guard talk == nil else { return }
+        let before = threadID, tab = nav.tab
+        nav.tab = .bot
         companions.activeGroupID = nil
         if companions.all.contains(where: { $0.id == "lumi" }) { companions.activeID = "lumi" }
-        calling = true
+        guard before != threadID || tab != .bot else { startTalking(); return }
+        // Once the switch to Lumi's chat is done: changing chats ends a talk.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            startTalking()
+        }
     }
 
     private func speaker(of m: BotMessage) -> Companion {
@@ -176,15 +206,6 @@ struct HomeView: View {
             if LumiCallBridge.pendingStart { startLumiCall() }
         }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
-        .fullScreenCover(isPresented: $calling) {
-            CallView(companion: companion, group: group, members: members, language: settings.resolvedCallLanguage,
-                     autoLanguage: settings.callLanguage == "auto", autoLanguages: settings.autoLanguages)
-                .environment(auth)
-                .environment(settings)
-                .environment(account)
-                .environment(todos)
-                .environment(chat)
-        }
         .sheet(isPresented: $meetLumi, onDismiss: LumiCharacter.markMet) {
             MeetLumiView(lumi: Companion.presets[0]) { meetLumi = false }
                 .presentationDetents([.large])
@@ -260,25 +281,14 @@ struct HomeView: View {
                         toBottom(proxy, Motion.settle)
                     }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+                    // Talking: the bar is taller than the message box, and a
+                    // reply fills in word by word.
+                    .onChange(of: talk == nil) { _, _ in toBottom(proxy, Motion.settle) }
+                    .onChange(of: messages.last?.text) { _, _ in if talk != nil { toBottom(proxy, Motion.reveal) } }
                     .task(id: jump) { await show(jump, proxy) }
                 }
                 if messages.isEmpty && !focused && group == nil { chips }
-                VStack(spacing: 0) {
-                    if !mentionMatches.isEmpty { mentionBar }
-                    if editing != nil {
-                        EditBar { cancelEdit() }
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                    if let q = replying {
-                        ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                    composer
-                }
+                talkOrType
                 // Taps here keep the keyboard up; anywhere else puts it away.
                 .keepsKeyboard("composer")
             }
@@ -304,6 +314,32 @@ struct HomeView: View {
             }
         }
         .foregroundStyle(Theme.text)
+    }
+
+    /// The talk bar while you're talking, else the message box and what
+    /// sits on it.
+    private var talkOrType: some View {
+        VStack(spacing: 0) {
+            if let talk {
+                TalkBar(companion: companion, group: group, members: members, call: talk, onEnd: endTalking)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                if !mentionMatches.isEmpty { mentionBar }
+                if editing != nil {
+                    EditBar { cancelEdit() }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if let q = replying {
+                    ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                composer
+            }
+        }
     }
 
     private func messageRow(_ m: BotMessage) -> some View {
@@ -405,9 +441,6 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .accessibilityLabel(Text("Today's usage \(p) percent"))
             }
-            CallButton(demoPress: DemoMode.screen == "call-demo") { calling = true }
-            .disabled(chat.generating || chat.pause != nil)
-            .accessibilityLabel(Text("Call \(title)"))
             Menu {
                 if chat.generating {
                     Button { chat.stopReply() } label: { Label("Stop response", systemImage: "stop.circle") }
@@ -442,7 +475,12 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .sheetBackground()
         }
-        .onChange(of: threadID) { _, _ in if editing != nil { cancelEdit() } }
+        .onChange(of: threadID) { _, _ in
+            if editing != nil { cancelEdit() }
+            endTalking()
+        }
+        // Leaving the chat ends the talk: nothing listens out of sight.
+        .onChange(of: nav.tab) { _, tab in if tab != .bot { endTalking() } }
         .onChange(of: AppLock.shared.locked) { _, locked in
             if !locked && LumiCallBridge.pendingStart { startLumiCall() }
         }
@@ -637,8 +675,23 @@ struct HomeView: View {
             .padding(.vertical, 5)
             .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
 
-            // Always Send, also while a reply is being written. Stopping one
-            // is in the ⋯ menu; with an empty box this does nothing.
+            // With something written it's Send, also while a reply is being
+            // written (stopping one is in the ⋯ menu). With an empty box it's
+            // the voice button.
+            if !canSend {
+                Button(action: startTalking) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Theme.gradient))
+                        .opacity(chat.generating || chat.pause != nil ? 0.4 : 1)
+                }
+                .buttonStyle(PressableStyle())
+                .disabled(chat.generating || chat.pause != nil)
+                .padding(5)
+                .accessibilityLabel(Text("Talk to \(title)"))
+            } else {
             Button { send(draft) } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
@@ -653,6 +706,7 @@ struct HomeView: View {
             .buttonStyle(PressableStyle())
             .padding(5)
             .accessibilityLabel(Text("Send"))
+            }
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -978,7 +1032,7 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
-        case "call-auto", "call-languages": calling = true
+        case "call", "call-thai", "call-auto", "call-added", "call-island", "call-ringing", "group-call": startTalking()
         #if DEBUG
         case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
         #endif
@@ -1138,6 +1192,13 @@ struct MessageRow: View {
         return a
     }
 
+    /// What was said aloud starts with a small voice icon.
+    private func voiced(_ text: Text) -> Text {
+        guard message.voice == true else { return text }
+        return Text(Image(systemName: "waveform")).font(.system(size: 13, weight: .semibold))
+            .foregroundColor(Theme.muted) + Text(verbatim: " ") + text
+    }
+
     private var swipeable: Bool { onSwipeReply != nil && message.error == nil && !message.text.isEmpty }
 
     var body: some View {
@@ -1161,7 +1222,7 @@ struct MessageRow: View {
                         BotAttachments(attachments: files)
                     }
                     if !message.text.isEmpty {
-                        Text(Self.tagged(message.text))
+                        voiced(Text(Self.tagged(message.text)))
                             .font(.system(size: 16))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
@@ -1222,7 +1283,7 @@ struct MessageRow: View {
                                 TypingDots()
                                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
                             } else {
-                                Text(verbatim: message.text)
+                                voiced(Text(verbatim: message.text))
                                     .font(.system(size: 16))
                                     .fixedSize(horizontal: false, vertical: true)
                                     // The reply is written line by line, top to bottom.
@@ -1611,54 +1672,5 @@ extension AnyTransition {
     /// A finished reply arriving: written in from the top (WriteIn).
     static var writeIn: AnyTransition {
         .asymmetric(insertion: .modifier(active: WriteIn(progress: 0), identity: WriteIn(progress: 1)), removal: .opacity)
-    }
-}
-
-/// The phone button: it presses in, sends out a ring and swaps to a filled
-/// phone, then the call opens.
-struct CallButton: View {
-    /// Screenshot mode: press itself, to record the animation.
-    var demoPress = false
-    var action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.isEnabled) private var enabled
-    @State private var pressed = false
-    @State private var ring = false
-
-    var body: some View {
-        Button(action: press) {
-            Image(systemName: pressed ? "phone.fill" : "phone")
-                .contentTransition(.symbolEffect(.replace))
-                .circleButton(active: pressed)
-                .background {
-                    Circle()
-                        .stroke(Theme.accent, lineWidth: 2)
-                        .scaleEffect(ring ? 2.2 : 1)
-                        .opacity(ring ? 0 : (pressed ? 0.8 : 0))
-                }
-                .scaleEffect(pressed ? 0.88 : 1)
-                .opacity(enabled ? 1 : 0.45)
-        }
-        .buttonStyle(.plain)
-        .task {
-            guard demoPress else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            press()
-        }
-    }
-
-    private func press() {
-        Feedback.tap(.medium)
-        guard !reduceMotion else { action(); return }
-        withAnimation(.spring(response: 0.22, dampingFraction: 0.55)) { pressed = true }
-        withAnimation(.easeOut(duration: 0.6)) { ring = true }
-        Task {
-            try? await Task.sleep(for: .milliseconds(280))
-            action()
-            try? await Task.sleep(for: .milliseconds(450))
-            var t = Transaction()
-            t.disablesAnimations = true
-            withTransaction(t) { pressed = false; ring = false }
-        }
     }
 }

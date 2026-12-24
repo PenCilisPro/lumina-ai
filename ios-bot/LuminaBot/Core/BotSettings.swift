@@ -22,11 +22,9 @@ final class BotSettings {
     var checkInOn: Bool { didSet { save("checkInOn", checkInOn) } }
     /// Minutes after midnight.
     var checkInMinutes: Int { didSet { save("checkInMinutes", checkInMinutes) } }
-    /// What you speak on calls: "auto" (Thai and English at once, whichever
-    /// you speak, even mixed), "en-US" or "th-TH" (that one only).
-    var callLanguage: String { didSet { save("callLanguage", callLanguage) } }
-    /// The languages Automatic listens for, at most three at once (empty:
-    /// the phone's own languages plus English). Picked from a call's menu.
+    /// The languages talking listens for, at most three at once (empty:
+    /// the phone's own languages plus English). Whichever you speak, even
+    /// mixed, it follows.
     var autoLanguages: [String] { didSet { save("autoLanguages", autoLanguages) } }
 
     // Sound
@@ -43,24 +41,19 @@ final class BotSettings {
     /// Taps you feel: holding a message, swiping to reply, your turn on a call.
     var haptics: Bool { didSet { save("haptics", haptics) } }
 
-    /// Automatic, then every language the phone can both recognise and
-    /// speak (SpeechLanguages), each on its own.
-    static var callLanguages: [(id: String, name: String)] {
-        [("auto", String(localized: "Automatic"))] + SpeechLanguages.available().map { ($0.id, $0.name) }
-    }
-
-    /// What calls and the composer's mic listen in now: the Automatic set
-    /// (the language you spoke last first), or the one picked.
+    /// What talking and the composer's mic listen in now, the language to
+    /// favour first.
     var listeningLanguages: [String] {
-        SpeechLanguages.listening(saved: autoLanguages, preferred: resolvedCallLanguage, auto: callLanguage == "auto")
+        SpeechLanguages.listening(saved: autoLanguages, preferred: resolvedCallLanguage, auto: true)
     }
 
-    /// The language calls start out favouring (and dictation listens in).
-    /// On Automatic a call listens for this and English or Thai together:
-    /// Thai first when Thai is one of the phone's languages (Settings >
-    /// General > Language & Region), otherwise the phone's own language.
+    /// The language to favour (and dictation listens in). Talking listens
+    /// for this and English or Thai together: Thai first when Thai is one of
+    /// the phone's languages (Settings > General > Language & Region),
+    /// otherwise the phone's own language.
     var resolvedCallLanguage: String {
-        if callLanguage != "auto" { return callLanguage }
+        // Screenshot mode: the Thai call screens.
+        if DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" { return "th-TH" }
         if Locale.preferredLanguages.contains(where: { $0.lowercased().hasPrefix("th") }) { return "th-TH" }
         if !autoLanguages.isEmpty { return autoLanguages[0] }
         return SpeechLanguages.locale(for: Locale.current.identifier(.bcp47)) ?? Locale.current.identifier(.bcp47)
@@ -102,10 +95,7 @@ final class BotSettings {
         ringtone = d.string(forKey: "set.ringtone") ?? Ringtone.all[0].id
         replySound = d.object(forKey: "set.replySound") as? Bool ?? false
         haptics = d.object(forKey: "set.haptics") as? Bool ?? true
-        callLanguage = DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" ? "th-TH"
-            : (d.string(forKey: "set.callLanguage") ?? "auto")
-        autoLanguages = DemoMode.screen == "call-languages" ? ["th-TH", "en-US", "ja-JP"]
-            : (d.stringArray(forKey: "set.autoLanguages") ?? [])
+        autoLanguages = d.stringArray(forKey: "set.autoLanguages") ?? []
         Theme.apply(theme: theme, accent: accent)
     }
 

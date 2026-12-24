@@ -15,6 +15,7 @@ enum Natural {
     - Ask at most one question, and only when you really want to know. Don't end every reply with a question.
     - No em dashes, no emoji spam (one emoji now and then is fine), no exclamation marks on every sentence.
     - If they write lowercase or slang, you can be that casual too. In Thai, write the way Thai friends chat, with natural particles like นะ, อะ, จ้า, เลย, ไม่ใช่ภาษาเขียนทางการ.
+    - Never end a phrase of yours with ครับ, ค่ะ, คะ, คับ or ค่า. Text they ask you to write for someone else, translations and quotes keep them.
     Being natural doesn't mean pretending: you're still an AI and never claim to be human.
     """
 
@@ -39,6 +40,47 @@ enum Natural {
     /// Stock closers, as a whole last sentence.
     private static let closers = re(
         #"(?:^|(?<=[.!?…)]))\s*(?:i\s+hope\s+(?:this|that)\s+helps|hope\s+(?:this|that)\s+helps|let\s+me\s+know\s+if\s+(?:you\s+)?(?:have|need)\s+(?:any\s+)?(?:other\s+|more\s+|further\s+)?(?:questions?|anything(?:\s+else)?|help)|feel\s+free\s+to\s+(?:ask|reach\s+out|let\s+me\s+know)|is\s+there\s+anything\s+else|don'?t\s+hesitate\s+to)[^.!?\n]*[.!?]*\s*$"#)
+
+    /// Text in quotes or code: to send, a translation or a quotation.
+    private static let quoted = re(#"```[\s\S]*?(?:```|$)|`[^`\n]*`|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|«[^»\n]*»"#)
+    /// ครับ and ค่ะ where they end a phrase, never inside words like คะแนน,
+    /// คะน้า or ค่าใช้จ่าย (the same rule as js/bot-core.js).
+    private static let polite: [NSRegularExpression] = [
+        re(#"ครับผม(?![\u0E30-\u0E4E])"#),
+        re("ครับ"),
+        re("ค่ะ"),
+        re(#"(?<=นะ|จ้|ไหม|สิ)คะ(?!แน|น้|เน|นอ)"#),
+        re(#"คะ(?![\u0E00-\u0E7F])"#),
+        re(#"(?<!หา|มี|คุ้ม|ราคา|เสีย|จ่าย|ตั้ง|เก็บ|ลด|เพิ่ม|ไร้|ด้อย|เกิน|เสื้อ|กางเกง|รองเท้า|แน่น|อัด)(?:ค่า|คับ|ค้า|ฮะ)(?![\u0E00-\u0E7F])"#),
+    ]
+
+    static func noPolite(_ text: String) -> String {
+        let ns = text as NSString
+        var out = "", at = 0
+        for m in quoted.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            out += strip(ns.substring(with: NSRange(location: at, length: m.range.location - at)))
+            out += ns.substring(with: m.range) // quoted: as written
+            at = m.range.location + m.range.length
+        }
+        return out + strip(ns.substring(from: at))
+    }
+
+    private static func strip(_ part: String) -> String {
+        var s = part
+        for r in polite {
+            let ns = s as NSString
+            s = r.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: ns.length), withTemplate: "")
+        }
+        if s == part { return s }
+        s = s.replacingOccurrences(of: #"[ \t]+([,.!?])"#, with: "$1", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"(\S)[ \t]{2,}"#, with: "$1 ", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"(?m)[ \t]+$"#, with: "", options: .regularExpression)
+        if part.first?.isWhitespace != true { s = String(s.drop { $0 == " " || $0 == "\t" }) }
+        // The particle was the whole answer ("ค่ะ." meaning yes).
+        if !s.contains(where: { $0.isLetter || $0.isNumber }), part.contains(where: { $0.isLetter }),
+           part.trimmingCharacters(in: .whitespacesAndNewlines).count <= 12 { return "ได้เลย" }
+        return s
+    }
 
     /// The reply with stock assistant phrases taken out. Markers at the end
     /// ([[todo: ...]] and the like) are kept as they are. When `dashes` is
@@ -76,6 +118,7 @@ enum Natural {
             s = s.replacingOccurrences(of: #"(?<=\w) – (?=\w)"#, with: ", ", options: .regularExpression)
         }
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        s = noPolite(s)
         if s.isEmpty { return text }
         // "as an AI, i think" → "I think": capitalise what's now first.
         if s != original, let f = s.first, f.isLowercase {

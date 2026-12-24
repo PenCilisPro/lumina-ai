@@ -11,7 +11,7 @@ import Foundation
 /// chat-activity (searches and commands under way), chat-activity-open (the
 /// rows opened), chat-command (a command waiting for Allow), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
-/// call-listening, call-languages or call-demo (a call with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
+/// call-listening or call-demo (talking with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + sheet), code-connectors, code-skills, code-market
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
@@ -180,12 +180,19 @@ enum DemoMode {
             ] : [
                 ChatMessage(role: .user, content: "What can I make with eggs?"),
                 ChatMessage(role: .assistant, content: "An omelette, a frittata, or fried rice if you have leftovers."),
-                ChatMessage(role: .user, content: "What should I cook tonight with eggs and rice?"),
-                ChatMessage(role: .assistant, content: "Egg fried rice. Use cold rice, a hot pan, and add the soy sauce at the very end. Want the steps in the chat?")
+                said(.user, "What should I cook tonight with eggs and rice?"),
+                said(.assistant, "Egg fried rice. Use cold rice, a hot pan, and add the soy sauce at the very end. Want the steps in the chat?")
             ]
         default:
             return []
         }
+    }
+
+    /// Something said while talking to Lumi: it shows the voice icon.
+    private static func said(_ role: ChatMessage.Role, _ text: String) -> ChatMessage {
+        var m = ChatMessage(role: role, content: text)
+        m.voice = true
+        return m
     }
 
     // Sample replies for the Creations screenshots: a page, a script and a
