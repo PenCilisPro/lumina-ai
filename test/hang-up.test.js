@@ -27,8 +27,9 @@ test("a long ramble is decided at once", () => {
   assert.ok(Date.now() - from < 200);
 });
 test("the iPhone app has the same patterns", () => {
-  const swift = fs.readFileSync(path.join(__dirname, "..", "ios-bot", "LuminaBot", "Core", "HangUp.swift"), "utf8");
-  const js = fs.readFileSync(path.join(__dirname, "..", "js", "bot-core.js"), "utf8");
+  const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8").replace(/\r\n/g, "\n");
+  const swift = read("ios-bot", "LuminaBot", "Core", "HangUp.swift");
+  const js = read("js", "bot-core.js");
   const raw = (s) => (s.match(/#"[^\n]*"#/g) || []).map((x) => x.slice(2, -2)).join("");
   const who = raw(/let who = .*\n/.exec(swift)[0]);
   const ofSwift = (name) => raw(new RegExp("let " + name + " = [\\s\\S]*?(?=\\n    private static|\\n\\n)").exec(swift)[0]).split("\\#(who)").join(who);
