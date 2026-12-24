@@ -136,6 +136,7 @@
       else if (from && !(from.fmt === "cur" && /^[^(]*\/[^/]*$/.test(cell.f) && srcs.filter(function (q) { return q.fmt === "cur"; }).length > 1)) {
         cell.fmt = from.fmt; cell.cur = from.cur;
         cell.dec = Number.isInteger(cell.v) ? from.dec || 0 : Math.max(from.dec || 0, Math.min(2, dec));
+        if (cell.fmt === "cur" && cell.dec) cell.dec = 2;   /* ฿13.30, not ฿13.3 */
         if (cell.fmt === "pct") cell.dec = Math.max(from.dec || 0, Math.min(1, places(cell.v * 100)));
         if (cell.fmt === "int" && cell.dec) cell.fmt = "dec";
       } else { cell.fmt = dec ? "dec" : "int"; cell.dec = Math.min(2, dec); }

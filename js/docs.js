@@ -133,7 +133,7 @@
     "`([^`\\n]+)`",                                                      /* 2 code */
     "\\[([^\\]\\n]+)\\]\\((https?:\\/\\/[^)\\s]+|mailto:[^)\\s]+)\\)",   /* 3 4 link */
     "\\*\\*\\*(?!\\s)([^\\n]+?)\\*\\*\\*",                               /* 5 */
-    "\\*\\*(?!\\s)([^\\n]+?)\\*\\*",                                     /* 6 */
+    "\\*\\*(?!\\s)([^\\n]+?)\\*\\*(?!\\*)",                              /* 6 */
     "(?<![\\w_])__(?![\\s_])([^\\n]+?)__(?![\\w_])",                     /* 7 */
     "(?<![\\w*])\\*(?![\\s*])([^*\\n]+?)\\*(?![\\w*])",                  /* 8 */
     "(?<![\\w_])_(?![\\s_])([^_\\n]+?)_(?![\\w_])",                      /* 9 */
@@ -295,13 +295,14 @@
         const items = [], steps = [];
         for (; i < lines.length; i++) {
           const l = lines[i], k = LIST.exec(l);
-          if (k && !RULE_ROW.test(l)) {
+          if (k) {
             const pad = k[1].length;
             while (steps.length && pad < steps[steps.length - 1]) steps.pop();
             if (!steps.length || pad > steps[steps.length - 1] + 1) steps.push(pad);
             const c = /^\[([ xX])\]\s+(.*)$/.exec(k[4]);
             items.push({ level: Math.min(steps.length - 1, 3), ordered: k[3] !== undefined, n: Number(k[3] || 0), check: c ? c[1] !== " " : null, text: c ? c[2] : k[4] });
           } else if (l.trim() && /^\s{2,}/.test(l)) items[items.length - 1].text += "\n" + l.trim();
+          else if (!l.trim() && /^ {2,}\S/.test(lines[i + 1] || "")) continue;   /* a second paragraph of the same point */
           else if (!l.trim() && LIST.test(lines[i + 1] || "") && (/^\s/.test(lines[i + 1]) || (LIST.exec(lines[i + 1])[3] !== undefined) === items[0].ordered)) continue;
           else break;
         }

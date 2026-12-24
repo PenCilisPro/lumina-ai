@@ -411,6 +411,9 @@ on("desktop:info", function () {
   };
 });
 
+/* Lumina Bot: a file it made, as a PDF (js/bot-files.js) */
+on("files:pdf", function (e, html) { return require("./lib/pdf").htmlToPdf(html); });
+
 on("desktop:pickFolder", async function () {
   const r = await dialog.showOpenDialog(win, { title: "Choose a folder for Lumina Code", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths.length) return null;

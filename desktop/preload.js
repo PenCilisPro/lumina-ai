@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("luminaDesktop", {
   /* Lumina Bot: an event in the calendar app; the window, from a notification */
   openEvent: call("desktop:openEvent"),
   show: call("desktop:show"),
+  files: { pdf: call("files:pdf") },
   /* Lumina's own voice (js/tts.js) */
   voice: {
     status: call("voice:status"),
