@@ -31,15 +31,19 @@ the message (`Core/ActionParser.swift`). The system prompt is in
 
 Files (`Core/FileBlocks.swift`, `Core/MadeFile.swift`, `Views/MadeFileCard.swift`):
 ask for a file and the companion's reply carries it as a block:
-`[[file: plan.pdf]]`, the whole file, `[[/file]]`. The app takes the block
+`[[file: plan.docx]]`, the whole file, `[[/file]]`. The app takes the block
 out, makes the file and shows a card under the message: tap to open, or
 share or save it with the button beside its name. It works in a companion's
 chat, a to-do's chat, a group (the first to answer makes it) and on a call,
-in any language. Types: PDF (drawn on the phone from Markdown), CSV, text,
-Markdown, HTML, JSON and code files. Not Word, Excel, pictures or zip files.
+in any language. Types: Word, Excel (with working formulas), PowerPoint, PDF,
+CSV, text, Markdown, HTML, JSON and code files. Not pictures or zip files.
+Documents are written in Markdown and made by the writer the desktop app and
+the website use (`js/docs*.js`, `js/bot-files.js`): `LuminaBot/Resources/` has
+copies, run by `Core/DocsJS.swift`; after a change copy them again
+(`test/docs.test.js` checks). `Core/DocPDF.swift` draws the PDFs.
 Only the file's text is kept, in the message, so it's there after a restart
 and goes when the chat is cleared. While it's being written the chat says
-"Writing plan.pdf", never the raw text. A file that was cut off, or that
+"Writing plan.docx", never the raw text. A file that was cut off, or that
 can't be made, isn't shown, and the message says so, also when the model
 claims a file it never wrote. The newest files (20,000 characters) go back
 to the model with each message, so "add a day" works; a changed file is a
@@ -48,6 +52,18 @@ as one message. What's in a file is never read as a marker, names lose
 folders and hidden characters, unknown types get `.txt`, and an HTML page
 opens shut in: it can't load or send anything. A PDF opens in iOS's own preview; the rest in
 the app's reader, a spreadsheet as a table.
+
+Files on your computer (`Core/ComputerWork.swift`, `Views/WorkCard.swift`):
+ask for something with files there and the reply ends with
+`[[work: the job in plain words]]`. The Lumina app on that computer does it, in
+a folder you allowed (its Settings > Background & remote > "Take work from my
+phone"). The card shows each step and asks before every change; a delete is
+always asked, names the exact path, and goes to the Recycle Bin. A job that
+follows a reply which read the web waits for Start.
+
+Web pages: send a link, or ask something that needs one, and the reply reads
+the page first (the server opens it: `server/page.js`). The row above the reply
+names the page.
 
 Calendar, Reminders and Clock (`Core/DeviceStore.swift`): once you allow
 them, your next 7 days of events and your open reminders go to Lumina's
@@ -153,6 +169,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.8 (build 10):** Word, Excel and PowerPoint files, better looking PDFs with charts, changing a file you already have, reading web pages, and jobs with files on your computer that ask before each change.
 - **1.7 (build 9):** companions make files: ask for a PDF, a spreadsheet (CSV), a text or web page, and open, save or share it from the chat.
 - **1.6 (build 8):** replies start sooner (connectors only when a message mentions an app, since connector replies don't stream), a reply shows up whole once it's written (typing dots until then; calls still speak as words come), smoother no-bounce animations, saves in the background, changing the theme keeps you where you were, pick any installed voice for each companion, louder calls on the speaker, five original ringtones with a ringing animation, an animated call button, anything a call adds or proposes shows in the chat afterwards with what you said and an Add button, and send, typing and reply animations that follow Reduce Motion.
 - **1.5 (build 6):** companions write like a friend texting (short, no stock openers or closers, no lists in chat, still say they're an AI if you sincerely ask), calls use the best voice installed on the phone with a different one per companion where there are several, double-tap a message to heart it, companions sometimes react to your messages (never two of your last four, never on calls), swipe a companion's message right to reply, a mic beside Send that types what you say into the box, and photos and files in group chats.

@@ -204,3 +204,67 @@ test("the card: a delete has no “allow every”, odd characters show, and a pr
   await W.press("allow", w, o); await W.press("allow", w, o);
   assert.deepStrictEqual(b.sent, ["allow"]);
 });
+
+/* ---------------- work sent from the website or the phone ---------------- */
+
+test("the website: sends the job to a computer that can take it, and shows it to the end", async function () {
+  const w = browser().LM;             /* for the pieces it needs */
+  const events = [], sent = [], now = new Date().toISOString(), F = [{ id: "f1", name: "Docs", path: "/d" }];
+  const table = function (name) {
+    let after = 0, row = null;
+    const q = { select: function () { return q; }, eq: function () { return q; }, in: function () { return q; }, order: function () { return q; }, gt: function (c, v) { after = v; return q; }, limit: function () { return q; },
+      single: async function () { return { data: { id: "task-1" } }; }, maybeSingle: async function () { return { data: { status: "running" } }; },
+      insert: function (r) { row = r; sent.push([name, r]); return q; }, then: function (ok) { ok(row ? {} : { data: events.filter(function (e) { return e.id > after; }) }); } };
+    return q;
+  };
+  const g = { LM: Object.assign({}, w, { botCore: w.botCore, botWork: null, auth: { getClient: async function () { return { from: table }; } },
+    remotePC: { online: function (d) { return d.accepting; }, loadDevices: async function () { return [{ id: "old", name: "Old", platform: "win32", accepting: true, folders: F }, { id: "d1", name: "PC", platform: "win32;bot", accepting: true, folders: F }, { id: "d2", name: "Off", platform: "win32;bot", accepting: false, folders: F, last_seen: now }]; } } }), crypto: crypto };
+  const store = {};
+  new Function("window", "LM", "localStorage", "document", fs.readFileSync(path.join(__dirname, "..", "js/bot-work.js"), "utf8"))(g, g.LM, { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = v; } }, { hidden: false });
+  const W = g.LM.botWork;
+  assert.ok(!W.state().can, "nothing connected yet");
+  await W.load();
+  assert.deepStrictEqual([W.state().can, W.state().folder, W.state().device], [true, "Docs", "PC"]);
+  const j = W.make("Tidy up");
+  let painted = 0;
+  await W.start(j, { model: "lumina-flash", paint: function () { painted++; } });
+  assert.strictEqual(sent[0][0], "lumina_remote_tasks");
+  assert.deepStrictEqual([sent[0][1].device_id, sent[0][1].folder_id, sent[0][1].model, sent[0][1].mode], ["d1", "f1", "bot:lumina-flash", "ask"]);
+  events.push({ id: 5, kind: "ask", data: { askId: "q", id: "c", title: "Edit file", detail: "/d/a", risk: "edit" } });
+  const until = async function (f) { for (let i = 0; i < 200 && !f(); i++) await new Promise(function (r) { setTimeout(r, 20); }); assert.ok(f()); };
+  await until(function () { return j.ask; });
+  j.ask.at = 0;
+  await W.press("always", j, { paint: function () {} });
+  assert.deepStrictEqual(sent[1], ["lumina_remote_events", { task_id: "task-1", kind: "answer", data: { askId: "q", choice: "always" } }]);
+  events.push({ id: 6, kind: "text", data: { step: 1, delta: "Done it." } }, { id: 7, kind: "status", data: { status: "done", summary: "x" } });
+  await until(function () { return j.status === "done"; });
+  assert.strictEqual(j.result, "Done it.");
+  assert.ok(painted > 2);
+});
+
+test("the computer takes a bot's job from the relay with the bot's tools and rules, also in a terminal", async function () {
+  const { createService } = require("../desktop/lib/remote/service");
+  const dir = tmp(), conf = tmp(), home = tmp(), c = folders.defaults(), f = folders.add(c, dir);
+  c.enabled = true; c.deviceId = "dev-1";
+  folders.save(path.join(conf, "remote.json"), c);
+  fs.writeFileSync(path.join(dir, "gone.txt"), "x");
+  const events = [], devices = [], t = { id: "22222222-2222-4222-8222-222222222222", prompt: "delete gone.txt", model: "bot:lumina-flash", mode: "edits", status: "queued", folder_id: f.id, created_at: new Date().toISOString() };
+  const relay = { post: async function (id, kind, data) { events.push({ id: events.length + 1, kind: kind, data: data }); if (kind === "ask") events.push({ id: events.length + 1, kind: "answer", data: { askId: data.askId, choice: "allow" } }); },
+    setStatus: async function () {}, eventsAfter: async function (id, after, kinds) { return events.filter(function (e) { return e.id > after && kinds.indexOf(e.kind) >= 0; }); },
+    upsertDevice: async function (d) { devices.push(d); return { id: "dev-1" }; }, poll: async function () { return t.status === "queued" ? [t] : []; }, claim: async function () { t.status = "running"; return t; }, tidy: async function () {}, removeDevice: async function () {} };
+  const replies = [use("bash", { command: "rm gone.txt" }), use("delete_file", { path: "gone.txt" })], bodies = [];
+  const was = os.homedir;
+  tools.setHost({});                  /* a terminal has no Recycle Bin of its own */
+  os.homedir = function () { return home; };
+  try {
+    const s = createService({ configFile: path.join(conf, "remote.json"), historyDir: path.join(conf, "h"), kind: "cli", supabase: { url: "http://x", key: "k" }, backend: "http://lumina.test", token: async function () { return "header.eyJzdWIiOiJ1c2VyLTEifQ.sig"; }, tools: tools, relay: relay,
+      fetch: async function (u, i) { bodies.push(JSON.parse(i.body)); return sse(replies.shift() || say("Deleted it.")); } });
+    await s._tick();
+  } finally { os.homedir = was; }
+  assert.match(devices[0].platform, /;bot$/);
+  assert.strictEqual(bodies[0].model, "lumina-flash");
+  assert.deepStrictEqual(events.filter(function (e) { return e.kind === "ask"; }).map(function (e) { return e.data.risk; }), ["delete"], "asked although the task said edits are fine; no shell at all");
+  assert.ok(!fs.existsSync(path.join(dir, "gone.txt")));
+  const bin = path.join(home, ".lumina", "trash");
+  assert.ok(fs.existsSync(path.join(bin, fs.readdirSync(bin)[0], "gone.txt")));
+});
