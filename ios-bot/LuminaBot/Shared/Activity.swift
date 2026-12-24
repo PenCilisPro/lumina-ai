@@ -10,7 +10,7 @@ import SwiftUI
 /// One thing done for a reply. Saved with the message, so the rows are
 /// still there when the chat is opened again.
 struct ActivityStep: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case search, command, screen, connector, file, image }
+    enum Kind: String, Codable { case search, page, command, screen, connector, file, image }
     enum State: String, Codable { case running, waiting, done, failed, denied }
 
     struct Link: Codable, Equatable {
@@ -58,6 +58,10 @@ struct ActivityStep: Codable, Identifiable, Equatable {
         case .search:
             return now ? String(localized: "Searching the web")
                 : state == .failed ? String(localized: "Couldn't search the web") : String(localized: "Searched the web")
+        case .page:
+            let site = URL(string: links?.first?.url ?? "")?.host?.replacingOccurrences(of: "www.", with: "") ?? String(localized: "the page")
+            return now ? String(localized: "Reading \(site)")
+                : state == .failed ? String(localized: "Couldn't open \(site)") : String(localized: "Read \(site)")
         case .command:
             if state == .waiting { return String(localized: "Wants to run a command") }
             if state == .denied { return String(localized: "Didn't run the command") }
@@ -108,6 +112,15 @@ extension Array where Element == ActivityStep {
             self[i].subject = info["query"] as? String ?? ""
             self[i].links = found.isEmpty ? nil : found
             self[i].finish(.done, detail: found.isEmpty && info["results"] != nil ? String(localized: "Nothing found.") : nil)
+        case "reading_page":
+            let url = info["url"] as? String ?? ""
+            append(ActivityStep(kind: .page, links: [.init(title: url, url: url)], at: at))
+        case "page_done":
+            guard let i = running(.page) else { return }
+            if let why = info["error"] as? String { self[i].finish(.failed, detail: why); return }
+            let url = info["url"] as? String ?? "", title = info["title"] as? String ?? ""
+            self[i].links = [.init(title: title.isEmpty ? url : title, url: url)]
+            self[i].finish(.done)
         case "tool":
             append(ActivityStep(kind: .connector, subject: String((info["tool"] as? String ?? "").prefix(80)), at: at))
         case "tool_done":

@@ -18,7 +18,9 @@ import Foundation
 /// task-list, task-edit, task-shared, task-new, task-pack and task-trip (two to-dos whose chats told and asked each
 /// other), task-demo (the same happening live, with made-up replies), task-selftest (Core/TaskTalkTest.swift, prints and quits),
 /// files and files-thai (files the companion made), file-open, file-open-thai, file-open-csv-thai and file-open-html (one of
-/// them opened), file-writing, file-selftest (Core/FileTest.swift, prints and quits),
+/// them opened), files-office, file-open-docx-thai, file-open-xlsx and file-open-pptx (the same for Word, Excel and PowerPoint),
+/// file-writing, file-selftest (Core/FileTest.swift, prints and quits), work-ask, work-delete, work-done-thai and work-setup
+/// (a job on a computer), work-selftest (Core/WorkTest.swift, prints and quits),
 /// message-actions-mine, edit-message, edit-demo, lock (the Face ID lock's cover), lock-live (the same with iOS's real
 /// prompt), settings-lock, icon-live (changes the app icon for real), selftest (Core/SelfTest.swift, prints and quits) or signin. `-set.theme light` picks the theme.
 enum DemoMode {

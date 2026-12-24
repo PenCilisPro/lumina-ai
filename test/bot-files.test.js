@@ -76,6 +76,6 @@ test("every companion is told how, in the same words as on the iPhone", function
   const g = { members: [c, C.migrate(null).bots[1]], group: { name: "G" }, you: "P", history: [{ role: "user", content: "hi" }] };
   assert.ok(C.groupRequest(c, g).system.includes(F.PROMPT));
   assert.ok(!C.groupRequest(c, Object.assign({ makesFiles: false }, g)).system.includes(F.PROMPT), "one of them makes it, not all");
-  const swift = /static let prompt = """\n([\s\S]*?)\n\s*"""/.exec(read("ios-bot/LuminaBot/Core/FileBlocks.swift"))[1].replace(/^ {8}/gm, "");
-  assert.strictEqual(swift, F.PROMPT);
+  /* the iPhone app reads it from its copy of this file (test/docs.test.js keeps them equal) */
+  assert.match(read("ios-bot/LuminaBot/Core/FileBlocks.swift"), /static var prompt: String \{ DocsJS\.prompt \}/);
 });
