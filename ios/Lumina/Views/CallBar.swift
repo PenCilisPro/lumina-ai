@@ -7,6 +7,10 @@ import UIKit
 struct CallBar: View {
     let call: LumiCall
     let onEnd: () -> Void
+    /// In Lumina Code: the terminal behind is dark on light themes too, so
+    /// Lumi's face is white and sits clear of the panel.
+    var onDark = false
+    private var rise: CGFloat { Self.lumiSize * (onDark && !Theme.isDark ? 0.78 : 0.6) }
 
     @State private var up = false
     @Environment(\.openURL) private var openURL
@@ -74,14 +78,14 @@ struct CallBar: View {
         .quietGlass(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(alignment: .top) {
             // Pops up from behind the panel's top edge.
-            Button { call.interrupt() } label: { LumiView(mood: mood, size: Self.lumiSize) }
+            Button { call.interrupt() } label: { LumiView(mood: mood, size: Self.lumiSize, onDark: onDark) }
                 .buttonStyle(PressableStyle())
                 .accessibilityHint(Text("Tap to interrupt"))
                 .scaleEffect(up || reduceMotion ? 1 : 0.2, anchor: .bottom)
                 .opacity(up ? 1 : 0)
-                .offset(y: -Self.lumiSize * 0.6 + (up || reduceMotion ? 0 : 50))
+                .offset(y: -rise + (up || reduceMotion ? 0 : 50))
         }
-        .padding(.top, Self.lumiSize * 0.6)
+        .padding(.top, rise)
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
         .frame(maxWidth: 560)

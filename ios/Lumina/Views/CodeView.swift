@@ -57,7 +57,7 @@ struct CodeView: View {
             if let s = activeSkill { skillChip(s) }
             if let call {
                 // The chat's talk bar, in the prompt's place.
-                CallBar(call: call, onEnd: endCall)
+                CallBar(call: call, onEnd: endCall, onDark: true)
                     .environment(\.colorScheme, Theme.scheme)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
@@ -543,7 +543,7 @@ struct CodeView: View {
             if canSend || code.generating || attachBusy {
                 SendButton(canSend: canSend, isStreaming: code.generating, onSend: submit, onStop: { code.stop() })
                     .scaleEffect(0.85)
-                .offset(y: 3)   // level with the + button
+                    .offset(y: 3)   // level with the + button
             } else {
                 Button(action: startCall) {
                     Icon("waveform", size: 20)
@@ -554,7 +554,7 @@ struct CodeView: View {
                 }
                 .buttonStyle(.plain)
                 .scaleEffect(0.85)
-                .offset(y: 3)   // level with the + button
+                .offset(y: 3)
                 .accessibilityLabel(Text("Talk to Lumina Code"))
             }
         }
