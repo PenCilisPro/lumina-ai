@@ -1,0 +1,59 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    a PDF is made
+ok    the message is only the message
+ok    the PDF has the words in it
+ok    the companion is told how
+ok    the last file goes back to be changed
+ok    the new version is its own file
+ok    the first one is still there
+ok    a Thai PDF with a Thai name
+ok    its Thai words can be read back
+ok    no khrap or kha in the message, the file is left alone
+ok    a CSV says it's UTF-8, so Excel shows Thai
+ok    the fence around it is gone
+ok    markers outside still work, inside they don't
+ok    cut off: no file, no claim, no raw text
+ok    the same in Thai
+ok    only the end marker was forgotten: the file is whole
+ok    a type it can't make
+ok    an empty one
+ok    says it made one, but there's none
+ok    plain chat is left alone
+ok    Stop halfway: not made, and it says so
+ok    the reply failed: not made, with its error
+ok    only a file: it still says something
+ok    two files
+ok    words on both sides are kept
+ok    carried on by starting over
+ok    half a file never shows as text
+ok    it says which file it's writing
+ok    name "report"
+ok    name "C:\\x\\y.csv"
+ok    name ".hidden"
+ok    name "/etc/passwd"
+ok    name "a‮fdp.txt"
+ok    name "../../Library/secret.pdf"
+ok    name ""
+ok    nothing iOS would install or run
+ok    a PDF loads nothing from outside
+ok    files survive saving
+ok    and open again after a restart
+ok    a very long file is only named
+ok    asks for a file: make me a pdf of this
+ok    asks for a file: can you put that in a spreadsheet
+ok    asks for a file: save it as a file
+ok    asks for a file: ขอไฟล์ PDF หน่อย
+ok    asks for a file: ทำเป็น csv ให้ที
+ok    asks for a file: เขียนสรุปเป็นไฟล์
+ok    doesn't: how was your day
+ok    doesn't: remind me to call mum
+ok    doesn't: วันนี้เหนื่อยมาก
+ok    doesn't: เตือนให้โทรหาแม่
+ok    there's room for a whole file
+ok    making one isn't looking in your apps
+ok    on a call the file is in the chat, and isn't read out
+ok    in a group one of them makes it
+ok    the others know, and are told not to
+ok    a cleared chat leaves no files
+SELFTEST PASS
+com.example.luminabot: 13651
