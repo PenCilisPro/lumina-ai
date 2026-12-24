@@ -1156,3 +1156,64 @@ This Word file only has pictures in it. Save it as a PDF and attach that: Lumina
 There is no text in this Word file.
 Projects take text, code, Word and PDF files.
 Images, short videos, mp3s, PDFs, Word, code and text files
+Try again. This message didn't use any of your limit.
+In the chat: {what}
+Writing {name}
+Reading {site}
+Lumina was closed before this finished.
+It goes to the Recycle Bin, so you can put it back.
+Folder
+Pick a folder
+No folder picked yet
+No computer connected
+{n} steps before this
+Start
+Lumina only works in folders you pick.
+Check again
+Couldn't reach your computer. Try again.
+Allow
+Allow this?
+Allow every search in this job
+Allow every change in this job
+Keep it
+Don't
+Your computer needs the newest Lumina for this. Update it there, then check again.
+In the Lumina app on your computer, open Settings, Background & remote. Turn on “Take work from my phone” and add a folder.
+1 step
+{n} steps
+Open {name}
+Updated
+Download {name}
+Couldn't save {name}.
+Allow pop-ups to open the PDF.
+Print
+1 formula to check
+{n} formulas to check
+Read {x}
+Write {x}
+Change {x}
+Look in {x}
+Find {x}
+Search for {x}
+Make {x}
+Change cells in {x}
+Move {x}
+Delete {x}
+Open {x}
+Look up {x}
+Delete this file?
+Delete this folder and everything in it?
+Make this file?
+Replace this file?
+Change this file?
+Rename this?
+Move this?
+Change these cells?
+Search the web for this?
+Ready to start
+Working
+Waiting for your OK
+Didn't finish
+File moved to the Recycle Bin
+Folder moved to the Recycle Bin
+You said no.

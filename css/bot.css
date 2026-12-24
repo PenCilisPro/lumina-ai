@@ -529,11 +529,11 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bw-ask > code { padding: 0; background: none; font-size: 12.5px; line-height: 1.5; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bw-ask > small { font-size: 12.5px; color: var(--text-secondary); }
 .bw-diff { max-height: 230px; margin: 0; padding: 10px 12px; overflow: auto; border-radius: 11px; background: var(--bg-hover); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bw-diff .add { color: var(--success, #15803d); }
+.bw-diff .add { color: color-mix(in srgb, #16a34a 60%, var(--text-primary)); }
 .bw-diff .del { color: var(--danger); }
 .bw-go { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 14px 13px; }
 .bw-ask .bw-go { padding: 2px 0 13px; }
-.bw-danger { background: var(--danger); }
+.bw-danger { background: #dc2626; }
 .bw-note { margin: 0; padding: 0 14px 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .bw-result { padding: 11px 14px 13px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .bw-result > :first-child { margin-top: 0; } .bw-result > :last-child { margin-bottom: 0; }

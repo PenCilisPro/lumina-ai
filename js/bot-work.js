@@ -167,8 +167,10 @@
     return '<li class="is-' + esc(s.status) + '">' + LM.botUI.icon(ic) + "<span>" + LM.ui.escapeHtml(text) + (s.note ? "<small>" + LM.ui.escapeHtml(tr(plain(s.note))) + "</small>" : "") + "</span></li>";
   }
   function diff(p) {
-    const l = plain(p).split("\n");
-    return '<pre class="bw-diff" tabindex="0">' + l.slice(0, 60).map(function (x) { return "<span" + (x[0] === "+" ? ' class="add"' : x[0] === "-" ? ' class="del"' : "") + ">" + LM.ui.escapeHtml(x) + "</span>"; }).join("\n") + (l.length > 60 ? "\n…" : "") + "</pre>";
+    let l = plain(p).split("\n");
+    /* all new: just what goes in it */
+    if (l.every(function (x) { return x[0] === "+" || x[0] === "…"; })) l = l.map(function (x) { return x.replace(/^\+ ?/, " "); });
+    return '<pre class="bw-diff" tabindex="0">' + l.slice(0, 60).map(function (x) { return "<span" + (x[0] === "+" ? ' class="add"' : x[0] === "-" ? ' class="del"' : "") + ">" + LM.ui.escapeHtml(x[0] === " " ? x.slice(1) : x) + "</span>"; }).join("\n") + (l.length > 60 ? "\n…" : "") + "</pre>";
   }
   function askHtml(a) {
     const del = a.risk === "delete", inside = del && a.preview;
@@ -199,7 +201,7 @@
     } else if (!frozen && on && !w.ask) foot = '<div class="bw-go"><button type="button" class="bot-ghost" data-work="stop">' + te("Stop") + "</button></div>";
     else if (!frozen && (w.status === "failed" || w.status === "stopped")) foot = '<div class="bw-go"><button type="button" class="bot-ghost" data-work="again">' + te("Try again") + "</button></div>";
     return '<section class="bw-card is-' + esc(w.status) + '" data-job="' + esc(w.id) + '"><header><span class="bw-ic">' + icon("folder") + '</span><div><strong>' + esc(w.task) + "</strong>" + whereHtml(w) + '</div><span class="bw-state" role="status">' + te(STATE[w.status] || "Working") + "</span></header>" +
-      (!on && steps.length ? "<details><summary>" + te(steps.length === 1 ? "1 step" : "{n} steps", { n: steps.length }) + "</summary>" + list + "</details>" : list) +
+      (!on && steps.length ? "<details" + (steps.every(function (s) { return s.status === "done"; }) ? "" : " open") + "><summary>" + te(steps.length === 1 ? "1 step" : "{n} steps", { n: steps.length }) + "</summary>" + list + "</details>" : list) +
       (w.ask && !frozen ? askHtml(w.ask) : "") +
       (w.result ? '<div class="bw-result msg-content">' + LM.markdown.render(w.result) + "</div>" : "") +
       (w.error ? '<p class="bw-error">' + esc(w.error) + "</p>" : "") + foot + "</section>";
