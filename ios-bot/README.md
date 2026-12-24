@@ -174,6 +174,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.9 (build 11):** natural Thai voices, a line on the talk bar that shows how loud you are, and "hang up" or "วางสาย" ends the call.
 - **1.8 (build 10):** Word, Excel and PowerPoint files, better looking PDFs with charts, changing a file you already have, reading web pages, and jobs with files on your computer that ask before each change.
 - **1.7 (build 9):** companions make files: ask for a PDF, a spreadsheet (CSV), a text or web page, and open, save or share it from the chat.
 - **1.6 (build 8):** replies start sooner (connectors only when a message mentions an app, since connector replies don't stream), a reply shows up whole once it's written (typing dots until then; calls still speak as words come), smoother no-bounce animations, saves in the background, changing the theme keeps you where you were, pick any installed voice for each companion, louder calls on the speaker, five original ringtones with a ringing animation, an animated call button, anything a call adds or proposes shows in the chat afterwards with what you said and an Add button, and send, typing and reply animations that follow Reduce Motion.
