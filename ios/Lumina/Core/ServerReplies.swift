@@ -458,10 +458,12 @@ enum ReplyNotes {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "reply-" + t.id, content: c, trigger: nil))
     }
 
-    /// No code, markdown or Lumina Bot's [[markers]] on the lock screen.
+    /// No code, markdown or Lumina Bot's [[markers]] on the lock screen; a
+    /// file it made is only its name.
     private static func plain(_ s: String) -> String {
         var t = s
-        for (re, with) in [("```[\\s\\S]*?(```|$)", " [code] "), ("\\[\\[[\\s\\S]*?\\]\\]", " "), ("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1"),
+        for (re, with) in [("\\[\\[\\s*file\\s*:\\s*([^\\]\\n]+?)\\s*\\]\\][\\s\\S]*?(\\[\\[\\s*/\\s*file\\s*\\]\\]|$)", " $1 "),
+                           ("```[\\s\\S]*?(```|$)", " [code] "), ("\\[\\[[\\s\\S]*?\\]\\]", " "), ("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1"),
                            ("[#*_`>|]+", ""), ("\\s+", " ")] {
             t = t.replacingOccurrences(of: re, with: with, options: .regularExpression)
         }

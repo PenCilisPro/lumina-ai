@@ -28,6 +28,8 @@ enum LuminaConfig {
     /// How many recent messages are sent as context (js/config.js).
     static let contextMessages = 30
     static let maxTokens = 4096
+    /// A reply with a file in it (Core/FileBlocks.swift), like the main app's ChatAgent.
+    static let fileTokens = 8192
     static let contextWindow = 128_000
 
     /// Checkout links for the Upgrade buttons (js/config.js → billing).

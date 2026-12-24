@@ -151,6 +151,7 @@ struct TaskChatView: View {
                             MessageRow(message: m, companion: companion,
                                        quoteName: m.replyTo.map(name(for:)),
                                        lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                                       writing: m.id == messages.last(where: { $0.role == .assistant })?.id ? chat.writingFile : nil,
                                        onRetry: {
                                            chat.retry(companion: companion, settings: settings, todos: todos, auth: auth,
                                                       account: account, task: item)

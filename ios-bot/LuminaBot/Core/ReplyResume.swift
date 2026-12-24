@@ -169,7 +169,7 @@ extension ChatStore {
         generating = true
         ticket = ReplyTicket(id: id, conversation: cid, title: companion.name, app: "bot")
         task = Task { [weak self] in
-            let row = await ServerReplies.follow(id, auth: l.auth) { _ in }
+            let row = await ServerReplies.follow(id, auth: l.auth) { self?.noteFile(in: $0.content ?? "") }
             guard let self else { return }
             var r = row?.result() ?? ReplyResult()
             if row == nil {
@@ -229,7 +229,7 @@ extension ChatStore {
         var body: [String: Any] = [
             "model": l.account.canUse(model: l.settings.model) ? l.settings.model : "lumina-flash",
             "messages": request(for: list, companion: c, settings: l.settings, todos: l.todos, about: about),
-            "stream": true, "temperature": 0.7, "max_tokens": LuminaConfig.maxTokens, "reasoning_effort": l.settings.effort.rawValue
+            "stream": true, "temperature": 0.7, "max_tokens": Self.maxTokens(for: list), "reasoning_effort": l.settings.effort.rawValue
         ]
         if Self.needsWebSearch(said) {
             body["web_search"] = true

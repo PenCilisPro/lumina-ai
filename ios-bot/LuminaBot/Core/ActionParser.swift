@@ -17,6 +17,7 @@ import Foundation
 /// In a to-do's own chat it can also reach the chats of other to-dos (TaskTalk):
 ///   [[tell: #2 | The trip is 14 to 18 January]]
 ///   [[ask: #2 | Which dates are we going?]]
+/// A file is a block, taken out before any of this (FileBlocks).
 /// The app hides them and shows what changed, or what's proposed, under the message.
 enum ActionParser {
     enum Action: Equatable {
@@ -38,8 +39,10 @@ enum ActionParser {
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
-    /// The reply without its markers, and the actions they ask for.
-    static func parse(_ raw: String) -> (text: String, actions: [Action]) {
+    /// The reply without its markers, and the actions they ask for. What's
+    /// inside a file (FileBlocks) isn't one.
+    static func parse(_ whole: String) -> (text: String, actions: [Action]) {
+        let raw = FileBlocks.split(whole).rest
         let ns = raw as NSString
         var actions: [Action] = []
         for m in regex.matches(in: raw, range: NSRange(location: 0, length: ns.length)) {
@@ -107,7 +110,8 @@ enum ActionParser {
 
     /// What to show while the reply streams in: complete markers removed,
     /// and a marker that is still arriving cut off.
-    static func visible(_ raw: String) -> String {
+    static func visible(_ whole: String) -> String {
+        let raw = FileBlocks.split(whole).rest
         let ns = raw as NSString
         var out = regex.stringByReplacingMatches(in: raw, range: NSRange(location: 0, length: ns.length), withTemplate: "")
         if let open = out.range(of: "[[", options: .backwards), out[open.upperBound...].range(of: "]]") == nil {

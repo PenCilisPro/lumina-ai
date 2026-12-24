@@ -136,6 +136,8 @@ enum LuminaAPI {
                             throw APIError(status: 0, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
                         }
                         if let choices = json["choices"] as? [[String: Any]],
+                           choices.first?["finish_reason"] as? String == "stop" { continuation.yield(.status("said_stop")) }
+                        if let choices = json["choices"] as? [[String: Any]],
                            let delta = choices.first?["delta"] as? [String: Any] {
                             if let r = delta["reasoning_content"] as? String, !r.isEmpty {
                                 continuation.yield(.reasoning(r))
@@ -197,6 +199,9 @@ struct ReplyResult {
     var fromServer = false
     var cut = false
     var waiting = false
+    /// Lumina Bot only: the model said it was done, rather than running out
+    /// of room, so a file with no end marker is still whole.
+    var saidStop = false
 }
 
 enum ReplyRunner {
@@ -209,7 +214,8 @@ enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
-                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, reply: ReplyTicket? = nil, auth: AuthService,
+                    memory: ChatMemory = .off, search: WebSearchOptions? = nil, maxTokens: Int = LuminaConfig.maxTokens,
+                    reply: ReplyTicket? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
@@ -225,7 +231,7 @@ enum ReplyRunner {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
                                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                                              memory: memory, search: search, reply: reply, token: token)
+                                              memory: memory, search: search, maxTokens: maxTokens, reply: reply, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
@@ -237,6 +243,7 @@ enum ReplyRunner {
                 case .status(let s):
                     if s == "upstream_error" { r.upstreamError = true }
                     if s == "memory_updated" { r.memoryUpdated = true }
+                    if s == "said_stop" { r.saidStop = true }
                     onStatus(s)
                 case .activity(let s, let info):
                     onActivity(s, info)

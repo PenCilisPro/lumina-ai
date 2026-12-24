@@ -346,6 +346,7 @@ struct HomeView: View {
         MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                    quoteName: m.replyTo.map(name(for:)),
                    lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                   writing: m.id == messages.last(where: { $0.role == .assistant })?.id ? chat.writingFile : nil,
                    onRetry: retry,
                    onProposal: { pid, accept in
                        chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
@@ -1151,6 +1152,8 @@ struct MessageRow: View {
     var quoteName: String? = nil
     /// The server is searching the web for this reply.
     var lookingUp = false
+    /// The file being written in this reply.
+    var writing: String? = nil
     var onRetry: () -> Void = {}
     /// Add (true) or Not now (false) on a proposed calendar event,
     /// reminder, alarm or timer.
@@ -1308,6 +1311,9 @@ struct MessageRow: View {
                         if lookingUp && message.text.isEmpty && (message.steps ?? []).isEmpty {
                             ShimmerLabel(text: String(localized: "Looking it up"), icon: "globe")
                                 .transition(.opacity)
+                        } else if let writing, message.text.isEmpty {
+                            ShimmerLabel(text: String(localized: "Writing \(writing)"), icon: "doc.text")
+                                .transition(.opacity)
                         }
                         if message.reported == true {
                             Label("Reported", systemImage: "flag.fill")
@@ -1324,6 +1330,7 @@ struct MessageRow: View {
                             .padding(.vertical, 6)
                             .background(Capsule().fill(Theme.accent.opacity(0.12)))
                     }
+                    ForEach(message.made ?? []) { MadeFileCard(file: $0) }
                     ForEach(message.proposals ?? []) { p in
                         ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) }, onWatch: onWatch)
                     }
@@ -1576,7 +1583,7 @@ extension MessageRow: Equatable {
     static func == (a: MessageRow, b: MessageRow) -> Bool {
         a.message == b.message && a.companion == b.companion && a.showName == b.showName
             && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
-            && a.lookingUp == b.lookingUp && a.waitsForConnection == b.waitsForConnection
+            && a.lookingUp == b.lookingUp && a.writing == b.writing && a.waitsForConnection == b.waitsForConnection
             && a.lastWaiting == b.lastWaiting
     }
 }

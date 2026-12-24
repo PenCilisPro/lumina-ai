@@ -364,9 +364,11 @@ async function wait(id, authHeader, opts) {
 
 /* ---------------- notifications ---------------- */
 
-/* what the lock screen shows: no code, markdown or Lumina Bot's [[markers]] */
+/* what the lock screen shows: no code, markdown or Lumina Bot's [[markers]];
+   a file it made ([[file: name]] ... [[/file]]) is only its name */
 function plain(s, n) {
   s = String(s || "")
+    .replace(/\[\[\s*file\s*:\s*([^\]\n]+?)\s*\]\][\s\S]*?(\[\[\s*\/\s*file\s*\]\]|$)/gi, " $1 ")
     .replace(/```[\s\S]*?(```|$)/g, " [code] ")
     .replace(/\[\[[\s\S]*?\]\]/g, " ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
