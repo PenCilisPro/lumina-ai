@@ -1,0 +1,103 @@
+/* ==========================================================================
+   Lumina AI — study.css
+   Formulas (js/math.js), and the flashcards and quizzes in a reply
+   (js/study.js). Flat, hairlines, the plain text colours; green and red only
+   say right and wrong.
+   ========================================================================== */
+
+/* ---------------- formulas ---------------- */
+
+.math-d { display: block; margin: 0.7em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; text-align: center; }
+.math-d .katex-display { margin: 0; }
+.msg-content .katex { font-size: 1.1em; }
+.math:not(.math-d) { white-space: normal; }
+.math-wait, .math-bad { font-family: var(--font-mono); font-size: 0.86em; color: var(--text-secondary); overflow-wrap: anywhere; }
+.math-d.math-wait, .math-d.math-bad { white-space: pre-wrap; text-align: left; }
+.math-coming { color: var(--text-muted); }
+
+/* ---------------- the card ---------------- */
+
+.study {
+  margin: 0.9em 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  font-size: calc(16px * var(--font-scale));
+  line-height: 1.55;
+}
+.study-coming { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 14.5px; }
+.study-head { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px; }
+.study-title { font-weight: 600; }
+.study-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.study-link {
+  margin-left: auto; padding: 6px 8px; margin-right: -8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-secondary); font: 500 13px/1.3 var(--font-sans); cursor: pointer;
+}
+.study-link:hover { background: var(--bg-hover); color: var(--text-primary); }
+.study-bar { height: 4px; margin: 6px 0 14px; border-radius: 4px; background: var(--bg-hover); overflow: hidden; }
+.study-bar i { display: block; height: 100%; border-radius: 4px; background: var(--text-secondary); }
+
+/* both faces share one grid cell, so the card is as tall as the longer one */
+.flip { perspective: 1400px; cursor: pointer; }
+.flip-in { display: grid; transform-style: preserve-3d; transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.flip.is-on .flip-in { transform: rotateY(180deg); }
+.flip-face {
+  grid-area: 1 / 1; display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 190px; padding: 22px 20px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elevated);
+  text-align: center; font-size: 1.12em; font-weight: 600; overflow-wrap: anywhere;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.flip-face > div { max-width: 100%; min-width: 0; }
+.flip-back { transform: rotateY(180deg); font-weight: 400; }
+
+.study-actions { display: flex; gap: 8px; margin-top: 12px; }
+.study-btn {
+  flex: 1; min-height: 46px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+  background: transparent; color: var(--text-primary); font: 600 15px/1.25 var(--font-sans); cursor: pointer;
+}
+.study-btn:hover { background: var(--bg-hover); }
+.study-btn.is-main { border-color: transparent; background: var(--text-primary); color: var(--bg-primary); }
+.study-btn.is-main:hover { background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-primary)); }
+
+/* ---------------- quiz ---------------- */
+
+.study-q { margin: 0 0 12px; font-size: 1.06em; font-weight: 600; overflow-wrap: anywhere; }
+.study-opts { display: grid; gap: 8px; }
+.study-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 9px 14px 9px 10px;
+  border: 1px solid var(--border-strong); border-radius: 14px; background: transparent; color: var(--text-primary);
+  font: 400 1em/1.45 var(--font-sans); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.study-opt > span:last-child { min-width: 0; }
+.study-opt:hover:not([aria-disabled]) { background: var(--bg-hover); }
+.study-opt[aria-disabled] { cursor: default; }
+.study-letter {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--bg-hover); font-size: 14px; font-weight: 600; color: var(--text-secondary);
+}
+.study-letter .icon { width: 16px; height: 16px; }
+.study-opt.is-right { border-color: color-mix(in srgb, var(--ok) 60%, transparent); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.study-opt.is-wrong { border-color: color-mix(in srgb, var(--danger) 60%, transparent); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.study-opt.is-right .study-letter { background: var(--ok); color: color-mix(in srgb, var(--ok) 20%, black); }
+.study-opt.is-wrong .study-letter { background: var(--danger); color: color-mix(in srgb, var(--danger) 20%, black); }
+.study-opt.is-off { color: var(--text-secondary); }
+.study-why { margin-top: 12px; color: var(--text-secondary); }
+.study-why strong { color: var(--text-primary); }
+
+/* ---------------- the end, and the whole list ---------------- */
+
+.study-score { margin: 6px 0 12px; font-size: 1.25em; font-weight: 600; outline: none; }
+.msg-content .study-missed, .study-list { list-style: none; margin: 0; padding: 0; }
+.study-missed li, .study-list > div { margin: 0; padding: 10px 0; border-top: 1px solid var(--border); }
+.study-missed b, .study-list dt { display: block; font-weight: 600; }
+.study-missed span, .study-list dd { margin: 2px 0 0; color: var(--text-secondary); }
+.study-list { margin-top: 8px; }
+.study-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 560px) {
+  .study { padding: 12px 12px 14px; }
+  .flip-face { min-height: 210px; padding: 20px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .flip-in { transition: none; } }

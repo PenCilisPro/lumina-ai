@@ -1111,3 +1111,48 @@
 1111|Lumina travaille encore : une commande est en cours ou une réponse arrive. Redémarrer l'interrompt.
 1112|Redémarrer quand même
 1113|La mise à jour n'est pas encore prête.
+1114|Fiches de révision
+1115|Quiz
+1116|Voir la réponse
+1117|À revoir
+1118|Je savais
+1119|Tout afficher
+1120|Une par une
+1121|Tu en savais {n} sur {m}.
+1122|Revoir les {n} fiches ratées
+1123|{n} bonnes réponses sur {m}.
+1124|Refaire les {n} questions ratées
+1125|Recommencer
+1126|Question suivante
+1127|Voir ton score
+1128|Correct
+1129|Pas tout à fait
+1130|Bonne réponse
+1131|Ta réponse
+1132|Rédaction des fiches… {n} pour l'instant
+1133|Rédaction du quiz… {n} pour l'instant
+1134|Fais des fiches de révision sur
+1135|Fais-moi un quiz sur
+1136|Fais des fiches de révision à partir de ce fichier
+1137|Fais-moi un quiz sur ce fichier
+1138|Créer des fiches
+1139|Fais-moi un quiz
+1140|À partir d'un sujet, de tes notes ou d'un fichier
+1141|Touche une réponse et vois pourquoi elle est juste
+1142|pages {a}–{b} sur {n}
+1143|page {a} sur {n}
+1144|Pages que Lumina regarde
+1145|{name} : {pages} regardées
+1146|{n} pages en image non lues
+1147|{n} images non lues
+1148|Ce PDF est scanné, il n'y a donc pas de texte à garder. Joins-le plutôt à un message : Lumina pourra y regarder ses pages.
+1149|Lumina peut regarder {n} images ou pages scannées par message. Retires-en une, puis ajoute ceci à nouveau.
+1150|Ce fichier Word dépasse {size}. Essaie un fichier plus petit.
+1151|C'est un ancien fichier .doc ou il a un mot de passe. Ouvre-le dans Word, enregistre-le en .docx sans mot de passe et joins ce fichier.
+1152|Ce navigateur ne peut pas ouvrir les fichiers Word. Mets-le à jour ou enregistre le fichier en PDF.
+1153|Ce fichier Word est trop long pour être lu ici. Divise-le ou colle la partie dont tu as besoin.
+1154|Ce fichier Word semble endommagé et ne peut pas être ouvert.
+1155|Ce fichier Word ne contient que des images. Enregistre-le en PDF et joins-le : Lumina peut regarder ses pages.
+1156|Il n'y a pas de texte dans ce fichier Word.
+1157|Les projets acceptent les fichiers texte, code, Word et PDF.
+1158|Images, courtes vidéos, mp3, PDF, Word, code et fichiers texte

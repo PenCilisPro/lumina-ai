@@ -1111,3 +1111,48 @@
 1111|Lumina hâlâ çalışıyor: bir komut yürütülüyor veya bir yanıt geliyor. Yeniden başlatmak bunu durdurur.
 1112|Yine de yeniden başlat
 1113|Güncelleme henüz hazır değil.
+1114|Bilgi kartları
+1115|Test
+1116|Cevabı göster
+1117|Tekrar
+1118|Biliyorum
+1119|Hepsini göster
+1120|Tek tek
+1121|{m} karttan {n} tanesini bildin.
+1122|Bilemediğin {n} kartı çalış
+1123|{m} sorudan {n} doğru.
+1124|Yanlış yaptığın {n} soruyu yeniden dene
+1125|Baştan başla
+1126|Sonraki soru
+1127|Puanını gör
+1128|Doğru
+1129|Tam değil
+1130|Doğru cevap
+1131|Senin cevabın
+1132|Kartların yazılıyor… şu ana kadar {n}
+1133|Testin yazılıyor… şu ana kadar {n}
+1134|Şu konuda bilgi kartları hazırla:
+1135|Beni şu konuda test et:
+1136|Bu dosyadan bilgi kartları hazırla
+1137|Beni bu dosyadan test et
+1138|Bilgi kartı hazırla
+1139|Beni test et
+1140|Bir konudan, notlarından veya bir dosyadan
+1141|Bir cevaba dokun ve neden doğru olduğunu gör
+1142|sayfa {a}–{b} / {n}
+1143|sayfa {a} / {n}
+1144|Lumina'nın baktığı sayfalar
+1145|{name} içinde bakılan: {pages}
+1146|{n} resimli sayfa okunmadı
+1147|{n} resim okunmadı
+1148|Bu PDF taranmış, bu yüzden saklanacak metin yok. Onun yerine bir mesaja ekle: Lumina orada sayfalarına bakabilir.
+1149|Lumina bir mesajda {n} resme veya taranmış sayfaya bakabilir. Birini kaldırıp bunu yeniden ekle.
+1150|Bu Word dosyası {size} sınırını aşıyor. Daha küçük bir dosya dene.
+1151|Bu eski bir .doc dosyası ya da parolalı. Word'de aç, parolasız .docx olarak kaydet ve onu ekle.
+1152|Bu tarayıcı Word dosyalarını açamıyor. Güncelle ya da dosyayı PDF olarak kaydet.
+1153|Bu Word dosyası çok uzun. Böl ya da ihtiyacın olan kısmı yapıştır.
+1154|Bu Word dosyası bozuk görünüyor ve açılamıyor.
+1155|Bu Word dosyasında yalnızca resim var. PDF olarak kaydedip ekle: Lumina sayfalarına bakabilir.
+1156|Bu Word dosyasında metin yok.
+1157|Projeler metin, kod, Word ve PDF dosyalarını kabul eder.
+1158|Resimler, kısa videolar, mp3, PDF, Word, kod ve metin dosyaları

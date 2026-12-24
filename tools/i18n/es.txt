@@ -1111,3 +1111,48 @@
 1111|Lumina sigue trabajando: hay un comando en marcha o está llegando una respuesta. Al reiniciar se detiene.
 1112|Reiniciar de todos modos
 1113|La actualización aún no está lista.
+1114|Tarjetas de estudio
+1115|Cuestionario
+1116|Ver respuesta
+1117|Otra vez
+1118|Lo sabía
+1119|Ver todas
+1120|Una por una
+1121|Sabías {n} de {m}.
+1122|Practicar las {n} que fallaste
+1123|Acertaste {n} de {m}.
+1124|Repetir las {n} que fallaste
+1125|Empezar de nuevo
+1126|Siguiente pregunta
+1127|Ver tu puntuación
+1128|Correcto
+1129|No del todo
+1130|Respuesta correcta
+1131|Tu respuesta
+1132|Escribiendo tus tarjetas… {n} hasta ahora
+1133|Escribiendo tu cuestionario… {n} hasta ahora
+1134|Haz tarjetas de estudio sobre
+1135|Hazme un cuestionario sobre
+1136|Haz tarjetas de estudio con este archivo
+1137|Hazme un cuestionario sobre este archivo
+1138|Crear tarjetas
+1139|Hazme un cuestionario
+1140|De un tema, tus apuntes o un archivo
+1141|Toca una respuesta y mira por qué es correcta
+1142|páginas {a}–{b} de {n}
+1143|página {a} de {n}
+1144|Páginas que mira Lumina
+1145|Miró las {pages} de {name}
+1146|{n} páginas con imagen sin leer
+1147|{n} imágenes sin leer
+1148|Este PDF está escaneado, así que no hay texto que guardar. Adjúntalo a un mensaje: ahí Lumina puede mirar sus páginas.
+1149|Lumina puede mirar {n} imágenes o páginas escaneadas por mensaje. Quita una y añade esto otra vez.
+1150|Este archivo de Word supera {size}. Prueba con uno más pequeño.
+1151|Es un archivo .doc antiguo o tiene contraseña. Ábrelo en Word, guárdalo como .docx sin contraseña y adjunta ese.
+1152|Este navegador no puede abrir archivos de Word. Actualízalo o guarda el archivo como PDF.
+1153|Este archivo de Word es demasiado largo. Divídelo o pega la parte que necesitas.
+1154|Este archivo de Word parece dañado y no se puede abrir.
+1155|Este archivo de Word solo tiene imágenes. Guárdalo como PDF y adjúntalo: Lumina puede mirar sus páginas.
+1156|No hay texto en este archivo de Word.
+1157|Los proyectos aceptan archivos de texto, código, Word y PDF.
+1158|Imágenes, vídeos cortos, mp3, PDF, Word, código y archivos de texto

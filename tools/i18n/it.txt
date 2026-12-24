@@ -1111,3 +1111,48 @@
 1111|Lumina sta ancora lavorando: un comando è in esecuzione o sta arrivando una risposta. Il riavvio li interrompe.
 1112|Riavvia comunque
 1113|L'aggiornamento non è ancora pronto.
+1114|Flashcard
+1115|Quiz
+1116|Mostra la risposta
+1117|Da ripassare
+1118|La sapevo
+1119|Mostra tutte
+1120|Una alla volta
+1121|Ne sapevi {n} su {m}.
+1122|Ripassa le {n} sbagliate
+1123|Risposte giuste: {n} su {m}.
+1124|Riprova le {n} sbagliate
+1125|Ricomincia
+1126|Domanda successiva
+1127|Vedi il punteggio
+1128|Giusto
+1129|Non proprio
+1130|Risposta giusta
+1131|La tua risposta
+1132|Sto scrivendo le flashcard… {n} finora
+1133|Sto scrivendo il quiz… {n} finora
+1134|Crea delle flashcard su
+1135|Fammi un quiz su
+1136|Crea delle flashcard da questo file
+1137|Fammi un quiz su questo file
+1138|Crea flashcard
+1139|Fammi un quiz
+1140|Da un argomento, dai tuoi appunti o da un file
+1141|Tocca una risposta e scopri perché è giusta
+1142|pagine {a}–{b} di {n}
+1143|pagina {a} di {n}
+1144|Pagine che Lumina guarda
+1145|{name}: guardate le {pages}
+1146|{n} pagine con immagini non lette
+1147|{n} immagini non lette
+1148|Questo PDF è una scansione, quindi non c'è testo da conservare. Allegalo a un messaggio: lì Lumina può guardarne le pagine.
+1149|Lumina può guardare {n} immagini o pagine scansionate per messaggio. Togline una e aggiungi di nuovo questo file.
+1150|Questo file Word supera {size}. Provane uno più piccolo.
+1151|È un vecchio file .doc o ha una password. Aprilo in Word, salvalo come .docx senza password e allega quello.
+1152|Questo browser non può aprire i file Word. Aggiornalo o salva il file come PDF.
+1153|Questo file Word è troppo lungo. Dividilo o incolla la parte che ti serve.
+1154|Questo file Word sembra danneggiato e non si può aprire.
+1155|Questo file Word contiene solo immagini. Salvalo come PDF e allegalo: Lumina può guardarne le pagine.
+1156|In questo file Word non c'è testo.
+1157|I progetti accettano file di testo, codice, Word e PDF.
+1158|Immagini, video brevi, mp3, PDF, Word, codice e file di testo

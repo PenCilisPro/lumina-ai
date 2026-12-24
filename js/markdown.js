@@ -261,7 +261,7 @@
     if (/[\u0E3F€£¥]/.test(bare)) return false;
     if (/[-+*/=,:;(|]$/.test(c) && !/\\[|,:;]$/.test(c)) return false;     /* "$5/$6", "$a|$b" */
     if (/[A-Za-z]{3,}\s+[A-Za-z]{2,}/.test(plain)) return false;            /* "5 to the shop and 6" */
-    return symbols || /^[A-Za-z]'?$|^[A-Z]{2,4}$|^-?\d+(?:[.,]\d+)?%?$/.test(c) ||
+    return symbols || /^\d*[A-Za-z]{1,2}'?$|^[A-Z]{2,4}$|^-?\d+(?:[.,]\d+)?%?$/.test(c) ||
       (/^[\w\s.,'()+\-*/!|]+$/.test(c) && /[A-Za-z(]/.test(c) && /[+\-*/()!|]/.test(c));
   }
 

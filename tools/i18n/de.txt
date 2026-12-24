@@ -1111,3 +1111,48 @@
 1111|Lumina arbeitet noch: Ein Befehl läuft oder eine Antwort kommt gerade an. Ein Neustart bricht das ab.
 1112|Trotzdem neu starten
 1113|Das Update ist noch nicht bereit.
+1114|Karteikarten
+1115|Quiz
+1116|Antwort zeigen
+1117|Nochmal
+1118|Gewusst
+1119|Alle zeigen
+1120|Einzeln
+1121|Du wusstest {n} von {m}.
+1122|Die {n} verpassten üben
+1123|{n} von {m} richtig.
+1124|Die {n} falschen nochmal versuchen
+1125|Von vorn
+1126|Nächste Frage
+1127|Ergebnis ansehen
+1128|Richtig
+1129|Nicht ganz
+1130|Richtige Antwort
+1131|Deine Antwort
+1132|Karteikarten werden geschrieben… bisher {n}
+1133|Quiz wird geschrieben… bisher {n}
+1134|Erstelle Karteikarten zu
+1135|Mach ein Quiz mit mir zu
+1136|Erstelle Karteikarten aus dieser Datei
+1137|Mach ein Quiz mit mir zu dieser Datei
+1138|Karteikarten erstellen
+1139|Quiz mich
+1140|Aus einem Thema, deinen Notizen oder einer Datei
+1141|Antwort antippen und sehen, warum sie stimmt
+1142|Seiten {a}–{b} von {n}
+1143|Seite {a} von {n}
+1144|Seiten, die Lumina ansieht
+1145|{pages} in {name} angesehen
+1146|{n} Bildseiten nicht gelesen
+1147|{n} Bilder nicht gelesen
+1148|Dieses PDF ist gescannt, es gibt also keinen Text zum Speichern. Häng es stattdessen an eine Nachricht: Dort kann Lumina die Seiten ansehen.
+1149|Lumina kann pro Nachricht {n} Bilder oder gescannte Seiten ansehen. Entferne eins und füge das hier noch einmal hinzu.
+1150|Diese Word-Datei ist größer als {size}. Versuch eine kleinere.
+1151|Das ist eine alte .doc-Datei oder sie hat ein Passwort. Öffne sie in Word, speichere sie ohne Passwort als .docx und häng die an.
+1152|Dieser Browser kann keine Word-Dateien öffnen. Aktualisiere ihn oder speichere die Datei als PDF.
+1153|Diese Word-Datei ist zu lang. Teile sie auf oder füge den Teil ein, den du brauchst.
+1154|Diese Word-Datei scheint beschädigt zu sein und lässt sich nicht öffnen.
+1155|Diese Word-Datei enthält nur Bilder. Speichere sie als PDF und häng das an: Lumina kann die Seiten ansehen.
+1156|In dieser Word-Datei ist kein Text.
+1157|Projekte nehmen Text-, Code-, Word- und PDF-Dateien.
+1158|Bilder, kurze Videos, MP3s, PDFs, Word-, Code- und Textdateien

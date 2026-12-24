@@ -291,7 +291,8 @@
   function promptFor(messages) {
     const mine = (messages || []).filter(function (m) { return m.role === "user"; }).pop();
     const said = String(mine && mine.content || "");
-    const asks = ASKS.test(said) || Object.keys(PROMPTS).some(function (k) { return said.indexOf(t(PROMPTS[k])) >= 0; }) ||
+    const low = said.toLowerCase();
+    const asks = ASKS.test(said) || [PROMPTS.cards, PROMPTS.quiz, "Make flashcards from this file", "Quiz me on this file", "Flashcards", "Quiz"].some(function (k) { return low.indexOf(t(k).toLowerCase()) >= 0; }) ||
       (messages || []).slice(-6).some(function (m) { return m.role === "assistant" && /```(?:cards|quiz)\b/.test(m.content || ""); });
     if (!asks) return "";
     return "Lumina turns the two blocks below into flashcards the user can flip and a quiz they can tap. " +

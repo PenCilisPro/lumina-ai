@@ -1111,3 +1111,48 @@
 1111|Lumina vẫn đang làm việc: một lệnh đang chạy hoặc câu trả lời đang đến. Khởi động lại sẽ dừng việc đó.
 1112|Vẫn khởi động lại
 1113|Bản cập nhật chưa sẵn sàng.
+1114|Thẻ ghi nhớ
+1115|Câu đố
+1116|Xem đáp án
+1117|Ôn lại
+1118|Đã nhớ
+1119|Xem tất cả
+1120|Từng thẻ một
+1121|Bạn nhớ {n} trên {m}.
+1122|Luyện {n} thẻ chưa nhớ
+1123|Bạn đúng {n} trên {m} câu.
+1124|Làm lại {n} câu sai
+1125|Làm lại từ đầu
+1126|Câu tiếp theo
+1127|Xem điểm
+1128|Đúng
+1129|Chưa đúng
+1130|Đáp án đúng
+1131|Câu trả lời của bạn
+1132|Đang viết thẻ… được {n} thẻ
+1133|Đang soạn câu đố… được {n} câu
+1134|Tạo thẻ ghi nhớ về
+1135|Đố tôi về
+1136|Tạo thẻ ghi nhớ từ tệp này
+1137|Đố tôi từ tệp này
+1138|Tạo thẻ ghi nhớ
+1139|Đố tôi
+1140|Từ một chủ đề, ghi chú hoặc tệp
+1141|Chạm vào đáp án để xem vì sao đúng
+1142|trang {a}–{b} trên {n}
+1143|trang {a} trên {n}
+1144|Các trang Lumina xem
+1145|Đã xem {pages} trong {name}
+1146|{n} trang dạng ảnh chưa đọc
+1147|{n} ảnh chưa đọc
+1148|PDF này là bản quét nên không có chữ để lưu. Hãy đính kèm vào một tin nhắn: ở đó Lumina có thể xem các trang.
+1149|Lumina có thể xem {n} ảnh hoặc trang quét trong một tin nhắn. Bỏ bớt một ảnh rồi thêm lại tệp này.
+1150|Tệp Word này lớn hơn {size}. Hãy thử tệp nhỏ hơn.
+1151|Đây là tệp .doc cũ hoặc có mật khẩu. Mở bằng Word, lưu thành .docx không mật khẩu rồi đính kèm tệp đó.
+1152|Trình duyệt này không mở được tệp Word. Hãy cập nhật trình duyệt hoặc lưu tệp dưới dạng PDF.
+1153|Tệp Word này quá dài. Hãy chia nhỏ hoặc dán phần bạn cần.
+1154|Tệp Word này có vẻ bị hỏng và không mở được.
+1155|Tệp Word này chỉ có ảnh. Lưu thành PDF rồi đính kèm: Lumina có thể xem các trang.
+1156|Không có chữ trong tệp Word này.
+1157|Dự án nhận tệp văn bản, mã, Word và PDF.
+1158|Ảnh, video ngắn, mp3, PDF, Word, mã và tệp văn bản

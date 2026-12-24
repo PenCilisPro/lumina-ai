@@ -37,7 +37,7 @@ test("every common way of writing a formula is found", function () {
   assert.deepEqual(found("$$E = mc^2$$"), ["D:E = mc^2"]);
   assert.deepEqual(found("\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}"), ["D:\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}"]);
   assert.deepEqual(found("```math\n\\sqrt{2}\n```"), ["D:\\sqrt{2}"]);
-  assert.deepEqual(found("Let $x$ be $5$, $f(x)$ even, triangle $ABC$, \\(5\\) apples, $2n + 1$ odd, $n!$ ways."), ["x", "5", "f(x)", "ABC", "5", "2n + 1", "n!"]);
+  assert.deepEqual(found("Let $x$ be $5$, $f(x)$ even, triangle $ABC$, \\(5\\) apples, $2n + 1$ odd, $n!$ ways, $2x$, $dx$."), ["x", "5", "f(x)", "ABC", "5", "2n + 1", "n!", "2x", "dx"]);
   assert.deepEqual(found("ให้ $x = 3$ แล้ว \\(\\text{พื้นที่} = x^2\\)"), ["x = 3", "\\text{พื้นที่} = x^2"]);
 });
 

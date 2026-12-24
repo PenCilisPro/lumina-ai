@@ -4,7 +4,7 @@
   "use strict";
   window.LM = window.LM || {};
 
-  function buildSystemPrompt(settings) {
+  function buildSystemPrompt(settings, messages) {
     const parts = [];
     if (settings.ai.systemPrompt && settings.ai.systemPrompt.trim()) {
       parts.push(settings.ai.systemPrompt.trim());
@@ -13,7 +13,13 @@
     if (skill) parts.push(LM.skills.promptFor(skill));
     parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
-    if (LM.voice && LM.voice.active()) {
+    const talking = !!(LM.voice && LM.voice.active());
+    if (!talking) {
+      parts.push("When a formula is needed, write it in LaTeX: \\( … \\) inside a sentence, \\[ … \\] on a line of its own. Write prices and plain numbers as normal text.");
+      const study = LM.study ? LM.study.promptFor(messages) : "";
+      if (study) parts.push(study);
+    }
+    if (talking) {
       parts.push("The user is talking with you in a voice call and your reply is read aloud. " +
         "Answer in short, natural spoken sentences (two to four unless they ask for more). " +
         "No markdown, lists, tables, emoji or links. If code is needed, keep it short; it is shown in the chat.");
@@ -33,7 +39,7 @@
   async function buildPayload(conversation, settings) {
     /* a chat in a project: its instructions and files ride along (js/projects.js) */
     const project = LM.projects ? LM.projects.systemFor(conversation, resolveModelId(conversation.model || settings.ai.defaultModel)) : "";
-    const sys = [buildSystemPrompt(settings), project].filter(Boolean).join("\n\n");
+    const sys = [buildSystemPrompt(settings, conversation.messages), project].filter(Boolean).join("\n\n");
     const history = conversation.messages.filter(function (m) {
       if (m.error) return false;
       const hasText = typeof m.content === "string" && m.content.trim() !== "";

@@ -1344,6 +1344,11 @@ body[data-view="bot"] .topbar-model { display: none; }
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
+/* which scanned pages go: the words are drawn, a real <select> lies on top */
+.att-pages { position: relative; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.att-pages .icon { width: 14px; height: 14px; }
+.att-pages select { position: absolute; inset: -14px -6px -8px; width: calc(100% + 12px); opacity: 0; font-size: 16px; cursor: pointer; }
+.att-pages:has(select:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 4px; }
 .att-chip.is-error .att-sub { color: var(--danger); white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .att-chip.is-error { height: auto; min-height: 56px; max-width: 300px; }
 

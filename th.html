@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/errors.js"></script>
+  <script src="js/mobile.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วทำแฟลชการ์ดกับควิซจากชีตของคุณเอง ใช้ฟรีในเบราว์เซอร์">
+  <title>Lumina AI ผู้ช่วยติวที่อ่านชีตและทำควิซให้</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumina AI">
+  <meta property="og:locale" content="th_TH">
+  <meta property="og:title" content="Lumina AI ผู้ช่วยติวที่อ่านชีตและทำควิซให้">
+  <meta property="og:description" content="ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วทำแฟลชการ์ดกับควิซจากชีตของคุณเอง ใช้ฟรี">
+  <link rel="alternate" hreflang="en" href="/landing.html">
+  <link rel="alternate" hreflang="th" href="/th.html">
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <meta name="theme-color" content="#212121">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lumina">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/study.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/phone.css">
+</head>
+<body class="landing-body">
+
+  
+  <header class="landing-nav">
+    <a class="brand" href="th.html">
+      <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lumina-g-l1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5b8cff"/><stop offset="100%" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+        <mask id="lumina-m-l1"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
+        <circle cx="24" cy="26" r="16" fill="url(#lumina-g-l1)" mask="url(#lumina-m-l1)"/>
+      </svg>
+      <span>Lumina AI</span>
+    </a>
+    <nav class="landing-nav-actions" aria-label="บัญชี">
+      <button type="button" class="btn btn-ghost" data-install-app hidden>ติดตั้งแอป</button>
+      <a class="btn btn-ghost lang-link" href="landing.html" hreflang="en" lang="en" data-lang="en" aria-label="Read this page in English">EN</a>
+      <a class="btn btn-ghost" href="login.html" data-cta-auth>เข้าสู่ระบบ</a>
+      <a class="btn btn-primary" href="login.html?mode=signup" data-cta-auth>สมัครฟรี</a>
+    </nav>
+  </header>
+
+  <main class="landing-main">
+
+    <section class="hero">
+      <h1 class="hero-title">ถ่ายรูปชีต แล้วให้ Lumina ช่วยติว</h1>
+      <p class="hero-sub">
+        ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วให้ทำแฟลชการ์ดกับควิซจากชีตของคุณเอง
+        เปิดใช้ในเบราว์เซอร์ได้เลย ทั้งในมือถือและคอม
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
+        <a class="btn btn-lg btn-quiet" href="login.html" data-cta-auth>มีบัญชีอยู่แล้ว</a>
+      </div>
+      <p class="hero-note">ใช้ฟรี ไม่ต้องผูกบัตร · ต้องสมัครบัญชีก่อน</p>
+    </section>
+
+    <!-- a static picture of the real chat screen, in the app's own styles -->
+    <figure class="hero-demo" aria-label="ตัวอย่างการคุยกับ Lumina">
+      <div class="demo-window">
+        <div class="demo-body">
+          <div class="demo-user">
+            <span class="demo-chip">
+              <span class="demo-chip-doc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>
+              <span><b>ชีตเคมี บทที่ 3.pdf</b><small>หน้า 1–4 จาก 12</small></span>
+            </span>
+            <p class="demo-bubble">ทำควิซจากชีตนี้ให้หน่อย</p>
+          </div>
+          <div class="demo-ai">
+            <div class="study is-quiz" aria-hidden="true">
+              <div class="study-head"><span class="study-title">ควิซ</span><span class="study-count">4 / 10</span></div>
+              <div class="study-bar"><i style="width:40%"></i></div>
+              <div class="study-q">ธาตุใดมีเวเลนซ์อิเล็กตรอน 1 ตัว</div>
+              <div class="study-opts">
+              <div class="study-opt is-off"><span class="study-letter">ก</span><span>คลอรีน (Cl)</span></div>
+              <div class="study-opt is-right"><span class="study-letter"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span>โซเดียม (Na)</span></div>
+              <div class="study-opt is-off"><span class="study-letter">ค</span><span>อาร์กอน (Ar)</span></div>
+              <div class="study-opt is-off"><span class="study-letter">ง</span><span>แมกนีเซียม (Mg)</span></div>
+              </div>
+              <div class="study-why"><strong>ถูกต้อง</strong> โซเดียมอยู่หมู่ 1 จึงมีอิเล็กตรอนวงนอกสุด 1 ตัว</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>ตัวอย่างหน้าจอ ชื่อไฟล์และคำถามแต่งขึ้น</figcaption>
+    </figure>
+
+    <section class="features reveal" aria-labelledby="features-title">
+      <h2 id="features-title" class="section-title">ใช้ทำอะไรได้บ้าง</h2>
+      <dl class="feature-list">
+        <div class="feature-row">
+          <dt>ถามจากรูปและไฟล์</dt>
+          <dd>แนบรูปถ่าย PDF หรือไฟล์ Word แล้วถามได้เลย ชีตที่สแกนมาก็อ่านได้ ครั้งละไม่เกิน 4 หน้า</dd>
+        </div>
+        <div class="feature-row">
+          <dt>ทำแฟลชการ์ดและควิซ</dt>
+          <dd>บอกหัวข้อ หรือแนบชีตของคุณ แล้วพลิกการ์ด กดตอบ ดูเฉลยพร้อมเหตุผล ข้อที่ผิดกดทำซ้ำได้</dd>
+        </div>
+        <div class="feature-row">
+          <dt>โจทย์เลขอ่านง่าย</dt>
+          <dd>เศษส่วน ราก และสมการแสดงเหมือนในหนังสือเรียน ไม่ใช่โค้ดยาว ๆ</dd>
+        </div>
+        <div class="feature-row">
+          <dt>ค้นเว็บพร้อมที่มา</dt>
+          <dd>ถามเรื่องที่เพิ่งเกิดขึ้น Lumina จะค้นเว็บและแนบลิงก์แหล่งข้อมูลให้กดดู</dd>
+        </div>
+        <div class="feature-row">
+          <dt>คุยเป็นภาษาไทย</dt>
+          <dd>ถามไทยตอบไทย เมนูและปุ่มก็เป็นภาษาไทย</dd>
+        </div>
+        <div class="feature-row">
+          <dt>เขียนโค้ดและคุยกับบอต</dt>
+          <dd>Lumina Code ช่วยเขียนและแก้โค้ด ส่วน Lumina Bot เป็นเพื่อนคุยที่คุณตั้งนิสัยเองได้ สองอย่างนี้อยู่ในแพ็กเกจ Pro</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="features reveal" aria-labelledby="why-title">
+      <h2 id="why-title" class="section-title">ทำไมนักเรียนถึงควรลอง</h2>
+      <dl class="feature-list">
+        <div class="feature-row">
+          <dt>ได้ฝึกจริง ไม่ใช่แค่อ่านเฉลย</dt>
+          <dd>ให้อธิบายชีตหนึ่งหน้า แล้วออกข้อสอบจากหน้านั้นต่อในแชตเดียวกัน จะได้รู้ว่ายังไม่แม่นตรงไหนก่อนเข้าห้องสอบ</dd>
+        </div>
+        <div class="feature-row">
+          <dt>ฟรีแค่ไหน</dt>
+          <dd>ส่งได้ประมาณ 40 ข้อความต่อวันด้วยรุ่น Lumina Flash ใช้ค้นเว็บ ถามจากรูปและ PDF ทำการ์ดและควิซได้ทั้งหมด</dd>
+        </div>
+        <div class="feature-row">
+          <dt>ข้อที่ควรรู้</dt>
+          <dd>Flash เป็นรุ่นเล็กที่เน้นตอบเร็ว โจทย์ยาก ๆ อาจตอบผิดได้ คำตอบสำคัญควรเทียบกับหนังสือหรือถามครูอีกครั้ง</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="steps reveal" aria-labelledby="steps-title">
+      <h2 id="steps-title" class="section-title">เริ่มใช้ใน 3 ขั้น</h2>
+      <ol class="steps-list">
+        <li><h3>สมัครบัญชี</h3><p>ใช้อีเมลหรือบัญชี Google ก็ได้</p></li>
+        <li><h3>แนบชีตหรือพิมพ์คำถาม</h3><p>กดปุ่ม + เพื่อถ่ายรูปหรือเลือกไฟล์</p></li>
+        <li><h3>ลองทำควิซ</h3><p>พิมพ์ว่า “ทำควิซจากชีตนี้” แล้วกดตอบได้เลย</p></li>
+      </ol>
+      <div class="steps-cta">
+        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="landing-footer">
+    <p>Lumina AI · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a> · <a href="terms.html">ข้อกำหนดการใช้งาน</a> · <a href="changelog.html">มีอะไรใหม่</a> · <a href="landing.html" hreflang="en" lang="en" data-lang="en">English</a></p>
+  </footer>
+
+  <noscript>
+    <p style="padding:24px;font-family:sans-serif">ต้องเปิด JavaScript ก่อนจึงจะใช้ Lumina ได้</p>
+  </noscript>
+
+  <script src="js/pwa.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/updates.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>

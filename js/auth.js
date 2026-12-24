@@ -15,7 +15,7 @@
   const VENDOR_PATH = "js/vendor/supabase.js";
   const CDN_FALLBACK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
   const LOGIN_PAGE = "login.html";
-  const LANDING_PAGE = "landing.html";
+  const LANDING_PAGE = LM.i18n && LM.i18n.lang === "th" ? "th.html" : "landing.html";
   const NEXT_KEY = "lm-auth-next";   /* where to go after the Google round trip */
 
   let client = null;

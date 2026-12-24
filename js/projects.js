@@ -603,7 +603,7 @@
               '<p class="proj-hint">' + esc(tr("Text, code and PDFs. Their text is sent with every message in this project.")) + "</p>" +
               '<div class="proj-files" data-drop></div>' +
               '<div class="proj-meter" hidden><div class="proj-meter-bar"><span></span></div><p class="proj-meter-text"></p></div>' +
-              '<input type="file" class="proj-file-input" multiple hidden accept="application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r,.srt,.vtt,.tex">' +
+              '<input type="file" class="proj-file-input" multiple hidden accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r,.srt,.vtt,.tex">' +
             "</div>" +
           "</div>" +
         "</div>" +

@@ -62,8 +62,8 @@
       const len = typeof m.content === "string" ? m.content.length : 0;
       chars += shortened.indexOf(i) >= 0 ? Math.min(len, 1530) : len;
       (m.attachments || []).forEach(function (a) {
-        if (a.kind === "image") {
-          if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN;
+        if (a.kind === "image" || a.from) {        /* a scan: its pages go as pictures */
+          if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN * (a.from ? a.to - a.from + 1 : 1);
         } else {
           const guess = a.kind === "pdf" ? (a.pages || 1) * 2500 : (a.lines || 50) * 40;
           const take = Math.max(0, Math.min(guess, DOC_CHAR_BUDGET - docChars));
@@ -71,7 +71,7 @@
           attChars += take;
         }
       });
-      if ((m.attachments || []).some(function (a) { return a.kind === "image"; })) imageSeen = true;
+      if ((m.attachments || []).some(function (a) { return a.kind === "image" || a.from; })) imageSeen = true;
     }
 
     /* an installed skill's instructions ride along with every message */
