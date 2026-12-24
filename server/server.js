@@ -171,6 +171,7 @@ const STATIC_ROUTES = [
   "/js/docs-sheet.js", "js/docs-sheet.js",
   "/js/docs-files.js", "js/docs-files.js",
   "/js/bot-files.js", "js/bot-files.js",
+  "/js/bot-work.js", "js/bot-work.js",
   "/js/bot-core.js", "js/bot-core.js",
   "/js/bot-avatar.js", "js/bot-avatar.js",
   "/js/bot-sound.js", "js/bot-sound.js",

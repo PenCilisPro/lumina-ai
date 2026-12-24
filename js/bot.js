@@ -14,7 +14,7 @@
   "use strict";
   window.LM = window.LM || {};
 
-  const C = LM.botCore, F = LM.botFiles, S = LM.botStore, U = LM.botUI, A = LM.botAvatar, P = LM.botPages;
+  const C = LM.botCore, F = LM.botFiles, W = LM.botWork, S = LM.botStore, U = LM.botUI, A = LM.botAvatar, P = LM.botPages;
   const tr = C.tr, esc = U.esc, icon = U.icon;
   const te = function (s, v) { return esc(tr(s, v)); };
   const FLASH = "Lumina Flash 1.5";
@@ -169,6 +169,7 @@
     const said = several.length ? several.map(function (x) { return x.content || ""; }).filter(Boolean).join("\n") : asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.voice && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
+    if (!o.checkIn) await Promise.race([W.load(), later(1500)]);
     const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP), inFull = F.shown(history);
     const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
     const lives = !o.voice && !o.checkIn;
@@ -181,7 +182,7 @@
       slot = me;
       const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
       const r = await send({
-        system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages) }), skill,
+        system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages), work: W.state() }), skill,
           o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.voice ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
         turns: C.joinTurns(history.map(function (x) { return { role: x.role, content: C.forModel(x, inFull), attachments: x.attachments }; })),
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
@@ -198,19 +199,21 @@
     delete m.making;
     delete m.pending;
     if (err === "waiting" && lives) { hold(t, m, asked, LM.replies.supported()); return m; }
-    const made = files(t, m, raw, err, cut, said);
+    const made = files(t, m, raw, err, cut, said, !/\[\[\s*work\s*:/i.test(raw));
     if (made.files.length) m.files = made.files;
     const reply = C.noPolite(C.tidy(made.text, !skill)), parsed = C.parseActions(reply);
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
+    const job = !err && !o.checkIn && parsed.actions.find(function (a) { return a.kind === "work"; });
+    if (job) m.work = W.make(job.task);
     m.raw = reply;
     m.content = o.voice ? C.joinLines(parsed.text) : parsed.text;
     if (saved && !o.voice) did.notes.push({ kind: "memory", text: tr("Saved to memory") });
-    const something = did.notes.length || did.proposals.length || (m.files && m.files.length);
+    const something = did.notes.length || did.proposals.length || (m.files && m.files.length) || m.work;
     if (did.notes.length) m.notes = did.notes;
     if (did.proposals.length) m.proposals = did.proposals;
     /* said out loud: show on the talk bar what just changed */
-    if (o.voice && something) LM.voice.notice(did.notes.length ? did.notes[0].text : tr("In the chat: {what}", { what: did.proposals.length ? did.proposals[0].title : m.files[0].name }));
+    if (o.voice && something) LM.voice.notice(did.notes.length ? did.notes[0].text : tr("In the chat: {what}", { what: did.proposals.length ? did.proposals[0].title : m.work ? m.work.task : m.files[0].name }));
     if (err === "stopped") { if (!m.content) m.error = { title: tr("Stopped"), detail: tr("You stopped {name} mid-reply.", { name: t.name }) }; }
     else if (err) m.error = err;
     else if (!m.content && !something) m.error = { title: tr("No reply"), detail: tr("{name} went quiet. Try sending that again.", { name: t.name }) };
@@ -220,8 +223,24 @@
     if (lives && slot.owned) LM.replies.ended({ id: m.replyId, conversation: "", title: t.name, body: m.content, ok: !m.error });
     updateRow(t, m, true);
     refresh();
+    /* It starts by itself where they worked before, since it asks before each
+       change. After reading a web page it waits: the page could be behind it. */
+    if (m.work && !m.web && W.usual()) W.start(m.work, jobWith(t, m));
     return m;
   }
+
+  /* ---------------- jobs with files on a computer (js/bot-work.js) ---------------- */
+
+  function jobWith(t, m) {
+    const before = t.messages.slice(0, t.messages.indexOf(m)).filter(function (x) { return x.work; }).pop();
+    return { model: LM.ai.resolveModelId(modelName()), parent: before && before.work, paint: function (on) {
+      updateRow(t, m);
+      if (!on || m.work.ask) { t.updatedAt = Date.now(); S.save(); }
+      if (!on && m.work.status === "done") landed();
+    } };
+  }
+  /* jobs that went on while this chat was closed */
+  function catchUp(t) { t.messages.forEach(function (m) { if (m.work && W.live(m.work)) W.follow(m.work, jobWith(t, m).paint); }); }
 
   /* the files in a finished reply -> { text: without them, files } */
   function files(t, m, raw, err, cut, said, mayClaim) {
@@ -567,6 +586,8 @@
     A.paint(els.view);
     refresh();
     bottom(true);
+    catchUp(t);
+    if (t.messages.some(function (m) { return m.work && m.work.status === "ready"; })) W.load().then(function () { t.messages.forEach(function (m) { if (m.work && m.work.status === "ready") updateRow(t, m); }); });
   }
 
   /* everything that follows from the state but not from the messages */
@@ -669,6 +690,7 @@
           (m.reaction || m.botReaction ? '<span class="bm-badges">' + (m.botReaction ? badge(m.botReaction, (S.companion(m.botReactor) || t).name) : "") + (m.reaction ? badge(m.reaction) : "") + "</span>" : "") + "</div>" +
           (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
         (m.files || []).map(function (f) { return F.card(f, madeBefore(t, m, f)); }).join("") +
+        (m.work ? W.card(m.work, frozen) : "") +
         (m.making ? '<p class="bm-look">' + icon("pencil") + "<span>" + te("Writing {name}", { name: m.making }) + "</span></p>" : "") +
         (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + (m.lookingUp === "web" || m.lookingUp === true ? te("Looking it up") : te("Reading {site}", { site: m.lookingUp })) + "</span></p>" : "") +
         (m.read && !m.streaming ? '<p class="bm-read">' + m.read.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(r.title) + '">' + icon("globe") + "<span>" + esc(host(r.url)) + "</span></a>"; }).join("") + "</p>" : "") +
@@ -825,6 +847,7 @@
       const row = hit(".bm[data-id]"), m = row && t.messages.find(function (x) { return x.id === row.dataset.id; });
       if (!m) return;
       if ((b = hit("[data-file]"))) { const f = m.files.find(function (x) { return x.id === b.dataset.file; }); if (hit(".bf-save")) F.save(f); else if (hit(".bf-open")) F.open(f); }
+      else if ((b = hit("[data-work]"))) { b.disabled = true; W.press(b.dataset.work, m.work, jobWith(t, m)).finally(function () { b.disabled = false; }); }
       else if ((b = hit("[data-proposal]"))) { if (hit("[data-add]") || hit("[data-skip]")) answerProposal(t, m, b.dataset.proposal, !!hit("[data-add]")); }
       else if ((b = hit("[data-tool]"))) {
         if (b.dataset.tool === "reply") startReply(t, m);
@@ -1174,6 +1197,10 @@
     els.mic.addEventListener("click", toggleMic);
 
     els.thread.addEventListener("click", threadClick);
+    els.thread.addEventListener("change", function (e) {
+      const sel = e.target.closest("[data-work-place]"), row = sel && sel.closest(".bm[data-id]"), t = thread(), m = row && t.messages.find(function (x) { return x.id === row.dataset.id; });
+      if (m && m.work && sel.value) { W.choose(sel.value, m.work); updateRow(t, m); S.save(); }
+    });
     els.thread.addEventListener("dblclick", function (e) {
       const m = held(e);
       if (!m) return;

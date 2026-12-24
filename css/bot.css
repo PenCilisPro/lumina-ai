@@ -501,3 +501,40 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 #bot-composer-area .voice-btn { margin: 0; }
 #bot-composer-area .voice-btn[hidden] { display: none; }
 #bot-composer-area .voice-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* a job with files on a computer (js/bot-work.js) */
+.bw-card { width: min(440px, 100%); margin-top: 6px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); color: var(--text-primary); overflow: hidden; }
+.bw-card header { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+.bw-card header > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bw-card header strong { font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bw-card header small { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.bw-ic { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 11px; background: var(--bg-hover); color: var(--text-primary); }
+.bw-ic .icon { width: 20px; height: 20px; }
+.bw-state { flex-shrink: 0; padding-top: 2px; font-size: 12.5px; color: var(--text-secondary); }
+.is-waiting .bw-state { color: var(--text-primary); font-weight: 600; }
+.is-failed .bw-state { color: var(--danger); }
+.bw-where select { max-width: 100%; margin-top: 3px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; }
+.bw-steps { margin: 0; padding: 2px 14px 12px; list-style: none; display: grid; gap: 7px; }
+.bw-steps li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.4; color: var(--text-secondary); }
+.bw-steps li > span { min-width: 0; overflow-wrap: anywhere; }
+.bw-steps li .icon { width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; }
+.bw-steps li small { display: block; font-size: 12.5px; }
+.bw-steps .is-running { color: var(--text-primary); }
+.bw-steps .is-error, .bw-steps .is-blocked { color: var(--danger); }
+.bw-more { padding-left: 24px; }
+.bw-card details { border-top: 1px solid var(--border); }
+.bw-card summary { padding: 9px 14px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.bw-ask { display: grid; gap: 9px; padding: 13px 14px 0; border-top: 1px solid var(--border); }
+.bw-ask > strong { font-size: 14.5px; font-weight: 600; }
+.bw-ask > code { padding: 0; background: none; font-size: 12.5px; line-height: 1.5; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bw-ask > small { font-size: 12.5px; color: var(--text-secondary); }
+.bw-diff { max-height: 230px; margin: 0; padding: 10px 12px; overflow: auto; border-radius: 11px; background: var(--bg-hover); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bw-diff .add { color: var(--success, #15803d); }
+.bw-diff .del { color: var(--danger); }
+.bw-go { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 14px 13px; }
+.bw-ask .bw-go { padding: 2px 0 13px; }
+.bw-danger { background: var(--danger); }
+.bw-note { margin: 0; padding: 0 14px 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.bw-result { padding: 11px 14px 13px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.bw-result > :first-child { margin-top: 0; } .bw-result > :last-child { margin-bottom: 0; }
+.bw-error { margin: 0; padding: 0 14px 12px; font-size: 13px; color: var(--danger); overflow-wrap: anywhere; }

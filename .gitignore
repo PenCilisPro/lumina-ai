@@ -24,6 +24,7 @@ Thumbs.db
 
 # Desktop app: copied web UI, dependencies and installers
 desktop/web/
+desktop/lib/docs/
 desktop/out/
 desktop/build/node/
 desktop/node_modules/

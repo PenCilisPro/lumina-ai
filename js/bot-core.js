@@ -240,7 +240,7 @@
      [[event: Dinner | start | end]]  [[alarm: when | label]]  [[timer: minutes | label]]
      [[react: 😂]]                                                          */
 
-  const MARKER = "\\[\\[\\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen)\\s*:\\s*((?:[^\\]]|\\](?!\\]))*?)\\s*\\]\\]";
+  const MARKER = "\\[\\[\\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|work)\\s*:\\s*((?:[^\\]]|\\](?!\\]))*?)\\s*\\]\\]";
 
   /* what to show: markers out, and one still arriving cut off */
   function visible(raw) {
@@ -282,6 +282,7 @@
     let m;
     while ((m = re.exec(String(raw || "")))) {
       const kind = m[1].toLowerCase();
+      if (kind === "work") { if (m[2].trim() && !actions.some(function (x) { return x.kind === "work"; })) actions.push({ kind: "work", task: m[2].trim() }); continue; }
       const f = m[2].split("|").map(function (x) { return x.trim(); });
       const a = f[0], b = f[1] || "";
       if (!a) continue;
@@ -410,6 +411,7 @@
   function forModel(m, ids) {
     let body = m.raw || m.content || "";
     if (m.files && m.files.length) body = [body, LM.botFiles.history(m.files, ids || {})].filter(Boolean).join("\n");
+    if (m.work) body += "\n" + LM.botWork.history(m.work);
     if (!m.replyTo) return body;
     const q = m.replyTo;
     const who = q.role === "user" ? "my earlier message" : (q.name ? q.name + "'s message" : "your earlier message");
@@ -421,6 +423,16 @@
   /* not if it (or anyone) reacted to one of your last four messages */
   function canReact(messages) {
     return !messages.filter(function (m) { return m.role === "user" && !m.checkIn; }).slice(-4).some(function (m) { return m.botReaction; });
+  }
+
+  /* w: LM.botWork.state() */
+  function computerNote(w) {
+    if (!w || !w.can) return "You can't open, read or control their other apps, their messages, the files on their computer or the computer itself, and you can't see what's on their screen. If they ask, say so plainly" +
+      (w ? " and tell them how to connect it: in the Lumina app on their computer, Settings, Background & remote, turn on \"Take work from my phone\" and add a folder. Then you can work with the files in that folder." : " and offer the nearest thing: a connector, Lumina Code, or something you can do here.");
+    return "Files on their computer: you can get jobs done in " + (w.folder ? "the folder they allowed (\"" + w.folder + "\"" + (w.device ? " on " + w.device : "") + ")" : "a folder they pick") + ". A job can find, read, make, change, rename, move and delete files there, in several steps, and look things up on the web for it. When they ask for that, say in a few words what you're about to do and end your reply with this on its own line:\n" +
+      "[[work: the whole job in plain words]]\n" +
+      "The job can't see this chat, so put in every name, detail and link they gave, and nothing they didn't ask for. One per reply. The app runs it, asks them before anything is changed or deleted, and shows the result under your message. So don't say it's done, and never guess what's in a file: you see the report with their next message. If they want the next step after that, send another [[work: …]].\n" +
+      "Use it only for files on their computer. A new file they just want from you goes in a [[file: …]] block instead. Anything outside that folder, their other apps and their screen are out of reach: say so plainly.";
   }
 
   function systemPrompt(c, o) {
@@ -457,7 +469,7 @@
         "[[timer: minutes | label]] a timer, for example [[timer: 10 | Pasta]]\n" +
         "Use a to-do for their list and for reminders, event when they want something in their calendar, and alarm or timer when they ask to be woken or for a timer.",
       LM.botFiles ? LM.botFiles.PROMPT : "",
-      "You can't open, read or control their other apps, their messages, the files on it or the computer itself, and you can't see what's on their screen. If they ask, say so plainly and offer the nearest thing: a connector, Lumina Code, or something you can do here.",
+      computerNote(o.work),
       "If something is serious (their safety, health or an emergency), drop the act and be sincere and helpful."
     ].filter(Boolean).join("\n\n");
   }
@@ -698,7 +710,7 @@
     return s < 60 ? tr("{n} sec", { n: s }) : tr("{n} min", { n: Math.floor((s + 30) / 60) });
   }
 
-  LM.botCore = {
+  LM.botCore = { computerNote: computerNote,
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,

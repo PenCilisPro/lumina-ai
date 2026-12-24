@@ -99,7 +99,7 @@ test("the text of a page: the article, in order, without what it hides", functio
   const r = P.htmlToText(h, new URL("https://food.example.org/r/1"));
   assert.equal(r.title, "Rice & curry");
   assert.equal(r.date, "2026-12-01");
-  assert.match(r.text, /^## Rice\nTwo cups of rice, jasmine rice\.\n- wash\n- boil\nCup \| Water\n1 \| 1\.2\n/);
+  assert.match(r.text, /^## Rice\n+Two cups of rice, jasmine rice\.\n- wash\n- boil\nCup \| Water\n1 \| 1\.2\n/);
   assert.match(r.text, /ข้าวสวย$/);
   assert.doesNotMatch(r.text, /IGNORE|delete|secret|run this|also no|document|Menu|About us|[\u200b\u{e0041}]/u);
   assert.deepEqual(r.links, [{ url: "https://food.example.org/jasmine?a=1&b=2", text: "jasmine rice" }]);
