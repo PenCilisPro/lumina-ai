@@ -191,7 +191,7 @@ final class ChatStore {
             case "device": threads["lumi"] = DemoMode.deviceMessages()
             case "runs", "screen-task", "vm-screen": threads["lumi"] = DemoMode.runMessages()
             case "call-actions": threads["lumi"] = DemoMode.callActionMessages()
-            case "call", "call-thai", "call-auto", "call-added": threads["lumi"] = DemoMode.talkMessages()
+            case "call", "call-thai", "call-auto", "call-added", "call-quiet", "call-loud": threads["lumi"] = DemoMode.talkMessages()
             case "checkin": threads["lumi"] = DemoMode.checkInMessages()
             case "search", "search-jump": threads["lumi"] = DemoMode.searchMessages()
             default: threads["lumi"] = DemoMode.messages()

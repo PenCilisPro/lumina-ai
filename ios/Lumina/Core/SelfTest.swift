@@ -14,7 +14,7 @@ enum SelfTest {
         }
 
         // Talking to Lumi: the pause before your turn ends, natural voices
-        // for English only, and the voice flag on what was said.
+        // for English and Thai, and the voice flag on what was said.
         check("unfinished waits longest", TurnPause.after("remind me to call mum and") == .milliseconds(3200)
               && TurnPause.after("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
         check("finished answers quickly", TurnPause.after("What time is it?") == .milliseconds(900))
@@ -22,7 +22,20 @@ enum SelfTest {
         let pieces = CloudVoice.pieces(long)
         check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
         check("no piece is too long", pieces.allSatisfy { $0.count <= 300 }, pieces.map(\.count))
-        check("Thai stays on the phone", !CloudVoice.canRead("สวัสดี") && CloudVoice.canRead("Hello."))
+        let thai = String(repeating: "พรุ่งนี้มีประชุมตอนสิบโมงเช้าแล้วค่อยไปกินข้าวด้วยกัน", count: 6)
+        let thaiPieces = CloudVoice.pieces(thai, lang: "th")
+        check("Thai goes in short pieces, and nothing is lost", thaiPieces.count > 3 && thaiPieces.allSatisfy { $0.count <= 90 }
+              && thaiPieces.joined().replacingOccurrences(of: " ", with: "") == thai, thaiPieces)
+        check("Thai has natural voices, German doesn't", CloudVoice.voice(choice: "lumina:nont", index: 0, lang: "th")?.name == "Nont"
+              && CloudVoice.voice(choice: nil, index: 0, lang: "de") == nil)
+        CloudVoice.resting = [:]
+        let two = CloudVoice.lines([("สวัสดี", "th"), ("Hello there.", "en")]) { CloudVoice.all($0).first }
+        check("a mixed line keeps each voice", two?.map(\.voice.name) == ["Mali", "Mia"], two ?? [])
+        CloudVoice.resting["th"] = Date().addingTimeInterval(30)
+        check("after a miss the phone reads for a while", CloudVoice.lines([("สวัสดี", "th")]) { CloudVoice.all($0).first } == nil)
+        CloudVoice.resting = [:]
+        check("code isn't read out in Lumina Code", CodeView.spoken("Here it is:\n```js\nlet a = 1\n```\nRun it.")
+              == "Here it is: The code is on the screen. Run it.", CodeView.spoken("Here it is:\n```js\nlet a = 1\n```\nRun it."))
         var aloud = ChatMessage(role: .user, content: "hi")
         aloud.voice = true
         let saved = (try? JSONEncoder().encode(aloud)).flatMap { try? JSONDecoder().decode(ChatMessage.self, from: $0) }

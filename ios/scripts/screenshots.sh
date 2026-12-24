@@ -63,8 +63,16 @@ shot() { # theme screen [extra launch arguments]
 # "only" box). Finishes in a few minutes instead of the full run.
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
-    for screen in $ONLY; do shot "$theme" "$screen"; done
+    for screen in $ONLY; do
+      [ "$screen" = selftest ] || shot "$theme" "$screen"
+    done
   done
+  # and the checks, when they're named too: ONLY="chat selftest"
+  case " $ONLY " in *" selftest "*)
+    xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/selftest.txt" || true
+    grep -q "SELFTEST PASS" "$OUT/selftest.txt" ;;
+  esac
   exit 0
 fi
 

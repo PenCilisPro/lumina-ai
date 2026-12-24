@@ -94,13 +94,30 @@ enum SelfTest {
         check("no polite endings", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ") == "ได้เลย พรุ่งนี้เจอกัน", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ"))
         check("words and quotes are kept", Natural.noPolite("คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"") == "คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"")
 
-        // Natural voices: English only, in pieces the server takes.
+        // Natural voices, in pieces the server takes.
         let spoken = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(spoken)
         check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
         check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 300 }
               && pieces.joined(separator: " ") == spoken.trimmingCharacters(in: .whitespaces), pieces.map(\.count))
-        check("Thai stays on the phone", !CloudVoice.canRead("Call Mai พรุ่งนี้") && CloudVoice.canRead("Call Mai."))
+        check("each companion has its own Thai voice", Set((0..<4).compactMap { CloudVoice.voice(choice: "lumina:" + CloudVoice.thai[$0].id, index: 0, lang: "th")?.name }).count == 4)
+
+        // "Hang up": the same sentences as the website's test.
+        if let path = UserDefaults.standard.string(forKey: "HangUpTests"), let d = FileManager.default.contents(atPath: path),
+           let said = (try? JSONSerialization.jsonObject(with: d)) as? [String: [String]], let ends = said["ends"], let stays = said["stays"] {
+            check("asking to hang up ends the call (\(ends.count) ways)", ends.allSatisfy(HangUp.asked), ends.filter { !HangUp.asked($0) })
+            check("talking about it doesn't (\(stays.count) ways)", !stays.contains(where: HangUp.asked), stays.filter(HangUp.asked))
+        } else {
+            check("the hang-up sentences were found", false, UserDefaults.standard.string(forKey: "HangUpTests") ?? "no path")
+        }
+
+        // The line that shows how loud you are: flat for a quiet room.
+        func loud(_ peak: Float) -> Float {
+            let wave = (0..<2048).map { sin(Float($0) * 0.12) * peak }
+            return wave.withUnsafeBufferPointer { SpeechEars.loudness($0) }
+        }
+        check("the line is flat when it's quiet and full when you're loud", loud(0) == 0 && loud(0.002) < 0.1 && loud(0.4) == 1
+              && loud(0.02) > 0.2 && loud(0.02) < loud(0.08), [loud(0), loud(0.002), loud(0.02), loud(0.08), loud(0.4)])
         check("a picked phone voice stays picked", CloudVoice.voice(choice: "com.apple.voice.compact.en-US.Samantha", index: 0) == nil
               && CloudVoice.voice(choice: "lumina:M1", index: 0)?.name == "Leo" && CloudVoice.voice(choice: nil, index: 0)?.name == "Mia")
         var aloud = me("add milk")

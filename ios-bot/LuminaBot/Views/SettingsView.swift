@@ -50,7 +50,7 @@ struct SettingsView: View {
     /// "Mia · Natural" or "Ava · Premium": the voice your companion speaks
     /// English with.
     private var voiceText: String {
-        if let v = VoiceCall.natural(as: companions.active.id) { return v.name + " · " + String(localized: "Natural") }
+        if let v = VoiceCall.natural(as: companions.active.id, language: "en") { return v.name + " · " + String(localized: "Natural") }
         guard let v = VoiceCall.voice(as: companions.active.id, language: "en") else { return "—" }
         let quality: String
         switch v.quality {
@@ -422,7 +422,7 @@ struct SettingsView: View {
                     let auth = auth
                     sampler.play(companions.active, thai: settings.isThaiCall,
                                  speed: settings.voiceSpeed, volume: settings.voiceVolume,
-                                 natural: VoiceCall.natural(as: companions.active.id),
+                                 natural: VoiceCall.natural(as: companions.active.id, language: settings.isThaiCall ? "th" : "en"),
                                  token: { try? await auth.validAccessToken() })
                 } label: {
                     mono("Play a sample", "play.circle")

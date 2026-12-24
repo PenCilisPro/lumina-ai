@@ -64,6 +64,7 @@ struct ChatView: View {
         }
         // iOS stops the microphone in the background, so the call ends there.
         .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
+        .onChange(of: router.codeTalk) { _, on in if on { endCall() } }
         .onAppear {
             // So the first call or mic tap doesn't wait for the voice list.
             VoiceCatalog.warm()
@@ -164,6 +165,7 @@ struct ChatView: View {
     private func startCall() {
         guard call == nil, !store.isStreaming else { return }
         hideKeyboard()
+        ReadAloud.shared.stop()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
         c.onUtterance = { sayOnCall($0) }
         let auth = auth

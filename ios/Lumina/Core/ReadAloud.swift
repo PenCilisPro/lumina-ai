@@ -3,9 +3,11 @@ import NaturalLanguage
 import Observation
 import UIKit
 
-/// Reads a reply out loud with the iPhone's own voices (the speaker button
-/// under a reply). Nothing is sent anywhere. One reply at a time; it stops
-/// when you tap again, open another chat, leave the app or a call comes in.
+/// Reads a reply out loud (the speaker button under a reply): English and
+/// Thai in Lumina's natural voices, made on Lumina's server, in the voice
+/// picked in Settings › Chat › Lumi's voice; the rest, and all of it without
+/// a connection, in the iPhone's own. One reply at a time; it stops when you
+/// tap again, open another chat, leave the app or a call comes in.
 ///
 /// Languages work as in Lumina Bot's calls (ios-bot, VoiceCall.segments): a
 /// reply that mixes Thai and English is read in stretches, each in a voice
@@ -22,7 +24,12 @@ final class ReadAloud: NSObject {
     static let speedKey = "set.readSpeed"
     static let speeds: [(value: Double, name: String)] = [(0.85, "Slower"), (1, "Normal"), (1.15, "Faster")]
 
+    /// Your sign-in, for the natural voices (RootView sets it); without it the
+    /// phone's voices do all the reading.
+    @ObservationIgnored var token: (() async -> String?)?
+
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
+    @ObservationIgnored private let cloud = CloudSpeaker()
     @ObservationIgnored private var last: ObjectIdentifier?
     @ObservationIgnored private var starting: Task<Void, Never>?
     /// The screen was kept on by us, so it's ours to let sleep again.
@@ -48,6 +55,7 @@ final class ReadAloud: NSObject {
         guard messageID != nil else { return }
         last = nil
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        cloud.stop()
         finished()
     }
 
@@ -70,20 +78,45 @@ final class ReadAloud: NSObject {
         try? session.setCategory(.playback, mode: .spokenAudio)
         try? session.setActive(true)
         let saved = UserDefaults.standard.double(forKey: Self.speedKey)
-        let speed = Float(saved == 0 ? 1 : min(1.3, max(0.8, saved)))
-        var utterances: [AVSpeechUtterance] = []
-        for p in parts {
-            let u = AVSpeechUtterance(string: p.text)
-            u.voice = voices.best(for: p.language)
-            u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.98 * speed
-            u.postUtteranceDelay = p.endsLine ? 0.28 : 0.04
-            utterances.append(u)
-        }
-        last = utterances.last.map(ObjectIdentifier.init)
+        let speed = saved == 0 ? 1 : min(1.3, max(0.8, saved))
         if !UIApplication.shared.isIdleTimerDisabled {
             UIApplication.shared.isIdleTimerDisabled = true
             keptAwake = true
         }
+        if let token, !DemoMode.isOn,
+           let lines = CloudVoice.lines(Self.joined(parts), voice: LumiCall.natural) {
+            cloud.speak(lines, speed: speed, volume: 1, token: token) { [weak self] rest in
+                guard let self else { return }
+                if rest.isEmpty { self.finished(); return }
+                self.speakOnPhone(rest.map { SpokenText.Piece(text: $0.text, language: $0.voice.lang) }, voices, speed)
+            }
+            return
+        }
+        speakOnPhone(parts, voices, speed)
+    }
+
+    /// Lines in the same language go together, each closed with a full stop so
+    /// a heading doesn't run into the sentence after it.
+    private static func joined(_ parts: [SpokenText.Piece]) -> [(text: String, lang: String)] {
+        var out: [(text: String, lang: String)] = []
+        for p in parts {
+            var t = p.text
+            if p.endsLine, p.language == "en", let c = t.last, c.isLetter || c.isNumber { t += "." }
+            if out.last?.lang == p.language { out[out.count - 1].text += "\n" + t } else { out.append((t, p.language)) }
+        }
+        return out
+    }
+
+    private func speakOnPhone(_ parts: [SpokenText.Piece], _ voices: VoiceList, _ speed: Double) {
+        var utterances: [AVSpeechUtterance] = []
+        for p in parts {
+            let u = AVSpeechUtterance(string: p.text)
+            u.voice = LumiCall.chosenVoice(p.language).flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? voices.best(for: p.language)
+            u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.98 * Float(speed)
+            u.postUtteranceDelay = p.endsLine ? 0.28 : 0.04
+            utterances.append(u)
+        }
+        last = utterances.last.map(ObjectIdentifier.init)
         for u in utterances { synth.speak(u) }
     }
 

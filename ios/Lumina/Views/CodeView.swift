@@ -17,11 +17,27 @@ struct CodeView: View {
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
     @State private var historyIndex = -1
-    @State private var showAdd = DemoMode.screen.hasPrefix("code-") && DemoMode.screen != "code-model" && !DemoMode.screen.hasPrefix("code-vm")
-    @State private var showModel = DemoMode.screen == "code-model"
-    /// Camera, Photos or Files picked in the + sheet; opened once it's gone.
-    @State private var pendingPick: AttachSource?
+    /// The + menu, the chat's own (CodeAttachMenu).
+    @State private var menuOpen = DemoMode.screen == "code-add"
+    @State private var menuPage: CodeAttachMenu.Page = .main
+    @State private var rowHeight: CGFloat = 44
+    @State private var sheet: CodeSheet? = CodeView.demoSheet
+    /// A talk with Lumina Code, if one is on, and its session.
+    @State private var call: LumiCall?
+    @State private var callSession: String?
     @FocusState private var focused: Bool
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
+
+    private static var demoSheet: CodeSheet? {
+        switch DemoMode.screen {
+        case "code-model": return .model
+        case "code-connectors": return .tools(.connectors)
+        case "code-skills", "code-market": return .tools(.skills)
+        default: return nil
+        }
+    }
 
     private static let termBG = Color(hex: 0x131316)
     private static let termHead = Color(hex: 0x17171a)
@@ -39,7 +55,14 @@ struct CodeView: View {
             AttachTray(attachments: $attachments, busy: attachBusy)
                 .padding(.horizontal, 12)
             if let s = activeSkill { skillChip(s) }
-            inputRow
+            if let call {
+                // The chat's talk bar, in the prompt's place.
+                CallBar(call: call, onEnd: endCall)
+                    .environment(\.colorScheme, Theme.scheme)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                inputRow.zIndex(1)
+            }
             statusBar
         }
         .background(Self.termBG, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -48,24 +71,110 @@ struct CodeView: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $showAdd, onDismiss: {
-            if let p = pendingPick {
-                pendingPick = nil
-                attachTrigger = p
-            }
-        }) {
-            CodeAddSheet(imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles) { source in
-                pendingPick = source
-                showAdd = false
+        .sheet(item: $sheet) { s in
+            switch s {
+            case .model: CodeModelSheet()
+            case .tools(let route): CodeToolsSheet(start: route)
             }
         }
-        .sheet(isPresented: $showModel) { CodeModelSheet() }
         .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
             VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
                 if let a = code.pendingApproval { approvalCard(a) }
             }
         }
         .task { await connectors.load(auth: auth) }
+        .haptic(.impact(weight: .light), trigger: menuOpen)
+        .onChange(of: focused) { _, on in if on { closeMenu() } }
+        // What Lumina Code answered to something you said: read it out.
+        .onChange(of: code.generating) { _, on in
+            guard !on, let call, let last = code.current.messages.last, last.role == .assistant else { return }
+            call.reply(last.error?.title ?? Self.spoken(last.content))
+        }
+        // It's waiting for your OK: you may not be looking at the screen.
+        .onChange(of: code.pendingApproval?.id) { _, id in
+            guard id != nil, let call else { return }
+            call.notice(call.language.hasPrefix("th") ? "ต้องกดอนุญาตบนหน้าจอก่อนนะ" : "I need your OK on the screen.")
+        }
+        // The talk ends when you leave the session, the tab or the app.
+        .onChange(of: code.current.id) { _, id in
+            ReadAloud.shared.stop()
+            if id != callSession { endCall() }
+        }
+        .onChange(of: router.tab) { _, tab in if tab != .code { endCall(); closeMenu() } }
+        .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
+        .onAppear { if DemoMode.screen == "code-talk" { startCall() } }
+    }
+
+    // MARK: - Talking
+
+    private func startCall() {
+        guard call == nil, !code.generating else { return }
+        guard account.canUse(model: model.id) || DemoMode.isOn else {
+            router.upgrade(String(localized: "Lumina Code is included with Pro and above."))
+            return
+        }
+        focused = false
+        closeMenu()
+        ReadAloud.shared.stop()
+        let c = LumiCall(language: VoiceLanguage.preferred(recent: code.prompts.last))
+        c.onUtterance = { text in
+            code.send(text, attachments: [], settings: settings, auth: auth, account: account,
+                      skill: activeSkill, connectors: useConnectors, talking: true)
+        }
+        let auth = auth
+        c.token = { try? await auth.validAccessToken() }
+        callSession = code.current.id
+        router.codeTalk = true
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
+        Task { await c.start() }
+    }
+
+    /// Ends the talk. What Lumina Code is doing goes on.
+    private func endCall() {
+        guard let c = call else { return }
+        c.end()
+        router.codeTalk = false
+        withAnimation(.spring(duration: 0.35, bounce: 0)) { call = nil }
+    }
+
+    /// A reply as it's read out: no markdown, and one line in place of code.
+    static func spoken(_ markdown: String) -> String {
+        let thai = SpeechLanguages.share(markdown, in: .thai) > 0
+        var out: [String] = [], inCode = false, noted = false
+        for line in markdown.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
+                inCode.toggle()
+                if inCode, !noted {
+                    noted = true
+                    out.append(thai ? "โค้ดอยู่บนหน้าจอแล้วนะ" : "The code is on the screen.")
+                }
+            } else if !inCode {
+                out.append(line)
+            }
+        }
+        return SpokenText.plainLines(out.joined(separator: "\n")).joined(separator: " ")
+    }
+
+    // MARK: - + menu
+
+    private var menuAnimation: Animation { Motion.pick(Motion.goo, reduceMotion: reduceMotion) }
+
+    private func closeMenu() {
+        guard menuOpen else { return }
+        withAnimation(menuAnimation) { menuOpen = false }
+    }
+
+    /// Lets the menu finish closing before something slides up over it.
+    private func afterMenu(_ open: @escaping () -> Void) {
+        closeMenu()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: open)
+    }
+
+    private var attachMenu: some View {
+        CodeAttachMenu(page: $menuPage, imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles,
+                       onPick: { source in afterMenu { attachTrigger = source } },
+                       onSheet: { s in afterMenu { sheet = s } },
+                       onClose: closeMenu)
     }
 
     private var activeSkill: InstalledSkill? { skills.get(settings.codeSkill) }
@@ -289,6 +398,7 @@ struct CodeView: View {
                     .font(.system(size: 14.5))
                     .lineSpacing(5)
                     .foregroundStyle(Color(hex: 0xd6d6d6))
+                if !streaming { readButton(m) }
             }
             if m.stopped == true && !streaming && m.error == nil {
                 sysLine("✻ " + String(localized: "Interrupted by user"))
@@ -306,6 +416,22 @@ struct CodeView: View {
                 .background(Color(hex: 0xf87171).opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
             }
         }
+    }
+
+    /// The chat's "Read aloud", under a finished reply.
+    private func readButton(_ m: ChatMessage) -> some View {
+        let reading = ReadAloud.shared.messageID == m.id
+        return Button {
+            ReadAloud.shared.toggle(m.id, text: m.content)
+        } label: {
+            Icon(reading ? "stop.circle" : "speaker.wave.2", size: 17)
+                .foregroundStyle(reading ? Theme.accent : Self.termDim)
+                .frame(width: 32, height: 28, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(call != nil)
+        .accessibilityLabel(LocalizedStringKey(reading ? "Stop reading" : "Read aloud"))
     }
 
     // MARK: - Commands
@@ -379,11 +505,18 @@ struct CodeView: View {
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
-                         disabled: code.generating, onTap: { showAdd = true }) {
+                         disabled: code.generating,
+                         onTap: {
+                             menuPage = .main
+                             withAnimation(menuAnimation) { menuOpen.toggle() }
+                         }) {
                 Icon("plus", size: 19)
-                    .foregroundStyle(Self.termDim)
-                    .frame(width: 32, height: 36)
+                    .foregroundStyle(Theme.text)
+                    .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.surface))
             }
+            .buttonStyle(.plain)
             Text(verbatim: "❯")
                 .font(.system(size: 15, weight: .bold, design: .monospaced))
                 .foregroundStyle(Theme.accent)
@@ -407,17 +540,64 @@ struct CodeView: View {
                 }
                 .accessibilityLabel("Earlier prompt")
             }
-            SendButton(canSend: canSend, isStreaming: code.generating, onSend: submit, onStop: { code.stop() })
+            // With nothing to send, this is the talk button, as in the chat.
+            if canSend || code.generating || attachBusy {
+                SendButton(canSend: canSend, isStreaming: code.generating, onSend: submit, onStop: { code.stop() })
+                    .scaleEffect(0.85)
+            } else {
+                Button(action: startCall) {
+                    Icon("waveform", size: 20)
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 42, height: 42)
+                        .background(Circle().fill(Theme.surface))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
                 .scaleEffect(0.85)
+                .accessibilityLabel(Text("Talk to Lumina Code"))
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
+        .readSize { rowHeight = $0.height }
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+        .overlay(alignment: .topLeading) {
+            // The + button melts up into the menu, as in the chat.
+            if !reduceMotion {
+                GooeyReveal(progress: menuOpen ? 1 : 0, barHeight: rowHeight, buttonInset: 4 + 18, buttonRadius: 18,
+                            menuSize: CGSize(width: CodeAttachMenu.width, height: CodeAttachMenu.height(menuPage, skills: skills.all.count)),
+                            menuRadius: 26, gap: 8, color: Theme.surface)
+                    .padding(.leading, 6)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            // A zero-height strip on the row's top edge; the menu grows up from it.
+            ZStack(alignment: .bottomLeading) {
+                if menuOpen {
+                    attachMenu
+                        .padding(.bottom, 8)
+                        .transition(reduceMotion ? .opacity : .asymmetric(
+                            insertion: .scale(scale: 0.97, anchor: .bottomLeading).combined(with: .opacity)
+                                .animation(.easeOut(duration: 0.15).delay(0.17)),
+                            removal: .opacity.animation(.easeIn(duration: 0.09))))
+                }
+            }
+            .frame(width: CodeAttachMenu.width, height: 0, alignment: .bottomLeading)
+            .padding(.leading, 8)
+        }
+        .background {
+            // Tapping anywhere outside the open menu closes it.
+            if menuOpen {
+                Color.black.opacity(0.001)
+                    .frame(width: 3000, height: 3000)
+                    .onTapGesture(perform: closeMenu)
+            }
+        }
     }
 
     private var statusBar: some View {
         HStack(spacing: 10) {
-            Button { showModel = true } label: {
+            Button { sheet = .model } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: model.name)
                     Text(verbatim: "· " + settings.effort.label).foregroundStyle(Self.termDim)
@@ -463,6 +643,7 @@ struct CodeView: View {
         }
         input = ""
         historyIndex = -1
+        closeMenu()
         let atts = attachments
         attachments = []
         code.send(text, attachments: text.hasPrefix("/") ? [] : atts, settings: settings, auth: auth, account: account,

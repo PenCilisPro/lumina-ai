@@ -106,6 +106,7 @@ struct TalkBar: View {
                 .truncationMode(call.phase == .speaking ? .tail : .head)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .animation(.easeOut(duration: 0.15), value: caption)
+            if !failed { LoudnessLine(call: call) }
             HStack(spacing: 40) {
                 if failed {
                     Button("Open Settings") {
@@ -166,6 +167,8 @@ struct TalkBar: View {
                               settings: settings, todos: todos, auth: auth, account: account)
                 }
             }
+            // "Hang up": the same as the red button, with nothing said.
+            call.onHangUp = onEnd
             LiveCall.shared.begin(current, name: group?.name ?? companion.name, state: liveState)
             await call.start()
         }
@@ -262,6 +265,43 @@ struct TalkBar: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// How loud you are, as you talk: a row of bars that moves along, flat when
+/// it's quiet, tall when you're loud. It follows the microphone, so it also
+/// shows that you're being heard. Flat while muted or while someone else
+/// talks. The same as the website's (js/voice.js, drawLine).
+struct LoudnessLine: View {
+    let call: VoiceCall
+    static let bars = 32
+    @State private var levels: [Float] = Array(repeating: 0, count: LoudnessLine.bars)
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<Self.bars, id: \.self) { i in
+                Capsule()
+                    .fill(Theme.accent)
+                    .frame(width: 3, height: 28)
+                    .scaleEffect(y: 0.12 + 0.88 * CGFloat(levels[i]))
+            }
+        }
+        .frame(height: 28)
+        .animation(.linear(duration: 0.06), value: levels)
+        .accessibilityHidden(true)
+        .task {
+            var t = 0
+            while !Task.isCancelled {
+                var now: Float = call.phase == .listening && !call.muted ? call.level : 0
+                // Screenshot mode has no microphone: a made-up quiet or loud voice.
+                if DemoMode.screen == "call-quiet" || DemoMode.screen == "call-loud" {
+                    now = DemoMode.screen == "call-loud" ? 0.55 + 0.4 * abs(sin(Float(t) * 0.7) * cos(Float(t) * 0.23)) : 0.03
+                }
+                t += 1
+                if levels.last != now || levels.contains(where: { $0 != now }) { levels = Array(levels.dropFirst()) + [now] }
+                try? await Task.sleep(for: .milliseconds(60))
+            }
+        }
     }
 }
 

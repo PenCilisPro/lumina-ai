@@ -26,3 +26,14 @@ test("a long ramble is decided at once", () => {
   hangUp("นะครับแล้วก็ขอให้ผม".repeat(8) + "ก");
   assert.ok(Date.now() - from < 200);
 });
+test("the iPhone app has the same patterns", () => {
+  const swift = fs.readFileSync(path.join(__dirname, "..", "ios-bot", "LuminaBot", "Core", "HangUp.swift"), "utf8");
+  const js = fs.readFileSync(path.join(__dirname, "..", "js", "bot-core.js"), "utf8");
+  const raw = (s) => (s.match(/#"[^\n]*"#/g) || []).map((x) => x.slice(2, -2)).join("");
+  const who = raw(/let who = .*\n/.exec(swift)[0]);
+  const ofSwift = (name) => raw(new RegExp("let " + name + " = [\\s\\S]*?(?=\\n    private static|\\n\\n)").exec(swift)[0]).split("\\#(who)").join(who);
+  const ofJs = (name) => vm.runInNewContext(/const HANG_WHO = .*;/.exec(js)[0] + new RegExp("const " + name + " = [\\s\\S]*?;\\n").exec(js)[0] + name + ".source");
+  assert.equal(ofSwift("english"), ofJs("HANG_EN"));
+  assert.equal(ofSwift("thai"), ofJs("HANG_TH"));
+  assert.equal(ofSwift("thaiNot"), ofJs("HANG_TH_NOT"));
+});
