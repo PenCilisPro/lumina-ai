@@ -70,6 +70,7 @@ final class VoiceCall: NSObject {
     /// voices do all the reading.
     @ObservationIgnored var token: (() async -> String?)? = nil
     @ObservationIgnored private let cloud = CloudSpeaker()
+    @ObservationIgnored private var begun = false
 
     /// The language you spoke last, like "th-TH" (in Automatic, what was
     /// detected). Changes when you pick one on the call or say "speak
@@ -146,6 +147,9 @@ final class VoiceCall: NSObject {
                 self.language = "th-TH"
                 heard = "พรุ่งนี้มี meeting กับ client กี่โมงนะ"
                 saying = "สิบโมงเช้า เป็น video call กับ Mai นะ อย่าลืมเตรียม slides ไว้ด้วย"
+            case "call-added":
+                heard = "add buy milk to my list"
+                saying = "Done, milk's on your list."
             case "call-thai":
                 heard = "วันนี้ควรทำอะไรก่อนดี"
                 saying = "เริ่มจากใบแจ้งหนี้ของใหม่ก่อนเลย ค้างมาจากเมื่อวาน ใช้แค่สิบนาที แล้วค่อยโทรหาหมอฟันตอนหกโมงเย็น"
@@ -162,8 +166,10 @@ final class VoiceCall: NSObject {
 
     // MARK: - Start and end
 
+    /// Asked again if the bar is redrawn; only the first time counts.
     func start() async {
-        guard !DemoMode.isOn else { return }
+        guard !DemoMode.isOn, !begun, phase == .starting else { return }
+        begun = true
         let speech = await Self.askSpeech()
         let mic = await AVAudioApplication.requestRecordPermission()
         guard speech == .authorized, mic else {

@@ -15,26 +15,24 @@ struct TalkBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let companion: Companion
-    var group: BotGroup? = nil
-    var members: [Companion] = []
+    let group: BotGroup?
+    let members: [Companion]
+    /// The chat makes it and ends it (HomeView.endTalking).
+    let call: VoiceCall
     let onEnd: () -> Void
-    @State private var call: VoiceCall
     /// Group lines already handed to the call to read.
     @State private var queued: Set<String> = []
     @State private var up = false
 
     private static let faceSize: CGFloat = 92
 
-    /// It listens in Thai and English (and `autoLanguages`) at once, and
-    /// follows whichever you speak; `language` is the one to favour.
-    init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], language: String,
-         autoLanguages: [String] = [], onEnd: @escaping () -> Void) {
+    init(companion: Companion, group: BotGroup? = nil, members: [Companion] = [], call: VoiceCall,
+         onEnd: @escaping () -> Void) {
         self.companion = companion
         self.group = group
         self.members = members
+        self.call = call
         self.onEnd = onEnd
-        _call = State(initialValue: VoiceCall(companionID: members.first?.id ?? companion.id, language: language,
-                                              auto: true, autoLanguages: autoLanguages))
     }
 
     private var thread: String { group?.id ?? companion.id }
@@ -121,10 +119,8 @@ struct TalkBar: View {
                         call.muted.toggle()
                     }
                 }
-                roundButton(icon: "xmark", label: "End", fill: Color(red: 0.92, green: 0.26, blue: 0.26), tint: .white) {
-                    call.end()
-                    onEnd()
-                }
+                roundButton(icon: "xmark", label: "End", fill: Color(red: 0.92, green: 0.26, blue: 0.26), tint: .white,
+                            action: onEnd)
             }
         }
         .padding(.top, Self.faceSize * 0.42)
@@ -184,10 +180,7 @@ struct TalkBar: View {
         .onChange(of: call.muted) { _, _ in LiveCall.shared.update(liveState) }
         // Locked over a call: nobody listens or talks until you're back in.
         .onChange(of: AppLock.shared.locked) { _, locked in call.held = locked }
-        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.endCall)) { _ in
-            call.end()
-            onEnd()
-        }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.endCall)) { _ in onEnd() }
         .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.toggleMute)) { _ in
             call.muted.toggle()
         }
@@ -203,13 +196,6 @@ struct TalkBar: View {
         }
         .onChange(of: chat.messages(thread).count) { _, _ in
             if group != nil { readGroupLines(roundOver: !chat.generating) }
-        }
-        .onDisappear {
-            call.end()
-            LiveCall.shared.end()
-            UIApplication.shared.isIdleTimerDisabled = false
-            // Leaving the chat ends the talk: nothing listens out of sight.
-            onEnd()
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
     }

@@ -31,7 +31,9 @@ struct HomeView: View {
         }
     }()
     @State private var connectors = ConnectorStore()
-    @State private var calling = ["call", "call-thai", "group-call", "call-island", "call-ringing", "call-added"].contains(DemoMode.screen)
+    /// The talk under way, if any. The chat owns it, so it starts and ends
+    /// only when asked, not when SwiftUI redraws the bar.
+    @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
     @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
     @State private var cheer = false
@@ -114,17 +116,23 @@ struct HomeView: View {
 
     /// The voice button: talk here in the chat.
     private func startTalking() {
+        guard talk == nil else { return }
         dictation.stop()
         focused = false
         if menuOpen { closeMenu() }
         if editing != nil { cancelEdit() }
         Feedback.tap(.medium)
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { calling = true }
+        let call = VoiceCall(companionID: members.first?.id ?? companion.id, language: settings.resolvedCallLanguage,
+                             auto: true, autoLanguages: settings.autoLanguages)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = call }
     }
 
     private func endTalking() {
-        guard calling else { return }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { calling = false }
+        guard let call = talk else { return }
+        call.end()
+        LiveCall.shared.end()
+        UIApplication.shared.isIdleTimerDisabled = false
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = nil }
     }
 
     /// Siri, the Action Button or the Control Center button: call Lumi.
@@ -132,7 +140,7 @@ struct HomeView: View {
         // Behind the Face ID lock the call waits until you've unlocked.
         guard !AppLock.shared.locked else { LumiCallBridge.pendingStart = true; return }
         LumiCallBridge.pendingStart = false
-        guard !calling else { return }
+        guard talk == nil else { return }
         let before = threadID, tab = nav.tab
         nav.tab = .bot
         companions.activeGroupID = nil
@@ -275,8 +283,8 @@ struct HomeView: View {
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                     // Talking: the bar is taller than the message box, and a
                     // reply fills in word by word.
-                    .onChange(of: calling) { _, _ in toBottom(proxy, Motion.settle) }
-                    .onChange(of: messages.last?.text) { _, _ in if calling { toBottom(proxy, Motion.reveal) } }
+                    .onChange(of: talk == nil) { _, _ in toBottom(proxy, Motion.settle) }
+                    .onChange(of: messages.last?.text) { _, _ in if talk != nil { toBottom(proxy, Motion.reveal) } }
                     .task(id: jump) { await show(jump, proxy) }
                 }
                 if messages.isEmpty && !focused && group == nil { chips }
@@ -312,10 +320,8 @@ struct HomeView: View {
     /// sits on it.
     private var talkOrType: some View {
         VStack(spacing: 0) {
-            if calling {
-                TalkBar(companion: companion, group: group, members: members,
-                        language: settings.resolvedCallLanguage, autoLanguages: settings.autoLanguages,
-                        onEnd: endTalking)
+            if let talk {
+                TalkBar(companion: companion, group: group, members: members, call: talk, onEnd: endTalking)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
                 if !mentionMatches.isEmpty { mentionBar }
@@ -473,6 +479,8 @@ struct HomeView: View {
             if editing != nil { cancelEdit() }
             endTalking()
         }
+        // Leaving the chat ends the talk: nothing listens out of sight.
+        .onChange(of: nav.tab) { _, tab in if tab != .bot { endTalking() } }
         .onChange(of: AppLock.shared.locked) { _, locked in
             if !locked && LumiCallBridge.pendingStart { startLumiCall() }
         }
@@ -1024,7 +1032,7 @@ struct HomeView: View {
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
-        case "call-auto": calling = true
+        case "call", "call-thai", "call-auto", "call-added", "call-island", "call-ringing", "group-call": startTalking()
         #if DEBUG
         case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
         #endif
