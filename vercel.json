@@ -41,7 +41,7 @@
       "includeFiles": "js/{supabase-config,plans}.js"
     },
     "api/share.js": {
-      "includeFiles": "js/{supabase-config,plans,markdown}.js"
+      "includeFiles": "js/{supabase-config,plans,markdown,study,vendor/katex/katex.min}.js"
     }
   },
   "headers": [

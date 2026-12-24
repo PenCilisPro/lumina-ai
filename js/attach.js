@@ -5,8 +5,10 @@
      sent as OpenAI-style image_url parts; the backend routes any request
      carrying an image to a vision model.
    - PDFs are read in the browser with pdf.js (loaded on first use). Only the
-     extracted text is sent. Scanned PDFs with no text layer are rejected
-     with a clear message instead of being sent empty.
+     extracted text is sent. A scanned PDF has no text, so its pages go as
+     pictures, up to four a message; the chip says which and lets you pick
+     others.
+   - Word files (.docx) are opened in the browser too, and sent as text.
    - Full-size payloads (image data URLs, PDF text) live in IndexedDB keyed
      by attachment id; conversations in localStorage only keep a small
      thumbnail and metadata, so history doesn't blow the storage quota. */
@@ -27,6 +29,9 @@
     maxPdfChars: 60000,
     maxTextInput: 2 * 1024 * 1024,
     maxTextChars: 60000,
+    maxWordInput: 30 * 1024 * 1024,
+    maxWordXml: 24 * 1024 * 1024,   /* unpacked: a zip can claim to be small */
+    pageBytes: 850 * 1024,          /* one scanned page, so that four fit the budget */
     /* JSON request budget for attachments; Vercel caps bodies at ~4.5 MB */
     budget: 3.6 * 1024 * 1024
   };
@@ -251,7 +256,9 @@
     return pdfjsPromise;
   }
 
-  async function readPdf(item, file) {
+  /* free(): how many pictures this message still has room for. Without it
+     (a project's files, which are kept as text) a scan is refused.       */
+  async function readPdf(item, file, free) {
     if (file.size > LIMITS.maxPdfInput) {
       throw new Error("This PDF is over " + fmtBytes(LIMITS.maxPdfInput) + ". Try a smaller one.");
     }
@@ -267,13 +274,17 @@
 
     const pages = doc.numPages;
     const readPages = Math.min(pages, LIMITS.maxPdfPages);
-    let text = "";
+    let text = "", seen = 0;
+    const empty = [];
     for (let i = 1; i <= readPages; i++) {
       const page = await doc.getPage(i);
       const tc = await page.getTextContent();
       let line = "";
       tc.items.forEach(function (it) { line += it.str + (it.hasEOL ? "\n" : " "); });
-      text += "\n\n--- Page " + i + " ---\n" + line.replace(/[ \t]+/g, " ").trim();
+      line = line.replace(/[ \t]+/g, " ").trim();
+      seen = i;
+      if (line.replace(/\s+/g, "").length < 20) empty.push(i);
+      text += "\n\n--- Page " + i + " ---\n" + line;
       item.progress = i / readPages;
       if (item.onProgress) item.onProgress();
       if (text.length > LIMITS.maxPdfChars) break;
@@ -291,16 +302,175 @@
       await p1.render({ canvasContext: ctx, viewport: vp }).promise;
       item.thumb = c.toDataURL("image/jpeg", 0.7);
     } catch (e) { item.thumb = ""; }
-    doc.destroy();
-
+    item.pages = pages;
     const letters = text.replace(/--- Page \d+ ---/g, "").replace(/\s+/g, "").length;
-    if (letters < 30 * Math.min(readPages, 3)) {
-      throw new Error("No readable text in this PDF — it looks scanned. Take a photo of the page instead and attach that.");
+    if (letters < 30 * Math.min(readPages, 3) || empty.length > seen / 2) {
+      if (!free) { doc.destroy(); throw new Error(tr("This PDF is scanned, so there is no text to keep. Attach it to a message instead: Lumina can look at its pages there.")); }
+      const room = Math.min(pages, free());
+      if (room < 1) { doc.destroy(); throw new Error(tr("Lumina can look at {n} pictures or scanned pages in one message. Remove one, then add this again.", { n: LIMITS.maxImages })); }
+      /* the pages that do have text still go as text, whichever are shown */
+      item.scan = { doc: doc, step: room, text: letters >= 30 ? text.slice(0, LIMITS.maxPdfChars).trim() : "" };
+      await showPages(item, 1);
+      return;
     }
+
+    /* a picture in the middle of a normal PDF: say which pages weren't read */
+    const unread = [];
+    for (const n of empty.slice(0, 20)) if (await isPicture(pdfjs, doc, n)) unread.push(n);
+    unread.forEach(function (n) {
+      text = text.replace("--- Page " + n + " ---\n", "--- Page " + n + " ---\n[This page is a picture and could not be read]\n");
+    });
+    doc.destroy();
+    item.unread = unread.length;
     item.truncated = text.length > LIMITS.maxPdfChars || pages > readPages;
     item.payload = text.slice(0, LIMITS.maxPdfChars).trim();
-    item.pages = pages;
     item.bytes = item.payload.length;
+  }
+
+  async function isPicture(pdfjs, doc, n) {
+    try {
+      const ops = (await (await doc.getPage(n)).getOperatorList()).fnArray, O = pdfjs.OPS;
+      return ops.some(function (f) { return f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintImageMaskXObject; });
+    } catch (e) { return false; }
+  }
+
+  /* scanned pages from..from+step-1 become this file's pictures */
+  async function showPages(item, from) {
+    const s = item.scan, to = Math.min(item.pages, from + s.step - 1), images = [];
+    for (let n = from; n <= to; n++) {
+      const page = await s.doc.getPage(n), size = page.getViewport({ scale: 1 });
+      const c = document.createElement("canvas");
+      let url = "";
+      for (const pass of [[LIMITS.imageSide, 0.82], [LIMITS.imageSide, 0.6], [1200, 0.55]]) {
+        const vp = page.getViewport({ scale: pass[0] / Math.max(size.width, size.height) });
+        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        url = c.toDataURL("image/jpeg", pass[1]);
+        if (url.length <= LIMITS.pageBytes) break;
+      }
+      c.width = c.height = 0;                    /* phones run out of canvas memory */
+      images.push(url);
+      item.progress = (n - from + 1) / (to - from + 1);
+      if (item.onProgress) item.onProgress();
+    }
+    item.from = from; item.to = to;
+    item.payload = { text: s.text, from: from, images: images };
+    item.bytes = images.reduce(function (n, u) { return n + u.length; }, s.text.length);
+  }
+  function letGo(item) { if (item.scan && item.scan.doc) { item.scan.doc.destroy(); item.scan.doc = null; } }
+
+  /* ---------------- Word ---------------- */
+
+  function isWord(file) { return /\.docx?$/i.test(file.name || "") || /wordprocessingml|msword/.test(file.type || ""); }
+
+  async function unpack(buf, e, cap) {
+    const v = new DataView(buf);
+    const at = e.off + 30 + v.getUint16(e.off + 26, true) + v.getUint16(e.off + 28, true);
+    let stream = new Blob([new Uint8Array(buf, at, e.csize)]).stream();
+    if (e.method === 8) stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
+    else if (e.method !== 0) throw new Error("zip method " + e.method);
+    const reader = stream.getReader(), parts = [];
+    let size = 0;
+    for (;;) {
+      const step = await reader.read();
+      if (step.done) break;
+      size += step.value.length;
+      if (size > cap) { reader.cancel(); throw new RangeError("too big"); }
+      parts.push(step.value);
+    }
+    return new Blob(parts).text();
+  }
+
+  async function readWord(item, file) {
+    if (file.size > LIMITS.maxWordInput) throw new Error(tr("This Word file is over {size}. Try a smaller one.", { size: fmtBytes(LIMITS.maxWordInput) }));
+    const buf = await file.arrayBuffer(), sig = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+    /* .doc and password-protected .docx are both another kind of file inside */
+    if (sig[0] !== 0x50 || sig[1] !== 0x4b) throw new Error(tr("This is an old .doc file or has a password. Open it in Word, save it as a .docx without one, and attach that."));
+    if (typeof DecompressionStream !== "function") throw new Error(tr("This browser can't open Word files. Update it, or save the file as a PDF."));
+    let got;
+    try {
+      const entry = LM.skills.zip.entries(buf).find(function (e) { return e.name === "word/document.xml"; });
+      const xml = await unpack(buf, entry, LIMITS.maxWordXml);
+      if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error("not Word's own");
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) throw new Error("bad xml");
+      got = wordText(doc);
+    } catch (e) {
+      throw new Error(e instanceof RangeError ? tr("This Word file is too long to read here. Split it, or paste the part you need.") : tr("This Word file looks damaged and can't be opened."));
+    }
+    if (!got.text) throw new Error(tr(got.pictures ? "This Word file only has pictures in it. Save it as a PDF and attach that: Lumina can look at its pages." : "There is no text in this Word file."));
+    item.truncated = got.text.length > LIMITS.maxTextChars;
+    item.unread = got.pictures;
+    item.payload = got.text.slice(0, LIMITS.maxTextChars) + (got.pictures ? "\n\n[This Word file also has " + got.pictures + " picture(s) that were not read]" : "");
+    item.lines = got.text.split("\n").filter(function (l) { return l.trim(); }).length;
+    item.bytes = item.payload.length;
+  }
+
+  /* Word's XML -> plain text: headings, lists, tables and formulas kept
+     readable; deleted (tracked) text and the copies Word keeps for old
+     versions left out. */
+  function wordText(doc) {
+    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", M = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+    let pictures = 0;
+    const kids = function (el) { return Array.prototype.slice.call(el.children || []); };
+    const child = function (el, name) { return kids(el).find(function (k) { return k.localName === name; }); };
+    const val = function (el) { return el ? el.getAttributeNS(W, "val") || el.getAttribute("w:val") || "" : ""; };
+    function maths(el) {
+      const part = function (n) { const c = child(el, n); return c ? all(c) : ""; };
+      const all = function (x) { return kids(x).map(maths).join(""); };
+      const wrap = function (s) { return /^[\wก-๙.]*$/.test(s) ? s : "(" + s + ")"; };
+      switch (el.localName) {
+        case "t": return el.textContent;
+        case "f": return wrap(part("num")) + "/" + wrap(part("den"));
+        case "sSup": return wrap(part("e")) + "^" + wrap(part("sup"));
+        case "sSub": return wrap(part("e")) + "_" + wrap(part("sub"));
+        case "sSubSup": return wrap(part("e")) + "_" + wrap(part("sub")) + "^" + wrap(part("sup"));
+        case "rad": return (part("deg") ? "root" + part("deg") : "sqrt") + "(" + part("e") + ")";
+        case "d": return "(" + kids(el).filter(function (k) { return k.localName === "e"; }).map(all).join(", ") + ")";
+        case "nary": return "sum/integral from " + part("sub") + " to " + part("sup") + " of " + part("e");
+        default: return /Pr$/.test(el.localName) ? "" : all(el);
+      }
+    }
+    function run(el) {
+      if (el.namespaceURI === M) return maths(el);
+      switch (el.localName) {
+        case "t": return el.textContent;
+        case "tab": return el.parentNode.localName === "r" ? "\t" : "";
+        case "br": case "cr": return "\n";
+        case "noBreakHyphen": return "-";
+        case "drawing": case "pict": case "object": {
+          if (/<(?:\w+:)?(?:blip|imagedata)\b/.test(new XMLSerializer().serializeToString(el))) pictures++;
+          return kids(el).map(run).join("");
+        }
+        case "del": case "moveFrom": case "Fallback": case "pPr": case "rPr": case "instrText": return "";
+        case "txbxContent": return "\n" + blocks(el) + "\n";
+        case "p": return block(el);
+        default: return kids(el).map(run).join("");
+      }
+    }
+    function block(p) {
+      const pr = child(p, "pPr"), h = /^(?:Heading|heading )([1-6])$/.exec(val(pr && child(pr, "pStyle")));
+      const text = kids(p).map(run).join("").replace(/[ \u00a0]+/g, " ").trim();
+      if (!text) return "";
+      return (h ? "#".repeat(+h[1]) + " " : pr && child(pr, "numPr") ? "- " : "") + text;
+    }
+    function table(tbl) {
+      return kids(tbl).filter(function (r) { return r.localName === "tr"; }).map(function (r) {
+        return "| " + kids(r).filter(function (c) { return c.localName === "tc"; }).map(function (c) { return blocks(c).replace(/\s*\n\s*/g, " / "); }).join(" | ") + " |";
+      }).join("\n");
+    }
+    function blocks(el) {
+      return kids(el).map(function (k) {
+        if (k.localName === "p") return block(k);
+        if (k.localName === "tbl") return table(k);
+        if (/^(?:sdt|sdtContent|ins|moveTo|customXml|smartTag|AlternateContent|Choice)$/.test(k.localName)) return blocks(k);
+        return "";
+      }).filter(Boolean).join("\n");
+    }
+    const body = doc.getElementsByTagNameNS(W, "body")[0];
+    return { text: body ? blocks(body).trim() : "", pictures: pictures };
   }
 
   /* Read a text file or PDF for a chat project (js/projects.js): same
@@ -308,8 +478,9 @@
   async function readDocument(file) {
     const item = { name: file.name };
     if (isPdf(file)) { item.kind = "pdf"; await readPdf(item, file); }
+    else if (isWord(file)) { item.kind = "text"; await readWord(item, file); }
     else if (isText(file)) { item.kind = "text"; await readText(item, file); }
-    else throw new Error("Projects take text, code and PDF files.");
+    else throw new Error(tr("Projects take text, code, Word and PDF files."));
     return item;
   }
 
@@ -324,14 +495,32 @@
   const ICON_CAMERA = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const ICON_IMAGE = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
 
+  function tr(s, vars) {
+    if (LM.i18n) return LM.i18n.t(s, vars);
+    return s.replace(/\{(\w+)\}/g, function (m, k) { return vars && k in vars ? vars[k] : m; });
+  }
   function esc(s) { return LM.ui ? LM.ui.escapeHtml(s) : String(s); }
 
   const KIND_LABEL = { image: "Image", pdf: "PDF", text: "File" };
 
+  function kindLabel(it) { return it.kind === "text" && /\.docx$/i.test(it.name || "") ? "Word" : KIND_LABEL[it.kind]; }
+  function pageRange(it) {
+    return it.from === it.to ? tr("page {a} of {n}", { a: it.from, n: it.pages }) : tr("pages {a}–{b} of {n}", { a: it.from, b: it.to, n: it.pages });
+  }
+
   function metaLine(it) {
-    if (it.kind === "pdf") return it.pages + (it.pages === 1 ? " page" : " pages") + (it.truncated ? " · first part" : "");
+    const missed = it.unread ? " · " + tr(it.kind === "pdf" ? "Picture pages not read: {n}" : "Pictures not read: {n}", { n: it.unread }) : "";
+    if (it.kind === "pdf" && it.from) return pageRange(it);
+    if (it.kind === "pdf") return it.pages + (it.pages === 1 ? " page" : " pages") + (it.truncated ? " · first part" : "") + missed;
+    if (missed) return tr("Pictures not read: {n}", { n: it.unread }) + (it.truncated ? " · first part" : "");
     if (it.kind === "text") return (it.lines || 0) + (it.lines === 1 ? " line" : " lines") + (it.truncated ? " · first part" : "");
     return it.w + "×" + it.h;
+  }
+
+  function chunks(it) {
+    const out = [];
+    for (let a = 1; a <= it.pages; a += it.scan.step) out.push([a, Math.min(it.pages, a + it.scan.step - 1)]);
+    return out;
   }
 
   function chipHtml(it) {
@@ -343,6 +532,12 @@
     } else {
       sub = metaLine(it);
     }
+    /* a scan with more pages than fit in a message: pick which ones go */
+    const pick = it.status === "ready" && it.scan && it.pages > it.scan.step
+      ? '<span class="att-pages">' + esc(pageRange(it)) + '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+        '<select data-att-pages="' + it.id + '" aria-label="' + esc(tr("Pages Lumina looks at")) + '">' + chunks(it).map(function (c) {
+          return '<option value="' + c[0] + '"' + (c[0] === it.from ? " selected" : "") + ">" + (c[0] === c[1] ? c[0] : c[0] + "–" + c[1]) + "</option>";
+        }).join("") + "</select></span>" : "";
     const icon = it.status === "error" ? ICON_ALERT : it.kind === "text" ? ICON_CODE : ICON_DOC;
     const media = it.kind === "image" && it.thumb
       ? '<img class="att-thumb" src="' + it.thumb + '" alt="">'
@@ -353,7 +548,7 @@
         media +
         '<span class="att-meta">' +
           '<span class="att-name">' + esc(it.name) + "</span>" +
-          '<span class="att-sub">' + (it.status === "error" ? "" : KIND_LABEL[it.kind] + " · ") + esc(sub) + "</span>" +
+          (pick || '<span class="att-sub">' + (it.status === "error" ? "" : kindLabel(it) + " · ") + esc(sub) + "</span>") +
         "</span>" +
         (it.status === "reading" ? '<span class="att-spin" aria-hidden="true"></span>' : "") +
         '<button type="button" class="att-remove" data-att-remove="' + it.id + '" aria-label="Remove ' + esc(it.name) + '">' + ICON_X + "</button>" +
@@ -377,7 +572,7 @@
           : '<span class="msg-att-icon">' + (a.kind === "text" ? ICON_CODE : ICON_DOC) + "</span>";
         return '<div class="msg-att-doc" role="listitem">' + media +
           '<span class="att-meta"><span class="att-name">' + label + "</span>" +
-          '<span class="att-sub">' + KIND_LABEL[a.kind] + " · " + esc(metaLine(a)) + "</span></span>" +
+          '<span class="att-sub">' + kindLabel(a) + " · " + esc(metaLine(a)) + "</span></span>" +
         "</div>";
       }).join("") +
     "</div>";
@@ -420,7 +615,7 @@
     let lastImageMsg = null;
     for (let i = history.length - 1; i >= 0; i--) {
       const a = history[i].attachments;
-      if (history[i].role === "user" && a && a.some(function (x) { return x.kind === "image"; })) {
+      if (history[i].role === "user" && a && a.some(hasPictures)) {
         lastImageMsg = history[i];
         break;
       }
@@ -431,7 +626,8 @@
     for (let i = history.length - 1; i >= 0; i--) {
       for (const a of history[i].attachments || []) {
         if (a.kind === "image" || budget <= 0) continue;
-        const t = await getPayload(a.id);
+        const p = await getPayload(a.id);
+        const t = p && typeof p === "object" ? p.text : p;
         if (t) { docText[a.id] = t.slice(0, budget); budget -= docText[a.id].length; }
       }
     }
@@ -447,13 +643,25 @@
       const notes = [];
       const images = [];
       for (const a of atts) {
-        if (a.kind === "pdf") {
+        if (a.kind === "pdf" && a.from) {
+          const p = m === lastImageMsg ? await getPayload(a.id) : null;
+          const left = a.pages - (a.to - a.from + 1);
+          if (p && p.images) {
+            p.images.forEach(function (u) { images.push({ type: "image_url", image_url: { url: u } }); });
+            notes.push("[Scanned PDF: " + a.name + ", " + a.pages + (a.pages === 1 ? " page" : " pages") + ". The next " + (p.images.length === 1 ? "picture is page " + a.from : p.images.length + " pictures are pages " + a.from + " to " + a.to + ", in order") +
+              ". Read them carefully, handwriting too, and say so when something can't be made out." +
+              (left ? " You can't see the other " + left + (left === 1 ? " page" : " pages") + ": if the answer may be there, say that they can be picked on the file before sending." : "") + "]" +
+              (docText[a.id] ? "\n[Text found on some of its pages:]\n" + docText[a.id] : ""));
+          } else {
+            notes.push(m === lastImageMsg ? "[Scanned PDF " + a.name + " is no longer available in this browser]" : "[Earlier scanned PDF: " + a.name + "]");
+          }
+        } else if (a.kind === "pdf") {
           notes.push(docText[a.id]
             ? "[Attached PDF: " + a.name + ", " + metaLine(a) + "]\n" + docText[a.id]
             : "[Attached PDF: " + a.name + " — its text is no longer available in this browser]");
         } else if (a.kind === "text") {
           notes.push(docText[a.id]
-            ? "[Attached file: " + a.name + (a.truncated ? " (truncated)" : "") + "]\n```" + langOf(a.name) + "\n" + docText[a.id] + "\n```"
+            ? "[Attached " + (/\.docx$/i.test(a.name) ? "Word file: " : "file: ") + a.name + (a.truncated ? " (truncated)" : "") + "]\n```" + langOf(a.name).replace(/^docx$/, "") + "\n" + docText[a.id] + "\n```"
             : "[Attached file: " + a.name + " — its contents are no longer available in this browser]");
         } else if (m === lastImageMsg) {
           const url = await getPayload(a.id);
@@ -478,8 +686,11 @@
     const sentImages = Array.isArray(last && last.content)
       ? last.content.filter(function (p) { return p.type === "image_url"; }).length : 0;
     const bits = [];
-    if (sentImages) bits.push("Read " + sentImages + (sentImages === 1 ? " image" : " images") + " with Lumina Vision");
-    atts.filter(function (a) { return a.kind !== "image"; }).forEach(function (a) {
+    const scans = atts.filter(function (a) { return a.kind === "pdf" && a.from; });
+    const photos = sentImages - scans.reduce(function (n, a) { return n + a.to - a.from + 1; }, 0);
+    if (photos > 0) bits.push("Read " + photos + (photos === 1 ? " image" : " images") + " with Lumina Vision");
+    if (sentImages) scans.forEach(function (a) { bits.push(tr("Looked at {pages} in {name}", { pages: pageRange(a), name: a.name })); });
+    atts.filter(function (a) { return a.kind !== "image" && !a.from; }).forEach(function (a) {
       bits.push("Read " + a.name + " (" + metaLine(a) + ")");
     });
     return bits.join(" · ");
@@ -495,7 +706,9 @@
     return files.get(id);
   }
 
-  const ACCEPT = "image/*,audio/mpeg,.mp3,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
+  function hasPictures(a) { return a.kind === "image" || !!a.from; }
+
+  const ACCEPT = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,audio/mpeg,.mp3,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,application/pdf,.pdf,text/*,.md,.csv,.json,.xml,.yml,.yaml,.toml,.log,.html,.css,.js,.mjs,.jsx,.ts,.tsx,.vue,.svelte,.py,.rb,.php,.java,.kt,.swift,.go,.rs,.c,.h,.cpp,.hpp,.cs,.sh,.sql,.lua,.dart,.r";
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
   const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
 
@@ -529,11 +742,11 @@
       const rows = (opts.extras || []).filter(function (x) { return !!x.top === top; });
       const sep = '<div class="attach-menu-sep" role="separator"></div>';
       return rows.length ? (top ? "" : sep) + rows.map(function (x) {
-        /* x.toggle: an on/off tool (check mark); x.open: opens a picker (chevron) */
-        return '<button type="button" role="' + (x.open ? "menuitem" : "menuitemcheckbox") + '"' + (x.open ? ' aria-haspopup="true"' : ' aria-checked="false"') +
+        /* x.toggle: an on/off tool (check mark); x.open: opens a picker (chevron); x.run: just does it */
+        return '<button type="button" role="' + (x.toggle ? "menuitemcheckbox" : "menuitem") + '"' + (x.open ? ' aria-haspopup="true"' : x.toggle ? ' aria-checked="false"' : "") +
           ' class="attach-menu-item attach-menu-tool" data-tool="' + x.id + '">' +
           x.icon + '<span class="amt-text"><span>' + x.label + "</span><small></small></span>" +
-          (x.open
+          (x.run ? "" : x.open
             ? '<svg class="amt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
             : '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>') +
           "</button>";
@@ -549,7 +762,7 @@
           '<span>Add photos &amp; files</span><kbd>' + (isMac ? "⌘U" : "Ctrl+U") + "</kbd></button>" +
         (touch ? '<button type="button" role="menuitem" class="attach-menu-item" data-act="camera">' + ICON_CAMERA + "<span>Take a photo</span></button>" : "") +
         '<button type="button" role="menuitem" class="attach-menu-item" data-act="photos">' + ICON_IMAGE + "<span>Photo library</span></button>" +
-        '<p class="attach-menu-note">Images, short videos, mp3s, PDFs, code and text files</p>' +
+        '<p class="attach-menu-note">Images, short videos, mp3s, PDFs, Word, code and text files</p>' +
         /* optional tool toggles (chat: web search, Deep Think), so the
            composer itself stays to "+", the model and send */
         toolRows(false) +
@@ -572,7 +785,7 @@
         menu.querySelectorAll("[data-tool]").forEach(function (b) {
           const x = opts.extras.find(function (e) { return e.id === b.dataset.tool; });
           if (!x) return;
-          if (!x.open) b.setAttribute("aria-checked", x.active() ? "true" : "false");
+          if (x.toggle) b.setAttribute("aria-checked", x.active() ? "true" : "false");
           const d = typeof x.desc === "function" ? x.desc() : (x.desc || "");
           const small = b.querySelector("small");
           small.textContent = d;
@@ -599,6 +812,7 @@
           setTimeout(x.open, 0);
           return;
         }
+        if (x && x.run) { x.run(); return; }
         if (x) x.toggle();
         if (opts.input) opts.input.focus();
         return;
@@ -646,13 +860,40 @@
       if (t.onChange) t.onChange();
     }
 
+    list.addEventListener("change", function (e) {
+      const sel = e.target.closest("[data-att-pages]");
+      const it = sel && t.items.find(function (x) { return x.id === sel.dataset.attPages; });
+      if (!it || it.status !== "ready") return;
+      work(it, showPages(it, parseInt(sel.value, 10)));
+      render();
+    });
     list.addEventListener("click", function (e) {
       const rm = e.target.closest("[data-att-remove]");
       if (!rm) return;
-      t.items = t.items.filter(function (it) { return it.id !== rm.dataset.attRemove; });
+      t.items = t.items.filter(function (it) { if (it.id === rm.dataset.attRemove) { letGo(it); return false; } return true; });
       render();
       if (opts.input) opts.input.focus();
     });
+
+    /* pictures in this message: photos, and scanned pages */
+    function pictures(but) {
+      return t.items.reduce(function (n, i) { return i === but || i.status === "error" ? n : n + (i.kind === "image" ? 1 : i.scan ? i.scan.step : 0); }, 0);
+    }
+
+    function work(item, reading) {
+      item.status = "reading"; item.progress = 0; item.onProgress = render;
+      reading.then(function () {
+        if (t.items.indexOf(item) < 0) { letGo(item); return; }      /* removed while it was being read */
+        const others = usedBytes();                                   /* this one isn't "ready" yet */
+        if (others + item.bytes > LIMITS.budget) throw new Error("Too much to send in one message. Remove a file and try again.");
+        item.status = "ready";
+      }).catch(function (err) {
+        letGo(item);
+        item.status = "error";
+        item.error = (err && err.message) || "Couldn't read this file.";
+        item.payload = null;
+      }).then(function () { delete item.onProgress; render(); });
+    }
 
     function addFiles(fileList) {
       const incoming = Array.prototype.slice.call(fileList || []);
@@ -661,35 +902,24 @@
       incoming.forEach(function (file) {
         const video = /^video\//.test(file.type) || /\.(mp4|webm|mov)$/i.test(file.name || "");
         const audio = /^audio\//.test(file.type) || /\.(mp3|wav|m4a)$/i.test(file.name || "");
-        const kind = audio ? "text" : video || isImage(file) ? "image" : isPdf(file) ? "pdf" : isText(file) ? "text" : null;
+        const kind = audio ? "text" : video || isImage(file) ? "image" : isPdf(file) ? "pdf" : isWord(file) || isText(file) ? "text" : null;
         if (!kind) { rejected.push(file.name || "file"); return; }
         if (t.items.length >= LIMITS.maxFiles) {
           LM.ui && LM.ui.toast("Up to " + LIMITS.maxFiles + " files per message.", "warn");
           return;
         }
-        if (kind === "image" && t.items.filter(function (i) { return i.kind === "image"; }).length >= LIMITS.maxImages) {
-          LM.ui && LM.ui.toast("Up to " + LIMITS.maxImages + " images per message.", "warn");
+        if (kind === "image" && pictures() >= LIMITS.maxImages) {
+          LM.ui && LM.ui.toast(t.items.some(function (i) { return i.scan; })
+            ? tr("Lumina can look at {n} pictures or scanned pages in one message. Remove one, then add this again.", { n: LIMITS.maxImages })
+            : "Up to " + LIMITS.maxImages + " images per message.", "warn");
           return;
         }
         const item = { id: uid(), kind: kind, name: file.name || (kind === "image" ? "photo.jpg" : "file"), size: file.size, status: "reading" };
-        item.onProgress = render;
         t.items.push(item);
-        (kind === "pdf" ? readPdf(item, file) : audio ? readAudio(item, file) : video ? readVideo(item, file) : kind === "image" ? readImage(item, file) : readText(item, file))
-          .then(function () {
-            if (usedBytes() + item.bytes > LIMITS.budget) {
-              throw new Error("Too much to send in one message. Remove a file and try again.");
-            }
-            item.status = "ready";
-          })
-          .catch(function (err) {
-            item.status = "error";
-            item.error = (err && err.message) || "Couldn't read this file.";
-            item.payload = null;
-          })
-          .then(function () { delete item.onProgress; render(); });
+        work(item, kind === "pdf" ? readPdf(item, file, function () { return LIMITS.maxImages - pictures(item); }) : audio ? readAudio(item, file) : video ? readVideo(item, file) : kind === "image" ? readImage(item, file) : isWord(file) ? readWord(item, file) : readText(item, file));
       });
       if (rejected.length) {
-        LM.ui && LM.ui.toast("Can't attach " + rejected.slice(0, 2).join(", ") + ". Use images, PDFs, or code and text files.", "warn");
+        LM.ui && LM.ui.toast("Can't attach " + rejected.slice(0, 2).join(", ") + ". Use images, PDFs, Word (.docx), or code and text files.", "warn");
       }
       render();
     }
@@ -739,8 +969,9 @@
         catch (e) { memory[it.id] = it.payload; }
         const m = { id: it.id, kind: it.kind, name: it.name, thumb: it.thumb || "" };
         if (it.kind === "image") { m.w = it.w; m.h = it.h; }
-        else if (it.kind === "pdf") { m.pages = it.pages; m.truncated = !!it.truncated; }
+        else if (it.kind === "pdf") { m.pages = it.pages; m.truncated = !!it.truncated; if (it.from) { m.from = it.from; m.to = it.to; letGo(it); } }
         else { m.lines = it.lines; m.truncated = !!it.truncated; }
+        if (it.unread) m.unread = it.unread;
         meta.push(m);
       }
       return meta;
@@ -750,7 +981,7 @@
       addFiles: addFiles,
       take: take,
       open: function () { if (!t.disabled) fileInput.click(); },
-      clear: function () { t.items = []; render(); },
+      clear: function () { t.items.forEach(letGo); t.items = []; render(); },
       busy: function () { return t.items.some(function (it) { return it.status === "reading"; }); },
       count: function () { return readyItems().length; },
       disable: function (on) {
@@ -771,6 +1002,7 @@
     buildMessages: buildMessages,
     describeReaders: describeReaders,
     readDocument: readDocument,
+    _wordText: wordText,
     fmtBytes: fmtBytes
   };
 })();

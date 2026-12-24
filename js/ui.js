@@ -68,7 +68,7 @@
     const own = (function () { try { return document.documentElement.lang || navigator.language || "en-US"; } catch (e) { return "en-US"; } })();
     const say = [];
     const cut = LM.voice._Chunker(function (s) { say.push(s); }, function () { return "Code block."; });
-    cut.push(String(text || "")); cut.end();
+    cut.push(LM.markdown && LM.markdown.spoken ? LM.markdown.spoken(text) : String(text || "")); cut.end();
     if (!say.length) { reading = null; return; }
     if (btn) btn.classList.add("speaking");
     const langs = Array.from(new Set(say.map(langOf))), had = LM.tts.news(langs);

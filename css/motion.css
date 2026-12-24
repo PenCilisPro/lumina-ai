@@ -68,6 +68,7 @@
 #welcome .suggestion:nth-child(2) { animation-delay: 100ms; }
 #welcome .suggestion:nth-child(3) { animation-delay: 140ms; }
 #welcome .suggestion:nth-child(4) { animation-delay: 180ms; }
+#welcome .suggestion:nth-child(n + 5) { animation-delay: 220ms; }
 .view-chat.is-empty #composer-area { animation: riseIn var(--dur-slow) var(--ease-out) 30ms both; }
 
 /* ---------------- chat: messages ---------------- */

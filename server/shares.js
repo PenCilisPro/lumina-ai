@@ -204,7 +204,17 @@ async function shareApi(method, query, body, authHeader, headers) {
 
 /* ---------------- the public page ---------------- */
 
-let markdown = null;
+let markdown = null, katexLib = null;
+function katex() {
+  if (!katexLib) {
+    /* read, not require()d: the bundler that packs this function only carries the files vercel.json lists */
+    const box = { module: { exports: {} }, console: { warn: function () {} } };
+    box.exports = box.module.exports;
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "js", "vendor", "katex", "katex.min.js"), "utf8"), box, { filename: "katex.min.js", timeout: 3000 });
+    katexLib = box.module.exports;
+  }
+  return katexLib;
+}
 function md() {
   if (markdown) return markdown;
   const ui = {
@@ -216,8 +226,19 @@ function md() {
   };
   const sandbox = { LM: { ui: ui } };
   sandbox.window = sandbox;
-  const src = fs.readFileSync(path.join(__dirname, "..", "js", "markdown.js"), "utf8");
-  vm.runInNewContext(src, sandbox, { filename: "markdown.js", timeout: 2000 });
+  /* formulas as MathML, which every browser draws by itself: this page
+     allows no scripts, no fonts and no inline styles */
+  sandbox.LM.math = {
+    html: function (tex, display, raw) {
+      let out = "";
+      try { out = katex().renderToString(tex, { output: "mathml", displayMode: !!display, throwOnError: true, trust: false, strict: "ignore", maxSize: 12, maxExpand: 300, macros: {} }); } catch (e) { out = ""; }
+      return '<span class="math' + (display ? " math-d" : "") + '">' + (out || ui.escapeHtml(raw || tex)) + "</span>";
+    }
+  };
+  const context = vm.createContext(sandbox);
+  ["study.js", "markdown.js"].forEach(function (f) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", f), "utf8"), context, { filename: f, timeout: 2000 });
+  });
   markdown = { render: sandbox.LM.markdown.render, esc: ui.escapeHtml };
   return markdown;
 }

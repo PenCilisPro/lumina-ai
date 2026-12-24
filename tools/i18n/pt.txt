@@ -1111,3 +1111,48 @@
 1111|O Lumina ainda está trabalhando: há um comando em execução ou uma resposta chegando. Reiniciar interrompe isso.
 1112|Reiniciar mesmo assim
 1113|A atualização ainda não está pronta.
+1114|Cartões de estudo
+1115|Quiz
+1116|Ver resposta
+1117|De novo
+1118|Eu sabia
+1119|Ver todos
+1120|Um por vez
+1121|Você sabia {n} de {m}.
+1122|Praticar os {n} que você errou
+1123|Você acertou {n} de {m}.
+1124|Tentar de novo as {n} que você errou
+1125|Recomeçar
+1126|Próxima pergunta
+1127|Ver sua pontuação
+1128|Certo
+1129|Não exatamente
+1130|Resposta certa
+1131|Sua resposta
+1132|Escrevendo seus cartões… {n} até agora
+1133|Escrevendo seu quiz… {n} até agora
+1134|Crie cartões de estudo sobre
+1135|Faça um quiz comigo sobre
+1136|Crie cartões de estudo com este arquivo
+1137|Faça um quiz comigo sobre este arquivo
+1138|Criar cartões
+1139|Faça um quiz comigo
+1140|De um tema, das suas anotações ou de um arquivo
+1141|Toque numa resposta e veja por que ela está certa
+1142|páginas {a}–{b} de {n}
+1143|página {a} de {n}
+1144|Páginas que a Lumina olha
+1145|Olhou as {pages} de {name}
+1146|{n} páginas com imagem não lidas
+1147|{n} imagens não lidas
+1148|Este PDF é digitalizado, então não há texto para guardar. Anexe-o a uma mensagem: lá a Lumina consegue olhar as páginas.
+1149|A Lumina consegue olhar {n} imagens ou páginas digitalizadas por mensagem. Remova uma e adicione isto de novo.
+1150|Este arquivo do Word passa de {size}. Tente um menor.
+1151|É um arquivo .doc antigo ou tem senha. Abra no Word, salve como .docx sem senha e anexe esse.
+1152|Este navegador não abre arquivos do Word. Atualize-o ou salve o arquivo como PDF.
+1153|Este arquivo do Word é longo demais. Divida-o ou cole a parte de que você precisa.
+1154|Este arquivo do Word parece danificado e não pode ser aberto.
+1155|Este arquivo do Word só tem imagens. Salve como PDF e anexe: a Lumina consegue olhar as páginas.
+1156|Não há texto neste arquivo do Word.
+1157|Projetos aceitam arquivos de texto, código, Word e PDF.
+1158|Imagens, vídeos curtos, mp3, PDF, Word, código e arquivos de texto

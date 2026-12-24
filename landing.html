@@ -4,9 +4,20 @@
   <meta charset="UTF-8">
   <script src="js/errors.js"></script>
   <script src="js/mobile.js"></script>
+  <script>
+    /* a Thai browser gets the Thai page, unless English was chosen */
+    (function () {
+      var lang = "";
+      try { lang = localStorage.getItem("lumina.lang") || ""; } catch (e) { /* storage blocked */ }
+      if (!lang || lang === "auto") lang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+      if (/^th\b/i.test(lang)) location.replace("th.html" + location.search + location.hash);
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Lumina AI — think, create, and explore. Sign in to start.">
   <title>Lumina AI — Think, create, and explore</title>
+  <link rel="alternate" hreflang="en" href="/landing.html">
+  <link rel="alternate" hreflang="th" href="/th.html">
   <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
   <meta name="theme-color" content="#212121">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -40,6 +51,7 @@
     </a>
     <nav class="landing-nav-actions" aria-label="Account">
       <button type="button" class="btn btn-ghost" data-install-app hidden>Install app</button>
+      <a class="btn btn-ghost lang-link" href="th.html" hreflang="th" lang="th" data-lang="th" aria-label="ดูหน้านี้เป็นภาษาไทย">ไทย</a>
       <a class="btn btn-ghost" href="login.html" data-cta-auth>Sign in</a>
       <a class="btn btn-primary" href="login.html?mode=signup" data-cta-auth>Get started</a>
     </nav>
@@ -50,8 +62,8 @@
     <section class="hero">
       <h1 class="hero-title">Think, create, and explore with Lumina</h1>
       <p class="hero-sub">
-        A fast AI workspace with deep reasoning, live web search, and a built-in
-        coding terminal. Ask about a photo or a PDF, on any device. Create a free account to start chatting in seconds.
+        Ask about a photo or a PDF, search the web, and turn your notes into
+        flashcards and quizzes, on any device. Create a free account to start chatting in seconds.
       </p>
       <div class="hero-ctas">
         <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>Create free account</a>
@@ -106,8 +118,16 @@
       <h2 id="features-title" class="section-title">What you can do</h2>
       <dl class="feature-list">
         <div class="feature-row">
-          <dt>Photos and PDFs</dt>
-          <dd>Attach a picture, a screenshot, or a PDF and ask about it. Images are read by a vision model; PDF text is read right in your browser.</dd>
+          <dt>Photos, PDFs and Word</dt>
+          <dd>Attach a picture, a PDF or a Word file and ask about it. Scanned pages work too, up to four in a message.</dd>
+        </div>
+        <div class="feature-row">
+          <dt>Flashcards and quizzes</dt>
+          <dd>Ask for them on any topic or from your own file. Flip the cards, tap the answers, and go again on the ones you missed.</dd>
+        </div>
+        <div class="feature-row">
+          <dt>Maths you can read</dt>
+          <dd>Fractions, roots and equations are drawn the way they look in a textbook.</dd>
         </div>
         <div class="feature-row">
           <dt>Live web search</dt>
@@ -119,15 +139,33 @@
         </div>
         <div class="feature-row">
           <dt>Lumina Code</dt>
-          <dd>A terminal-style agentic coding assistant that builds, debugs, and explains code, right inside Lumina.</dd>
+          <dd>A terminal-style agentic coding assistant that builds, debugs, and explains code, right inside Lumina. Included with Pro.</dd>
         </div>
         <div class="feature-row">
           <dt>Lumina Bot</dt>
-          <dd>Create a bot, tell it who it is, and talk to it like you would with a person.</dd>
+          <dd>Create a bot, tell it who it is, and talk to it like you would with a person. Included with Pro.</dd>
         </div>
         <div class="feature-row">
           <dt>Phone, tablet, or desktop</dt>
           <dd>The same workspace on every screen. Snap a photo on your phone and ask about it in one tap.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="features reveal" aria-labelledby="why-title">
+      <h2 id="why-title" class="section-title">Studying? Here's what you get</h2>
+      <dl class="feature-list">
+        <div class="feature-row">
+          <dt>Practice, not only answers</dt>
+          <dd>Lumina can explain a page of your notes and then test you on it in the same chat, so you find out what you don't know before the exam does.</dd>
+        </div>
+        <div class="feature-row">
+          <dt>What's free</dt>
+          <dd>About 40 messages a day with Lumina Flash, with web search, photos, PDFs, flashcards and quizzes. No card needed.</dd>
+        </div>
+        <div class="feature-row">
+          <dt>What to watch for</dt>
+          <dd>Flash is a small, fast model. It can get hard problems wrong, so check important answers against your book.</dd>
         </div>
       </dl>
     </section>
@@ -147,7 +185,7 @@
   </main>
 
   <footer class="landing-footer">
-    <p>Lumina AI · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="changelog.html">Changelog</a></p>
+    <p>Lumina AI · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="changelog.html">Changelog</a> · <a href="th.html" hreflang="th" lang="th" data-lang="th">ภาษาไทย</a></p>
   </footer>
 
   <noscript>
@@ -161,41 +199,6 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/updates.js"></script>
-  <script>
-    (function () {
-      "use strict";
-
-      LM.storage.init();
-      LM.themes.apply();
-
-      /* reveal sections as they scroll in; skipped when motion is off */
-      var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if ("IntersectionObserver" in window && !calm && LM.storage.getSettings().general.animations) {
-        document.documentElement.classList.add("js-reveal");
-        var revealer = new IntersectionObserver(function (entries) {
-          entries.forEach(function (en) {
-            if (en.isIntersecting) { en.target.classList.add("is-in"); revealer.unobserve(en.target); }
-          });
-        }, { rootMargin: "0px 0px -10% 0px" });
-        Array.prototype.forEach.call(document.querySelectorAll(".reveal"), function (el) { revealer.observe(el); });
-      }
-
-      /* Carry a ?next= target through to the login page so deep links
-         (e.g. /settings.html) return where the visitor was heading.     */
-      var next = null;
-      try {
-        next = new URLSearchParams(location.search).get("next");
-      } catch (e) { /* ignore malformed URLs */ }
-      if (next && next.charAt(0) === "/" && next.charAt(1) !== "/") {
-        Array.prototype.forEach.call(document.querySelectorAll("[data-cta-auth]"), function (a) {
-          a.href = "login.html?next=" + encodeURIComponent(next) +
-            (a.href.indexOf("mode=signup") >= 0 ? "&mode=signup" : "");
-        });
-      }
-
-      /* Signed-in visitors don't need the landing page — straight in. */
-      LM.auth.gate("auth");
-    })();
-  </script>
+  <script src="js/landing.js"></script>
 </body>
 </html>

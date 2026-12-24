@@ -1111,3 +1111,48 @@
 1111|Lumina masih bekerja: ada perintah yang berjalan atau balasan yang sedang masuk. Memulai ulang akan menghentikannya.
 1112|Tetap mulai ulang
 1113|Pembaruan belum siap.
+1114|Kartu hafalan
+1115|Kuis
+1116|Lihat jawaban
+1117|Ulangi
+1118|Sudah tahu
+1119|Lihat semua
+1120|Satu per satu
+1121|Kamu tahu {n} dari {m}.
+1122|Latih {n} yang terlewat
+1123|Kamu benar {n} dari {m}.
+1124|Coba lagi {n} yang salah
+1125|Mulai dari awal
+1126|Pertanyaan berikutnya
+1127|Lihat skormu
+1128|Benar
+1129|Belum tepat
+1130|Jawaban yang benar
+1131|Jawabanmu
+1132|Menulis kartu… sejauh ini {n}
+1133|Menulis kuis… sejauh ini {n}
+1134|Buat kartu hafalan tentang
+1135|Beri aku kuis tentang
+1136|Buat kartu hafalan dari file ini
+1137|Beri aku kuis dari file ini
+1138|Buat kartu hafalan
+1139|Beri aku kuis
+1140|Dari topik, catatan, atau file
+1141|Ketuk jawaban dan lihat alasannya
+1142|halaman {a}–{b} dari {n}
+1143|halaman {a} dari {n}
+1144|Halaman yang dilihat Lumina
+1145|Melihat {pages} di {name}
+1146|{n} halaman gambar tidak dibaca
+1147|{n} gambar tidak dibaca
+1148|PDF ini hasil pindaian, jadi tidak ada teks yang bisa disimpan. Lampirkan ke pesan saja: di sana Lumina bisa melihat halamannya.
+1149|Lumina bisa melihat {n} gambar atau halaman pindaian dalam satu pesan. Hapus satu, lalu tambahkan ini lagi.
+1150|File Word ini lebih dari {size}. Coba yang lebih kecil.
+1151|Ini file .doc lama atau memakai kata sandi. Buka di Word, simpan sebagai .docx tanpa kata sandi, lalu lampirkan.
+1152|Browser ini tidak bisa membuka file Word. Perbarui browser, atau simpan filenya sebagai PDF.
+1153|File Word ini terlalu panjang. Bagi filenya, atau tempel bagian yang kamu perlukan.
+1154|File Word ini tampaknya rusak dan tidak bisa dibuka.
+1155|File Word ini hanya berisi gambar. Simpan sebagai PDF lalu lampirkan: Lumina bisa melihat halamannya.
+1156|Tidak ada teks di file Word ini.
+1157|Proyek menerima file teks, kode, Word, dan PDF.
+1158|Gambar, video pendek, mp3, PDF, Word, kode, dan file teks

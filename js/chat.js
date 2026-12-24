@@ -250,7 +250,7 @@
 
     if (msg.content) {
       /* a spoken reply may end in to-do markers (js/voice.js): they're never shown */
-      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content);
+      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content, { streaming: !!msg.streaming });
     }
     if (msg.notes && msg.notes.length) {
       html += '<div class="msg-tasks" data-no-i18n>' + msg.notes.map(function (n) {
@@ -305,7 +305,7 @@
      restarting or popping in.                                         */
   const FADE_MS = 650;
   const fades = new Map(); /* message id -> { last, marks: [{ from, to, t }] } */
-  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .reply-wait, .katex-mathml";
+  const SKIP_FADE = ".think-block, .msg-via, .msg-memory, .tool-status, .thinking-status, .msg-error, .stopped-note, .reply-wait, .math, .study";
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function fadeNewText(contentEl, msg) {
@@ -1209,6 +1209,21 @@
     if (els.editBanner) els.editBanner.hidden = true;
   }
 
+  /* "Make flashcards about …": puts the start of the message in the box. With
+     a file attached, or something already written, that is what they're about. */
+  function startPrompt(prompt) {
+    const draft = els.input.value.trim();
+    const T = LM.i18n ? LM.i18n.t : function (s) { return s; };
+    const cards = prompt === T(LM.study.PROMPTS.cards);
+    els.input.value = draft ? prompt.replace(/\s*[:：]$/, "") + ":\n\n" + draft
+      : chat.tray.count() || chat.tray.busy() ? T(cards ? "Make flashcards from this file" : "Quiz me on this file")
+        : prompt + " ";
+    autoGrow();
+    refreshSendButton();
+    els.input.focus();
+    els.input.setSelectionRange(els.input.value.length, els.input.value.length);
+  }
+
   /* ================= event wiring ================= */
 
   function onMessagesClick(e) {
@@ -1445,6 +1460,10 @@
           icon: '<svg class="icon"><use href="#i-globe"/></svg>', active: function () { return chat.webSearch; }, toggle: toggleSearch },
         { id: "deep", label: "Deep Think", desc: "Slower, more thorough reasoning",
           icon: '<svg class="icon"><use href="#i-bulb"/></svg>', active: function () { return chat.deepThink; }, toggle: toggleDeep },
+        { id: "cards", label: "Make flashcards", desc: "From a topic, your notes or a file",
+          icon: '<svg class="icon"><use href="#i-cards"/></svg>', run: function () { startPrompt(LM.i18n.t(LM.study.PROMPTS.cards)); } },
+        { id: "quiz", label: "Quiz me", desc: "Tap an answer and see why it's right",
+          icon: '<svg class="icon"><use href="#i-quiz"/></svg>', run: function () { startPrompt(LM.i18n.t(LM.study.PROMPTS.quiz)); } },
         { id: "skill", label: "Use a skill",
           desc: function () { const k = activeSkill(); return k ? "On: " + k.name : "Type / to pick one, or install more"; },
           icon: '<svg class="icon"><use href="#i-layers"/></svg>',
@@ -1489,6 +1508,7 @@
 
     document.querySelectorAll(".suggestion").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if ("promptOpen" in btn.dataset) { startPrompt(btn.dataset.prompt); return; }   /* you finish the sentence */
         els.input.value = btn.dataset.prompt || "";
         autoGrow();
         refreshSendButton();

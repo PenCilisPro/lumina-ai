@@ -1111,3 +1111,48 @@ Restart now?
 Lumina is still working: a command is running or a reply is coming in. Restarting stops it.
 Restart anyway
 The update isn't ready yet.
+Flashcards
+Quiz
+Show answer
+Again
+Got it
+Show all
+One at a time
+You knew {n} of {m}.
+Practise the {n} you missed
+You got {n} of {m} right.
+Try the {n} you missed again
+Start over
+Next question
+See your score
+Correct
+Not quite
+Right answer
+Your answer
+Writing your flashcards… {n} so far
+Writing your quiz… {n} so far
+Make flashcards about
+Quiz me on
+Make flashcards from this file
+Quiz me on this file
+Make flashcards
+Quiz me
+From a topic, your notes or a file
+Tap an answer and see why it's right
+pages {a}–{b} of {n}
+page {a} of {n}
+Pages Lumina looks at
+Looked at {pages} in {name}
+Picture pages not read: {n}
+Pictures not read: {n}
+This PDF is scanned, so there is no text to keep. Attach it to a message instead: Lumina can look at its pages there.
+Lumina can look at {n} pictures or scanned pages in one message. Remove one, then add this again.
+This Word file is over {size}. Try a smaller one.
+This is an old .doc file or has a password. Open it in Word, save it as a .docx without one, and attach that.
+This browser can't open Word files. Update it, or save the file as a PDF.
+This Word file is too long to read here. Split it, or paste the part you need.
+This Word file looks damaged and can't be opened.
+This Word file only has pictures in it. Save it as a PDF and attach that: Lumina can look at its pages.
+There is no text in this Word file.
+Projects take text, code, Word and PDF files.
+Images, short videos, mp3s, PDFs, Word, code and text files

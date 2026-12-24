@@ -430,7 +430,7 @@
     }
 
     if (msg.content) {
-      html += LM.markdown.render(msg.content);
+      html += LM.markdown.render(msg.content, { streaming: !!msg.streaming, dollars: false, study: false });
       if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     }
 

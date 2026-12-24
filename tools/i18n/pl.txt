@@ -1111,3 +1111,48 @@
 1111|Lumina jeszcze pracuje: trwa polecenie albo przychodzi odpowiedź. Ponowne uruchomienie je przerwie.
 1112|Uruchom mimo to
 1113|Aktualizacja nie jest jeszcze gotowa.
+1114|Fiszki
+1115|Quiz
+1116|Pokaż odpowiedź
+1117|Jeszcze raz
+1118|Umiem
+1119|Pokaż wszystkie
+1120|Po jednej
+1121|Umiesz {n} z {m}.
+1122|Powtórz {n} nieopanowane
+1123|Dobrze: {n} z {m}.
+1124|Spróbuj ponownie {n} błędnych
+1125|Od początku
+1126|Następne pytanie
+1127|Zobacz wynik
+1128|Dobrze
+1129|Nie do końca
+1130|Prawidłowa odpowiedź
+1131|Twoja odpowiedź
+1132|Piszę fiszki… na razie {n}
+1133|Piszę quiz… na razie {n}
+1134|Zrób fiszki na temat:
+1135|Zrób mi quiz na temat:
+1136|Zrób fiszki z tego pliku
+1137|Zrób mi quiz z tego pliku
+1138|Zrób fiszki
+1139|Zrób mi quiz
+1140|Z tematu, twoich notatek lub pliku
+1141|Dotknij odpowiedzi i zobacz, dlaczego jest dobra
+1142|strony {a}–{b} z {n}
+1143|strona {a} z {n}
+1144|Strony, które ogląda Lumina
+1145|{name}: obejrzane {pages}
+1146|Nieprzeczytane strony z obrazem: {n}
+1147|Nieprzeczytane obrazy: {n}
+1148|Ten PDF to skan, więc nie ma w nim tekstu do zapisania. Dołącz go do wiadomości: tam Lumina może obejrzeć jego strony.
+1149|Lumina może obejrzeć {n} obrazy lub zeskanowane strony w jednej wiadomości. Usuń jeden i dodaj to jeszcze raz.
+1150|Ten plik Word przekracza {size}. Spróbuj mniejszego.
+1151|To stary plik .doc albo plik z hasłem. Otwórz go w Wordzie, zapisz jako .docx bez hasła i dołącz ten plik.
+1152|Ta przeglądarka nie otwiera plików Word. Zaktualizuj ją albo zapisz plik jako PDF.
+1153|Ten plik Word jest za długi. Podziel go albo wklej potrzebny fragment.
+1154|Ten plik Word wygląda na uszkodzony i nie da się go otworzyć.
+1155|Ten plik Word zawiera tylko obrazy. Zapisz go jako PDF i dołącz: Lumina może obejrzeć jego strony.
+1156|W tym pliku Word nie ma tekstu.
+1157|Projekty przyjmują pliki tekstowe, kod, Word i PDF.
+1158|Obrazy, krótkie filmy, mp3, PDF, Word, kod i pliki tekstowe

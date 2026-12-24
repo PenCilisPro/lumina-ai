@@ -353,6 +353,12 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **User:** right-aligned bubble in `my-bubble`, 22px radius, max min(76%, 560px). Attached images sit above it at 168px tall (120px when several), 16px radius, zoom cursor.
 - **Streaming:** a 9px gradient dot pulsing beside a 14.5px secondary status line.
 
+### Study cards and quizzes (`css/study.css`)
+- **Frame:** one hairline card on the page colour, 20px radius, 12-16px padding; title and count on top, a 4px progress track filled in secondary text.
+- **Flashcard:** two faces in one grid cell, so it is as tall as the longer side; it turns over in 420ms, or at once under reduced motion. "Show answer", then "Again" and "Got it".
+- **Quiz:** 50px option rows with a round letter (ก ข ค ง for Thai questions). After a tap, green and red mark right and wrong with an icon as well as the colour, and the reason follows.
+- **Formulas:** KaTeX at 1.1em; a formula wider than the screen scrolls by itself, never the page.
+
 ### Inputs / Fields
 - **Style:** elevated overlay fill, strong hairline, 8-12px radius, 10-14px padding.
 - **Focus:** border switches to the accent; auth fields add a 3px accent halo at 22%.
