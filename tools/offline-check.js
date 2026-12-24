@@ -852,7 +852,7 @@ async function ios(b) {
     const notes = () => { try { return Number(execFileSync("/usr/libexec/PlistBuddy", ["-c", "Print :replies.notes", path.join(data, "Library", "Preferences", id + ".plist")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); } catch (e) { return 0; } };
     await until(() => notes() >= 1, "the notification", 60000);
     check(NAME + ", in the background: iOS waits for the reply and a notification is shown", notes() >= 1, notes());
-    sim("launch", udid, id);
+    launch();                                                 /* signed in, also when iOS closed it meanwhile */
     await until(() => replies().some((m) => m.content === FULL && !m.pending), "the reply on return", 40000);
     check(NAME + ", back from the background: the whole reply is there", calls().length === 1, what());
   });
