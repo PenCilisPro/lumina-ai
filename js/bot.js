@@ -65,10 +65,10 @@
       maxTokens: o.room || LM.config.maxTokens, stream: true, signal: o.signal,
       web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
       connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
-      onStatus: function (s) {
+      onStatus: function (s, info) {
         if (s === "continues") out.cut = true;
         if (s === "memory_updated") out.memorySaved = true;
-        if (o.onStatus) o.onStatus(s);
+        if (o.onStatus) o.onStatus(s, info || {});
       },
       onDelta: function (d) { out.text += d; if (o.onText) o.onText(out.text); }
     });
@@ -186,7 +186,7 @@
         turns: C.joinTurns(history.map(function (x) { return { role: x.role, content: C.forModel(x, inFull), attachments: x.attachments }; })),
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
         room: room(t, said), connectors: connectors, voice: !!o.voice, memory: o.voice || o.checkIn ? "read" : true, signal: me.controller.signal,
-        onStatus: function (s) { m.lookingUp = s === "searching_web"; updateRow(t, m); },
+        onStatus: function (s, info) { m.lookingUp = s === "searching_web" ? "web" : s === "reading_page" ? host(info.url) : ""; if (s === "page_done" && info.title) noteRead(m, info); if (/^(search|page)_done$/.test(s)) m.web = true; updateRow(t, m); },
         onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } making(t, m, x); if (o.onText) o.onText(C.visible(x)); }
       });
       raw = r.text;
@@ -232,6 +232,12 @@
   }
   /* a whole file needs a longer answer than a chat */
   const room = function (t, said) { return F.wanted(said) || t.messages.slice(-6).some(function (x) { return x.files; }) ? 8192 : 0; };
+  const host = function (u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+  /* the pages a reply read are named under it, also when it forgets to */
+  function noteRead(m, info) {
+    if (!/^https?:/i.test(info.url) || (m.read || []).length >= 4) return;
+    m.read = (m.read || []).concat({ url: info.url, title: String(info.title).slice(0, 120) });
+  }
   /* "Writing plan.docx" under the dots while it's being written */
   function making(t, m, x) {
     const name = F.writing(x);
@@ -266,6 +272,7 @@
       const err = await writing(g, c.id, async function (me) {
         /* only the first answer may save to memory: the rest would save it again */
         const r = await ask({ system: req.system, turns: req.turns, room: makes ? room(g, asked ? asked.content : "") : 0, voice: !!o.voice, memory: o.voice || i ? "read" : true, signal: me.controller.signal,
+          onStatus: function (s, info) { m.lookingUp = s === "searching_web" ? "web" : s === "reading_page" ? host(info.url) : ""; if (s === "page_done" && info.title) noteRead(m, info); updateRow(g, m); },
           onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } making(g, m, x); } });
         raw = r.text;
         cut = r.cut;
@@ -273,6 +280,7 @@
       });
       delete m.streaming;
       delete m.making;
+      delete m.lookingUp;
       if (err === "waiting") { hold(g, m, asked); return false; }
       const made = files(g, m, raw, err, cut, asked ? asked.content : "", makes), parsed = C.parseActions(made.text);
       if (makes && made.files.length) m.files = made.files;
@@ -662,7 +670,8 @@
           (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
         (m.files || []).map(function (f) { return F.card(f, madeBefore(t, m, f)); }).join("") +
         (m.making ? '<p class="bm-look">' + icon("pencil") + "<span>" + te("Writing {name}", { name: m.making }) + "</span></p>" : "") +
-        (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + te("Looking it up") + "</span></p>" : "") +
+        (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + (m.lookingUp === "web" || m.lookingUp === true ? te("Looking it up") : te("Reading {site}", { site: m.lookingUp })) + "</span></p>" : "") +
+        (m.read && !m.streaming ? '<p class="bm-read">' + m.read.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(r.title) + '">' + icon("globe") + "<span>" + esc(host(r.url)) + "</span></a>"; }).join("") + "</p>" : "") +
         (m.queued && run && t.messages.filter(isQueued).pop() === m ? '<p class="bm-small">' + icon("clock") + (S.isGroup(t) ? te("Waiting for the round to end") : te("{name} answers this next", { name: t.name })) + "</p>" : "") +
         (m.held && !frozen ? '<p class="bm-small">' + icon("clock") + te("No connection. This sends by itself when you're back online.") + "</p>" : "") +
         (m.reported ? '<p class="bm-small">' + icon("flag") + te("Reported") + "</p>" : "") +

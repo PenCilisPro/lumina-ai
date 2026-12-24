@@ -255,6 +255,13 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bm-card-end { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
 .bm-card-end .icon { width: 15px; height: 15px; color: #22a55e; }
 
+/* the pages a reply read */
+.bm-read { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.bm-read a { display: inline-flex; align-items: center; gap: 5px; max-width: 220px; padding: 4px 10px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); font-size: 12.5px; font-weight: 500; text-decoration: none; }
+.bm-read a:hover { background: var(--bg-hover); color: var(--text-primary); }
+.bm-read span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-read .icon { width: 13px; height: 13px; flex-shrink: 0; }
+
 /* a file the companion made (js/bot-files.js) */
 .bf-card { display: flex; align-items: center; width: min(340px, 100%); border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); transition: border-color 0.15s ease; }
 .bf-card:hover { border-color: var(--border-strong); }

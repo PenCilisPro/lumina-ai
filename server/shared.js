@@ -51,6 +51,7 @@ const SUPA = supabaseConfig();
 const GATED = !!(SUPA.url && SUPA.anon);
 const errors = require("./errors");
 const search = require("./search");
+const pages = require("./page");
 /* reportError(err, place, { token, level, kind }) -> Promise, never rejects (server/errors.js) */
 const reportError = errors.createReporter(GATED ? SUPA : null);
 
@@ -200,15 +201,18 @@ function jsonHasAnswer(text) {
   return !!(c && hasAnswer(c.message));
 }
 
-/* Takes the model's calls to the search tool out of its stream, and the end
+/* Takes the model's calls to the search and page tools out of its stream, and the end
    mark that would follow them: the answer is still to come. Everything else
    passes, a whole line at a time. */
 function searchCalls() {
-  let buf = "", args = "", first = null, quiet = false;
+  let buf = "", args = "", name = "", first = null, quiet = false;
   const self = {
     asked: false,
-    /* only the first call counts: one search a message */
+    /* only the first call counts: one at a time */
     query: function () { try { return String(JSON.parse(args).query || ""); } catch (e) { return ""; } },
+    /* the page it wants to open, or "" when it asked for a search */
+    page: function () { try { return name === "read_page" ? String(JSON.parse(args).url || "") : ""; } catch (e) { return ""; } },
+    wantsPage: function () { return name === "read_page"; },
     pass: function (text) {
       buf += text;
       let out = "", nl;
@@ -234,7 +238,9 @@ function searchCalls() {
       list.forEach(function (t) {
         const at = t.index || 0;
         if (first === null) first = at;
-        if (at === first && t.function && typeof t.function.arguments === "string") args += t.function.arguments;
+        if (at !== first || !t.function) return;
+        if (typeof t.function.name === "string") name += t.function.name;
+        if (typeof t.function.arguments === "string") args += t.function.arguments;
       });
       return !hasAnswer({ content: c.delta.content });
     }
@@ -865,6 +871,21 @@ function limitError(plan) {
   };
 }
 
+/* Work on a person's own computer (desktop/lib/remote/agent.js) looks things
+   up and opens pages through here, not from inside their home network.
+   { look: { query } } -> { results }, { look: { url } } -> { page }.
+   Signed in, a few at a time, and nobody's model is asked: it costs nothing. */
+const looks = new Map();
+async function look(q, account, res, cors) {
+  const now = Date.now(), who = account.id || "local", mine = (looks.get(who) || []).filter(function (t) { return now - t < 60000; });
+  if (looks.size > 5000) looks.clear();
+  if (mine.length >= 30) { sendJSON(res, 429, { error: { message: "Too many pages at once. Try again in a minute.", code: "busy" } }, cors); return; }
+  looks.set(who, mine.concat(now));
+  if (typeof q.url === "string") sendJSON(res, 200, { page: await pages.readPage(q.url, { max: 20000 }) }, cors);
+  else if (typeof q.query === "string") sendJSON(res, 200, { results: await search.webSearch(search.cleanQuery(q.query)) }, cors);
+  else sendJSON(res, 400, { error: { message: "Give look.url or look.query." } }, cors);
+}
+
 /* opts.cors — optional Access-Control-Allow-Origin value. The Vercel
    functions serve the frontend same-origin and pass nothing; the local
    dev server enables "*" for tooling convenience.                     */
@@ -885,6 +906,7 @@ async function proxyChat(parsed, res, opts) {
   const who = await identify(auth);
   if (!who.ok) { sendJSON(res, who.status, { error: who.error }, cors); return; }
   const account = who.account;
+  if (parsed.look) { await look(parsed.look, account, res, cors); return; }
 
   /* own keys only: MODELS["toString"] is truthy */
   if (!Object.prototype.hasOwnProperty.call(MODELS, parsed.model)) {
@@ -1068,12 +1090,12 @@ function candidates(picked) {
 
 /* The first turn of a chat that may look something up. The small models
    answered "that doesn't exist" to a new product's name until told this. */
-function withSearchTool(payload) {
-  const messages = payload.messages.slice();
-  messages[0] = Object.assign({}, messages[0], { content: messages[0].content + " You have a web_search tool. If the message names a product, " +
+function withSearchTool(payload, tools) {
+  const messages = payload.messages.slice(), may = function (t) { return tools.indexOf(t) >= 0; };
+  messages[0] = Object.assign({}, messages[0], { content: messages[0].content + (may(pages.TOOL) ? " You have a read_page tool that opens a web address from this chat or from the search results. Never say you can't open links." : "") + (may(search.TOOL) ? " You have a web_search tool. If the message names a product, " +
     "company, person, film, song or event that you don't know well, call web_search before you answer: don't guess, don't say it doesn't exist, " +
-    "and don't offer to search. Don't call it for greetings, feelings, writing, maths or general knowledge." });
-  return Object.assign({}, payload, { messages: messages, tools: [search.TOOL], tool_choice: "auto" });
+    "and don't offer to search. Don't call it for greetings, feelings, writing, maths or general knowledge." : "") });
+  return Object.assign({}, payload, { messages: messages, tools: tools, tool_choice: "auto" });
 }
 
 /* models that refused the search tool: they are asked without it */
@@ -1257,6 +1279,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       res.write(sseStatus("searching_web"));
     }
     const results = await search.webSearch(query);
+    results.forEach(function (r) { const u = pages.readable(r.url); if (u) known.add(u.href); });
     let at = 0;
     while (at < payload.messages.length && payload.messages[at].role === "system") at++;
     payload.messages.splice(at, 0, { role: "system", content: formatSearchBlock(query, results, style) });
@@ -1276,11 +1299,47 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   const own = typeof parsed.search_query === "string" && parsed.search_query.trim() ? parsed.search_query : null;
   const query = parsed.web_search ? (own && search.isPersonal(own) ? "" : search.askedQuery(own ? said.slice(0, -1).concat(own) : said))
     : parsed.web_search === false || said.length === 0 || (parsed.chat_tools && ownStep) ? "" : search.autoQuery(said, { code: !!parsed.agent });
-  if (query) await lookUp(query);
+  /* a link they sent is opened before anything else; what the links are about
+     isn't looked up as well, unless the page wouldn't open */
+  const ordinary = !parsed.agent && !(parsed.chat_tools && ownStep) && parsed.read_pages !== false;
+  const opened = new Set(), known = new Set();
+  let room = 24000;
+  async function open(url) {
+    opened.add(url);
+    if (payload.stream) {
+      if (!res.headersSent) res.writeHead(200, sseHeaders(cors));
+      res.write("data: " + JSON.stringify({ lumina_status: "reading_page", url: url }) + "\n\n");
+    }
+    const page = await pages.readPage(url, { signal: signal, max: Math.min(14000, Math.max(3000, room)) });
+    if (page.ok) { room -= page.text.length; page.links.forEach(function (l) { known.add(l.url); }); }
+    note(pages.block(page, style));
+    if (payload.stream) res.write("data: " + JSON.stringify({ lumina_status: "page_done", url: page.url, title: page.ok ? page.title.slice(0, 160) : "", error: page.ok ? undefined : page.why }) + "\n\n");
+    return page;
+  }
+  function note(text) {
+    let at = 0;
+    while (at < payload.messages.length && payload.messages[at].role === "system") at++;
+    payload.messages.splice(at, 0, { role: "system", content: text });
+  }
+  const sent = ordinary && said.length && !vision ? pages.linksIn(said[said.length - 1]).slice(0, 3) : [];
+  let read = 0;
+  for (const url of sent) { const p = await open(url); if (p.ok) read++; else if (sent.length === 1 && parsed.web_search !== false && pages.wordsOf(url).indexOf(" ") > 0) await lookUp(pages.wordsOf(url)); }
+  if (query && !read && !looked) await lookUp(query);
+  /* The addresses the model may open by itself: ones already in front of it.
+     It can't write a new one, so nothing it knows can leave in an address.
+     One in its own earlier messages counts only when they ask to open it. */
+  if (ordinary) rawMessages.forEach(function (m) {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) return;
+    if (m.role === "assistant" && !/open|read|link|page|site|article|visit|click|summar|เปิด|อ่าน|ลิงก์|ลิ้งก์|ลิงค์|หน้า|เว็บ|บทความ|สรุป/i.test(said[said.length - 1] || "")) return;
+    pages.linksIn(Array.isArray(m.content) ? m.content.map(function (p) { return p && p.text || ""; }).join(" ") : m.content).forEach(function (u) { known.add(u); });
+  });
   /* What the words alone don't show, the model can ask for: it gets a search
      tool, and one more turn when it uses it. Only for streamed chats with no
      tools of their own. LUMINA_SEARCH_TOOL=0 turns this off. */
-  const mayAsk = !looked && payload.stream && !vision && !parsed.agent && !payload.tools && parsed.web_search !== false && process.env.LUMINA_SEARCH_TOOL !== "0";
+  const mayAsk = payload.stream && !vision && !parsed.agent && !payload.tools && process.env.LUMINA_SEARCH_TOOL !== "0" ? function () {
+    return [!looked && !read && parsed.web_search !== false ? search.TOOL : null, ordinary && opened.size < 4 && Array.from(known).some(function (u) { return !opened.has(u); }) ? pages.TOOL : null].filter(Boolean);
+  } : function () { return []; };
+  const isOurs = function (p) { return p.tools && (p.tools[0] === search.TOOL || p.tools[0] === pages.TOOL); };
 
   /* one model's try at `body`, with its own way of being told how much to
      think. Something it doesn't take (tools, thinking) is left out and asked
@@ -1289,7 +1348,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   function askWith(body, textTools) {
     return async function (model, sig) {
       let p = Object.assign({}, body, { model: model });
-      if (p.tools && p.tools[0] === search.TOOL && noTools.has(model)) { delete p.tools; delete p.tool_choice; }
+      if (isOurs(p) && noTools.has(model)) { delete p.tools; delete p.tool_choice; }
       let extras = thinkingFields(model, level);
       if (extras.chat_template_kwargs) delete p.reasoning_effort;
       const call = function () {
@@ -1309,7 +1368,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
         if ((extras.chat_template_kwargs || extras.reasoning_effort || p.reasoning_effort) && /reasoning|effort|thinking|template/i.test(txt)) {
           extras = {};
           delete p.reasoning_effort;
-        } else if (p.tools && p.tools[0] === search.TOOL && /tool|function/i.test(txt)) {
+        } else if (isOurs(p) && /tool|function/i.test(txt)) {
           noTools.add(model);
           p = Object.assign({}, p);
           delete p.tools;
@@ -1358,9 +1417,10 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   }
 
   let upstream;
+  const offered = mayAsk();
   try {
     const got = await firstToAnswer(vision ? [payload.model] : candidates(picked), payload.stream, signal,
-      askWith(mayAsk ? withSearchTool(payload) : payload), passed("chat:upstream "));
+      askWith(offered.length ? withSearchTool(payload, offered) : payload), passed("chat:upstream "));
     payload.model = got.model;
     upstream = got.res;
     /* every model we tried said no: say which, so the logs show why the
@@ -1439,15 +1499,24 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   /* tokens reach the browser as the model writes them; the stream is
      watched so a reply that breaks before its first answer token is
      refunded, and the refund is done before the response ends */
-  const calls = mayAsk ? searchCalls() : null;
+  let calls = offered.length ? searchCalls() : null;
   let out = await pumpStream(upstream.body, res, upstreamIdleMs(), calls);
-  if (calls && calls.asked && out.end === "done") {
-    /* it wants to look something up: do that, then let it answer */
+  /* it wants to look something up or open a page: do that, then let it go on.
+     A search, the page it found and one more, at most; then it has to answer. */
+  for (let turn = 1; calls && calls.asked && out.end === "done" && turn <= 4; turn++) {
     try {
-      await lookUp(search.cleanQuery(calls.query()) || search.askedQuery(said));
-      const got = await firstToAnswer(candidates(picked), true, signal, askWith(payload), passed("chat:searched "));
+      let enough = false;
+      if (calls.wantsPage()) {
+        const u = pages.readable(calls.page());
+        if (u && known.has(u.href) && !opened.has(u.href)) await open(u.href);
+        else { enough = true; note("That address wasn't opened: only ones from the chat, the search results or a page you opened can be. Answer with what you have, and never describe a page you haven't read."); }
+      } else if (looked) enough = true;
+      else await lookUp(search.cleanQuery(calls.query()) || search.askedQuery(said));
+      const more = turn < 4 && !enough ? mayAsk() : [];
+      calls = more.length ? searchCalls() : null;
+      const got = await firstToAnswer(candidates(picked), true, signal, askWith(more.length ? withSearchTool(payload, more) : payload), passed("chat:searched "));
       payload.model = got.model;
-      const next = got.res.ok && got.res.body ? await pumpStream(got.res.body, res, upstreamIdleMs()) : { end: "broken", answered: false };
+      const next = got.res.ok && got.res.body ? await pumpStream(got.res.body, res, upstreamIdleMs(), calls) : { end: "broken", answered: false };
       out = { end: next.end, answered: out.answered || next.answered };
     } catch (e) { out = { end: "broken", answered: out.answered }; }
   }

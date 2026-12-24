@@ -914,6 +914,7 @@
         },
         onStatus: function (s, raw) {
           if (s === "searching_web") aiMsg.statusText = "Searching the web…";
+          if (s === "reading_page") aiMsg.statusText = "Reading the page…";
           else if (s === "connectors") aiMsg.statusText = "Checking your connectors…";
           else if (s === "tool") {
             aiMsg.statusText = "Using " + String((raw && raw.tool) || "a connector").slice(0, 80) + "…";
