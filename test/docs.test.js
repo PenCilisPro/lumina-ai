@@ -146,7 +146,7 @@ test("the iPhone app carries the same files", function (t) {
   /* .txt, or Xcode would try to compile them. After a change: cp js/<name>.js to ios-bot/LuminaBot/Resources/<name>.js.txt */
   files.forEach(function (f) { assert.strictEqual(fs.readFileSync(path.join(dir, f + ".txt"), "utf8"), fs.readFileSync(path.join(__dirname, "../js", f), "utf8"), f); });
   /* and they run with nothing but the language itself, set up as DocsJS.swift does */
-  const swift = fs.readFileSync(path.join(dir, "../Core/DocsJS.swift"), "utf8"), part = function (n) { return new RegExp("static let " + n + ' = """\n([\\s\\S]*?)\n\\s*"""').exec(swift)[1].replace(/\\\\/g, "\\"); };
+  const swift = fs.readFileSync(path.join(dir, "../Core/DocsJS.swift"), "utf8").replace(/\r/g, ""), part = function (n) { return new RegExp("static let " + n + ' = """\n([\\s\\S]*?)\n\\s*"""').exec(swift)[1].replace(/\\\\/g, "\\"); };
   const c = require("vm").createContext({}), run = function (s) { return require("vm").runInContext(s, c); };
   run(part("setup"));
   files.forEach(function (f) { run(fs.readFileSync(path.join(dir, f + ".txt"), "utf8")); });
