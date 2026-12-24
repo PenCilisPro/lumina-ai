@@ -543,6 +543,7 @@ struct CodeView: View {
             if canSend || code.generating || attachBusy {
                 SendButton(canSend: canSend, isStreaming: code.generating, onSend: submit, onStop: { code.stop() })
                     .scaleEffect(0.85)
+                .offset(y: 3)   // level with the + button
             } else {
                 Button(action: startCall) {
                     Icon("waveform", size: 20)
@@ -553,6 +554,7 @@ struct CodeView: View {
                 }
                 .buttonStyle(.plain)
                 .scaleEffect(0.85)
+                .offset(y: 3)   // level with the + button
                 .accessibilityLabel(Text("Talk to Lumina Code"))
             }
         }
