@@ -77,6 +77,5 @@ test("every companion is told how, in the same words as on the iPhone", function
   assert.ok(C.groupRequest(c, g).system.includes(F.PROMPT));
   assert.ok(!C.groupRequest(c, Object.assign({ makesFiles: false }, g)).system.includes(F.PROMPT), "one of them makes it, not all");
   const swift = /static let prompt = """\n([\s\S]*?)\n\s*"""/.exec(read("ios-bot/LuminaBot/Core/FileBlocks.swift"))[1].replace(/^ {8}/gm, "");
-  if (!/\.docx for a Word document/.test(swift)) return t.skip("the iPhone app comes next");
   assert.strictEqual(swift, F.PROMPT);
 });

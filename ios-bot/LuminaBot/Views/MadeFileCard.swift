@@ -18,10 +18,10 @@ struct MadeFileCard: View {
             Button(action: open) {
                 HStack(spacing: 12) {
                     Image(systemName: icon)
-                        .font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(Theme.accent)
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.white)
                         .frame(width: 42, height: 42)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.accent.opacity(0.14)))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: file.name)
                             .font(.system(size: 15, weight: .semibold))
@@ -31,6 +31,11 @@ struct MadeFileCard: View {
                         Text(verbatim: file.meta)
                             .font(.system(size: 13))
                             .foregroundStyle(Theme.muted)
+                        if let n = file.info?.problems?.count {
+                            Text(n == 1 ? "1 formula to check" : "\(n) formulas to check")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.danger)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -58,7 +63,7 @@ struct MadeFileCard: View {
         .quickLookPreview($preview)
         .sheet(isPresented: $reading) { MadeFileReader(file: file, url: url).themedSheet() }
         .task(id: file.id) {
-            url = file.url()
+            url = await file.url()
             // Screenshot mode: the file opened, as a tap would.
             guard DemoMode.screen.hasPrefix("file-open"), file.id == DemoMode.openFile else { return }
             try? await Task.sleep(for: .seconds(1))
@@ -67,26 +72,41 @@ struct MadeFileCard: View {
     }
 
     private func open() {
-        url = file.url()
-        if file.kind == .pdf { preview = url } else { reading = true }
+        guard file.kind == .pdf else { reading = true; return }
+        Task {
+            url = await file.url()
+            preview = url
+        }
     }
 
     private var icon: String {
         switch file.ext {
-        case "pdf": return "doc.richtext"
-        case "csv", "tsv": return "tablecells"
+        case "pdf", "docx": return "doc.text.fill"
+        case "xlsx", "csv", "tsv": return "tablecells.fill"
+        case "pptx": return "rectangle.on.rectangle.angled.fill"
         case "html", "htm": return "globe"
-        case "txt", "md", "markdown", "log": return "doc.text"
+        case "txt", "md", "markdown", "log": return "doc.plaintext.fill"
         default: return "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    /// The colors people know these by, the same as on the website.
+    private var color: Color {
+        switch file.ext {
+        case "docx": return Color(red: 0.169, green: 0.424, blue: 0.690)
+        case "xlsx", "csv", "tsv": return Color(red: 0.114, green: 0.498, blue: 0.306)
+        case "pptx": return Color(red: 0.761, green: 0.341, blue: 0.102)
+        case "pdf": return Color(red: 0.773, green: 0.188, blue: 0.188)
+        default: return Color(red: 0.392, green: 0.455, blue: 0.545)
         }
     }
 }
 
-/// Spreadsheets, text, code and web pages. A web page runs shut in: what a model wrote can
+/// Word, Excel and PowerPoint as they look, spreadsheets, text, code and web pages. A web page runs shut in: what a model wrote can
 /// use its own styles and scripts, but can't load or send anything.
 struct MadeFileReader: View {
     let file: MadeFile
-    let url: URL?
+    @State var url: URL?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -94,6 +114,19 @@ struct MadeFileReader: View {
             Group {
                 if ["html", "htm"].contains(file.ext) {
                     ClosedWebPage(html: file.source).ignoresSafeArea(edges: .bottom)
+                } else if file.kind == .office, let html = file.html {
+                    VStack(spacing: 0) {
+                        if let bad = file.info?.problems {
+                            Text(verbatim: bad.joined(separator: "\n"))
+                                .font(.system(size: 13))
+                                .foregroundStyle(Theme.danger)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                        }
+                        ClosedWebPage(html: html)
+                    }
+                    .background(Theme.background)
+                    .ignoresSafeArea(edges: .bottom)
                 } else if ["csv", "tsv"].contains(file.ext) {
                     CSVTable(file: file)
                 } else {
@@ -108,6 +141,7 @@ struct MadeFileReader: View {
                     .background(Theme.background)
                 }
             }
+            .task { if url == nil { url = await file.url() } }
             .navigationTitle(Text(verbatim: file.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
