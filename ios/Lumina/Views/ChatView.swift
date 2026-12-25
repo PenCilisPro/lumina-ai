@@ -138,7 +138,10 @@ struct ChatView: View {
     /// makes it taller, so the chat follows.
     private func thingsShown(_ conv: Conversation) -> Int {
         let last = conv.messages.last
-        return (last?.steps?.count ?? 0) + (last?.made?.count ?? 0) + (store.pendingCommand == nil ? 0 : 1)
+        let steps: Int = last?.steps?.count ?? 0
+        let made: Int = last?.made?.count ?? 0
+        let waiting: Int = store.pendingCommand == nil ? 0 : 1
+        return steps + made + waiting
     }
 
     private func isAfterEdit(_ m: ChatMessage, in conv: Conversation) -> Bool {
@@ -393,9 +396,10 @@ struct FlowLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
+        let heights: CGFloat = rows.reduce(CGFloat(0)) { $0 + $1.height }
+        let gaps: CGFloat = spacing * CGFloat(max(0, rows.count - 1))
+        let widest: CGFloat = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? widest, height: heights + gaps)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

@@ -197,9 +197,12 @@ struct EffortSlider: View {
     private var knob: some View {
         TimelineView(.animation(paused: !isMax || reduceMotion)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
-            let glow = isMax && !reduceMotion ? 0.06 * (1 - cos(2 * .pi * t / 1.8)) : 0
+            let turn: Double = 2 * Double.pi * t / 1.8
+            let glow: Double = isMax && !reduceMotion ? 0.06 * (1 - cos(turn)) : 0
+            let knobWidth: CGFloat = dragging ? h + 10 : h - 6
+            let knobHeight: CGFloat = dragging ? h + 4 : h - 6
             KnobGlass(lifted: dragging)
-                .frame(width: dragging ? h + 10 : h - 6, height: dragging ? h + 4 : h - 6)
+                .frame(width: knobWidth, height: knobHeight)
                 .overlay {
                     if isMax {
                         Capsule()
