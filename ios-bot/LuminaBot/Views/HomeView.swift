@@ -1507,6 +1507,7 @@ struct ProposalCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: proposal.detail ?? String(localized: "That didn't work."))
                         .font(.system(size: 13))
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Theme.danger)
                     HStack(spacing: 8) {
                         Button(String(localized: "Try again")) { onAnswer(true) }

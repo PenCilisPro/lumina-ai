@@ -20,11 +20,11 @@ struct ContactMatches: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let problem {
-                Text(verbatim: problem).font(.system(size: 14)).foregroundStyle(Theme.textSecondary)
+                Text(verbatim: problem).font(.system(size: 14)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
             } else if let found {
                 if found.people.isEmpty {
                     Text("No one called “\(name)” in your contacts.")
-                        .font(.system(size: 14)).foregroundStyle(Theme.textSecondary)
+                        .font(.system(size: 14)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(found.people.prefix(Self.most)) { p in
                     Button { open = p } label: { PersonRow(person: p) }.buttonStyle(PressableStyle())
@@ -38,7 +38,7 @@ struct ContactMatches: View {
             }
             if limited {
                 Text("Lumina Bot only sees the contacts you picked.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    .font(.system(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 Button("Pick more") { picking = true }.buttonStyle(GhostButtonStyle())
             }
         }
@@ -143,7 +143,7 @@ struct TextStart: View {
                     Button { open(p.phones.first?.value) } label: { PersonRow(person: p) }.buttonStyle(PressableStyle())
                 }
             }
-            if let note { Text(verbatim: note).font(.system(size: 13)).foregroundStyle(Theme.textSecondary) }
+            if let note { Text(verbatim: note).font(.system(size: 13)).foregroundStyle(Theme.textSecondary).fixedSize(horizontal: false, vertical: true) }
             HStack(spacing: 8) {
                 if choices.isEmpty {
                     Button(proposal.action) { Task { await start() } }

@@ -53,7 +53,7 @@ shot() { # theme screen [more launch arguments]
 # Contacts, texts and directions (Dec 25): the checks, and the cards in
 # English and Thai. The person added here is made up.
 phone_tools() {
-  local out="$OUT/phone-tools" theme screen
+  local out="$OUT/phone-tools" theme screen lang
   mkdir -p "$out"
   printf 'BEGIN:VCARD\nVERSION:3.0\nN:;พี่ใหม่;;;\nFN:พี่ใหม่\nTEL;TYPE=CELL:(212) 555-0155\nEND:VCARD\n' > "$out/one.vcf"
   xcrun simctl addmedia "$UDID" "$out/one.vcf" && sleep 5
@@ -67,12 +67,18 @@ phone_tools() {
       shot "$theme" "$screen-thai" -AppleLanguages "(th)" -AppleLocale th_TH
     done
   done
+  # What the card says when you didn't allow contacts.
+  xcrun simctl privacy "$UDID" revoke contacts "$BUNDLE_ID"
+  for lang in en th; do
+    shot light phone-live-contact -AppleLanguages "($lang)"
+    mv "$OUT/phone-live-contact-light.png" "$out/phone-denied-$lang.png"
+  done
   mv "$OUT"/phone-*.png "$out/"
   grep -q "SELFTEST PASS" "$out/selftest.txt"
 }
 
 # The real things behind those cards, only when asked for (ONLY="phone-live"):
-# iOS's contact card, Maps, a no, some contacts only, and iOS's question. The
+# iOS's contact card, Maps, some contacts only, and iOS's question. The
 # question comes last: it stays on the screen until the Simulator restarts,
 # and it follows the Simulator's language, not the app's.
 phone_live() {
@@ -89,8 +95,6 @@ phone_live() {
   xcrun simctl location "$UDID" set 13.7650,100.5381 || true
   shot light phone-live-directions
   xcrun simctl terminate "$UDID" com.apple.Maps 2>/dev/null || true
-  xcrun simctl privacy "$UDID" revoke contacts "$BUNDLE_ID"
-  for lang in en th; do live "phone-denied-$lang" -AppleLanguages "($lang)"; done
   xcrun simctl privacy "$UDID" grant contacts-limited "$BUNDLE_ID" && live phone-limited-en || true
   for lang in en th; do
     if [ "$lang" = th ]; then
