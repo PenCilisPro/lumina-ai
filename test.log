@@ -1,0 +1,377 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testPhotos" "-only-testing:Check/Check/testCamera" "-only-testing:Check/Check/testCode" "-only-testing:Check/Check/testLooks"
+
+2026-12-25 20:08:47.710490+0000 Check-Runner[33935:89206] [Default] Running tests...
+2026-12-25 20:08:49.016547+0000 Check-Runner[33935:94624] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-25 20:08:49.171069+0000 Check-Runner[33935:94650] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 20:09:48.571.
+Test Suite 'Check.xctest' started at 2026-12-25 20:09:48.573.
+Test Suite 'Check' started at 2026-12-25 20:09:48.574.
+Test Case '-[Check.Check testCamera]' started.
+    t =     0.01s Start Test at 2026-12-25 20:09:48.580
+    t =     2.56s Set Up
+    t =     2.59s Open com.example.lumina
+    t =     2.59s     Launch com.example.lumina
+    t =    18.49s         Setting up automation session
+    t =    18.76s         Wait for com.example.lumina to idle
+    t =    42.50s Tap Button (First Match)
+    t =    42.51s     Wait for com.example.lumina to idle
+    t =    42.52s     Find the Button (First Match)
+    t =    43.73s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    44.76s     Synthesize event
+    t =    45.25s     Wait for com.example.lumina to idle
+    t =    48.47s Tap Button (First Match)
+    t =    48.47s     Wait for com.example.lumina to idle
+    t =    48.70s     Find the Button (First Match)
+    t =    49.75s     Check for interrupting elements affecting "Camera" Button
+    t =    52.19s     Synthesize event
+    t =    52.57s     Wait for com.example.lumina to idle
+    t =    61.40s Checking existence of `"Take photo" Button`
+CHECK ok    the camera opens in the panel
+    t =    62.54s Tap "Take photo" Button
+    t =    62.54s     Wait for com.example.lumina to idle
+    t =    62.56s     Find the "Take photo" Button
+    t =    63.38s     Check for interrupting elements affecting "Take photo" Button
+    t =    64.24s     Synthesize event
+    t =    64.58s     Wait for com.example.lumina to idle
+    t =    68.74s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    87.27s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    a photo joins the message
+    t =    88.01s Tap "Take photo" Button
+    t =    88.01s     Wait for com.example.lumina to idle
+    t =    88.02s     Find the "Take photo" Button
+    t =    88.58s     Check for interrupting elements affecting "Take photo" Button
+    t =    89.41s     Synthesize event
+    t =    89.76s     Wait for com.example.lumina to idle
+    t =    93.84s Tap "Take photo" Button
+    t =    93.84s     Wait for com.example.lumina to idle
+    t =    93.85s     Find the "Take photo" Button
+    t =    94.77s     Check for interrupting elements affecting "Take photo" Button
+    t =    95.43s     Synthesize event
+    t =    95.82s     Wait for com.example.lumina to idle
+    t =    99.88s Tap "Take photo" Button
+    t =    99.88s     Wait for com.example.lumina to idle
+    t =    99.89s     Find the "Take photo" Button
+    t =   100.65s     Check for interrupting elements affecting "Take photo" Button
+    t =   101.45s     Synthesize event
+    t =   101.79s     Wait for com.example.lumina to idle
+    t =   105.89s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   107.06s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    up to four
+    t =   108.01s Find the "Take photo" Button
+CHECK ok    then the button rests
+    t =   109.28s Tap "Remove" Button
+    t =   109.28s     Wait for com.example.lumina to idle
+    t =   109.29s     Find the "Remove" Button
+    t =   110.05s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =   110.82s     Synthesize event
+    t =   111.19s     Wait for com.example.lumina to idle
+    t =   114.28s Find the "Take photo" Button
+    t =   114.90s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   115.77s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    removing one frees it
+    t =   116.67s Tap Button (First Match)
+    t =   116.68s     Wait for com.example.lumina to idle
+    t =   116.69s     Find the Button (First Match)
+    t =   117.19s     Check for interrupting elements affecting "Close" Button
+    t =   117.90s     Synthesize event
+    t =   118.24s     Wait for com.example.lumina to idle
+    t =   122.88s Checking existence of `"Take photo" Button`
+CHECK ok    + closes the panel
+    t =   124.58s Tear Down
+Test Case '-[Check.Check testCamera]' passed (132.528 seconds).
+Test Case '-[Check.Check testCode]' started.
+    t =     0.00s Start Test at 2026-12-25 20:12:01.110
+    t =     0.04s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.05s         Terminate com.example.lumina:36515
+    t =     5.35s         Setting up automation session
+    t =    12.83s         Wait for com.example.lumina to idle
+    t =    33.55s Get all elements bound by index for: Elements matching predicate 'label == "Add photos and files"'
+    t =    35.11s Find the Button (Element at index 0)
+    t =    36.20s Find the Button (Element at index 1)
+    t =    37.20s Tap "Add photos and files" Button
+    t =    37.20s     Wait for com.example.lumina to idle
+    t =    37.21s     Find the "Add photos and files" Button
+    t =    38.01s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    38.64s     Synthesize event
+    t =    38.99s     Wait for com.example.lumina to idle
+    t =    44.83s Get all elements bound by index for: Elements matching predicate 'label == "Photos"'
+    t =    45.37s Find the Button (Element at index 0)
+    t =    46.21s Tap "Photos" Button
+    t =    46.21s     Wait for com.example.lumina to idle
+    t =    46.22s     Find the "Photos" Button
+    t =    46.95s     Check for interrupting elements affecting "Photos" Button
+    t =    47.51s     Synthesize event
+    t =    47.87s     Wait for com.example.lumina to idle
+    t =    60.12s Checking existence of `"All photos" Button`
+CHECK ok    the panel opens in Code
+    t =    61.25s Tear Down
+Test Case '-[Check.Check testCode]' passed (69.544 seconds).
+Test Case '-[Check.Check testLooks]' started.
+    t =     0.00s Start Test at 2026-12-25 20:13:10.656
+    t =     0.03s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.04s         Terminate com.example.lumina:39194
+    t =    10.88s         Setting up automation session
+    t =    14.99s         Wait for com.example.lumina to idle
+    t =    31.99s Tap Button (First Match)
+    t =    31.99s     Wait for com.example.lumina to idle
+    t =    32.00s     Find the Button (First Match)
+    t =    32.48s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    33.26s     Synthesize event
+    t =    33.60s     Wait for com.example.lumina to idle
+    t =    36.67s Tap Button (First Match)
+    t =    36.67s     Wait for com.example.lumina to idle
+    t =    36.68s     Find the Button (First Match)
+    t =    37.16s     Check for interrupting elements affecting "Photos" Button
+    t =    38.10s     Synthesize event
+    t =    38.44s     Wait for com.example.lumina to idle
+    t =    51.82s Tap Button (First Match)
+    t =    51.83s     Wait for com.example.lumina to idle
+    t =    51.84s     Find the Button (First Match)
+    t =    52.90s     Check for interrupting elements affecting "Close" Button
+    t =    55.28s     Synthesize event
+    t =    56.68s     Wait for com.example.lumina to idle
+    t =    60.10s Tap Button (First Match)
+    t =    60.10s     Wait for com.example.lumina to idle
+    t =    60.11s     Find the Button (First Match)
+    t =    60.68s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    61.24s     Synthesize event
+    t =    61.59s     Wait for com.example.lumina to idle
+    t =    64.63s Tap Button (First Match)
+    t =    64.63s     Wait for com.example.lumina to idle
+    t =    64.64s     Find the Button (First Match)
+    t =    65.14s     Check for interrupting elements affecting "Camera" Button
+    t =    65.80s     Synthesize event
+    t =    66.15s     Wait for com.example.lumina to idle
+    t =    78.18s Open com.example.lumina
+    t =    78.19s     Launch com.example.lumina
+    t =    78.19s         Terminate com.example.lumina:41351
+    t =    84.32s         Setting up automation session
+    t =    89.80s         Wait for com.example.lumina to idle
+    t =   110.26s Tap Button (First Match)
+    t =   110.26s     Wait for com.example.lumina to idle
+    t =   110.27s     Find the Button (First Match)
+    t =   111.30s     Check for interrupting elements affecting "เพิ่มรูปภาพและไฟล์" Button
+    t =   112.59s     Synthesize event
+    t =   112.95s     Wait for com.example.lumina to idle
+    t =   116.84s Tap Button (First Match)
+    t =   116.85s     Wait for com.example.lumina to idle
+    t =   116.86s     Find the Button (First Match)
+    t =   117.67s     Check for interrupting elements affecting "รูปภาพ" Button
+    t =   118.74s     Synthesize event
+    t =   119.10s     Wait for com.example.lumina to idle
+    t =   132.92s Open com.example.lumina
+    t =   132.92s     Launch com.example.lumina
+    t =   132.92s         Terminate com.example.lumina:43417
+    t =   135.20s         Setting up automation session
+    t =   140.31s         Wait for com.example.lumina to idle
+    t =   158.31s Tap Button (First Match)
+    t =   158.31s     Wait for com.example.lumina to idle
+    t =   158.32s     Find the Button (First Match)
+    t =   159.31s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   160.26s     Synthesize event
+    t =   160.61s     Wait for com.example.lumina to idle
+    t =   163.70s Tap Button (First Match)
+    t =   163.70s     Wait for com.example.lumina to idle
+    t =   163.71s     Find the Button (First Match)
+    t =   164.36s     Check for interrupting elements affecting "Camera" Button
+    t =   165.11s     Synthesize event
+    t =   165.47s     Wait for com.example.lumina to idle
+    t =   172.47s Open com.example.lumina
+    t =   172.47s     Launch com.example.lumina
+    t =   172.47s         Terminate com.example.lumina:45038
+    t =   175.73s         Setting up automation session
+    t =   180.55s         Wait for com.example.lumina to idle
+    t =   198.04s Tap Button (First Match)
+    t =   198.04s     Wait for com.example.lumina to idle
+    t =   198.05s     Find the Button (First Match)
+    t =   198.72s     Check for interrupting elements affecting "เพิ่มรูปภาพและไฟล์" Button
+    t =   199.55s     Synthesize event
+    t =   199.88s     Wait for com.example.lumina to idle
+    t =   203.02s Tap Button (First Match)
+    t =   203.03s     Wait for com.example.lumina to idle
+    t =   203.04s     Find the Button (First Match)
+    t =   203.65s     Check for interrupting elements affecting "กล้อง" Button
+    t =   204.63s     Synthesize event
+    t =   204.99s     Wait for com.example.lumina to idle
+    t =   212.15s Tear Down
+Test Case '-[Check.Check testLooks]' passed (217.222 seconds).
+Test Case '-[Check.Check testPhotos]' started.
+    t =     0.00s Start Test at 2026-12-25 20:16:47.880
+    t =     0.03s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.04s         Terminate com.example.lumina:46490
+    t =     3.00s         Setting up automation session
+    t =     7.50s         Wait for com.example.lumina to idle
+    t =    26.69s Checking existence of `TextView (First Match)`
+    t =    28.16s Find the TextField (First Match)
+    t =    28.39s Tap Button (First Match)
+    t =    28.39s     Wait for com.example.lumina to idle
+    t =    28.44s     Find the Button (First Match)
+    t =    29.13s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    29.84s     Synthesize event
+    t =    30.19s     Wait for com.example.lumina to idle
+    t =    34.19s Tap Button (First Match)
+    t =    34.19s     Wait for com.example.lumina to idle
+    t =    34.20s     Find the Button (First Match)
+    t =    34.64s     Check for interrupting elements affecting "Photos" Button
+    t =    35.77s     Synthesize event
+    t =    36.13s     Wait for com.example.lumina to idle
+    t =    36.65s Waiting 15.0s for "All photos" Button to exist
+    t =    37.65s     Checking `Expect predicate `existsNoRetry == 1` for object "All photos" Button`
+    t =    37.65s         Checking existence of `"All photos" Button`
+CHECK ok    the panel opens
+    t =    48.55s Requesting snapshot of accessibility hierarchy for app with pid 48459
+    t =    59.41s Requesting snapshot of accessibility hierarchy for app with pid 48459
+    t =    62.44s Checking existence of `TextView (First Match)`
+    t =    63.99s Find the TextView (First Match)
+    t =    65.47s Find the Application 'com.example.lumina'
+    t =    66.68s Find the "All photos" Button
+CHECK message box (-246.0, 267.0, 228.0, 22.0) -> (50.0, 649.3333333333334, 302.0, 62.33333333333326), screen (0.0, 0.0, 402.0, 874.0), all photos (334.0, 808.0, 44.0, 44.0)
+CHECK FAIL  the chat stays and the message box moves up  got: (50.0, 649.3333333333334, 302.0, 62.33333333333326)
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:15: error: -[Check.Check testPhotos] : failed - the chat stays and the message box moves up
+    t =    69.00s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    70.69s Find the Image (Element at index 0)
+    t =    72.04s Find the "PXGGridLayout-Info" Image
+    t =    73.44s Find the Image (Element at index 1)
+    t =    74.67s Find the "PXGGridLayout-Info" Image
+    t =    76.26s Find the Image (Element at index 2)
+    t =    77.58s Find the "PXGGridLayout-Info" Image
+    t =    78.96s Find the Image (Element at index 3)
+    t =    80.49s Find the "PXGGridLayout-Info" Image
+    t =    81.90s Find the Image (Element at index 4)
+    t =    83.28s Find the "PXGGridLayout-Info" Image
+    t =    84.78s Find the Image (Element at index 5)
+    t =    86.49s Find the "PXGGridLayout-Info" Image
+    t =    87.93s Find the "PXGGridLayout-Info" Image
+    t =    89.44s Find the "PXGGridLayout-Info" Image
+    t =    90.91s Find the "PXGGridLayout-Info" Image
+    t =    92.35s Find the "PXGGridLayout-Info" Image
+    t =    93.65s Find the "PXGGridLayout-Info" Image
+    t =    94.77s Find the "PXGGridLayout-Info" Image
+    t =    96.18s Find the "PXGGridLayout-Info" Image
+    t =    97.57s Find the "PXGGridLayout-Info" Image
+    t =    98.95s Find the "PXGGridLayout-Info" Image
+    t =   100.20s Find the "PXGGridLayout-Info" Image
+    t =   101.34s Find the "PXGGridLayout-Info" Image
+    t =   102.57s Find the "PXGGridLayout-Info" Image
+CHECK photos found: 6 ["Photo, March 30, 2018, 7:14 PM (10.000000423855255, 530.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, August 08, 2012, 9:55 PM (137.88888931274414, 530.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, August 08, 2012, 9:29 PM (265.77777820163305, 530.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, August 08, 2012, 6:52 PM (10.000000423855255, 658.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, March 13, 2011, 12:17 AM (137.88888931274414, 658.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, October 09, 2009, 9:09 PM (265.77777820163305, 658.9999987284342, 126.22222137451172, 126.33333587646484)"]
+    t =   103.98s Tap "PXGGridLayout-Info" Image
+    t =   103.98s     Wait for com.example.lumina to idle
+    t =   103.99s     Find the "PXGGridLayout-Info" Image
+    t =   105.59s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   106.66s     Synthesize event
+    t =   106.80s         Scroll element to visible
+    t =   106.81s         Find the "PXGGridLayout-Info" Image
+    t =   108.56s         Computed hit point {-1, -1} after scrolling to visible
+    t =   108.57s         Failed: Not hittable: Image, {{10.0, 531.0}, {126.2, 126.3}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   109.58s     Retrying `Tap "PXGGridLayout-Info" Image` (attempt #2)
+    t =   109.58s         Wait for com.example.lumina to idle
+    t =   109.60s         Find the "PXGGridLayout-Info" Image
+    t =   110.75s         Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   111.70s         Synthesize event
+    t =   111.80s             Scroll element to visible
+    t =   111.80s             Find the "PXGGridLayout-Info" Image
+    t =   113.03s             Computed hit point {-1, -1} after scrolling to visible
+    t =   113.03s             Failed: Not hittable: Image, {{10.0, 531.0}, {126.2, 126.3}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   114.04s     Retrying `Tap "PXGGridLayout-Info" Image` (attempt #3)
+    t =   114.04s         Wait for com.example.lumina to idle
+    t =   114.05s         Find the "PXGGridLayout-Info" Image
+    t =   115.26s         Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   116.31s         Synthesize event
+    t =   116.43s             Scroll element to visible
+    t =   116.44s             Find the "PXGGridLayout-Info" Image
+    t =   117.93s             Computed hit point {-1, -1} after scrolling to visible
+    t =   117.94s             Failed: Not hittable: Image, {{10.0, 531.0}, {126.2, 126.3}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   117.95s Requesting snapshot of accessibility hierarchy for app with pid 48459
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:61: error: -[Check.Check testPhotos] : Failed to not hittable: Image, {{10.0, 531.0}, {126.2, 126.3}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   120.24s Tear Down
+Test Case '-[Check.Check testPhotos]' failed (120.739 seconds).
+Test Suite 'Check' failed at 2026-12-25 20:18:48.619.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 540.034 (540.046) seconds
+Test Suite 'Check.xctest' failed at 2026-12-25 20:18:48.621.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 540.034 (540.048) seconds
+Test Suite 'Selected tests' failed at 2026-12-25 20:18:48.622.
+	 Executed 4 tests, with 2 failures (0 unexpected) in 540.034 (540.051) seconds
+2026-12-25 20:20:16.261 xcodebuild[32100:84437] [MT] IDETestOperationsObserverDebug: 791.225 elapsed -- Testing started completed.
+2026-12-25 20:20:16.261 xcodebuild[32100:84437] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 20:20:16.261 xcodebuild[32100:84437] [MT] IDETestOperationsObserverDebug: 791.225 sec, +791.225 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_20-06-53-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testMoves"
+
+2026-12-25 20:20:49.951682+0000 Check-Runner[58002:148728] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 20:20:52.565.
+Test Suite 'Check.xctest' started at 2026-12-25 20:20:52.571.
+Test Suite 'Check' started at 2026-12-25 20:20:52.576.
+Test Case '-[Check.Check testMoves]' started.
+    t =     0.00s Start Test at 2026-12-25 20:20:52.593
+    t =     0.03s Set Up
+    t =     0.25s Open com.example.lumina
+    t =     0.25s     Launch com.example.lumina
+    t =     0.26s         Terminate com.example.lumina:48459
+    t =     9.80s         Setting up automation session
+    t =    10.99s         Wait for com.example.lumina to idle
+    t =    28.45s Tap Button (First Match)
+    t =    28.46s     Wait for com.example.lumina to idle
+    t =    28.46s     Find the Button (First Match)
+    t =    28.99s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    29.56s     Synthesize event
+    t =    29.90s     Wait for com.example.lumina to idle
+    t =    32.92s Tap Button (First Match)
+    t =    32.92s     Wait for com.example.lumina to idle
+    t =    32.93s     Find the Button (First Match)
+    t =    33.27s     Check for interrupting elements affecting "Photos" Button
+    t =    33.69s     Synthesize event
+    t =    34.02s     Wait for com.example.lumina to idle
+    t =    42.14s Checking existence of `TextView (First Match)`
+    t =    43.46s Tap TextField (First Match)
+    t =    43.46s     Wait for com.example.lumina to idle
+    t =    43.48s     Find the TextField (First Match)
+    t =    43.59s     Check for interrupting elements affecting "Search conversations..." TextField
+    t =    45.03s     Synthesize event
+    t =    45.54s         Scroll element to visible
+    t =    45.58s         Find the "Search conversations..." TextField
+    t =    45.96s         Computed hit point {-1, -1} after scrolling to visible
+    t =    45.98s         Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59002, elementOrHash.elementID: 4455007744.27
+    t =    46.99s     Retrying `Tap TextField (First Match)` (attempt #2)
+    t =    46.99s         Wait for com.example.lumina to idle
+    t =    47.02s         Find the "Search conversations..." TextField
+    t =    47.12s         Check for interrupting elements affecting "Search conversations..." TextField
+    t =    49.53s         Synthesize event
+    t =    49.64s             Scroll element to visible
+    t =    49.65s             Find the "Search conversations..." TextField
+    t =    49.88s             Computed hit point {-1, -1} after scrolling to visible
+    t =    49.90s             Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59002, elementOrHash.elementID: 4455007744.27
+    t =    50.91s     Retrying `Tap TextField (First Match)` (attempt #3)
+    t =    50.91s         Wait for com.example.lumina to idle
+    t =    50.94s         Find the "Search conversations..." TextField
+    t =    51.01s         Check for interrupting elements affecting "Search conversations..." TextField
+    t =    52.18s         Synthesize event
+    t =    52.29s             Scroll element to visible
+    t =    52.30s             Find the "Search conversations..." TextField
+    t =    52.44s             Computed hit point {-1, -1} after scrolling to visible
+    t =    52.46s             Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59002, elementOrHash.elementID: 4455007744.27
+    t =    52.47s Requesting snapshot of accessibility hierarchy for app with pid 59002
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:133: error: -[Check.Check testMoves] : Failed to failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59002, elementOrHash.elementID: 4455007744.27. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 59002, elementOrHash.elementID: 4455007744.27)
+    t =    56.93s Tear Down
+Test Case '-[Check.Check testMoves]' failed (57.580 seconds).
+Test Suite 'Check' failed at 2026-12-25 20:21:50.173.
+	 Executed 1 test, with 1 failure (0 unexpected) in 57.580 (57.597) seconds
+Test Suite 'Check.xctest' failed at 2026-12-25 20:21:50.174.
+	 Executed 1 test, with 1 failure (0 unexpected) in 57.580 (57.604) seconds
+Test Suite 'Selected tests' failed at 2026-12-25 20:21:50.176.
+	 Executed 1 test, with 1 failure (0 unexpected) in 57.580 (57.611) seconds
