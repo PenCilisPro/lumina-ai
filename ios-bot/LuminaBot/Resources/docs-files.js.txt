@@ -34,9 +34,10 @@
   /* ================= shared by documents and slides ================= */
 
   /* how a table's width is shared out: by what's in the columns, but no
-     column narrower than its longest word */
-  function shares(raw, inches, pt) {
-    const per = inches * 72 / (pt * 0.51), n = raw[0].length, min = [], want = [];
+     column narrower than its longest word. roomy: a page with fonts of its
+     own, some wider, and more air in each cell */
+  function shares(raw, inches, pt, roomy) {
+    const per = inches * 72 / (pt * (roomy ? 0.58 : 0.51)), pad = roomy ? 3.4 : 2.6, n = raw[0].length, min = [], want = [];
     for (let c = 0; c < n; c++) {
       let a = 3, b = 3;
       raw.forEach(function (r, i) {
@@ -44,12 +45,13 @@
         t.split(/\s+/).forEach(function (w) { a = Math.max(a, Math.min(wide(w) * (i ? 1 : 1.12), 18)); });
         b = Math.max(b, Math.min(wide(t) * (i ? 1 : 1.12), 60));
       });
-      min.push(a + 2.6); want.push(b + 2.6);
+      min.push(a + pad); want.push(b + pad);
     }
     const sum = function (l) { return l.reduce(function (p, q) { return p + q; }, 0); };
     let out;
     if (sum(min) >= per) out = min;
-    else if (sum(want) <= per) out = want;
+    /* room to spare goes to every column alike, so short words aren't cut */
+    else if (sum(want) <= per) out = roomy ? want.map(function (w) { return w + (per - sum(want)) / n; }) : want;
     else { const room = per - sum(min), ask = sum(want) - sum(min); out = min.map(function (m, c) { return m + (want[c] - m) * room / ask; }); }
     const all = sum(out);
     return out.map(function (v) { return v / all; });
@@ -535,8 +537,8 @@
     while (i < items.length) { const r = build(i, items[i].level); out += r[0]; i = r[1]; }
     return out;
   }
-  function tableHtml(t) {
-    const raw = shown(t), part = shares(raw, 6.27, raw[0].length > 6 ? 9 : 10);
+  function tableHtml(t, roomy) {
+    const raw = shown(t), part = shares(raw, 6.27, raw[0].length > 6 ? 9 : 10, roomy);
     const row = function (r, tag, i) { return "<tr" + (isTotal(raw, i) ? ' class="total"' : "") + ">" + r.map(function (c, k) { return "<" + tag + (t.align[k] !== "left" ? ' style="text-align:' + t.align[k] + '"' : after(t.align, k) ? ' style="padding-left:16pt"' : "") + ">" + spans(inline(c)) + "</" + tag + ">"; }).join("") + "</tr>"; };
     return '<table' + (raw[0].length > 6 ? ' class="small"' : "") + "><colgroup>" + part.map(function (f) { return '<col style="width:' + round(f * 100) + '%">'; }).join("") + "</colgroup><thead>" + row(raw[0], "th", 0) + "</thead><tbody>" + raw.slice(1).map(function (r, i) { return row(r, "td", i + 1); }).join("") + "</tbody></table>";
   }
@@ -593,7 +595,7 @@
       if (b.type === "code") return cut + "<pre>" + x(b.text) + "</pre>";
       if (b.type === "hr") return cut + "<hr>";
       if (b.type === "list") return cut + listHtml(b.items);
-      if (b.type === "table") return cut + tableHtml(b);
+      if (b.type === "table") return cut + tableHtml(b, !!spec);
       if (b.type === "chart" && b.series.length) return cut + "<figure>" + D.chartSvg(b, 640, b.kind === "hbar" ? Math.max(220, Math.min(480, 90 + b.labels.length * 34)) : 310) + "</figure>";
       return cut;
     };

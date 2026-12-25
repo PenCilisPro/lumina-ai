@@ -17,7 +17,12 @@ struct MadeFileCard: View {
             if file.kind == .image { picture } else { card }
         }
         .quickLookPreview($preview)
-        .task(id: file.id) { if file.kind != .image { url = await file.url() } }
+        .task(id: file.id) {
+            guard file.kind != .image else { return }
+            url = await file.url()
+            // Screenshot mode: the PDF opened, as a tap would.
+            if DemoMode.screen == "chat-file-open", file.kind == .pdf { preview = url }
+        }
     }
 
     private var card: some View {
