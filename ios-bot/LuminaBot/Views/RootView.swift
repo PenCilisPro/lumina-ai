@@ -96,6 +96,7 @@ struct RootView: View {
         .task {
             chat.device = device
             #if DEBUG
+            if DemoMode.screen == "hear-test" { await HearTest.run() }
             if ["task-demo", "task-selftest", "file-selftest", "work-selftest", "file-writing", "phone-selftest"].contains(DemoMode.screen)
                 || DemoMode.screen.hasPrefix("phone-live") {
                 let stores = TaskTalkTest.Stores(chat: chat, todos: todos, companions: companions,
