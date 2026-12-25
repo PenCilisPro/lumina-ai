@@ -285,7 +285,7 @@ struct RootView: View {
             }
             .frame(width: w, alignment: .leading)
             // Never slides, whatever animation the change came in with.
-            .animation(nil) { $0.offset(x: -index * w) }
+            .animation(Measure.slide ? .spring(duration: 0.42, bounce: 0) : nil) { $0.offset(x: -index * w) }
         }
         .background { AmbientBackground() }
         .overlay(alignment: .bottom) {
@@ -293,11 +293,16 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if !keyboardUp {
-                LiquidTabBar(tabs: AppTab.allCases,
-                             selected: router.tab,
-                             locked: { !account.canUse(space: space($0)) },
-                             badge: { $0 == .tasks ? tasks.unseen : 0 },
-                             onSelect: { open($0) })
+                Measured(old: OldTabBar(tabs: AppTab.allCases,
+                                        selected: router.tab,
+                                        locked: { !account.canUse(space: space($0)) },
+                                        badge: { $0 == .tasks ? tasks.unseen : 0 },
+                                        onSelect: { open($0) }),
+                         new: LiquidTabBar(tabs: AppTab.allCases,
+                                 selected: router.tab,
+                                 locked: { !account.canUse(space: space($0)) },
+                                 badge: { $0 == .tasks ? tasks.unseen : 0 },
+                                 onSelect: { open($0) }))
                     .padding(.horizontal, 14)
                     .padding(.top, 6)
                     .padding(.bottom, 2)
@@ -316,15 +321,18 @@ struct RootView: View {
         }
     }
 
-    /// Screen recordings (ios/scripts/animations.sh): visit every tab and back,
-    /// so the tab bar's sliding highlight shows.
+    /// Measurement builds only: visit every tab and back.
     private func playTabsDemo() async {
         guard DemoMode.screen == "anim-tabs" else { return }
-        try? await Task.sleep(for: .seconds(2.5))
-        for t in [AppTab.code, .creations, .tasks, .creations, .code, .chat] {
-            router.tab = t   // as a tap does: the bar animates its own lens
-            try? await Task.sleep(for: .seconds(1.1))
+        try? await Task.sleep(for: .seconds(3))
+        let meter = TabMeter()
+        for _ in 0..<Measure.rounds {
+            for t in [AppTab.code, .creations, .tasks, .creations, .code, .chat] {
+                await meter.measure(t.name) { router.tab = t }
+                try? await Task.sleep(for: .milliseconds(Measure.pause))
+            }
         }
+        meter.save()
     }
 
     // MARK: navigation bar

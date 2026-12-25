@@ -93,6 +93,20 @@ struct RootView: View {
         .dismissesKeyboardOnTap()
         // Replies and messages that go on without the app.
         .modifier(ReplyLifecycle())
+        #if DEBUG
+        .task {
+            guard DemoMode.screen == "anim-tabs" else { return }
+            try? await Task.sleep(for: .seconds(3))
+            let meter = TabMeter()
+            for _ in 0..<Measure.rounds {
+                for t in [BotTab.tasks, .you, .tasks, .bot, .you, .bot] {
+                    await meter.measure("\(t)") { nav.tab = t }
+                    try? await Task.sleep(for: .milliseconds(Measure.pause))
+                }
+            }
+            meter.save()
+        }
+        #endif
         .task {
             chat.device = device
             #if DEBUG
