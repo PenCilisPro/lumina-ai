@@ -217,7 +217,7 @@ enum FileTest {
         check("the first one is still there", earlier.contains("Senso-ji"))
 
         // How a PDF looks: asked for in words, kept, and picked by hand.
-        m = await say("ทำแผนเที่ยวเป็น pdf สีชมพู ฟอนต์ลายมือ", ReplyResult(text: "ได้แล้ว\n[[file: ทริป.pdf]]\n# แผนเที่ยวเชียงใหม่\nผู้ใหญ่ที่นี่น้ำใจดี\n[[/file]]"))
+        m = await say("ทำแผนเที่ยวเป็น pdf สีชมพู ฟอนต์ลายมือ", ReplyResult(text: "ได้แล้ว\n[[file: ทริป.pdf]]\n# แผนเที่ยวเชียงใหม่\nผู้ใหญ่ที่นี่น้ำใจดี\n\nกตัญญู\n[[/file]]"))
         let pink = m.made?.first
         check("a look asked for in Thai", pink?.source.hasPrefix("Style: ") == true && pink?.source.contains("font=handwritten") == true && pink?.source.contains("color=pink") == true, pink?.source ?? "none")
         check("the fonts are in the app", pink?.html?.contains("font/woff2;base64,") == true)
@@ -225,7 +225,7 @@ enum FileTest {
         // "ำ" splits it in two, in every font, so it's put together again here.
         let inPink = String(String.UnicodeScalarView(await pdfText(pink).unicodeScalars.filter { !$0.properties.isWhitespace }))
             .replacingOccurrences(of: "\u{0E4D}\u{0E49}\u{0E32}", with: "\u{0E49}\u{0E33}", options: .literal)
-        check("its words can still be read back", inPink.contains("แผนเที่ยวเชียงใหม่") && inPink.contains("ผู้ใหญ่ที่นี่น้ำใจดี") && !inPink.contains("Style"), inPink)
+        check("its words can still be read back", inPink.contains("แผนเที่ยวเชียงใหม่") && inPink.contains("ผู้ใหญ่ที่นี่น้ำใจดี") && inPink.contains("กตัญญู") && !inPink.contains("Style"), inPink)
         m = await say("make it green", ReplyResult(text: "Sure, green it is!"))
         check("green, though the model sent no file", m.made?.first?.source.contains("color=green") == true && m.made?.first?.source.contains("font=handwritten") == true && m.made?.first?.again == true, m)
         if let green = m.made?.first {

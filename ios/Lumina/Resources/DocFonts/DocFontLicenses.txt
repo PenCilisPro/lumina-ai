@@ -1,6 +1,6 @@
 Fonts for the documents Lumina makes (js/docs-style.js), from the @fontsource packages 5.3.1 on npm.
 The -thai files are changed: only the letter swaps under U+0E0D and U+0E10 are left in, so that Thai can be copied
-out of a PDF drawn on an iPhone. The marks are placed by the font's own positions. The others are as published.
+out of a PDF drawn on an iPhone, and those two shapes are named after their letter. The marks are placed by the font's own positions. The others are as published.
 Each is under the SIL Open Font License 1.1 below, which allows bundling them with an app and embedding them in documents.
 
 official-*.woff2 (sarabun): Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)
