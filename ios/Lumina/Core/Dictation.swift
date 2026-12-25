@@ -84,7 +84,7 @@ final class Dictation {
         listening = false
         watch?.cancel()
         let mine = turn, voice = e.voice
-        let said = await e.finish(within: 15)
+        let said = await e.finish()
         // Sent, or listening again, meanwhile.
         if mine == turn, !said.isEmpty { text = said }
         if mine == turn, text.isEmpty, voice > 1 { problem = Self.noWords }
