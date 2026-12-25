@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Type a message": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พิมพ์ข้อความ"
+          }
+        }
+      }
+    },
     "Photos": {
       "localizations": {
         "th": {

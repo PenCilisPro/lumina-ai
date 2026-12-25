@@ -277,9 +277,9 @@ final class VoiceCall: NSObject {
     // MARK: - Listening
 
     private func listen() {
-        guard phase != .ended, !muted, !DemoMode.isOn else { return }
-        // The mic opens once the app is unlocked (see `held`).
-        guard !held else { phase = .listening; return }
+        guard phase != .ended, !DemoMode.isOn else { return }
+        // The mic opens once the app is unlocked (see `held`), or unmuted.
+        guard !held, !muted else { phase = .listening; return }
         stopListening()
         let turn = SpeechEars(recognizers, first: language)
         guard !turn.isEmpty else {
@@ -419,6 +419,24 @@ final class VoiceCall: NSObject {
 
     private func resumeListening() {
         if phase == .listening || phase == .starting { listen() }
+    }
+
+    /// You sent something from the call's message box: the companion stops
+    /// talking or listening (a half-said sentence is dropped) and waits for
+    /// the answer, which is read out like any other. False while an answer
+    /// is on its way.
+    func take(_ words: String) -> Bool {
+        guard phase == .listening || phase == .speaking, !moreComing, !held else { return false }
+        queue = []
+        pendingUtterances = 0
+        synth.stopSpeaking(at: .immediate)
+        cloud.stop()
+        stopListening()
+        gaveUp = 0
+        heard = words
+        saying = ""
+        phase = .thinking
+        return true
     }
 
     // MARK: - Speaking

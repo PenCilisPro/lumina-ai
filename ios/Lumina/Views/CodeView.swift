@@ -67,7 +67,9 @@ struct CodeView: View {
             if let s = activeSkill { skillChip(s) }
             if let call {
                 // The chat's talk bar, in the prompt's place.
-                CallBar(call: call, onEnd: endCall, onDark: true)
+                CallBar(call: call, draft: $input, attachments: $attachments, attaching: $attachBusy, panel: panel,
+                        writing: code.generating, onSend: { text, files, _ in talk(text, files) },
+                        onEnd: endCall, onDark: true)
                     .environment(\.colorScheme, Theme.scheme)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
@@ -128,8 +130,15 @@ struct CodeView: View {
         ReadAloud.shared.stop()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: code.prompts.last))
         c.onUtterance = { text in
-            code.send(text, attachments: [], settings: settings, auth: auth, account: account,
-                      skill: activeSkill, connectors: useConnectors, talking: true)
+            // A photo with nothing typed goes with what you say about it.
+            guard input.isEmpty, attachBusy || !attachments.isEmpty else { talk(text, []); return }
+            Task {
+                for _ in 0..<50 where attachBusy { try? await Task.sleep(for: .milliseconds(200)) }
+                guard call?.phase == .thinking else { return }
+                let files = attachments
+                attachments = []
+                talk(text, files)
+            }
         }
         c.onHangUp = { endCall() }
         c.token = { [auth] in try? await auth.validAccessToken() }
@@ -137,6 +146,11 @@ struct CodeView: View {
         router.codeTalk = true
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
         Task { await c.start() }
+    }
+
+    private func talk(_ text: String, _ files: [Attachment]) {
+        code.send(text, attachments: files, settings: settings, auth: auth, account: account,
+                  skill: activeSkill, connectors: useConnectors, talking: true)
     }
 
     /// Ends the talk. What Lumina Code is doing goes on.
