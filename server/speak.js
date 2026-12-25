@@ -40,6 +40,8 @@ const MAX_CHARS = 320;          /* the pages send a sentence at a time */
 const PER_MINUTE = 60;          /* stretches per person, per server instance */
 /* letters said in a second, and processor seconds for a second of speech */
 const PACE = { en: [17, 0.75], th: [12.5, 0.95], old: [15, 0.3] };
+const LOAD_S = 3;               /* the same for loading a voice; a guess too high is made up for at the next line */
+const loaded = function (l) { return !!(l === "old" ? loading : kokoroLoading[l]); };
 const PARTS = ["duration_predictor", "text_encoder", "vector_estimator", "vocoder"];
 
 function available() {
@@ -234,9 +236,9 @@ async function speak(input, who) {
   /* an older app's voice, or the new model isn't here */
   const old = VOICES.indexOf(input.voice) >= 0 ? input.voice : ENGLISH[input.voice] || VOICES[0];
   const older = !thai && available() && (old === input.voice || !englishAvailable());
-  const pace = PACE[thai ? "th" : older ? "old" : "en"], seconds = text.length / pace[0] / speed;
+  const kind = thai ? "th" : older ? "old" : "en", pace = PACE[kind], seconds = text.length / pace[0] / speed;
   const meter = limit.get(), sure = meter.plenty(who);
-  const count = meter.take(who, seconds, seconds * pace[1]);
+  const count = meter.take(who, seconds, seconds * pace[1] + (loaded(kind) ? 0 : LOAD_S));
   count.catch(function () { /* looked at below */ });
   const job = line.then(async function () {
     if (!sure && !(await count).ok) return null;
@@ -272,7 +274,7 @@ async function warm(langs) {
   };
   for (const l of Object.keys(wake)) {
     if (want.indexOf(l) < 0 || !wake[l] || Date.now() - warmed[l] < WARM_EVERY) continue;
-    const from = Date.now(), may = await limit.get().take(null, 0, 1);
+    const from = Date.now(), may = await limit.get().take(null, 0, loaded({ en: "old", en2: "en" }[l] || l) ? 0.5 : LOAD_S);
     if (!may.ok) break;         /* there is no speech left to get ready for */
     warmed[l] = from;
     const job = line.then(wake[l]);
