@@ -265,12 +265,23 @@ async function speakApi(method, raw, authorization, url) {
   if (method === "GET") {
     const langs = new URL(String(url || "/"), "http://x").searchParams.get("warm");
     if (/[?&]probe=/.test(String(url))) {
-      const out = [];
-      for (const [voice, text] of [["af_heart", "Hey! Good to hear you."], ["af_heart", "Sure, I'll remind you to call your mum tomorrow at six."], ["am_michael", "Hmm, that's a good question. Honestly, I think it depends on how much time you have before Friday."], ["mali", "ได้เลย เดี๋ยวเตือนพรุ่งนี้ตอนหกโมงเย็นนะ"], ["af_heart", "Okay, see you later then."]]) {
-        const t = Date.now(), r = await speak({ text, voice }, "probe");
-        out.push({ voice, status: r.status, ms: Date.now() - t, sound: r.audio ? Math.round((r.audio.length - 44) / 2 / r.audio.readUInt32LE(24) * 1000) : 0 });
+      const q = new URL(String(url), "http://x").searchParams, os = require("os"), ort = require("onnxruntime-node"), host = require("../desktop/lib/voice/host");
+      const file = path.join(DIR, q.get("m") === "light" ? "kokoro-v1.0.fp16.onnx" : "kokoro-v1.0.onnx"), t0 = Date.now();
+      const opt = { intraOpNumThreads: +q.get("th") || 1 };
+      if (q.get("arena") === "0") { opt.enableCpuMemArena = false; opt.enableMemPattern = false; }
+      if (q.get("spin") === "0") opt.extra = { session: { intra_op: { allow_spinning: "0" } } };
+      const h2 = { load: 0 }, out = [];
+      await host.release("en");
+      host._files(Object.assign({}, KOKORO, { en: file }), opt);
+      host.plan("en", "Hello.");
+      await host.session("en"); const load = Date.now() - t0;
+      for (const text of ["Hello there, my friend.", "Sure, I'll remind you to call your mum tomorrow at six.", "Honestly, I think it depends on how much time you have before Friday.", "Sure, I'll remind you to call your mum tomorrow at six."]) {
+        const sounds = host.plan("en", text)[0].sounds, t = Date.now(), cpu = process.cpuUsage();
+        const pcm = await host.speak("en", sounds, "af_heart", 1), used = process.cpuUsage(cpu);
+        out.push({ ms: Date.now() - t, cpu: Math.round((used.user + used.system) / 1000), sound: Math.round(pcm.length / 24) });
       }
-      return { status: 200, body: { out, rss: Math.round(process.memoryUsage().rss / 1e6) } };
+      await host.release("en");
+      return { status: 200, body: { cpus: os.cpus().length, par: os.availableParallelism(), model: os.cpus()[0] && os.cpus()[0].model, load, out, rss: Math.round(process.memoryUsage().rss / 1e6) } };
     }
     return { status: 200, body: langs ? Object.assign(status(), { warm: await warm(langs) }) : status() };
   }

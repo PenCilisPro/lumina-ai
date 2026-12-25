@@ -23,6 +23,7 @@ async function main() {
   await Promise.all([
     english(),
     kokoro("Thai", require("../desktop/lib/voice/index").FILES.th),
+    kokoro("English light", [{ url: "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx", size: 177464787, sha: "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204" }]),
     kokoro("English", [{ url: "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx", size: 325532387, sha: "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5" }])
   ]);
 }
