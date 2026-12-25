@@ -1,0 +1,15 @@
+wk-iphone-th beat 0 [0,60,0,0]
+wk-iphone beat 0 [0,60,0,0]
+wk-mac beat 0 [0,68,0,0]
+wk-iphone beat 1 [1,60,0,0]
+wk-iphone-th beat 1 [1,60,0,0]
+wk-mac beat 1 [1,68,0,0]
+wk-iphone beat 2 [2,60,0,0]
+wk-iphone-th beat 2 [2,60,0,0]
+wk-mac beat 2 [2,68,0,0]
+wk-iphone beat 3 [3,60,0,0]
+wk-iphone-th beat 3 [3,60,0,0]
+wk-mac beat 3 [3,68,0,0]
+wk-iphone frames {"n":150,"median":17,"p95":33}
+wk-iphone-th frames {"n":150,"median":17,"p95":31}
+wk-mac frames {"n":150,"median":19,"p95":34}
