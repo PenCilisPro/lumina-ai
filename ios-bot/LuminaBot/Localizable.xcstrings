@@ -1,0 +1,369 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "And %lld more in the Contacts app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "และอีก %lld คนในแอปรายชื่อ"
+          }
+        }
+      }
+    },
+    "Couldn't read your contacts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านรายชื่อไม่ได้"
+          }
+        }
+      }
+    },
+    "Driving, from where you are" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขับรถ จากตำแหน่งของคุณ"
+          }
+        }
+      }
+    },
+    "Find" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหา"
+          }
+        }
+      }
+    },
+    "Find a contact" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหารายชื่อ"
+          }
+        }
+      }
+    },
+    "From where you are" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จากตำแหน่งของคุณ"
+          }
+        }
+      }
+    },
+    "Get directions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูเส้นทาง"
+          }
+        }
+      }
+    },
+    "Looked up on your iPhone. Only you see what's found." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาใน iPhone ของคุณ มีแค่คุณที่เห็นผลลัพธ์"
+          }
+        }
+      }
+    },
+    "Lumina Bot can't look in your contacts, so you pick who it goes to in Messages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina Bot ดูรายชื่อของคุณไม่ได้ เลือกผู้รับเองในแอปข้อความได้เลย"
+          }
+        }
+      }
+    },
+    "Lumina Bot can't look in your contacts. You can allow it in the iPhone's Settings app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina Bot ดูรายชื่อของคุณไม่ได้ เปิดสิทธิ์ได้ในแอปการตั้งค่าของ iPhone"
+          }
+        }
+      }
+    },
+    "Lumina Bot only sees the contacts you picked." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina Bot เห็นเฉพาะรายชื่อที่คุณเลือกไว้"
+          }
+        }
+      }
+    },
+    "Maps didn't open." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดแผนที่ไม่ได้"
+          }
+        }
+      }
+    },
+    "No number for “%@” in your contacts, so you pick who it goes to in Messages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบเบอร์ของ “%@” ในรายชื่อ เลือกผู้รับเองในแอปข้อความได้เลย"
+          }
+        }
+      }
+    },
+    "No number or email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีเบอร์หรืออีเมล"
+          }
+        }
+      }
+    },
+    "No one called “%@” in your contacts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบ “%@” ในรายชื่อของคุณ"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไว้ทีหลัง"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการตั้งค่า"
+          }
+        }
+      }
+    },
+    "Open in Maps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดในแผนที่"
+          }
+        }
+      }
+    },
+    "Open in Messages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดในแอปข้อความ"
+          }
+        }
+      }
+    },
+    "Opened in Maps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดในแผนที่แล้ว"
+          }
+        }
+      }
+    },
+    "Pick more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกเพิ่ม"
+          }
+        }
+      }
+    },
+    "Public transport, from where you are" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนส่งสาธารณะ จากตำแหน่งของคุณ"
+          }
+        }
+      }
+    },
+    "Sent from Messages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งจากแอปข้อความแล้ว"
+          }
+        }
+      }
+    },
+    "Skipped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้ามไปแล้ว"
+          }
+        }
+      }
+    },
+    "Someone else" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คนอื่น"
+          }
+        }
+      }
+    },
+    "That text didn't send." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งข้อความไม่สำเร็จ"
+          }
+        }
+      }
+    },
+    "This iPhone can't send texts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ส่งข้อความไม่ได้"
+          }
+        }
+      }
+    },
+    "To %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถึง %@"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Walking, from where you are" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เดิน จากตำแหน่งของคุณ"
+          }
+        }
+      }
+    },
+    "Who is it for?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งถึงใคร"
+          }
+        }
+      }
+    },
+    "Write a text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนข้อความ"
+          }
+        }
+      }
+    },
+    "You press Send yourself, in Messages." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเป็นคนกดส่งเองในแอปข้อความ"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

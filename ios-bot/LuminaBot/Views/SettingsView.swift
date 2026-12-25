@@ -453,6 +453,7 @@ struct SettingsView: View {
             Section {
                 accessRow("Calendar", icon: "calendar", access: device.calendar) { await device.askCalendar() }
                 accessRow("Reminders", icon: "checklist", access: device.reminders) { await device.askReminders() }
+                accessRow("Contacts", icon: "person.crop.circle", access: device.contacts) { await device.askContacts() }
                 accessRow("Alarms", icon: "alarm", access: device.alarms) { await device.askAlarms() }
                 ForEach(device.setAlarms) { a in
                     HStack {
@@ -512,7 +513,8 @@ struct SettingsView: View {
                 Text("On").foregroundStyle(Theme.muted)
             case .unknown:
                 Button("Allow") { Task { await ask() } }.buttonStyle(.borderless)
-            case .denied:
+            case .limited, .denied:
+                if access == .limited { Text("Some").foregroundStyle(Theme.muted) }
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
@@ -525,7 +527,7 @@ struct SettingsView: View {
 
     private var deviceFooter: String {
         var s = String(localized: "With Calendar and Reminders on, your next 7 days of events and your open reminders go to Lumina's server with each message, so \(companions.active.name) can plan around them. Nothing is added until you tap Add.")
-        s += " "
+        s += " " + String(localized: "Contacts are only looked up on this iPhone, when you tap Find or open a text; names and numbers aren't sent to Lumina.") + " "
         if device.alarms == .unavailable {
             s += String(localized: "Alarms need iOS 26 to ring like a Clock alarm; on this iPhone they arrive as a notification, which stays quiet in silent mode.")
         } else {

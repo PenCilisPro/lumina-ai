@@ -8,11 +8,12 @@ import AlarmKit
 #endif
 
 /// Something the companion wants to do: add a Calendar event, a Reminders
-/// item, an alarm or a timer to the phone, run one of your own Shortcuts, or
+/// item, an alarm or a timer to the phone, run one of your own Shortcuts,
+/// look someone up in Contacts, fill in a text, open directions in Maps, or
 /// run a command on your Lumina VM. Nothing happens until you tap Add (or
-/// Run) under the message; Not now drops it.
+/// Run, Find, Open) under the message; Not now drops it.
 struct DeviceProposal: Codable, Identifiable, Equatable {
-    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut, screen }
+    enum Kind: String, Codable { case event, reminder, alarm, timer, vm, shortcut, screen, contact, text, directions }
     enum Status: String, Codable { case pending, working, added, declined, failed }
 
     var id: String = newID()
@@ -26,7 +27,8 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
     var status: Status = .pending
     /// Why it failed, in words for the person.
     var detail: String? = nil
-    /// Shortcuts only: the text the shortcut gets as its input.
+    /// The text a shortcut gets as its input, the words of a text message, or
+    /// how to travel (drive, walk, transit).
     var input: String? = nil
     /// What a VM command or a shortcut gave back, cut short.
     var output: String? = nil
@@ -54,12 +56,31 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         return s
     }
 
-    /// Runs elsewhere (the VM or the Shortcuts app) rather than adding
-    /// something to the phone.
-    var isRun: Bool { kind == .vm || kind == .shortcut || kind == .screen }
+    /// Contacts, Messages and Maps (PhoneBook).
+    var isPhoneTool: Bool { kind == .contact || kind == .text || kind == .directions }
+
+    /// Runs elsewhere (the VM or another app) rather than adding something to
+    /// the phone, so the companion reads what came of it.
+    var isRun: Bool { kind == .vm || kind == .shortcut || kind == .screen || isPhoneTool }
+
+    /// The button that says yes.
+    var action: String {
+        switch kind {
+        case .event, .reminder, .alarm, .timer: String(localized: "Add")
+        case .vm, .shortcut: String(localized: "Run")
+        case .screen: String(localized: "Start")
+        case .contact: String(localized: "Find")
+        case .text: String(localized: "Open in Messages")
+        case .directions: String(localized: "Open in Maps")
+        }
+    }
+
+    /// The card's main line.
+    var headline: String { kind == .text ? String(localized: "To \(title)") : title }
 
     /// How a VM command or shortcut went, in the history the companion reads.
     var historyNote: String {
+        if isPhoneTool { return phoneNote }
         let what = kind == .vm ? "VM command `\(title)`" : kind == .screen ? "task on the VM's screen (\(title))" : "shortcut \"\(title)\""
         let out = output.map { $0.isEmpty ? "" : " Output:\n" + $0 } ?? ""
         switch status {
@@ -68,6 +89,21 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .added: return "[They ran the \(what).\(out.isEmpty ? " It gave no output." : out)]"
         case .declined: return "[They chose not to run the \(what).]"
         case .failed: return "[The \(what) didn't work: \(detail ?? "unknown error").\(out)]"
+        }
+    }
+
+    /// The same for Contacts, Messages and Maps. Only that it was tapped: who
+    /// was found, and their number, never go to the model.
+    private var phoneNote: String {
+        let what = kind == .contact ? "contact search for \"\(title)\"" : kind == .text ? "text to \(title)" : "directions to \(title)"
+        switch (status, kind) {
+        case (.pending, _), (.working, _): return "[The \(what) is waiting for them to tap \"\(action)\".]"
+        case (.declined, _): return "[They skipped the \(what).]"
+        case (.failed, .contact): return "[The \(what) didn't run: they haven't let the app use their contacts.]"
+        case (.failed, _): return "[The \(what) didn't open.]"
+        case (.added, .contact): return "[They ran the \(what). Only they can see what was found; you can't, so don't guess it.]"
+        case (.added, .text): return "[They sent the \(what) themselves, and may have changed the words first.]"
+        case (.added, _): return "[They opened the \(what) in Maps.]"
         }
     }
 
@@ -80,6 +116,9 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .vm: "terminal"
         case .shortcut: "square.stack.3d.up"
         case .screen: "display"
+        case .contact: "person.crop.circle"
+        case .text: "message"
+        case .directions: "arrow.triangle.turn.up.right.diamond"
         }
     }
 
@@ -92,11 +131,24 @@ struct DeviceProposal: Codable, Identifiable, Equatable {
         case .vm: String(localized: "Run a command")
         case .shortcut: String(localized: "Run a shortcut")
         case .screen: String(localized: "Use Lumina's computer")
+        case .contact: String(localized: "Find a contact")
+        case .text: String(localized: "Write a text")
+        case .directions: String(localized: "Get directions")
         }
     }
 
     /// "Fri 12 Dec, 18:00 to 19:00", "Tomorrow, all day", "10 minutes".
     var when: String {
+        if kind == .contact { return String(localized: "Looked up on your iPhone. Only you see what's found.") }
+        if kind == .text { return String(localized: "You press Send yourself, in Messages.") }
+        if kind == .directions {
+            switch input {
+            case "drive": return String(localized: "Driving, from where you are")
+            case "walk": return String(localized: "Walking, from where you are")
+            case "transit": return String(localized: "Public transport, from where you are")
+            default: return String(localized: "From where you are")
+            }
+        }
         if kind == .vm { return String(localized: "On Lumina's computer") }
         if kind == .screen { return String(localized: "In a browser on Lumina's computer · you can watch or take over") }
         if kind == .shortcut {
@@ -143,11 +195,13 @@ final class DeviceStore {
     struct Reminder: Equatable { var title: String; var due: Date?; var allDay: Bool; var list: String }
     struct AlarmEntry: Codable, Identifiable, Equatable { var id: String; var label: String; var at: Date; var timer: Bool }
 
-    enum Access: Equatable { case unknown, allowed, denied, unavailable }
+    /// `limited`: Contacts only, just the people you picked (iOS 18).
+    enum Access: Equatable { case unknown, allowed, limited, denied, unavailable }
 
     private(set) var calendar: Access = .unknown
     private(set) var reminders: Access = .unknown
     private(set) var alarms: Access = .unknown
+    private(set) var contacts: Access = .unknown
     private(set) var events: [Event] = []
     private(set) var openReminders: [Reminder] = []
     /// Alarms and timers this app set that haven't gone off yet.
@@ -162,6 +216,7 @@ final class DeviceStore {
             calendar = .allowed
             reminders = .allowed
             alarms = .allowed
+            contacts = .allowed
             let d = DemoMode.device()
             events = d.events
             openReminders = d.reminders
@@ -184,6 +239,7 @@ final class DeviceStore {
         guard !demo else { return }
         calendar = Self.access(EKEventStore.authorizationStatus(for: .event))
         reminders = Self.access(EKEventStore.authorizationStatus(for: .reminder))
+        contacts = PhoneBook.access
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
             switch AlarmManager.shared.authorizationState {
@@ -221,6 +277,11 @@ final class DeviceStore {
         _ = try? await store.requestFullAccessToReminders()
         readStatus()
         await refresh()
+    }
+
+    func askContacts() async {
+        guard !demo else { return }
+        contacts = await PhoneBook.ask()
     }
 
     func askAlarms() async {
@@ -324,12 +385,21 @@ final class DeviceStore {
     /// Carries out one proposal. Returns the proposal with its new status.
     func perform(_ p: DeviceProposal) async -> DeviceProposal {
         var out = p
-        if demo { out.status = .added; return out }
+        if demo && !(p.isPhoneTool && PhoneBook.real) { out.status = .added; return out }
         do {
             switch p.kind {
             case .event: try await addEvent(p)
             case .reminder: try await addReminder(p)
             case .alarm, .timer: try await addAlarm(p)
+            case .contact:
+                // The card does the looking up, each time it's shown.
+                guard [.allowed, .limited].contains(await PhoneBook.ask()) else { throw DeviceError(message: PhoneBook.deniedText) }
+            case .text:
+                break   // you sent it, in the sheet the card opened
+            case .directions:
+                guard let url = PhoneBook.directions(to: p.title, by: p.input), await UIApplication.shared.open(url) else {
+                    throw DeviceError(message: String(localized: "Maps didn't open."))
+                }
             case .vm, .shortcut, .screen:
                 // ChatStore runs these; they never reach the phone's stores.
                 throw DeviceError(message: String(localized: "That isn't something to add to your iPhone."))

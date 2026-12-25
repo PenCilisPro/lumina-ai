@@ -9,6 +9,9 @@ import Foundation
 ///   [[reminder: Pay rent | 2026-12-15 09:00]]
 ///   [[alarm: 2026-12-12 06:30 | Gym]]
 ///   [[timer: 10 | Pasta]]   (minutes)
+///   [[contact: Mai]]   (looked up on the phone; the companion never sees what's found)
+///   [[text: Mai | Running 10 minutes late]]   (filled in in Messages; you press Send)
+///   [[directions: Siam Paragon, Bangkok | transit]]   (opens Maps; drive, walk or transit, optional)
 ///   [[shortcut: Morning Playlist | chill]]   (one of your Shortcuts, input optional)
 ///   [[vm: ls -la ~/project]]   (a command on your Lumina VM, only when one is set up)
 ///   [[work: read notes.txt and make summary.docx from it]]   (a job with files on their computer, ComputerWork)
@@ -38,7 +41,7 @@ enum ActionParser {
     private static let regex: NSRegularExpression = {
         // [[ kind : title ( | when )? ]]. The body may hold a single "]"
         // (a shell test like [ -f x ]), but not "]]".
-        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|vm|screen|work|tell|ask)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
+        let p = #"\[\[\s*(todo|done|event|reminder|alarm|timer|react|shortcut|contact|text|directions|vm|screen|work|tell|ask)\s*:\s*((?:[^\]]|\](?!\]))*?)\s*\]\]"#
         return try! NSRegularExpression(pattern: p, options: [.caseInsensitive])
     }()
 
@@ -75,6 +78,18 @@ enum ActionParser {
                 let input = fields.dropFirst().joined(separator: "|").trimmingCharacters(in: .whitespacesAndNewlines)
                 actions.append(.propose(DeviceProposal(kind: .shortcut, title: first,
                                                        input: input.isEmpty ? nil : String(input.prefix(2000)))))
+            case "contact":
+                guard first.count <= 120 else { continue }
+                actions.append(.propose(DeviceProposal(kind: .contact, title: WorkJob.plain(first))))
+            case "text":
+                // Everything after the first "|" is the message.
+                let message = fields.dropFirst().joined(separator: " | ").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard first.count <= 120, !message.isEmpty else { continue }
+                actions.append(.propose(DeviceProposal(kind: .text, title: WorkJob.plain(first), input: String(message.prefix(2000)))))
+            case "directions":
+                guard first.count <= 300 else { continue }
+                let mode = ["drive", "walk", "transit"].first { second.lowercased().hasPrefix($0) }
+                actions.append(.propose(DeviceProposal(kind: .directions, title: WorkJob.plain(first), input: mode)))
             case "tell", "ask":
                 // Everything after the first "|" is the note.
                 let text = TaskTalk.clean(fields.dropFirst().joined(separator: " | "))
