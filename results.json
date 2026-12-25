@@ -1,0 +1,367 @@
+{
+  "checks": [
+    {
+      "name": "Lumina Bot: the line follows the microphone: flat when quiet, tall when loud",
+      "ok": true,
+      "detail": {
+        "quiet": 0.12,
+        "soft": 0.737,
+        "loud": 1
+      }
+    },
+    {
+      "name": "Lumina Bot: muted, the line is flat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lumina Bot hangs up and does nothing else: okay thanks you can hang up now",
+      "ok": true,
+      "detail": {
+        "n": 0,
+        "spoken": 0,
+        "todos": 0
+      }
+    },
+    {
+      "name": "Lumina Bot hangs up and does nothing else: ขอบคุณนะ วางสายให้หน่อย",
+      "ok": true,
+      "detail": {
+        "n": 0,
+        "spoken": 0,
+        "todos": 0
+      }
+    },
+    {
+      "name": "Lumina Bot stays on when hanging up is only talked about: she hung up on me yesterday okay",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lumina Bot stays on when hanging up is only talked about: เมื่อวานเขาวางสายใส่ฉันนะ",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (desktop): the attach button and menu look like main Lumina's, and fit the window",
+      "ok": true,
+      "detail": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "Code (desktop): what you say is a prompt, the reply is read out and its code stays on the screen",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "The code is on the screen.",
+        "Save it as date.js and run it with Node.",
+        "It prints the current time in UTC.",
+        "You can change the format with toLocaleString if you want your own time zone.",
+        "That's handy for logs.",
+        "It also works in the browser console.",
+        "Let me know if you want it to run every minute."
+      ]
+    },
+    {
+      "name": "Code (desktop): the prompt is back afterwards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (desktop): Read aloud reads the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after a talk in Code, main Lumina's talk is its own again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (phone): the attach button and menu look like main Lumina's, and fit the window",
+      "ok": true,
+      "detail": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "Code (phone): what you say is a prompt, the reply is read out and its code stays on the screen",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "The code is on the screen.",
+        "Save it as date.js and run it with Node.",
+        "It prints the current time in UTC.",
+        "You can change the format with toLocaleString if you want your own time zone.",
+        "That's handy for logs.",
+        "It also works in the browser console.",
+        "Let me know if you want it to run every minute."
+      ]
+    },
+    {
+      "name": "Code (phone): the prompt is back afterwards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (phone): Read aloud reads the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (light): the attach button and menu look like main Lumina's, and fit the window",
+      "ok": true,
+      "detail": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "Code (light): what you say is a prompt, the reply is read out and its code stays on the screen",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "The code is on the screen.",
+        "Save it as date.js and run it with Node.",
+        "It prints the current time in UTC.",
+        "You can change the format with toLocaleString if you want your own time zone.",
+        "That's handy for logs.",
+        "It also works in the browser console.",
+        "Let me know if you want it to run every minute."
+      ]
+    },
+    {
+      "name": "Code (light): the prompt is back afterwards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Code (light): Read aloud reads the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors in Lumina Bot and Code",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "desktop: the chat stays in view while talking, the message box steps aside, no language picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: heard text was sent as a chat message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: system prompt asks for short spoken replies",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 1: reply read out sentence by sentence",
+      "ok": true,
+      "detail": [
+        "Bangkok is the capital of Thailand.",
+        "It's also the biggest city in the country, with about eleven million people.",
+        "Want some places to visit?"
+      ]
+    },
+    {
+      "name": "turn 1: best-sounding English voice picked",
+      "ok": true,
+      "detail": "Microsoft Aria Online (Natural) - English (United States)"
+    },
+    {
+      "name": "back to listening after the reply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "turn 2: code block not read, a note said instead",
+      "ok": true,
+      "detail": [
+        "Sure.",
+        "Here's a tiny script that prints the date:",
+        "I've put the code in the chat."
+      ]
+    },
+    {
+      "name": "Space interrupts: listening again, nothing more read",
+      "ok": true,
+      "detail": {
+        "phase": "listening",
+        "before": 6,
+        "after": 6
+      }
+    },
+    {
+      "name": "spoken messages carry the voice mark",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "both turns are in the chat after the talk",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "talk bar closed, message box back",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "phone: the chat stays in view while talking, the message box steps aside, no language picker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a 2 s pause in the middle of a sentence doesn't cut you off",
+      "ok": true,
+      "detail": "please remind me to call mom tomorrow"
+    },
+    {
+      "name": "nor after a full stop the recognizer added",
+      "ok": true,
+      "detail": "I want to tell you something. It is about bread"
+    },
+    {
+      "name": "an unfinished sentence gets more than 4 s",
+      "ok": true,
+      "detail": "I was thinking we could go and buy some bread"
+    },
+    {
+      "name": "a finished sentence is answered within about three seconds",
+      "ok": true,
+      "detail": {
+        "finishedEnglish": 2505,
+        "open": 3005,
+        "finishedThai": 2508
+      }
+    },
+    {
+      "name": "hang up ends a talk with Lumina, and nothing is sent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lumina adds a task you ask for out loud and shows it",
+      "ok": true,
+      "detail": {
+        "todos": [
+          "Buy milk"
+        ],
+        "text": "Sure, it's on your list.\n\nAdded: Buy milk · Wed, Jan 2 6:00 PM"
+      }
+    },
+    {
+      "name": "the to-do markers aren't read out",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Lumina Bot adds and finishes a task by voice",
+      "ok": true,
+      "detail": [
+        true
+      ]
+    },
+    {
+      "name": "Lumina Bot shows both sides as voice bubbles, not one call row",
+      "ok": true,
+      "detail": [
+        "ช่วยเตือนให้โทรหาแม่พรุ่งนี้หกโมงเย็นหน่อย",
+        "ได้เลย เพิ่มให้แล้วนะ พรุ่งนี้เดี๋ยวเตือน Added: โทรหาแม่ · Wed, Jan 2 6:00 PM",
+        "โทรหาแม่เสร็จแล้ว",
+        "เก่งมาก ติ๊กให้แล้วนะ คะแนนเต็มไปเลย Done: โทรหาแม่"
+      ]
+    },
+    {
+      "name": "Lumina Bot never says khrap or kha, and keeps คะแนน",
+      "ok": true,
+      "detail": [
+        "ได้เลย เพิ่มให้แล้วนะ",
+        "พรุ่งนี้เดี๋ยวเตือน",
+        "เก่งมาก ติ๊กให้แล้วนะ",
+        "คะแนนเต็มไปเลย"
+      ]
+    },
+    {
+      "name": "the call button in the header is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors in the talk checks",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "desktop app: uses on-device speech model, not the browser's",
+      "ok": true,
+      "detail": {
+        "status": "Getting the speech model ready… 100%",
+        "browserRecognizerStarts": 0
+      }
+    },
+    {
+      "name": "desktop app: Whisper turned the microphone audio into a message",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "automatic language: Thai is heard as Thai",
+      "ok": true,
+      "detail": {
+        "text": "สวัสดี เรื่องนี้หุดมงยังช้วยตื่นให้ตัวหาแม่นอยนะ",
+        "lang": "th-TH",
+        "ms": 4093
+      }
+    },
+    {
+      "name": "automatic language: English is heard as English",
+      "ok": true,
+      "detail": {
+        "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+        "lang": "en-US",
+        "ms": 3731
+      }
+    }
+  ],
+  "loudness": {
+    "quiet": 0.12,
+    "soft": 0.737,
+    "loud": 1
+  },
+  "lag": {
+    "finishedEnglish": 2505,
+    "open": 3005,
+    "finishedThai": 2508
+  },
+  "whisperTranscript": "",
+  "automaticLanguage": {
+    "thai": {
+      "text": "สวัสดี เรื่องนี้หุดมงยังช้วยตื่นให้ตัวหาแม่นอยนะ",
+      "lang": "th-TH",
+      "ms": 4093
+    },
+    "english": {
+      "text": "And so my fellow Americans ask not what your country can do for you, ask what you can do for your country.",
+      "lang": "en-US",
+      "ms": 3731
+    }
+  }
+}
