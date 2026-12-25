@@ -50,6 +50,10 @@
 }
 .flip-face > div { max-width: 100%; min-width: 0; }
 .flip-back { transform: rotateY(180deg); font-weight: 400; }
+/* the side facing away is also hidden outright, half way through the turn:
+   Safari can draw it through the card when backface-visibility is ignored */
+.flip-face { transition: visibility 0s 0.17s; }
+.flip:not(.is-on) .flip-back, .flip.is-on .flip-face:not(.flip-back) { visibility: hidden; }
 
 .study-actions { display: flex; gap: 8px; margin-top: 12px; }
 .study-btn {
@@ -100,4 +104,4 @@
   .flip-face { min-height: 210px; padding: 20px 16px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .flip-in { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .flip-in, .flip-face { transition: none; } }
