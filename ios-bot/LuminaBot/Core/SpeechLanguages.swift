@@ -185,7 +185,7 @@ enum SpeechLanguages {
         func score(_ o: (locale: String, text: String, confidence: Float?)) -> Float {
             // One that was cut off before it finished isn't worth as much as
             // one that did: it beat what was right, heard with an accent.
-            var s = o.confidence ?? (finished ? 0.25 : 0.5)
+            var s = o.confidence ?? (finished ? 0.35 : 0.5)
             let own = share(o.text, in: script(forLanguage: o.locale))
             if own >= 0.3 { s += 0.08 } else { s -= 0.15 }
             if script(forLanguage: o.locale) == .latin, latinCodes.count > 1 {
@@ -195,10 +195,20 @@ enum SpeechLanguages {
                 if r.dominantLanguage?.rawValue == String(o.locale.prefix(2)) { s += 0.06 }
             }
             if o.locale.prefix(2) == preferred.prefix(2) { s += 0.12 }
+            if isEnglish(o.text, locale: o.locale, confidence: o.confidence ?? 0, among: options.map(\.locale)) { s += 0.2 }
             return s
         }
         let best = options.max { score($0) < score($1) }!
         return (best.locale, best.text)
+    }
+
+    /// Surely English, though not every word is: Thai heard as English is 0.2
+    /// at most, and English with a Thai accent mostly 0.35 or more (measured
+    /// Dec 26 2026). Only next to languages with letters of their own, and not
+    /// for a word or two, which sound like something in any language.
+    static func isEnglish(_ text: String, locale: String, confidence: Float, among locales: [String]) -> Bool {
+        locale.hasPrefix("en") && confidence >= 0.35 && text.filter(\.isLetter).count >= 14
+            && locales.allSatisfy { $0 == locale || script(forLanguage: $0) != .latin }
     }
 
     // MARK: - Reading a reply aloud
@@ -609,13 +619,9 @@ final class SpeechEars {
     /// A word or two sounds like something in any language, so it has to be
     /// surer ("yeah" is แย่อ่ะ to the Thai recognizer, at 0.67).
     private func isSure(_ ear: Ear) -> Bool {
-        let letters = ear.text.filter(\.isLetter).count
-        // Thai heard as English is 0.2 at most, and English with a Thai
-        // accent mostly 0.35 or more, so that's English already: asking the
-        // Thai recognizer too only takes time. Languages in the same letters
-        // are closer than that.
-        let apart = ear.locale.hasPrefix("en") && ears.allSatisfy { $0 === ear || SpeechLanguages.script(forLanguage: $0.locale) != .latin }
-        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : apart ? 0.35 : Self.sureEnough)
+        let letters = ear.text.filter(\.isLetter).count, c = ear.confidence ?? 0
+        if SpeechLanguages.isEnglish(ear.text, locale: ear.locale, confidence: c, among: ears.map(\.locale)) { return true }
+        return letters > 0 && c >= (letters < 14 ? 0.8 : Self.sureEnough)
     }
 
     /// Hands the turn, from its start, to another language.
