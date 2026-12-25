@@ -93,10 +93,10 @@ struct AttachButton<Label: View>: View {
         if asMenu && !panel.isOpen {
             Menu {
                 if hasCamera {
-                    Button { open(.camera) } label: { Label("Camera", systemImage: "camera") }
+                    Button { open(.camera) } label: { SwiftUI.Label("Camera", systemImage: "camera") }
                 }
-                Button { open(.photos) } label: { Label("Photos", systemImage: "photo") }
-                Button { open(.files) } label: { Label("Files", systemImage: "paperclip") }
+                Button { open(.photos) } label: { SwiftUI.Label("Photos", systemImage: "photo") }
+                Button { open(.files) } label: { SwiftUI.Label("Files", systemImage: "paperclip") }
             } label: { label() }
         } else {
             Button {
