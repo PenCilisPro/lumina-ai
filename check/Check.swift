@@ -157,6 +157,7 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         check("the call goes on", end.exists)
         start("call", theme: "light")
         plus.tap(); rest(1.5); shot("call-5-menu")
+        _ = row("Camera").waitForExistence(timeout: 30)
         row("Camera").tap(); rest(3)
         let shutter = app.buttons["Take photo"].firstMatch
         check("the camera opens on a call", shutter.exists)
@@ -174,6 +175,24 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         end.tap(); rest(2); shot("call-10-ended")
         start("call", theme: "midnight", thai: true); shot("call-thai")
         done("call")
+    }
+
+    /// The + menu on a call, again and again: does it always open?
+    func testCallMenu() {
+        for (n, theme) in ["light", "midnight", "light"].enumerated() {
+            start("call", theme: theme)
+            shot("menu-\(n)-a-before")
+            let open = Date()
+            plus.tap(); rest(1); shot("menu-\(n)-b-after")
+            let there = row("Camera").waitForExistence(timeout: 30)
+            say("run \(n) \(theme): menu \(there) after \(Date().timeIntervalSince(open)) s")
+            rest(1); shot("menu-\(n)-c-later")
+            check("the menu opens (\(n))", there)
+            guard there else { continue }
+            row("Photos").tap(); see(); shot("menu-\(n)-d-photos")
+            check("photos open on a call (\(n))", library.exists)
+        }
+        done("menu")
     }
 
     /// Lumina Code, main app only.

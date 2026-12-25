@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: photo-panel-check-3
+  group: photo-panel-check-4
   cancel-in-progress: true
 jobs:
   check:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         machine: [macos-15-intel]
         which: [main, bot]
-        part: [photos]
+        part: [rest]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env:
@@ -62,7 +62,7 @@ jobs:
           cd check
           xcodebuild build-for-testing -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd > ../shots/build-check.log 2>&1 || { tail -40 ../shots/build-check.log; exit 1; }
           go() { xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd "$@" 2>&1 | tee -a ../shots/test.log | grep -E "CHECK|error:|Test Case|TEST" ; }
-          if [ "$PART" = rest ]; then go -only-testing:Check/Check/testCall -only-testing:Check/Check/testCamera -only-testing:Check/Check/testCode -only-testing:Check/Check/testLooks || true; exit 0; fi
+          if [ "$PART" = rest ]; then go -only-testing:Check/Check/testCallMenu -only-testing:Check/Check/testCall || true; exit 0; fi
           go -only-testing:Check/Check/testPhotos || true
           xcrun simctl io $U recordVideo --codec=h264 --force ../shots/moves.mp4 & R=$!
           sleep 2; go -only-testing:Check/Check/testMoves || true
@@ -74,4 +74,4 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A; git commit -qm "Photo panel check ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.part }}-3"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.part }}-4"
