@@ -116,10 +116,22 @@
   :root[data-ui="phone"] .welcome-head { margin: auto 0; }
   :root[data-ui="phone"] .welcome-moon { width: 52px; margin-bottom: 16px; }
   :root[data-ui="phone"] .welcome-hi { font-size: 17px; }
-  :root[data-ui="phone"] .welcome-title { font-size: 33px; }
+  :root[data-ui="phone"] .welcome-title { font-size: clamp(27px, 8.3vw, 33px); }
   :root[data-ui="phone"] .suggestions { gap: 8px; }
   :root[data-ui="phone"] .suggestion { height: 44px; padding: 0 16px; color: var(--text-primary); font-size: 14.5px; }
   :root[data-ui="phone"] .suggestion .icon { flex-shrink: 0; color: var(--text-secondary); }
+  /* small phones, and any phone with the keyboard up: the message box and the
+     line come first, then as many quick starts as there's room for */
+  @media (max-width: 380px) { :root[data-ui="phone"] .suggestion { padding: 0 13px; font-size: 14px; } }
+  @media (max-height: 640px) {
+    :root[data-ui="phone"] .welcome-moon { width: 40px; margin-bottom: 8px; }
+    :root[data-ui="phone"] .suggestion { height: 40px; }
+  }
+  @media (max-height: 600px) and (max-width: 340px) { :root[data-ui="phone"] .suggestion:nth-child(n+3) { display: none; } }
+  @media (max-height: 480px) {
+    :root[data-ui="phone"] .welcome-moon,
+    :root[data-ui="phone"] .suggestion:nth-child(n+3) { display: none; }
+  }
 
   /* ---------------- composer ---------------- */
 

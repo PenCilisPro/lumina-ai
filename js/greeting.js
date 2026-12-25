@@ -52,7 +52,13 @@
        Intl.Segmenter, so Thai, Chinese and Japanese still wrap between
        words; <wbr> marks a break where there's no space. */
     let n = 0;
-    el.innerHTML = '<span class="gt" aria-hidden="true">' + LM.i18n.words(text).map(function (w) {
+    const words = [];
+    LM.i18n.words(text).forEach(function (w) {
+      /* a question mark stays on its word's line */
+      if (words.length && /^[^\p{L}\p{N}\s]+$/u.test(w) && !/\s$/.test(words[words.length - 1])) words[words.length - 1] += w;
+      else words.push(w);
+    });
+    el.innerHTML = '<span class="gt" aria-hidden="true">' + words.map(function (w) {
       if (/^\s+$/.test(w)) return " ";
       return '<span class="gt-w" style="animation-delay:' + (120 + 70 * n++) + 'ms">' + LM.ui.escapeHtml(w) + "</span><wbr>";
     }).join("") + "</span>";
