@@ -62,7 +62,7 @@ struct CompanionsView: View {
             .sheet(item: $editingGroup) { g in GroupEditor(group: g).sheetBackground() }
             .task {
                 // Screenshot mode: open the editor for a new companion or group.
-                guard ["companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen) else { return }
+                guard DemoMode.screen == "group-edit" || DemoMode.screen.hasPrefix("companion-") else { return }
                 try? await Task.sleep(for: .milliseconds(700))
                 if DemoMode.screen == "group-edit" { creatingGroup = true } else { creating = true }
             }
@@ -162,90 +162,42 @@ struct CompanionsView: View {
     }
 }
 
-/// Name, vibe, face and colour for a companion you make.
+/// Name, vibe, shape, face and colour for a companion you make.
 struct CompanionEditor: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(\.dismiss) private var dismiss
     let companion: Companion?
 
+    enum Tab: String, CaseIterable, Identifiable {
+        case shape = "Shape", face = "Face", colour = "Colour"
+        var id: String { rawValue }
+    }
+
     @State private var name = ""
     @State private var vibe = ""
     @State private var color = 0
     @State private var face = 0
+    @State private var shape = BodyShape.blob.id
+    @State private var tab: Tab = .shape
 
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-            Form {
-                Group {
-                Section {
-                    HStack {
-                        Spacer()
-                        AvatarView(companion: preview, mood: .idle, size: 120)
-                        Spacer()
+                Form {
+                    Group {
+                        words
+                        look
                     }
-                    .listRowBackground(Color.clear)
+                    .themedRows()
                 }
-                Section("Name") {
-                    TextField("Name", text: $name, prompt: .hint("Name"))
+                .scrollContentBackground(.hidden)
+                // The preview stays in view while you pick below it.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    AvatarView(companion: preview, mood: .idle, size: 120)
+                        .frame(maxWidth: .infinity)
+                        .background(Theme.background)
                 }
-                Section {
-                    TextField("Who are they? How do they talk?", text: $vibe, prompt: .hint("Who are they? How do they talk?"), axis: .vertical)
-                        .lineLimit(3...8)
-                } header: {
-                    Text("Vibe")
-                } footer: {
-                    Text("For example: \"A chill older sister who roasts me a little but always has my back.\"")
-                }
-                Section("Face") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
-                        ForEach(FaceStyle.all.indices, id: \.self) { i in
-                            Button { face = i } label: {
-                                AvatarView(companion: Companion(id: "face-\(i)", name: FaceStyle.all[i].name, vibe: "",
-                                                                color: color, face: i),
-                                           mood: .idle, size: 56, animate: false)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 2)
-                                    .background(RoundedRectangle(cornerRadius: 14)
-                                        .strokeBorder(Theme.text, lineWidth: face == i ? 2 : 0))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text(verbatim: FaceStyle.all[i].name))
-                            .accessibilityAddTraits(face == i ? .isSelected : [])
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .id("face")
-                Section("Colour") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 12) {
-                        ForEach(Companion.colors.indices, id: \.self) { i in
-                            let c = Companion.colors[i]
-                            Button { color = i } label: {
-                                Circle()
-                                    .fill(LinearGradient(colors: [Color(hex: c.a), Color(hex: c.b)],
-                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .frame(width: 34, height: 34)
-                                    .overlay(Circle().strokeBorder(Theme.text, lineWidth: color == i ? 2.5 : 0))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("Colour \(i + 1)"))
-                            .accessibilityAddTraits(color == i ? .isSelected : [])
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                }
-                .themedRows()
-            }
-            .scrollContentBackground(.hidden)
-            .task {
-                // Screenshot mode: show the face and colour pickers.
-                guard DemoMode.screen == "companion-look" else { return }
-                face = 7
-                try? await Task.sleep(for: .milliseconds(500))
-                proxy.scrollTo("face", anchor: .top)
-            }
+                .task { await showForScreenshots(proxy) }
             }
             .navigationTitle(companion == nil ? "New companion" : "Edit companion")
             .navigationBarTitleDisplayMode(.inline)
@@ -258,18 +210,154 @@ struct CompanionEditor: View {
             }
             .onAppear {
                 if let companion {
+                    let old = BodyShape.look(face: companion.face, body: companion.body)
                     name = companion.name
                     vibe = companion.vibe
                     color = companion.color
-                    face = companion.face ?? 0
+                    face = old.face
+                    shape = old.body.id
                 }
             }
         }
         .tint(Theme.accent)
     }
 
+    @ViewBuilder private var words: some View {
+        Section("Name") {
+            TextField("Name", text: $name, prompt: .hint("Name"))
+        }
+        Section {
+            TextField("Who are they? How do they talk?", text: $vibe, prompt: .hint("Who are they? How do they talk?"), axis: .vertical)
+                .lineLimit(3...8)
+        } header: {
+            Text("Vibe")
+        } footer: {
+            Text("For example: \"A chill older sister who roasts me a little but always has my back.\"")
+        }
+    }
+
+    /// Three tabs, each with its choices sorted into groups.
+    @ViewBuilder private var look: some View {
+        Section {
+            Picker("Look", selection: $tab) {
+                ForEach(Tab.allCases) { t in Text(LocalizedStringKey(t.rawValue)).tag(t) }
+            }
+            .pickerStyle(.segmented)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+        .id("look")
+        switch tab {
+        case .shape:
+            ForEach(BodyShape.Group.allCases) { g in
+                Section(LocalizedStringKey(g.rawValue)) { shapes(in: g) }
+            }
+        case .face:
+            ForEach(FaceStyle.groups, id: \.name) { g in
+                Section(LocalizedStringKey(g.name)) { faces(g.faces) }
+            }
+        case .colour:
+            ForEach(Companion.colorGroups, id: \.name) { g in
+                Section(LocalizedStringKey(g.name)) { colours(g.colors) }
+            }
+        }
+    }
+
+    private static func columns(_ n: Int, _ spacing: CGFloat) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: spacing), count: n)
+    }
+
+    private func shapes(in group: BodyShape.Group) -> some View {
+        let list: [BodyShape] = BodyShape.all.filter { $0.group == group }
+        return LazyVGrid(columns: Self.columns(4, 8), spacing: 8) {
+            ForEach(list) { b in
+                Button { shape = b.id } label: {
+                    VStack(spacing: 2) {
+                        AvatarView(companion: sample(face: face, body: b.id), mood: .idle, size: 64, animate: false)
+                        Text(LocalizedStringKey(b.name))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .padding(.bottom, 5)
+                    .frame(maxWidth: .infinity)
+                    .background(pickedRing(shape == b.id))
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(LocalizedStringKey(b.name)))
+                .accessibilityAddTraits(shape == b.id ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func faces(_ list: [Int]) -> some View {
+        LazyVGrid(columns: Self.columns(5, 8), spacing: 8) {
+            ForEach(list, id: \.self) { i in
+                Button { face = i } label: {
+                    AvatarView(companion: sample(face: i, body: shape), mood: .idle, size: 56, animate: false)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 2)
+                        .background(pickedRing(face == i))
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(LocalizedStringKey(FaceStyle.all[i].name)))
+                .accessibilityAddTraits(face == i ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func colours(_ list: [Int]) -> some View {
+        LazyVGrid(columns: Self.columns(8, 6), spacing: 12) {
+            ForEach(list, id: \.self) { i in
+                Button { color = i } label: { swatch(i) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Colour \(i + 1)"))
+                    .accessibilityAddTraits(color == i ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func swatch(_ i: Int) -> some View {
+        let c = Companion.colors[i]
+        let fill = LinearGradient(colors: [Color(hex: c.a), Color(hex: c.b)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        return Circle()
+            .fill(fill)
+            .overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
+            .frame(width: 28, height: 28)
+            .padding(4)
+            .overlay(Circle().strokeBorder(Theme.text, lineWidth: color == i ? 2 : 0))
+    }
+
+    private func pickedRing(_ on: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.text, lineWidth: on ? 2 : 0)
+    }
+
+    /// The companion as it is now, with one thing changed.
+    private func sample(face: Int, body: String) -> Companion {
+        Companion(id: "sample", name: name, vibe: "", color: color, face: face, body: body)
+    }
+
     private var preview: Companion {
-        Companion(id: companion?.id ?? "preview", name: name.isEmpty ? "?" : name, vibe: vibe, color: color, face: face)
+        Companion(id: companion?.id ?? "preview", name: name.isEmpty ? "?" : name, vibe: vibe, color: color, face: face, body: shape)
+    }
+
+    /// Screenshot mode: a companion half made, on one of the three tabs.
+    private func showForScreenshots(_ proxy: ScrollViewProxy) async {
+        let tabs: [String: Tab] = ["companion-shape": .shape, "companion-look": .face, "companion-colour": .colour]
+        guard let t = tabs[DemoMode.screen.replacingOccurrences(of: "-thai", with: "")] else { return }
+        name = "Mochi"
+        shape = "cat"
+        face = 40
+        color = 37
+        tab = t
+        try? await Task.sleep(for: .milliseconds(500))
+        proxy.scrollTo("look", anchor: .top)
     }
 
     private func save() {
@@ -280,9 +368,10 @@ struct CompanionEditor: View {
             c.vibe = finalVibe
             c.color = color
             c.face = face
+            c.body = shape
             companions.update(c)
         } else {
-            companions.create(name: name, vibe: finalVibe, color: color, face: face)
+            companions.create(name: name, vibe: finalVibe, color: color, face: face, body: shape)
         }
         dismiss()
     }

@@ -12,6 +12,248 @@
         }
       }
     },
+    "Angles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีเหลี่ยม"
+          }
+        }
+      }
+    },
+    "Animals" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สัตว์"
+          }
+        }
+      }
+    },
+    "Axolotl" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอกโซลอเติล"
+          }
+        }
+      }
+    },
+    "Beaming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยิ้มแฉ่ง"
+          }
+        }
+      }
+    },
+    "Bear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมี"
+          }
+        }
+      }
+    },
+    "Big eyes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาโต"
+          }
+        }
+      }
+    },
+    "Blob" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก้อนกลม"
+          }
+        }
+      }
+    },
+    "Blushing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าแดง"
+          }
+        }
+      }
+    },
+    "Boxy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เหลี่ยม"
+          }
+        }
+      }
+    },
+    "Bright" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สดใส"
+          }
+        }
+      }
+    },
+    "Bunny" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระต่าย"
+          }
+        }
+      }
+    },
+    "Calm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สงบ"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิก"
+          }
+        }
+      }
+    },
+    "Cat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แมว"
+          }
+        }
+      }
+    },
+    "Cheeky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทะเล้น"
+          }
+        }
+      }
+    },
+    "Chick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกเจี๊ยบ"
+          }
+        }
+      }
+    },
+    "Circle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วงกลม"
+          }
+        }
+      }
+    },
+    "Classic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลาสสิก"
+          }
+        }
+      }
+    },
+    "Clever" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฉลาด"
+          }
+        }
+      }
+    },
+    "Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมฆ"
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สี"
+          }
+        }
+      }
+    },
+    "Colour %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สีที่ %lld"
+          }
+        }
+      }
+    },
     "Couldn't read your contacts." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23,6 +265,61 @@
         }
       }
     },
+    "Dark and neutral" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เข้มและกลาง ๆ"
+          }
+        }
+      }
+    },
+    "Diamond" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้าวหลามตัด"
+          }
+        }
+      }
+    },
+    "Dizzy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มึนงง"
+          }
+        }
+      }
+    },
+    "Dots" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุด"
+          }
+        }
+      }
+    },
+    "Dreamy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ช่างฝัน"
+          }
+        }
+      }
+    },
     "Driving, from where you are" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30,6 +327,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ขับรถ จากตำแหน่งของคุณ"
+          }
+        }
+      }
+    },
+    "Drop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยดน้ำ"
+          }
+        }
+      }
+    },
+    "Edit companion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แก้ไขเพื่อน"
+          }
+        }
+      }
+    },
+    "Egg" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไข่"
+          }
+        }
+      }
+    },
+    "Everyday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทุกวัน"
+          }
+        }
+      }
+    },
+    "Face" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าตา"
+          }
+        }
+      }
+    },
+    "Fang" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขี้ยว"
           }
         }
       }
@@ -56,6 +419,39 @@
         }
       }
     },
+    "Flower" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดอกไม้"
+          }
+        }
+      }
+    },
+    "For example: \"A chill older sister who roasts me a little but always has my back.\"" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เช่น \"พี่สาวชิล ๆ ที่แซวเราบ้าง แต่อยู่ข้างเราเสมอ\""
+          }
+        }
+      }
+    },
+    "Freckles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กระ"
+          }
+        }
+      }
+    },
     "From where you are" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -67,17 +463,6 @@
         }
       }
     },
-    "Message %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งข้อความถึง %@"
-          }
-        }
-      }
-    },
     "Get directions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -85,6 +470,149 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ดูเส้นทาง"
+          }
+        }
+      }
+    },
+    "Glasses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แว่นตา"
+          }
+        }
+      }
+    },
+    "Gradient" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไล่สี"
+          }
+        }
+      }
+    },
+    "Grumpy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หงุดหงิด"
+          }
+        }
+      }
+    },
+    "Happy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีความสุข"
+          }
+        }
+      }
+    },
+    "Heart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวใจ"
+          }
+        }
+      }
+    },
+    "Hexagon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หกเหลี่ยม"
+          }
+        }
+      }
+    },
+    "In love" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตกหลุมรัก"
+          }
+        }
+      }
+    },
+    "Joyful" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ร่าเริง"
+          }
+        }
+      }
+    },
+    "Kiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จุ๊บ"
+          }
+        }
+      }
+    },
+    "Kitty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกแมว"
+          }
+        }
+      }
+    },
+    "Lashes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขนตา"
+          }
+        }
+      }
+    },
+    "Laughing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หัวเราะ"
+          }
+        }
+      }
+    },
+    "Look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปลักษณ์"
           }
         }
       }
@@ -144,6 +672,72 @@
         }
       }
     },
+    "Message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งข้อความถึง %@"
+          }
+        }
+      }
+    },
+    "Moon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พระจันทร์"
+          }
+        }
+      }
+    },
+    "Moustache" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หนวด"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อ"
+          }
+        }
+      }
+    },
+    "Nature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธรรมชาติ"
+          }
+        }
+      }
+    },
+    "New companion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อนใหม่"
+          }
+        }
+      }
+    },
     "No number for “%@” in your contacts, so you pick who it goes to in Messages." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -184,6 +778,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ไว้ทีหลัง"
+          }
+        }
+      }
+    },
+    "One eye" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาเดียว"
           }
         }
       }
@@ -232,6 +837,28 @@
         }
       }
     },
+    "Pastel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พาสเทล"
+          }
+        }
+      }
+    },
+    "Pebble" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก้อนกรวด"
+          }
+        }
+      }
+    },
     "Pick more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -254,6 +881,50 @@
         }
       }
     },
+    "Puppy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลูกหมา"
+          }
+        }
+      }
+    },
+    "Relaxed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผ่อนคลาย"
+          }
+        }
+      }
+    },
+    "Robot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หุ่นยนต์"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึก"
+          }
+        }
+      }
+    },
     "Sent from Messages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -261,6 +932,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ส่งจากแอปข้อความแล้ว"
+          }
+        }
+      }
+    },
+    "Serious" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จริงจัง"
+          }
+        }
+      }
+    },
+    "Shades" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แว่นดำ"
+          }
+        }
+      }
+    },
+    "Shape" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปทรง"
+          }
+        }
+      }
+    },
+    "Shiny eyes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาแวววาว"
+          }
+        }
+      }
+    },
+    "Shy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขิน"
+          }
+        }
+      }
+    },
+    "Silly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตลก ๆ"
           }
         }
       }
@@ -276,6 +1013,50 @@
         }
       }
     },
+    "Sleepy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ง่วง"
+          }
+        }
+      }
+    },
+    "Smirk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยิ้มมุมปาก"
+          }
+        }
+      }
+    },
+    "Smitten" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลงรัก"
+          }
+        }
+      }
+    },
+    "Soft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นุ่มนวล"
+          }
+        }
+      }
+    },
     "Someone else" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -283,6 +1064,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คนอื่น"
+          }
+        }
+      }
+    },
+    "Sparkle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เป็นประกาย"
+          }
+        }
+      }
+    },
+    "Square" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สี่เหลี่ยม"
+          }
+        }
+      }
+    },
+    "Star" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดาว"
+          }
+        }
+      }
+    },
+    "Starry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตาเป็นดาว"
+          }
+        }
+      }
+    },
+    "Surprised" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตกใจ"
+          }
+        }
+      }
+    },
+    "Sweet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หวาน ๆ"
+          }
+        }
+      }
+    },
+    "Teddy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หมีน้อย"
           }
         }
       }
@@ -320,6 +1178,28 @@
         }
       }
     },
+    "Toothy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยิ้มเห็นฟัน"
+          }
+        }
+      }
+    },
+    "Triangle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สามเหลี่ยม"
+          }
+        }
+      }
+    },
     "Try again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -327,6 +1207,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ลองอีกครั้ง"
+          }
+        }
+      }
+    },
+    "Vibe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นิสัย"
           }
         }
       }
@@ -342,6 +1233,17 @@
         }
       }
     },
+    "Who are they? How do they talk?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขาเป็นใคร? พูดจาแบบไหน?"
+          }
+        }
+      }
+    },
     "Who is it for?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -349,6 +1251,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ส่งถึงใคร"
+          }
+        }
+      }
+    },
+    "Wide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กว้าง"
+          }
+        }
+      }
+    },
+    "Wink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขยิบตา"
+          }
+        }
+      }
+    },
+    "With attitude" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีสไตล์"
+          }
+        }
+      }
+    },
+    "Worried" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กังวล"
           }
         }
       }

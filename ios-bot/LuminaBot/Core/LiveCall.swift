@@ -35,7 +35,8 @@ final class LiveCall {
         endAll()
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let palette = Companion.colors[abs(companion.color) % Companion.colors.count]
-        let attributes = LumiCallAttributes(name: name, colorA: palette.a, colorB: palette.b, face: companion.face ?? 0)
+        let attributes = LumiCallAttributes(name: name, colorA: palette.a, colorB: palette.b, face: companion.face ?? 0,
+                                            shape: companion.body)
         activity = try? Activity.request(attributes: attributes, content: .init(state: state, staleDate: nil), pushType: nil)
         last = state
         lastPush = Date()

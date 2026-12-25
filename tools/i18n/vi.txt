@@ -1259,3 +1259,55 @@
 1259|Giải thích lỗ đen thật đơn giản
 1260|Lập kế hoạch ôn thi cho mình
 1261|Chào {name}
+1262|Hình dáng
+1263|Diện mạo
+1264|Mềm mại
+1265|Có góc
+1266|Thiên nhiên
+1267|Hằng ngày
+1268|Vui vẻ
+1269|Ngọt ngào
+1270|Cá tính
+1271|Ngộ nghĩnh
+1272|Rực rỡ
+1273|Phấn nhạt
+1274|Tối và trung tính
+1275|Chuyển màu
+1276|Giọt tròn
+1277|Hình tròn
+1278|Quả trứng
+1279|Giọt nước
+1280|Trái tim
+1281|Hình vuông
+1282|Hình tam giác
+1283|Hình thoi
+1284|Hình lục giác
+1285|Ngôi sao
+1286|Đám mây
+1287|Bông hoa
+1288|Gấu
+1289|Thỏ
+1290|Kỳ giông Mexico
+1291|Rạng rỡ
+1292|Cười lớn
+1293|Mắt sao
+1294|Cười nhe răng
+1295|Thư giãn
+1296|Mơ màng
+1297|Buồn ngủ
+1298|Đỏ mặt
+1299|Hôn gió
+1300|Mê mẩn
+1301|Mắt long lanh
+1302|Đeo kính
+1303|Lanh lợi
+1304|Cười nhếch
+1305|Cáu kỉnh
+1306|Lo lắng
+1307|Chóng mặt
+1308|Rô-bốt
+1309|Ria mép
+1310|Mèo con
+1311|Cún con
+1312|Gà con
+1313|Gấu bông

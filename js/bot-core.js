@@ -26,15 +26,29 @@
 
   /* ================= companions (Core/Companion.swift, LumiCharacter.swift) ================= */
 
-  /* body gradients, saved by index: add new ones at the end */
+  /* body colours, saved by index: add new ones at the end. The same colour
+     twice is one flat colour, with no gradient and no shine. */
   const COLORS = [
     ["#3b82f6", "#8b5cf6"], ["#06b6d4", "#3b82f6"], ["#8b5cf6", "#ec4899"], ["#10b981", "#06b6d4"],
     ["#f97316", "#ec4899"], ["#eab308", "#f97316"], ["#f43f5e", "#fb923c"], ["#dc2626", "#9333ea"],
     ["#fb7185", "#fde047"], ["#84cc16", "#22c55e"], ["#2dd4bf", "#84cc16"], ["#0ea5e9", "#1e3a8a"],
     ["#6366f1", "#06b6d4"], ["#7c3aed", "#1e1b4b"], ["#c084fc", "#60a5fa"], ["#fdba74", "#f472b6"],
     ["#facc15", "#a16207"], ["#16a34a", "#064e3b"], ["#d946ef", "#6366f1"], ["#64748b", "#0f172a"],
-    ["#ef4444", "#f59e0b"]
+    ["#ef4444", "#f59e0b"],
+    /* 21 on, Dec 25, 2026: seven more gradients */
+    ["#22d3ee", "#a78bfa"], ["#fb7185", "#7c3aed"], ["#34d399", "#facc15"], ["#f9a8d4", "#fef3c7"],
+    ["#38bdf8", "#f0abfc"], ["#be123c", "#431407"], ["#a3e635", "#0ea5e9"],
+    /* 28 on: flat colours, eight bright, eight pastel, eight dark or neutral */
+    ["#e5383b", "#e5383b"], ["#f77f00", "#f77f00"], ["#ffc800", "#ffc800"], ["#2eb872", "#2eb872"],
+    ["#12b5a6", "#12b5a6"], ["#2f80ed", "#2f80ed"], ["#7b4dff", "#7b4dff"], ["#f54fa0", "#f54fa0"],
+    ["#ffb3ba", "#ffb3ba"], ["#ffd3a8", "#ffd3a8"], ["#fff0a3", "#fff0a3"], ["#bdecc0", "#bdecc0"],
+    ["#a9e5e8", "#a9e5e8"], ["#b3d4ff", "#b3d4ff"], ["#d3c4ff", "#d3c4ff"], ["#ffc6ec", "#ffc6ec"],
+    ["#ffffff", "#ffffff"], ["#c9ccd1", "#c9ccd1"], ["#7a808a", "#7a808a"], ["#1f2126", "#1f2126"],
+    ["#7a4b2e", "#7a4b2e"], ["#1f3b73", "#1f3b73"], ["#1f5b43", "#1f5b43"], ["#7d1f3a", "#7d1f3a"]
   ];
+  const span = function (from, n) { return Array.from({ length: n }, function (_, i) { return from + i; }); };
+  /* how the editor sorts them: [heading, indexes into COLORS] */
+  const COLOR_GROUPS = [["Bright", span(28, 8)], ["Pastel", span(36, 8)], ["Dark and neutral", span(44, 8)], ["Gradient", span(0, 28)]];
   const MOON_FACE = 20;
 
   const LUMI_PERSONA = [
@@ -96,7 +110,7 @@
     const c = hexRgb(hex);
     if (!c) return 0;
     let best = 0, dist = Infinity;
-    COLORS.forEach(function (g, i) {
+    COLORS.slice(0, 21).forEach(function (g, i) {
       const a = hexRgb(g[0]);
       const d = Math.pow(a[0] - c[0], 2) + Math.pow(a[1] - c[1], 2) + Math.pow(a[2] - c[2], 2);
       if (d < dist) { dist = d; best = i; }
@@ -738,7 +752,7 @@
   }
 
   LM.botCore = { computerNote: computerNote,
-    COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
+    COLORS: COLORS, COLOR_GROUPS: COLOR_GROUPS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,
     tidy: tidy, noPolite: noPolite, hangUp: hangUp, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
