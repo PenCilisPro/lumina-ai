@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/b-5401c2ba3b.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Lumina AI — sign in or create an account">
+  <title>Sign in · Lumina AI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/lumina-logo.svg">
+  <meta name="theme-color" content="#212121">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lumina">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="js/b-5ed6fa9196.js"></script>
+  <link rel="stylesheet" href="css/b-8fb5098d78.css">
+</head>
+<body class="auth-body has-stage">
+
+  <main class="auth-wrap">
+
+    <a class="auth-brand" href="index.html">
+      <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lumina-g-login" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5b8cff"/><stop offset="100%" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+        <mask id="lumina-m-login"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
+        <circle cx="24" cy="26" r="16" fill="url(#lumina-g-login)" mask="url(#lumina-m-login)"/>
+      </svg>
+      <span>Lumina</span>
+    </a>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <h1 class="auth-title" id="auth-title">Sign in to Lumina</h1>
+      <p class="auth-sub" id="auth-sub" hidden></p>
+
+      <!-- typed on the front page: sent as soon as they're in -->
+      <p class="auth-first" id="auth-first" hidden><b>Your first message</b><span data-no-i18n></span></p>
+
+      <div id="auth-banner" class="auth-banner" role="status" hidden>
+        Sign-in is unavailable right now. Please try again shortly.
+      </div>
+      <p id="auth-ok" class="auth-msg ok" role="status" hidden></p>
+
+      <div id="auth-social">
+        <button id="btn-google" class="auth-google" type="button">
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+          <span>Continue with Google</span>
+        </button>
+        <div class="auth-or" aria-hidden="true"><span>or</span></div>
+      </div>
+
+      <!-- email first, then the password. One form, so password managers
+           fill and save the pair -->
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="field" id="row-email">
+          <label class="field-label" for="auth-email">Email</label>
+          <span class="field-box">
+            <input id="auth-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com" aria-describedby="auth-error" required>
+            <button type="button" class="field-edit" id="btn-edit" hidden>Edit</button>
+          </span>
+        </div>
+        <div class="field" id="row-password" hidden>
+          <label class="field-label" for="auth-password">Password</label>
+          <span class="field-box">
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" aria-describedby="auth-error" required>
+            <button type="button" class="pw-toggle" id="btn-eye" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>
+                <path class="slash" d="m4 4 16 16"/>
+              </svg>
+            </button>
+          </span>
+        </div>
+        <p id="auth-error" class="auth-error" role="alert" hidden></p>
+        <button id="btn-go" class="btn btn-primary auth-submit" type="submit">Continue</button>
+        <button type="button" class="auth-link" id="link-forgot" hidden>Forgot password?</button>
+      </form>
+
+      <!-- a link is on its way -->
+      <div id="auth-sent" class="auth-sent" hidden>
+        <button type="button" class="btn btn-primary auth-submit" id="btn-resend">Send it again</button>
+        <button type="button" class="auth-link" id="link-signin">Back to sign in</button>
+      </div>
+
+      <p class="auth-switch" id="auth-switch"><span>New to Lumina?</span> <button type="button" class="auth-link">Create account</button></p>
+      <a id="link-skip" class="auth-skip" href="index.html" hidden>Continue without signing in →</a>
+    </section>
+
+    <p class="auth-foot"><span>By continuing, you agree to:</span> <a href="terms.html">Terms of Service</a> · <a href="privacy.html">Privacy Policy</a></p>
+  </main>
+
+  <div class="stage auth-stage" aria-hidden="true">
+      <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
+      <div class="stage-scene" id="stage-scene">
+        <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
+        <p class="stage-bubble">Solve this, then quiz me on it.</p>
+        <div class="stage-reply">
+          <p><span>Find two numbers that multiply to 6 and add to −5: −2 and −3.</span> <span class="eq"><i>x</i> = 2, <i>x</i> = 3</span></p>
+          <div class="study is-quiz">
+            <div class="study-head"><span class="study-title">Quiz</span></div>
+            <div class="study-q"><span class="eq"><i>x</i>² − 7<i>x</i> + 12 = 0</span></div>
+            <div class="study-opts">
+              <div class="study-opt is-off"><span class="study-letter">A</span><span class="eq"><i>x</i> = 2, <i>x</i> = 6</span></div>
+              <div class="study-opt is-right"><span class="study-letter"><svg class="icon stroke" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="eq"><i>x</i> = 3, <i>x</i> = 4</span></div>
+              <div class="study-opt is-off"><span class="study-letter">C</span><span class="eq"><i>x</i> = −3, <i>x</i> = −4</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+  </div>
+
+  <noscript>
+    <p style="padding:24px;font-family:sans-serif">Lumina AI requires JavaScript to run.</p>
+  </noscript>
+
+  <script src="js/b-11e9eb9c21.js"></script>
+</body>
+</html>

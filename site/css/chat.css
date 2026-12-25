@@ -1,0 +1,606 @@
+/* ==========================================================================
+   Lumina AI — chat.css
+   Message rows (ChatGPT-style), avatars, markdown content, code blocks,
+   syntax tokens, thinking status, error cards and message actions.
+   ========================================================================== */
+
+/* ================= message rows ================= */
+
+.msg {
+  width: 100%;
+  max-width: 768px;
+  animation: msgIn 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.msg-row {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+/* assistant: avatar + plain full text (ChatGPT style) */
+
+#messages .msg-assistant .msg-avatar { display: none; }
+#messages .msg-assistant .msg-meta:not(:has(.msg-time)) { display: none; }
+
+.msg-avatar {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  margin-top: 2px;
+}
+
+.msg-avatar .lumina-logo { width: 18px; height: 18px; }
+
+.msg-body { flex: 1; min-width: 0; }
+
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.meta-dot { color: var(--text-muted); font-weight: 400; }
+.msg-time { font-weight: 400; }
+
+/* user: right-aligned soft bubble, no avatar */
+
+.msg-user .msg-row { justify-content: flex-end; }
+.msg-user .msg-body { max-width: min(76%, 560px); display: flex; flex-direction: column; align-items: flex-end; }
+
+.user-text {
+  background: var(--bubble);
+  border-radius: 22px;
+  padding: 10px 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: calc(16px * var(--font-scale));
+  line-height: 1.55;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+/* ================= message actions ================= */
+
+.msg-actions {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.msg:hover .msg-actions,
+.msg-actions:focus-within { opacity: 1; }
+/* assistant actions stay visible (ChatGPT); touch screens have no hover */
+.msg-assistant .msg-actions { opacity: 1; margin-left: -6px; }
+@media (hover: none) { .msg-actions { opacity: 1; } }
+
+.msg-user .msg-actions { justify-content: flex-end; }
+
+.msg-action {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.msg-action:hover { background: var(--bg-hover); color: var(--text-primary); }
+.msg-action .icon { width: 16px; height: 16px; }
+
+/* ================= attachments inside messages ================= */
+
+.msg-atts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.msg-att-img {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  cursor: zoom-in;
+}
+.msg-att-img img {
+  display: block;
+  width: auto;
+  height: 168px;
+  max-width: 240px;
+  object-fit: cover;
+}
+.msg-atts:has(.msg-att-img + .msg-att-img) .msg-att-img img { height: 120px; max-width: 160px; }
+
+.msg-att-doc {
+  display: flex;
+  height: 68px;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+  max-width: 280px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  text-align: left;
+}
+.msg-att-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-primary) 18%, var(--bg-primary));
+  color: var(--accent-primary);
+}
+.msg-att-icon .icon { width: 22px; height: 22px; }
+.msg-att-doc img {
+  width: 40px;
+  height: 52px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.msg-via {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.msg-via::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* "Memory updated": the reply saved something to Settings → Memory */
+.msg-memory, .msg-content a.msg-memory {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.msg-memory:hover, .msg-content a.msg-memory:hover { color: var(--text-primary); background: var(--bg-hover); text-decoration: none; }
+.msg-memory svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* full-size image viewer */
+.img-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: max(56px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.86);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.img-viewer.open { opacity: 1; }
+.img-viewer figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; }
+.img-viewer img { max-width: 100%; max-height: calc(100dvh - 120px); border-radius: 8px; object-fit: contain; }
+.img-viewer figcaption { color: #cfcfcf; font-size: 13px; }
+.img-viewer-close { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; color: #fff; }
+.img-viewer-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+/* ================= markdown content ================= */
+
+.msg-content {
+  font-size: calc(16px * var(--font-scale));
+  line-height: 1.7;
+  color: var(--text-primary);
+  word-break: break-word;
+  min-width: 0;
+}
+
+.msg-content > :first-child { margin-top: 0; }
+.msg-content > :last-child { margin-bottom: 0; }
+
+.msg-content p { margin: 0.7em 0; }
+
+.msg-content h1, .msg-content h2, .msg-content h3,
+.msg-content h4, .msg-content h5, .msg-content h6 {
+  margin: 1.2em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.1px;
+}
+
+.msg-content h1 { font-size: 1.5em; }
+.msg-content h2 { font-size: 1.3em; }
+.msg-content h3 { font-size: 1.16em; }
+.msg-content h4 { font-size: 1.05em; }
+.msg-content h5, .msg-content h6 { font-size: 1em; }
+
+.msg-content ul, .msg-content ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+
+.msg-content li { margin: 0.3em 0; }
+.msg-content li > ul, .msg-content li > ol { margin: 0.25em 0; }
+
+.msg-content blockquote {
+  margin: 0.8em 0;
+  padding: 0.35em 1em;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.msg-content a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.msg-content a:hover { color: var(--accent-secondary); }
+
+.msg-content hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.2em 0;
+}
+
+.msg-content img.md-img {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  display: block;
+  margin: 0.6em 0;
+}
+
+.msg-content a.md-img-link {
+  display: inline-block;
+  margin: 0.4em 0;
+}
+
+.msg-content code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  padding: 1.5px 6px;
+  border-radius: 6px;
+}
+
+/* ================= tables ================= */
+
+.md-table-wrap {
+  overflow-x: auto;
+  margin: 0.8em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.msg-content table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.93em;
+}
+
+.msg-content th, .msg-content td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.msg-content th {
+  background: var(--bg-elevated);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.msg-content tr:last-child td { border-bottom: none; }
+
+/* ================= code blocks ================= */
+
+.code-block {
+  margin: 0.85em 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px 7px 14px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.code-copy:hover { background: var(--bg-hover); color: var(--text-primary); }
+.code-copy.ok { color: var(--ok); }
+
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: calc(13px * var(--font-scale));
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.code-block code { background: transparent; border: none; padding: 0; font-size: inherit; }
+
+/* syntax tokens (dark palettes) */
+
+.tok-kw   { color: #c792ea; }
+.tok-str  { color: #9ece6a; }
+.tok-num  { color: #f78c6c; }
+.tok-com  { color: #667093; font-style: italic; }
+.tok-fn   { color: #82aaff; }
+.tok-lit  { color: #f78c6c; }
+.tok-tag  { color: #7dcfff; }
+.tok-attr { color: #bb9af7; }
+.tok-key  { color: #7dcfff; }
+.tok-doctype { color: #667093; }
+
+[data-theme="light"] .tok-kw   { color: #7c3aed; }
+[data-theme="light"] .tok-str  { color: #16794c; }
+[data-theme="light"] .tok-num  { color: #b45309; }
+[data-theme="light"] .tok-com  { color: #6b7394; }
+[data-theme="light"] .tok-fn   { color: #1d4ed8; }
+[data-theme="light"] .tok-lit  { color: #b45309; }
+[data-theme="light"] .tok-tag  { color: #0e7490; }
+[data-theme="light"] .tok-attr { color: #7c3aed; }
+[data-theme="light"] .tok-key  { color: #0e7490; }
+
+/* ================= deep-thinking block ================= */
+
+.think-block {
+  margin: 0 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  animation: msgIn 0.25s ease;
+}
+
+.think-block summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  list-style: none;
+  transition: color 0.14s ease;
+}
+
+.think-block summary::-webkit-details-marker { display: none; }
+.think-block summary::before { content: "✦"; color: var(--accent-primary); font-size: 12px; }
+.think-block summary:hover { color: var(--text-primary); }
+.think-block[open] summary { border-bottom: 1px solid var(--border); }
+
+.think-body {
+  padding: 10px 14px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* tool status chips (searching the web etc.) */
+
+.tool-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  padding: 4px 0;
+}
+
+/* ================= streaming & status ================= */
+
+.thinking-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  padding: 4px 0;
+}
+
+.thinking-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gradient-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span { animation: dotBlink 1.3s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+
+.thinking-level-note {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+/* replies fade in as they stream (js/chat.js fadeNewText) */
+.lm-fade { animation: lmFadeIn 650ms cubic-bezier(.2,.7,.3,1) both; }
+@keyframes lmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lm-fade { animation: none; } }
+
+.stream-cursor {
+  display: inline-block;
+  width: 9px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--accent-primary);
+  animation: cursorBlink 0.9s steps(1) infinite;
+}
+
+.stopped-note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* a reply waiting for a connection, or going on without this page */
+.reply-wait, .reply-notify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.reply-wait { margin-top: 6px; }
+.reply-notify { justify-content: center; padding: 8px 12px 0; }
+.reply-wait[hidden], .reply-notify[hidden] { display: none; }
+.msg-wait-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  padding: 5px 13px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.msg-wait-btn:hover { background: var(--bg-hover); }
+.msg-wait-btn.on { border-color: var(--accent-primary); }
+
+/* ================= error cards ================= */
+
+.msg-error {
+  margin: 4px 0;
+  padding: 12px 15px;
+  border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.msg-error strong { display: block; margin-bottom: 4px; font-size: 14px; color: var(--danger); }
+.msg-error p { margin: 0; font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; }
+
+.error-details { margin-top: 8px; }
+.error-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.error-details summary:hover { color: var(--text-secondary); }
+.error-details pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------------- Share (js/share.js) ---------------- */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 40px; padding: 0 10px; }
+@media (max-width: 860px) { .share-btn { padding: 0; } }
+.share-btn[hidden] { display: none; }
+.share-btn-label { font-size: 13.5px; font-weight: 550; }
+.modal-body .share-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+.modal-input.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+/* Stop sits on the reply being written; the round button always sends */
+.msg-stop {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  min-height: 32px; padding: 0 14px 0 10px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: none; color: var(--text-secondary);
+  font: 500 13px/1 var(--font-sans); cursor: pointer;
+}
+.msg-stop:hover { background: var(--bg-hover); color: var(--text-primary); }
+.msg-stop .icon { width: 16px; height: 16px; }

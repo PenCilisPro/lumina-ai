@@ -1,0 +1,299 @@
+/* ==========================================================================
+   Lumina AI — landing.css
+   The front page, English (landing.html) and Thai (th.html). One screen that
+   says what Lumina is and lets you type to it, then three things it does
+   (shown, not described), what's free, and one way in.
+   The night panel is css/stage.css.
+   ========================================================================== */
+
+body.landing-body {
+  height: auto;                       /* the app's body is one window tall, and the bar sticks only inside it */
+  min-height: 100%;
+  overflow: auto;
+  overflow-x: clip;
+  background: var(--bg-primary);
+}
+
+.landing-nav, .landing-main, .landing-footer {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+}
+
+/* ---------------- nav ---------------- */
+
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: calc(68px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg-primary);
+}
+.landing-nav .brand { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.landing-nav .brand .lumina-logo { width: 28px; height: 28px; }
+.landing-nav-actions { display: flex; align-items: center; gap: 4px; }
+.landing-nav-actions .btn { height: 40px; padding: 0 16px; border-radius: var(--radius-pill); white-space: nowrap; }
+
+/* ---------------- first screen ---------------- */
+
+.hero { position: relative; }
+.hero-say { min-width: 0; padding: clamp(40px, 9vh, 104px) 0 56px; }
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(40px, 5.2vw, 72px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.hero-title span { display: block; }
+.hero-sub {
+  max-width: 34em;
+  margin: 22px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+/* the message box, the same one as in the app */
+.ask { margin-top: 32px; max-width: 580px; }
+.ask-box { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border-radius: 28px; background: var(--composer-bg);
+  border: 1px solid var(--composer-border); box-shadow: var(--composer-shadow); transition: border-color 0.18s ease; }
+.ask-box:focus-within { border-color: var(--border-strong); }
+.ask-input {
+  flex: 1; min-width: 0; height: 44px; max-height: 200px; padding: 10px 4px 10px 14px; border: 0; background: transparent; resize: none;
+  color: var(--text-primary); font: 400 17px/1.45 var(--font-sans);
+}
+.ask-input:focus { outline: none; }
+.ask-input::placeholder { color: var(--text-muted); }
+.ask .send-btn { width: 44px; height: 44px; }
+.ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ask-note { margin: 18px 0 0; font-size: 14px; color: var(--text-muted); }
+
+/* ---------------- the night, played by scrolling ----------------
+   js/landing.js moves it. This first part is the still version, a plain list:
+   for reduced motion, for windows too low to pin anything in, and before the
+   script has run. The live version is the @media block after it. */
+
+.sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;                     /* a focused answer must not scroll the panel inside itself */
+  margin-inline: calc(50% - 50vw);
+  background: #070916;                /* the picture's own edge, in every theme */
+  color: #f4f5fb;
+}
+.sky-moon {
+  position: absolute;
+  z-index: -1;
+  top: -110px;
+  right: -90px;
+  width: 760px;
+  height: 760px;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  /* the picture ends before its square does, so it can stand anywhere */
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent);
+}
+.beat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 56px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left));
+}
+.beat-say h2 { margin: 0; max-width: 9em; font-size: clamp(32px, 4.4vw, 60px); font-weight: 600; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
+.beat-say p { margin: 18px 0 0; max-width: 25em; font-size: 18px; line-height: 1.55; color: #b9bfdc; text-wrap: pretty; }
+.beat-pic { display: flex; flex-direction: column; gap: 10px; width: min(100%, 460px); margin: 0 auto; }
+.beat-pic .stage-reply { margin-top: 4px; }
+.beat-pic .stage-reply > p:last-child { margin-bottom: 0; }
+.beat-pic .stage-reply > .study { padding: 0; border: 0; }
+.beat-pic .study-missed { list-style: none; margin: 0; padding: 0; }
+.beat-pic .eq-line { font-size: 19px; }
+.beat-pic .flip-face { min-height: 176px; }
+.stage-file {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 18px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.stage-file svg { width: 22px; height: 22px; color: var(--accent-primary); }
+.stage-file b { display: block; font-size: 15px; font-weight: 600; }
+.stage-file small { display: block; font-size: 13px; color: var(--text-secondary); }
+.src p { font-size: 16px; }
+.src-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.src-links span { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border-radius: 999px;
+  border: 1px solid var(--border-strong); font-size: 13.5px; color: var(--text-secondary); }
+.src-links svg { width: 15px; height: 15px; }
+
+/* how far along: a moon that fills */
+.phases { display: none; }
+.phases a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #8f97bd; }
+.phases a:hover { color: #f4f5fb; }
+.phases svg { width: 18px; height: 18px; transition: transform 0.3s var(--ease-out, ease-out); }
+.phases circle { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.phases path { fill: currentColor; }
+.phases [aria-current] { color: #f4f5fb; }
+.phases [aria-current] svg { transform: scale(1.45); }
+
+/* LIVE in js/landing.js is this same test */
+@media (prefers-reduced-motion: no-preference) and (min-height: 600px), (prefers-reduced-motion: no-preference) and (min-height: 440px) and (max-width: 960px) {
+  .landing-nav { transition: background-color 0.35s ease; }
+  .landing-nav.is-night { background: #070916; box-shadow: 0 0 0 100vmax #070916; clip-path: inset(0 -100vmax); color: #f4f5fb; }
+  .landing-nav.is-night .brand { color: inherit; }
+  .landing-nav.is-night .btn-ghost { color: #c6cbe4; }
+  .landing-nav.is-night .btn-ghost:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .landing-nav.is-night .btn-primary { background: #f4f5fb; color: #0b0e1d; }
+
+  .hero { --nav: calc(68px + env(safe-area-inset-top)); --sky: calc(100vh - var(--nav)); --open: 0; }
+  @supports (height: 1lvh) { .hero { --sky: calc(100lvh - var(--nav)); } }
+  .run { height: calc(var(--sky) + 310vh); }
+  .sky { position: sticky; top: var(--nav); height: var(--sky); perspective: 1400px; }
+  .sky-moon { top: 0; right: auto; left: 0; will-change: transform; }
+  .beat { position: absolute; inset: 0; pointer-events: none; }
+  .beat.is-now { pointer-events: auto; }
+  .beat:not(#beat-0) > * { opacity: 0; }
+  .beat > * { will-change: transform, opacity; }
+  .phases { position: absolute; display: flex; bottom: 28px; left: max(14px, calc((100vw - 1360px) / 2 + 14px)); }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 961px) {
+  /* the headline and the night share the first screen; scrolling opens the night over it */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(32px, 5vw, 80px); }
+  .hero-say {
+    grid-area: 1 / 1; position: sticky; z-index: 2; top: var(--nav); align-self: start;
+    display: flex; flex-direction: column; justify-content: center; height: var(--sky); padding: 0 0 24px;
+    opacity: calc(1 - 2.4 * var(--open)); transform: translateY(calc(-48px * var(--open)));
+  }
+  .hero.is-open .hero-say { pointer-events: none; }
+  .run { grid-area: 1 / 1 / 2 / 3; min-width: 0; }
+  .sky {
+    --side: max(24px, calc((100vw - 1360px) / 2 + 24px));
+    clip-path: inset(0 calc(var(--side) * (1 - var(--open))) calc(24px * (1 - var(--open))) calc((50% + clamp(16px, 2.5vw, 40px)) * (1 - var(--open))) round calc(28px * (1 - var(--open))));
+  }
+  #beat-0 .beat-say { opacity: 0; }
+}
+
+/* ---------------- what's free ---------------- */
+
+.section-title {
+  margin: 0;
+  max-width: 17em;
+  font-size: clamp(30px, 3.8vw, 48px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+
+.free { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px clamp(32px, 6vw, 96px); padding-top: clamp(96px, 12vw, 168px); }
+.free dl { margin: 0; }
+.free dl > div { padding: 20px 0; border-top: 1px solid var(--border-strong); }
+.free dl > div:first-child { padding-top: 0; border-top: 0; }
+.free dt { font-size: 18px; font-weight: 600; }
+.free dd { margin: 4px 0 0; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
+
+/* ---------------- the way in ---------------- */
+
+.enter { position: relative; margin-top: clamp(96px, 12vw, 168px); }
+.enter .stage { align-items: center; justify-content: center; min-height: 440px; padding: 56px 24px; text-align: center; }
+.enter .stage-moon { transform: scale(1.02); object-position: 50% 46%; animation: none; opacity: 0.9; }
+.enter .section-title { color: #f4f5fb; }
+.enter-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+.btn-lg { height: 52px; padding: 0 26px; font-size: 16px; border-radius: var(--radius-pill); }
+.enter .btn { border-color: rgba(255, 255, 255, 0.28); background: #0b0e1d; color: #f4f5fb; }
+.enter .btn:hover { background: #171b30; }
+.enter .btn-primary { background: #f4f5fb; border-color: transparent; color: #0b0e1d; }
+.enter .btn-primary:hover { background: #dcdff0; }
+
+/* ---------------- footer ---------------- */
+
+.landing-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: 40px;
+  padding-top: 24px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--text-muted); }
+.landing-footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.landing-footer a { color: var(--text-secondary); text-decoration: none; padding: 4px 0; }
+.landing-footer a:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------------- Thai ----------------
+   Vowels and tone marks sit above and below the line: no tight tracking, and
+   more room between lines. */
+.landing-body:lang(th) .hero-title { font-size: clamp(34px, 4.3vw, 58px); line-height: 1.32; letter-spacing: -0.005em; }
+.landing-body:lang(th) .section-title { font-size: clamp(27px, 3.2vw, 40px); line-height: 1.4; letter-spacing: 0; }
+.landing-body:lang(th) :is(.hero-sub, .beat-say p, .free dd, .src p) { line-height: 1.75; }
+.landing-body:lang(th) .beat-say h2 { font-size: clamp(29px, 3.7vw, 50px); line-height: 1.32; letter-spacing: 0; }
+/* Thai has no spaces to break at: keep each half of a headline whole */
+.landing-body:lang(th) .section-title span { display: inline-block; }
+
+/* ---------------- small screens ---------------- */
+
+@media (max-width: 960px) {
+  .hero-say { padding: clamp(28px, 8vw, 64px) 0 40px; }
+  .free { grid-template-columns: minmax(0, 1fr); }
+  .sky-moon { top: -230px; right: -200px; }
+  /* the picture above, the words under it, like the iPhone app's first screen */
+  .beat { grid-template-columns: minmax(0, 1fr); align-content: end; gap: 22px; padding-top: 24px; }
+  .beat-say { order: 2; width: min(100%, 460px); margin: 0 auto; }
+  .beat-say h2 { max-width: none; font-size: clamp(27px, 7.2vw, 40px); }
+  .landing-body:lang(th) .beat-say h2 { font-size: clamp(25px, 6.6vw, 36px); }
+  .beat-say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 440px) and (max-width: 960px) {
+  .beat { padding-bottom: calc(100lvh - 100svh + 76px); }
+  .beat-say { min-height: 118px; }
+  .sky-moon { top: 0; right: auto; }
+  .sky::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, #070916 52%); }
+  .phases { left: 50%; bottom: calc(100lvh - 100svh + 14px); transform: translateX(-50%); }
+}
+
+@media (max-width: 560px) {
+  .landing-nav, .landing-main, .landing-footer { padding-left: 16px; padding-right: 16px; }
+  .landing-nav { height: calc(60px + env(safe-area-inset-top)); }
+  .hero { --nav: calc(60px + env(safe-area-inset-top)); }
+  .landing-nav-actions .btn { padding: 0 12px; }
+  .landing-nav .brand { font-size: 17px; }
+  .hero-sub { font-size: 17px; }
+  .beat { padding-left: 16px; padding-right: 16px; }
+  .beat-pic { gap: 8px; }
+  .beat-pic .stage-reply { padding: 14px; }
+  .beat-pic .flip-face { min-height: 128px; padding: 16px; }
+  .beat-pic .study-bar { margin-bottom: 10px; }
+  .beat-pic .study-opts { gap: 6px; }
+  .beat-pic .study-opt { min-height: 44px; padding-block: 5px; }
+  .beat-pic .stage-photo { width: 152px; }
+}
+/* a short phone (js/landing.js measures it with the browser's bars showing, so
+   it doesn't change as they slide away): the answer matters more than the
+   question above it, and once something is tapped, more than the caption */
+.hero.is-short .beat:not(#beat-3) .stage-bubble, .hero.is-short .stage-file { display: none; }
+.hero.is-short .beat:has(.study-why, .study-end, .study-list) .beat-say { display: none; }
+.hero.is-short :is(.study-missed, .study-list) { max-height: 172px; overflow-y: auto; }
+@media (max-width: 560px) {
+  /* the moon above the words, not behind them */
+  .enter .stage { min-height: 520px; justify-content: flex-end; padding: 0 16px 20px; }
+  .enter .stage-moon { transform: translateY(-17%) scale(0.86); object-fit: contain; object-position: 50% 50%; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
+  .enter-ways, .enter-ways .btn { width: 100%; }
+}
+@media (max-width: 360px) { .landing-body:not(:lang(th)) .hero-title { font-size: 10vw; } }
+@media (max-width: 400px) {
+  /* no room for four; the other language is in the footer too */
+  .landing-nav-actions .lang-link { display: none; }
+}
