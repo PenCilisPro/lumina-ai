@@ -570,14 +570,35 @@
      dress them (PAGE in js/docs-style.js) */
   function styledHtml(o, name, spec, land, block, text) {
     const t = S.theme(spec), n = S.each[spec.look] ? t.tones.length : 1;
-    let out = "", at = -1, lead = false;
+    let out = "", lead = false;
     if (o.title) out += "<header" + (t.tones.length < 2 ? ' class="solo"' : "") + '><h1>' + spans(o.title.runs) + "</h1>" + (o.subtitle ? '<p class="sub">' + spans(o.subtitle.runs) + "</p>" : "") + "</header>";
+    /* A heading stays on the page of what it opens, and a short part whole.
+       The iPhone knows no break-after, so what stays together is wrapped (.k). */
+    const short = function (h) { return h.replace(/<[^>]+>/g, "").length < 520 && (h.match(/<(li|tr|p)\b/g) || []).length < 10; };
+    const parts = [{ cut: "", all: [] }];
     o.blocks.forEach(function (b, i) {
-      if (b.type === "heading" && b.level === 1) { const cut = block.gap(); out += (at < 0 ? "" : "</section>") + cut + '<section class="s s' + (++at % n) + '">'; }
-      out += block(b, i, at < 0 && b.type === "p" && !lead ? "lead" : "");
+      if (b.type === "heading" && b.level === 1) parts.push({ cut: block.gap(), all: [] });
+      const p = parts[parts.length - 1];
+      p.all.push({ head: b.type === "heading", html: block(b, i, parts.length < 2 && b.type === "p" && !lead ? "lead" : "") });
       if (b.type === "p") lead = true;
     });
-    return sheetOfHtml(o.title ? o.title.text : D.titleFrom(name), S.faces(spec, text, font) + S.css(spec, t, land), "<main>" + out + (at < 0 ? "" : "</section>") + "</main>", true);
+    parts.forEach(function (p, k) {
+      const all = p.all.map(function (b) { return b.html; }).join("");
+      if (k && short(all) && all.indexOf("<figure") < 0) { out += p.cut + '<section class="s k s' + ((k - 1) % n) + '">' + all + "</section>"; return; }
+      let h = "";
+      for (let i = 0; i < p.all.length; i++) {
+        let group = p.all[i].html;
+        if (p.all[i].head) {
+          let j = i;
+          while (p.all[j + 1] && p.all[j].head) j++;
+          const more = p.all.slice(i, j + 1).map(function (b) { return b.html; }).join("");
+          if (j > i && short(more)) { group = '<div class="k">' + more + "</div>"; i = j; }
+        }
+        h += group;
+      }
+      out += k ? p.cut + '<section class="s s' + ((k - 1) % n) + '">' + h + "</section>" : h;
+    });
+    return sheetOfHtml(o.title ? o.title.text : D.titleFrom(name), S.faces(spec, text, font) + S.css(spec, t, land), "<main>" + out + "</main>", true);
   }
 
   function docHtml(source, name, spec) {

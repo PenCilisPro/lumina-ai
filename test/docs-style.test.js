@@ -98,6 +98,14 @@ test("Word, PowerPoint and Excel take the color", function () {
   assert.ok(green.BLUE !== D.LOOK.BLUE && !has("docx", "# T", green.BLUE));
 });
 
+test("a heading stays with what it opens, and a short part stays whole", function () {
+  const long = "Many words to read here. ".repeat(40), page = D.html("pdf", "Style: look=notes, color=purple\n\n# Plan\n\n## Short\n\nOne line.\n\n## Long\n\nA line first.\n\n" + long + "\n\n### Inside\n\n- a\n- b\n");
+  assert.match(page, /<section class="s k s0"><h2>Short<\/h2><p>One line\.<\/p><\/section>/);
+  assert.match(page, /<section class="s s\d"><div class="k"><h2>Long<\/h2><p>A line first\.<\/p><\/div><p>Many/);
+  assert.match(page, /<div class="k"><h3>Inside<\/h3><ul>.*?<\/ul><\/div><\/section>/);
+  assert.match(page, /\.k,header,h2,h3,h4,h5\{break-inside:avoid\}/);
+});
+
 test("both iPhone apps carry the fonts and the writer", function () {
   const read = function (p) { return fs.readFileSync(path.join(__dirname, "..", p)); };
   ["ios/Lumina", "ios-bot/LuminaBot"].forEach(function (app) {
