@@ -216,6 +216,16 @@ enum FileTest {
         check("the new version is its own file, marked as updated", m.made?.first?.id != first.made?.first?.id && second.contains("Nikko") && m.made?.first?.again == true && first.made?.first?.again != true, second)
         check("the first one is still there", earlier.contains("Senso-ji"))
 
+        // PROBE
+        for f in ["official", "easy", "modern", "geometric", "bold", "rounded", "tech", "serif", "slab", "luxury", "handwritten", "calligraphy"] {
+            guard let made = try? MadeFile.make(name: "p.pdf", content: "Style: look=clean, title=\(f), font=\(f), color=blue\n\n# แผนเที่ยวเชียงใหม่\n\nผู้ใหญ่ที่นี่น้ำใจดี\n\nนี่ น้ำ ที่ ปี่ ฝั่ง ฟื้น\n\nที่นี่ นี่น้ำ น้ำแข็ง กตัญญู\n\n**ที่นี่น้ำใจดี** ค่ำ ก็ได้"), let html = made.html else { print("PROBE none", f); continue }
+            for (way, css) in [("plain", ""), ("noopt", "*{text-rendering:optimizeSpeed}"), ("spaced", "body{letter-spacing:.01px}"), ("noliga", "*{font-variant-ligatures:none;font-kerning:none}")] {
+                guard let d = await DocPDF.draw(css.isEmpty ? html : html.replacingOccurrences(of: "</head>", with: "<style>\(css)</style></head>")) else { print("PROBE undrawn", f); continue }
+                print("PROBE", f, way, (PDFDocument(data: d)?.string ?? "none").replacingOccurrences(of: "\n", with: " | "))
+                if ["handwritten", "official"].contains(f), way == "plain" || way == "noopt" { print("PROBEPDF", f, way, d.base64EncodedString()) }
+            }
+        }
+
         // How a PDF looks: asked for in words, kept, and picked by hand.
         m = await say("ทำแผนเที่ยวเป็น pdf สีชมพู ฟอนต์ลายมือ", ReplyResult(text: "ได้แล้ว\n[[file: ทริป.pdf]]\n# แผนเที่ยวเชียงใหม่\nผู้ใหญ่ที่นี่น้ำใจดี\n[[/file]]"))
         let pink = m.made?.first
