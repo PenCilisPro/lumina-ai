@@ -203,7 +203,7 @@ function web(o) {
     AudioContext: function () { return { state: "running", currentTime: 0, destination: {}, suspend: async () => {}, resume: async () => {}, createGain: () => ({ gain: {}, connect() {} }),
       decodeAudioData: (d, yes) => yes({ duration: 1 }), createBufferSource: () => { const s = { playbackRate: {}, connect() {}, stop() {}, start() { p.log.played++; setTimeout(() => s.onended && s.onended(), 2); } }; return s; } }; },
     fetch: async (url, init) => { asked.push([url, init && init.body ? JSON.parse(init.body) : null]);
-      if (!init || !init.method) return { ok: true, json: async () => ({ voices: o.voices || ["F1", "M1", "mali", "fah"] }) };
+      if (!init || !init.method) return { ok: true, json: async () => ({ voices: o.voices || ["af_heart", "am_michael", "F1", "mali", "fah"] }) };
       const said = JSON.parse(init.body); return o.fail && o.fail(said) ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; } };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -214,10 +214,30 @@ test("on the website, Thai and English each get a voice made by the server", asy
   const w = web({ system: [{ name: "Kanya", lang: "th-TH", voiceURI: "k" }] });
   await sleep(5);
   assert.equal(w.tts.best("th-TH").id, "mali");
-  assert.equal(w.tts.best("en-US").id, "F1");
+  assert.equal(w.tts.best("en-US").id, "af_heart");
   await read(w.tts, "สวัสดี", "th-TH"); await read(w.tts, "Hello there.", "en-US");
-  assert.deepEqual(w.asked.filter((a) => a[1]).map((a) => a[1].voice), ["mali", "F1"]);
+  assert.deepEqual(w.asked.filter((a) => a[1]).map((a) => a[1].voice), ["mali", "af_heart"]);
   assert.deepEqual([w.log.played, w.log.system.length], [2, 0]);
+});
+test("a voice picked before the newer ones came keeps its name", async () => {
+  const w = web({});
+  await sleep(5);
+  assert.equal(w.tts.best("en-US", "lumina-web:M1").name, "Lumina Leo (Natural)");
+});
+test("a reply is cut so that no piece leaves a silence before the next", async () => {
+  const w = web({});
+  const text = "Honestly, I'd make egg fried rice. Use cold rice and a really hot pan, push the rice to the side, scramble the eggs in the empty space, and then mix it all with a bit of soy sauce at the very end. It takes ten minutes.";
+  const got = w.tts.pieces(text, { lang: "en-US", voice: { cloud: true } }, {});
+  assert.deepEqual([...got], ["Honestly, I'd make egg fried rice.", "Use cold rice and a really hot pan,", "push the rice to the side,", "scramble the eggs in the empty space,", "and then mix it all with a bit of soy sauce at the very end. It takes ten minutes."]);
+  /* the iPhone apps check the same cuts in their self tests */
+  for (const p of ["ios/Lumina", "ios-bot/LuminaBot"]) {
+    const swift = fs.readFileSync(path.join(__dirname, "..", p, "Core/SelfTest.swift"), "utf8");
+    [...got].forEach((one) => assert.ok(swift.includes(JSON.stringify(one)), p + ": " + one));
+  }
+  /* made at 0.7 s a second, one after the other */
+  let ready = 0, said = 0;
+  got.forEach((one, i) => { const s = one.length / 16; ready += 0.7 * s; if (i) assert.ok(ready <= said + 0.01, one); said = Math.max(said, ready) + s; });
+  assert.deepEqual([...w.tts.pieces("สวัสดี, วันนี้เป็นไงบ้าง", { lang: "th-TH", voice: { cloud: true } }, {})], ["สวัสดี, วันนี้เป็นไงบ้าง"]);
 });
 test("Edge's own natural Thai voice, which sounds better, still goes first", async () => {
   const w = web({ system: [{ name: "Microsoft Premwadee Online (Natural) - Thai (Thailand)", lang: "th-TH", voiceURI: "q" }] });
@@ -230,7 +250,7 @@ test("Thai failing on the server leaves English alone", async () => {
   await read(w.tts, "หนึ่ง", "th-TH"); await read(w.tts, "สอง", "th-TH");
   assert.deepEqual(w.log.system, ["หนึ่ง", "สอง"]);
   assert.equal(w.tts.best("th-TH").name, "Kanya");
-  assert.equal(w.tts.best("en-US").id, "F1");
+  assert.equal(w.tts.best("en-US").id, "af_heart");
 });
 test("a talk gets the server's voices ready once, not at every line", async () => {
   let now = 1e12;
@@ -239,7 +259,7 @@ test("a talk gets the server's voices ready once, not at every line", async () =
   w.tts.warm(["en-US", "th-TH"]); w.tts.warm(["en-US"]);
   now += 300000;
   w.tts.warm(["th-TH"]);
-  assert.deepEqual(w.asked.map((a) => a[0]).filter((u) => /warm/.test(u)), ["/api/speak?warm=en,th", "/api/speak?warm=th"]);
+  assert.deepEqual(w.asked.map((a) => a[0]).filter((u) => /warm/.test(u)), ["/api/speak?warm=en2,th", "/api/speak?warm=th"]);
 });
 test("while a voice downloads, the system's reads and the call can say so", async () => {
   const p = page({ own: { supported: true, th: { state: "none", mb: 326, percent: 0 }, en: { state: "ready", mb: 92 } } });

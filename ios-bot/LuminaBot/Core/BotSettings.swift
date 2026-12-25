@@ -34,8 +34,6 @@ final class BotSettings {
     var voiceVolume: Double { didSet { save("voiceVolume", voiceVolume) } }
     /// A tone when a call connects and when it ends.
     var callSounds: Bool { didSet { save("callSounds", callSounds) } }
-    /// The Ringtone that plays while a call connects (with call sounds on).
-    var ringtone: String { didSet { save("ringtone", ringtone) } }
     /// A soft sound when a reply arrives in a chat.
     var replySound: Bool { didSet { save("replySound", replySound) } }
     /// Taps you feel: holding a message, swiping to reply, your turn on a call.
@@ -47,16 +45,13 @@ final class BotSettings {
         SpeechLanguages.listening(saved: autoLanguages, preferred: resolvedCallLanguage, auto: true)
     }
 
-    /// The language to favour (and dictation listens in). Talking listens
-    /// for this and English or Thai together: Thai first when Thai is one of
-    /// the phone's languages (Settings > General > Language & Region),
-    /// otherwise the phone's own language.
+    /// The language to listen in first: the one you were last heard in, or
+    /// else the first of the phone's own (Settings > General > Language &
+    /// Region) or of the ones picked.
     var resolvedCallLanguage: String {
         // Screenshot mode: the Thai call screens.
         if DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" { return "th-TH" }
-        if Locale.preferredLanguages.contains(where: { $0.lowercased().hasPrefix("th") }) { return "th-TH" }
-        if !autoLanguages.isEmpty { return autoLanguages[0] }
-        return SpeechLanguages.locale(for: Locale.current.identifier(.bcp47)) ?? Locale.current.identifier(.bcp47)
+        return SpeechLanguages.likeliest(saved: autoLanguages)
     }
 
     var isThaiCall: Bool { resolvedCallLanguage.hasPrefix("th") }
@@ -92,7 +87,6 @@ final class BotSettings {
         voiceSpeed = d.object(forKey: "set.voiceSpeed") as? Double ?? 1.0
         voiceVolume = d.object(forKey: "set.voiceVolume") as? Double ?? 1.0
         callSounds = d.object(forKey: "set.callSounds") as? Bool ?? true
-        ringtone = d.string(forKey: "set.ringtone") ?? Ringtone.all[0].id
         replySound = d.object(forKey: "set.replySound") as? Bool ?? false
         haptics = d.object(forKey: "set.haptics") as? Bool ?? true
         autoLanguages = d.stringArray(forKey: "set.autoLanguages") ?? []

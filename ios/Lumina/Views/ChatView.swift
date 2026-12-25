@@ -171,6 +171,7 @@ struct ChatView: View {
         ReadAloud.shared.stop()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
         c.onUtterance = { sayOnCall($0) }
+        c.onHangUp = { endCall() }
         let auth = auth
         c.token = { try? await auth.validAccessToken() }
         callChat = router.chatID

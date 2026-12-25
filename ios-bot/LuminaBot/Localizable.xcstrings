@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The microphone isn't giving any sound. Try the mic again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไมโครโฟนไม่มีเสียงเข้ามาเลย ลองกดไมค์อีกครั้ง"
+          }
+        }
+      }
+    },
+    "I can hear you, but your iPhone's speech recognition isn't writing anything down. Check your connection and try again." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ได้ยินเสียงคุณนะ แต่ระบบแปลงเสียงเป็นข้อความของ iPhone ไม่ยอมเขียนอะไรออกมา ลองเช็กอินเทอร์เน็ตแล้วลองใหม่"
+          }
+        }
+      }
+    },
     "And %lld more in the Contacts app" : {
       "extractionState" : "manual",
       "localizations" : {

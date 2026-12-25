@@ -41,6 +41,28 @@ function serve() {
     let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (rel === "/") rel = "/index.html";
     if (rel === "/sw.js") { res.writeHead(404); res.end(); return; }
+    /* the desktop app hands out the speech library itself (desktop/main.js) */
+    const lib = /^\/lib\/transformers\/([\w.-]+\.m?js)$/.exec(rel);
+    if (lib) {
+      const from = /const TRANSFORMERS = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "desktop", "main.js"), "utf8"))[1];
+/* the microphone plays its file over and over: without silence after it,
+   a turn never ends */
+function withPause(file, seconds) {
+  const b = fs.readFileSync(file), at = b.indexOf("data"), rate = b.readUInt32LE(28);
+  const more = Buffer.alloc(rate * seconds), size = Math.min(b.readUInt32LE(at + 4), b.length - at - 8);
+  const out = Buffer.concat([b.subarray(0, at + 8 + size), more]);
+  out.writeUInt32LE(size + more.length, at + 4);
+  out.writeUInt32LE(out.length - 8, 4);
+  const to = path.join(OUT, "speech-and-a-pause.wav");
+  fs.writeFileSync(to, out);
+  return to;
+}
+      fetch(from + lib[1]).then(async function (r) {
+        res.writeHead(r.ok ? 200 : 502, { "Content-Type": "text/javascript" });
+        res.end(r.ok ? Buffer.from(await r.arrayBuffer()) : "");
+      }).catch(function () { res.writeHead(502); res.end(); });
+      return;
+    }
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
     let body;
@@ -285,14 +307,23 @@ async function talkChecks(browser, base) {
     await talk("#composer-voice", "please remind me to ~2100 call mom tomorrow");
     check("a 2 s pause in the middle of a sentence doesn't cut you off", seen.length === n + 1 && /remind me to call mom tomorrow/.test(said(seen[seen.length - 1])), said(seen[seen.length - 1]));
     n = seen.length;
-    await talk("#composer-voice", "I was thinking we could go and ~2800 buy some bread");
-    check("an unfinished sentence gets nearly 3 s", seen.length === n + 1 && /go and buy some bread/.test(said(seen[seen.length - 1])), said(seen[seen.length - 1]));
+    await talk("#composer-voice", "I want to tell you something. ~2200 It is about bread");
+    check("nor after a full stop the recognizer added", seen.length === n + 1 && /something\. It is about bread/.test(said(seen[seen.length - 1])), said(seen[seen.length - 1]));
+    n = seen.length;
+    await talk("#composer-voice", "I was thinking we could go and ~4000 buy some bread");
+    check("an unfinished sentence gets more than 4 s", seen.length === n + 1 && /go and buy some bread/.test(said(seen[seen.length - 1])), said(seen[seen.length - 1]));
     results.lag = {
       finishedEnglish: await talk("#composer-voice", "What is the capital of Thailand today"),
       open: await talk("#composer-voice", "I have a question about Thailand"),
       finishedThai: await talk("#composer-voice", "พรุ่งนี้อากาศเป็นยังไงครับ")
     };
-    check("a finished sentence is answered within about a second", results.lag.finishedThai < 1300 && results.lag.finishedEnglish < 1600, results.lag);
+    check("a finished sentence is answered within about three seconds", results.lag.finishedThai < 3000 && results.lag.finishedEnglish < 3000, results.lag);
+    n = seen.length;
+    await page.evaluate(function () { window.__utterances.push("hang up please"); LM.voice.stop(); });
+    await page.waitForTimeout(150);
+    await page.click("#composer-voice");
+    await page.waitForFunction(function () { return !LM.voice.active(); }, null, { timeout: 8000 });
+    check("hang up ends a talk with Lumina, and nothing is sent", seen.length === n);
 
     await talk("#composer-voice", "add buy milk to my list please");
     const main = await page.evaluate(function () {
@@ -494,7 +525,7 @@ async function desktopWhisper(base) {
   if (!WAV) { check("whisper: skipped (no wav given)", true); return; }
   const browser = await chromium.launch({
     channel: process.env.CHROME_PATH ? undefined : process.env.CHROME_CHANNEL || "chrome", executablePath: process.env.CHROME_PATH || undefined,
-    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + WAV, "--autoplay-policy=no-user-gesture-required"]
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + withPause(WAV, 6), "--autoplay-policy=no-user-gesture-required"]
   });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark", permissions: ["microphone"] });

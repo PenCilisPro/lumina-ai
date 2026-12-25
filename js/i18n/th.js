@@ -531,7 +531,7 @@ LM.i18n.register("th", {
  "Sound": "เสียงเตือน",
  "Call sounds": "เสียงตอนโทร",
  "Sound when a reply arrives": "เสียงเมื่อมีคำตอบ",
- "Ringtone": "เสียงเรียกเข้า",
+ "Alarm sound": "เสียงนาฬิกาปลุก",
  "Alarms and timers": "นาฬิกาปลุกและจับเวลา",
  "They ring while Lumina is running, so don't count on one to wake you if this computer sleeps.": "จะดังเฉพาะตอนที่เปิด Lumina อยู่ ถ้าคอมพิวเตอร์เข้าโหมดสลีปจะไม่ปลุก",
  "No alarms or timers": "ไม่มีนาฬิกาปลุกหรือจับเวลา",

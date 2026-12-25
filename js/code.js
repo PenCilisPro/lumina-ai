@@ -1203,7 +1203,7 @@
       .slice(-cap));
     /* the skill that is on in Lumina Code */
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    const sys = [skill, code.talk ? TALK_PROMPT : ""].filter(Boolean).join("\n\n");
+    const sys = [skill, talkPrompt()].filter(Boolean).join("\n\n");
     if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
   }
@@ -1216,12 +1216,14 @@
 
   const TALK_PROMPT = "The user is talking with you out loud and your reply is read aloud. Say what you did or found in one to four short spoken sentences, with no markdown, lists or tables around them. " +
     "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question.";
-  code.talkPrompt = function () { return code.talk ? TALK_PROMPT : ""; };
+  function talkPrompt() { return code.talk ? TALK_PROMPT + (LM.botCore ? " " + LM.botCore.HANG_PROMPT : "") : ""; }
+  code.talkPrompt = talkPrompt;
 
   function talkHost() {
     const sess = code.session;
     return {
       title: "Lumina Code",
+      hangUp: function (text) { return !!LM.botCore && LM.botCore.hangUp(text); },
       lang: LM.voice.lastLang(sess.messages),
       seat: function () { return els.term; },
       gone: function () { return code.session !== sess; },

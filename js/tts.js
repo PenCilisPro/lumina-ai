@@ -31,12 +31,14 @@
     ["th-TH", "nont", "Lumina Nont"], ["th-TH", "som", "Lumina Som"]
   ].map(function (v, i) { return { own: true, rank: i, id: v[1], lang: v[0], name: v[2] + " (Natural)", voiceURI: "lumina:" + v[1], localService: true, default: false }; });
   const CLOUD = [
-    ["F1", "Mia"], ["F2", "Ivy"], ["M1", "Leo"], ["M3", "Theo"], ["F3", "Ruby"],
-    ["M2", "Max"], ["M4", "Finn"], ["M5", "Kai"], ["F5", "Nora"], ["F4", "June"],
+    ["af_heart", "Mia"], ["af_bella", "Ivy"], ["am_michael", "Leo"], ["am_fenrir", "Theo"], ["bf_emma", "Ruby"],
+    ["am_puck", "Max"], ["bm_george", "Finn"], ["af_sarah", "Nora"], ["af_aoede", "June"],
     ["mali", "Mali", "th-TH"], ["fah", "Fah", "th-TH"], ["tawan", "Tawan", "th-TH"], ["nont", "Nont", "th-TH"], ["som", "Som", "th-TH"]
   ].map(function (v, i) { return { cloud: true, rank: i, id: v[0], lang: v[2] || "en-US", name: "Lumina " + v[1] + " (Natural)", voiceURI: "lumina-web:" + v[0], localService: false, default: false }; });
+  /* what a voice picked before Dec 25 2026 is now: the same name, in the newer voices */
+  const RENAMED = { F1: "af_heart", F2: "af_bella", M1: "am_michael", M3: "am_fenrir", F3: "bf_emma", M2: "am_puck", M4: "bm_george", F5: "af_sarah", F4: "af_aoede", M5: "am_puck" };
   const COLD_MS = 25000, WARM_MS = 12000;   /* no sound by then: the system's voice reads the line */
-  const CLOUD_MS = { en: 4500, th: 8000 };   /* the same for the website's voices; Thai takes longer to make */
+  const cloudMs = function (text) { return 6000 + text.length * 70; };   /* the same for the website's voices: a longer line takes longer to make */
   const WARM_EVERY = 240000;                 /* a server that has rested this long may have to load them again */
 
   const two = function (l) { return String(l || "").toLowerCase().slice(0, 2); };
@@ -82,7 +84,9 @@
     return s;
   }
   function best(lang, chosen, from) {
-    const all = from || voices(), mine = chosen && all.find(function (v) { return v.voiceURI === chosen; });
+    const all = from || voices(), old = /^lumina-web:([FM]\d)$/.exec(chosen || "");
+    if (old) chosen = "lumina-web:" + RENAMED[old[1]];
+    const mine = chosen && all.find(function (v) { return v.voiceURI === chosen; });
     if (mine) return mine;
     return all.filter(function (v) { return two(v.lang) === two(lang); }).sort(function (a, b) { return score(b) - score(a); })[0] || null;
   }
@@ -239,7 +243,7 @@
       playing = { start: onStart, end: onEnd };
       if (failed) { failed = false; fail(false); return; }
       if (buffer) { sound(); return; }
-      late = setTimeout(function () { fail(true); }, CLOUD_MS[lang]);
+      late = setTimeout(function () { fail(true); }, cloudMs(text));
     }
     function cancel() {
       if (over) return;
@@ -258,6 +262,35 @@
     return systemLine(text, how);
   }
 
+  /* The server makes English only somewhat faster than it's said (0.7 s for a
+     second of speech), so a long sentence right after a short one would leave a
+     silence. A sentence is cut at its commas into pieces that are ready by the
+     time what's before them has been said; lead keeps count over a reply. The
+     same as CloudVoice.pieces in the iPhone apps. */
+  function pieces(text, how, lead) {
+    if (!how || !how.voice || !how.voice.cloud || two(how.lang) === "th" || /[\u0E00-\u0E7F]/.test(text)) return [text];
+    lead = lead || {};
+    const clauses = [], out = [];
+    let word = "", ends = false, cur = "", made = lead.made || 0, play = lead.play || 0;
+    for (const c of text) {
+      const gap = /\s/.test(c);
+      if (gap && (ends || c === "\n")) { clauses.push(word); word = ""; } else word += c;
+      if (!gap) ends = ".!?,;:…".indexOf(c) >= 0 || (ends && "\"'”’)".indexOf(c) >= 0);
+    }
+    clauses.push(word);
+    const add = function () { made += 0.7 * cur.length / 16; play = Math.max(play, made) + cur.length / 16; out.push(cur); };
+    clauses.forEach(function (c) {
+      c = c.trim();
+      if (!c) return;
+      const room = play ? Math.max(40, Math.min(110, Math.floor((play - made) * 16 / 0.7))) : 55, both = cur ? cur + " " + c : c;
+      /* a word or two isn't left alone */
+      if (cur.length >= 12 && c.length >= 12 && both.length > room) { add(); cur = c; } else cur = both;
+    });
+    if (cur) add();
+    lead.made = made; lead.play = play;
+    return out;
+  }
+
   /* called from a click: browsers only let sound start from one */
   function unlock() {
     if (!window.AudioContext && !window.webkitAudioContext) return;
@@ -273,7 +306,7 @@
     const now = Date.now(), want = langs.map(two).filter(function (l) { return !(now - cloudWarm[l] < WARM_EVERY) && cloud.some(function (v) { return two(v.lang) === l; }); });
     if (want.length) {
       want.forEach(function (l) { cloudWarm[l] = now; });
-      fetch("/api/speak?warm=" + want.join(",")).catch(function () { /* the first line waits a little longer */ });
+      fetch("/api/speak?warm=" + want.map(function (l) { return l === "en" ? "en2" : l; }).join(",")).catch(function () { /* the first line waits a little longer */ });
     }
     if (!bridge || !own) return;
     langs.map(two).forEach(function (l, i) { if (own[l] && !broken[l]) { if (ready(l)) bridge.warm(l, i > 0); else bridge.prepare(l); } });
@@ -286,7 +319,7 @@
   }
 
   LM.tts = {
-    voices: voices, score: score, best: best, line: line, warm: warm, news: news, ready: ready, unlock: unlock,
+    voices: voices, score: score, best: best, line: line, pieces: pieces, warm: warm, news: news, ready: ready, unlock: unlock,
     onChange: function (f) { listeners.push(f); },
     get own() { return own; }
   };

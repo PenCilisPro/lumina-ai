@@ -59,6 +59,23 @@ shot() { # theme screen [extra launch arguments]
   echo "captured ${screen}-${theme}"
 }
 
+# When the checks stop early: what the app's crash report says.
+crashed() {
+  sleep 8
+  for f in $(ls -t "$HOME"/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
+    echo "CRASH REPORT $f"
+    python3 - "$f" <<'PY' || head -c 3000 "$f"
+import json, sys
+d = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
+print(d.get("procName"), d.get("exception"), d.get("termination"), d.get("asi"))
+t = next((t for t in d.get("threads", []) if t.get("triggered")), {})
+images = d.get("usedImages", [])
+for f in t.get("frames", [])[:30]:
+    print("  ", images[f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile", ""), f.get("sourceLine", ""))
+PY
+  done
+}
+
 # The home screen: in English, Thai and Vietnamese, and with the keyboard up.
 home() {
   mkdir -p "$OUT/home"
@@ -86,8 +103,8 @@ if [ -n "${ONLY:-}" ]; then
   # and the checks, when they're named too: ONLY="chat selftest"
   case " $ONLY " in *" selftest "*)
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/selftest.txt" || true
-    grep -q "SELFTEST PASS" "$OUT/selftest.txt" ;;
+    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/selftest.txt" || true
+    grep -q "SELFTEST PASS" "$OUT/selftest.txt" || { crashed; exit 1; } ;;
   esac
   exit 0
 fi
@@ -106,8 +123,8 @@ done
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
-xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/small-features/selftest.txt" || true
-grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/small-features/selftest.txt" || true
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt" || { crashed; exit 1; }
 for theme in lumina-dark light; do
   for screen in lock settings-lock settings-appearance settings-chat read-aloud; do
     shot "$theme" "$screen"

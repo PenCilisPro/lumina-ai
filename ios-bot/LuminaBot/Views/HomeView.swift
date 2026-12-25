@@ -121,7 +121,7 @@ struct HomeView: View {
     /// The voice button: talk here in the chat.
     private func startTalking() {
         guard talk == nil else { return }
-        dictation.stop()
+        dictation.cancel()
         focused = false
         if menuOpen { closeMenu() }
         if editing != nil { cancelEdit() }
@@ -767,7 +767,7 @@ struct HomeView: View {
         .onChange(of: focused) { _, on in if on && menuOpen { closeMenu() } }
         .onChange(of: draft) { _, _ in chat.typing(canSend, in: threadID) }
         .onChange(of: attachments.count) { _, _ in chat.typing(canSend, in: threadID) }
-        .onDisappear { dictation.stop() }
+        .onDisappear { dictation.cancel() }
     }
 
     // MARK: - + menu
@@ -971,7 +971,7 @@ struct HomeView: View {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let m = editing {
             guard !attaching, !t.isEmpty || m.hasAttachments || !attachments.isEmpty else { return }
-            if dictation.listening { dictation.stop() }
+            dictation.cancel()
             finishEdit(m, t)
             return
         }
@@ -980,7 +980,7 @@ struct HomeView: View {
         guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
         let files = attachments
         let quote = replying
-        if dictation.listening { dictation.stop() }
+        dictation.cancel()
         Feedback.tap(.light)
         sendBounce += 1
         draft = ""

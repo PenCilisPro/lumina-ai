@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 enum SelfTest {
     static func run(chat: ChatStore, todos: TodoStore, companions: CompanionStore) -> Never {
+        // Each line is out at once, so a crash shows where it was.
+        setvbuf(stdout, nil, _IOLBF, 0)
         var bad = 0
         func check(_ name: String, _ ok: Bool, _ got: Any = "") {
             if !ok { bad += 1 }
@@ -87,18 +89,49 @@ enum SelfTest {
         check("words left in the box don't hold it up", left(6, typed: 2.9, drafting: true) == 0)
 
         // A pause after an unfinished sentence doesn't end your turn.
-        check("unfinished waits longest", VoiceCall.turnPause("remind me to call mum and") == .milliseconds(3200)
-              && VoiceCall.turnPause("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
-        check("finished answers quickly", VoiceCall.turnPause("What time is it?") == .milliseconds(900)
-              && VoiceCall.turnPause("เตือนหกโมงหน่อย") == .milliseconds(900))
+        check("unfinished waits longest", VoiceCall.turnPause("remind me to call mum and") == .milliseconds(4500)
+              && VoiceCall.turnPause("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(4500))
+        check("two seconds to think never ends a turn", ["What time is it?", "I want to tell you something.", "เตือนหกโมงหน่อย", "yes", "", "Thanks."].allSatisfy { VoiceCall.turnPause($0) >= .milliseconds(2500) })
+        check("a question is answered sooner than a full stop", VoiceCall.turnPause("What time is it?") == .milliseconds(2500)
+              && VoiceCall.turnPause("I want to tell you something.") == .milliseconds(3000))
+        // What Apple's recognizer sends around a pause: its text starts over
+        // with the new words, or goes on, and nothing you said is lost.
+        func heard(_ steps: [(String, Bool)]) -> String {
+            var h = HeardText()
+            for s in steps { h.add(s.0, ended: s.1) }
+            return h.text
+        }
+        check("words from before a pause are kept", heard([("Can you", false), ("Can you remind me", false), ("Can you remind me.", true), ("to", false), ("to call mum", false), ("To call mum at six.", true)])
+              == "Can you remind me. To call mum at six.")
+        check("also when the pause wasn't marked", heard([("I was thinking about the weekend", false), ("and", false), ("and maybe a trip", false)])
+              == "I was thinking about the weekend and maybe a trip")
+        check("text that just goes on isn't doubled", heard([("Right a", false), ("Write a letter.", true), ("Write a letter to mum", false), ("Write a letter to mum.", true)]) == "Write a letter to mum.")
+        check("the whole turn sent again isn't doubled", heard([("Call mum.", true), ("at six", false), ("At six.", true), ("Call mum at six.", true)]) == "Call mum at six.")
+        var longTurn = HeardText()
+        longTurn.add("I am writing a message to my teacher about the homework", ended: true)
+        longTurn.close()
+        for s in ["I could not feel it because I was sick on Monday", "I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class"] { longTurn.add(s, ended: false) }
+        check("a long second sentence doesn't push the first one out", longTurn.text.hasPrefix("I am writing") && longTurn.text.hasSuffix("before class"), longTurn.text)
+        var straightOn = HeardText()
+        straightOn.add("I am writing a message to my teacher about the homework", ended: true)
+        straightOn.add("I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class", ended: false)
+        check("nor when the recognizer was never started again", straightOn.text.hasPrefix("I am writing"), straightOn.text)
+        check("Thai is kept over a pause too", heard([("พรุ่งนี้ช่วยเตือน", true), ("โทรหา", false), ("โทรหาแม่", true)]) == "พรุ่งนี้ช่วยเตือน โทรหาแม่")
         check("no polite endings", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ") == "ได้เลย พรุ่งนี้เจอกัน", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ"))
         check("words and quotes are kept", Natural.noPolite("คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"") == "คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"")
 
         // Natural voices, in pieces the server takes.
         let spoken = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(spoken)
-        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
-        check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 300 }
+        check("a reply is cut so that no piece leaves a silence", CloudVoice.pieces("Honestly, I'd make egg fried rice. Use cold rice and a really hot pan, push the rice to the side, scramble the eggs in the empty space, and then mix it all with a bit of soy sauce at the very end. It takes ten minutes.") == [
+            "Honestly, I'd make egg fried rice.",
+            "Use cold rice and a really hot pan,",
+            "push the rice to the side,",
+            "scramble the eggs in the empty space,",
+            "and then mix it all with a bit of soy sauce at the very end. It takes ten minutes."
+        ])
+        check("a word or two doesn't go alone, the first piece stays short", pieces.first == "One. This sentence is here to be long enough.", pieces.first ?? "")
+        check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 140 }
               && pieces.joined(separator: " ") == spoken.trimmingCharacters(in: .whitespaces), pieces.map(\.count))
         check("each companion has its own Thai voice", Set((0..<4).compactMap { CloudVoice.voice(choice: "lumina:" + CloudVoice.thai[$0].id, index: 0, lang: "th")?.name }).count == 4)
 
@@ -110,6 +143,7 @@ enum SelfTest {
         } else {
             check("the hang-up sentences were found", false, UserDefaults.standard.string(forKey: "HangUpTests") ?? "no path")
         }
+        check("the AI can end the call, a goodbye can't", HangUp.marked(" [Call ended]") && !HangUp.marked("Have a great day!"))
 
         // The line that shows how loud you are: flat for a quiet room.
         func loud(_ peak: Float) -> Float {

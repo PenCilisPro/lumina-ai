@@ -19,9 +19,9 @@ enum Feedback {
 
     /// A call connected or ended. System sounds 1113 and 1114 are the
     /// short start and stop tones iPhone uses for recording.
-    static func callTone(start: Bool) {
+    static func callEnded() {
         guard on("callSounds", default: true), !DemoMode.isOn else { return }
-        AudioServicesPlaySystemSound(start ? 1113 : 1114)
+        AudioServicesPlaySystemSound(1114)
     }
 
     /// A reply arrived in a chat (1003 is the soft "received" tick).

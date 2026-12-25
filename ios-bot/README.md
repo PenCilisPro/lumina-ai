@@ -161,10 +161,11 @@ model calls per message (one per companion), and each counts toward the
 daily limit like a normal message. Group replies don't change your list
 or your phone.
 
-Calls and languages (`Core/VoiceCall.swift`, Settings > Calls): Apple's
-recognizer listens in one language at a time: Automatic (Thai when Thai
-is one of the iPhone's languages, otherwise the iPhone's language),
-English or Thai. In Thai the companion is told to answer in spoken Thai
+Calls and languages (`Core/VoiceCall.swift`, `Core/SpeechLanguages.swift`):
+Apple's recognizer hears one language at a time, and two of them at once
+break each other. So the language you were last heard in listens, and when
+it isn't sure of what it heard, the same sound goes to the next one. In Thai
+the companion is told to answer in spoken Thai
 and the reply is read in one of Lumina's natural Thai voices, made on
 Lumina's server (`Core/CloudVoice.swift`, as English is), or by the iPhone's
 Thai voice without a connection, or if you downloaded a better one. Say
@@ -189,6 +190,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.11 (build 14):** a pause to think doesn't end your turn (2.5 to 4.5 seconds, by how finished the sentence sounds; tap the face to send at once), listening in one language at a time with a second look when it's unsure, "hang up" in more words and in any language it was heard in, one sound when a call connects in place of the ringtones, new natural English voices, and the message box's mic says so when nothing comes of it.
 - **1.10 (build 12):** finding a contact, a text filled in for you to send, and directions in Maps, each after a tap. These cards, and iOS's question about contacts, are in Thai too.
 - **1.9 (build 11):** natural Thai voices, a line on the talk bar that shows how loud you are, and "hang up" or "วางสาย" ends the call.
 - **1.8 (build 10):** Word, Excel and PowerPoint files, better looking PDFs with charts, changing a file you already have, reading web pages, and jobs with files on your computer that ask before each change.

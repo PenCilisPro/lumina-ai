@@ -11,11 +11,13 @@ enum TurnPause {
     private static let finishedThai = "(?:ครับ|ค่ะ|คะ|คับ|นะ|จ้า|จ้ะ|ไหม|มั้ย|หรือเปล่า|รึเปล่า|หรือยัง|รึยัง|หน่อย|ด้วย|ที|เลย|แล้ว|ล่ะ|อ่ะ|อะไร|ยังไง|เท่าไหร่|กี่โมง|ที่ไหน|เมื่อไหร่|ได้|ดี)$"
     private static let finishedEnglish = #"(?:^|\s)(?:please|thanks|thank you|today|tonight|tomorrow|yesterday|now|right|okay|ok|yet|too|me|it|list|done)$"#
 
-    /// How long a pause ends your turn after `text` (the same rule as the
-    /// website, js/voice.js): short when it sounds finished, long when it
-    /// clearly isn't, so thinking for a second or two doesn't cut you off.
+    /// How long a pause ends your turn after `text`, counted from your last
+    /// new word (the same rule as the website, js/voice.js). Never under two
+    /// and a half seconds: the full stop at the end is the recognizer's own
+    /// guess and it puts one after half a sentence too, so stopping for two
+    /// seconds to think must not cut you off. Tapping the face sends at once.
     static func after(_ text: String) -> Duration {
-        let open = Duration.milliseconds(2300), more = Duration.milliseconds(3200), done = Duration.milliseconds(900)
+        let open = Duration.milliseconds(3000), more = Duration.milliseconds(4500), done = Duration.milliseconds(2500)
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         func has(_ s: String, _ pattern: String) -> Bool {
             s.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
@@ -25,9 +27,9 @@ enum TurnPause {
         let bare = t.replacingOccurrences(of: #"[.!?。！？"'”’)\]]+$"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if has(bare, unfinishedEnglish) || has(bare, unfinishedThai) { return more }
-        if has(t, #"[.!?。！？]["'”’)\]]?$"#) { return done }
+        if has(t, #"[?？]["'”’)\]]?$"#) { return done }
         if has(bare, "[ก-๙]$") { return has(bare, finishedThai) ? done : open }
         let words = bare.split(whereSeparator: { $0.isWhitespace }).count
-        return has(bare, finishedEnglish) && words > 2 ? .milliseconds(1200) : open
+        return has(bare, finishedEnglish) && words > 2 ? done : open
     }
 }

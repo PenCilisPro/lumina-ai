@@ -186,4 +186,7 @@ if (port) port.on("message", function (e) {
   if (m.act === "say") line = line.then(function () { return say(m); });
 });
 
-module.exports = { plan: plan, trim: trim, speak: speak, session: session, _files: function (f, t) { files = f; tuning = t || null; }, _voice: voice, THAI: Object.keys(THAI), BLENDS: Object.keys(BLENDS) };
+/* the server makes room for another model (server/speak.js) */
+async function release(lang) { const s = sessions[lang]; delete sessions[lang]; if (s) await (await s).release(); }
+
+module.exports = { release: release, plan: plan, trim: trim, speak: speak, session: session, _files: function (f, t) { files = f; tuning = t || null; }, _voice: voice, THAI: Object.keys(THAI), BLENDS: Object.keys(BLENDS) };

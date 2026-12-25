@@ -8,13 +8,12 @@ import Speech
 /// (Dictation). Self-contained on purpose, so the main Lumina app can copy
 /// it for its own mic and calls.
 ///
-/// How "Automatic" works: Apple's recognizer listens in one language at a
-/// time, so up to `maxAtOnce` recognizers (one per language) hear the same
-/// audio, and `pick` takes the one that was surer of what it heard. Which
-/// languages: the ones picked under "Languages for Automatic", or else the
-/// phone's own languages (Settings > General > Language & Region) plus
-/// English. More than three at once isn't reliable: each one is its own
-/// stream to Apple, which limits how many a phone may run.
+/// How "Automatic" works: SpeechEars listens in the language you spoke last,
+/// and when that isn't sure of what it heard, the same sound goes to the next
+/// language; `pick` takes the one that was surer. Which languages: the ones
+/// picked under "Languages for Automatic", or else the phone's own languages
+/// (Settings > General > Language & Region) plus English. At most three, so
+/// trying them all stays quick.
 enum SpeechLanguages {
     struct Language: Identifiable, Hashable {
         /// A recognizer locale, like "ja-JP".
@@ -94,6 +93,14 @@ enum SpeechLanguages {
         return Array(set.prefix(maxAtOnce))
     }
 
+    /// The one to start with: what you were last heard in, if it's still one
+    /// of them, or else the first.
+    static func likeliest(saved: [String]) -> String {
+        let set = listening(saved: saved, preferred: "", auto: true)
+        if let last = lastSpoken, let same = set.first(where: { $0.prefix(2) == last.prefix(2) }) { return same }
+        return set.first ?? "en-US"
+    }
+
     /// "Japanese (日本語)": the name in the app's language and in its own.
     static func name(_ id: String) -> String {
         let code = String(id.prefix(2))
@@ -153,6 +160,12 @@ enum SpeechLanguages {
         return letters == 0 ? 0 : Double(hit) / Double(letters)
     }
 
+    /// The language you were last heard in for sure, kept for the next call.
+    static var lastSpoken: String? {
+        get { UserDefaults.standard.string(forKey: "voice.lastSpoken") }
+        set { UserDefaults.standard.set(newValue, forKey: "voice.lastSpoken") }
+    }
+
     // MARK: - Picking what was heard
 
     /// Which recognizer heard you right: the one that was surer (Apple's
@@ -178,7 +191,7 @@ enum SpeechLanguages {
                 r.processString(o.text)
                 if r.dominantLanguage?.rawValue == String(o.locale.prefix(2)) { s += 0.06 }
             }
-            if o.locale.prefix(2) == preferred.prefix(2) { s += 0.04 }
+            if o.locale.prefix(2) == preferred.prefix(2) { s += 0.12 }
             return s
         }
         let best = options.max { score($0) < score($1) }!
@@ -261,60 +274,263 @@ enum SpeechLanguages {
     }
 }
 
-/// Several recognizers, one per language, hearing the same audio. The
-/// caller owns the microphone and feeds `tapBlock`; this keeps each
-/// recognizer's words and how sure it was. Shared by calls and dictation.
+/// What one recognizer has written down in a turn. After you stop for a
+/// moment Apple's recognizer can start its text over with only the new words
+/// (since iOS 18), so taking its latest text as the whole of it loses what
+/// you said before the pause. This keeps the earlier stretches.
+struct HeardText {
+    private var kept: [String] = []
+    private var now = ""
+    /// The recognizer marked `now` as finished, so the next words are new
+    /// ones unless they clearly go on from it.
+    private var ended = false
+    /// So many of `kept` came from a recognizer that was started again since;
+    /// it can't send those words a second time.
+    private var sealed = 0
+
+    var text: String { (kept + [now]).filter { !$0.isEmpty }.joined(separator: " ") }
+
+    mutating func add(_ words: String, ended end: Bool) {
+        let t = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        let a = Self.letters(now), b = Self.letters(t)
+        // The whole turn again, the way a recognizer that never starts over
+        // writes it.
+        if kept.count > sealed {
+            let all = Self.letters((kept[sealed...] + [now]).joined(separator: " ")), start = min(24, all.count)
+            if b.count * 10 >= all.count * 7, Self.overlap(all, b) >= 0.6,
+               Self.overlap(Array(all.prefix(start)), Array(b.prefix(start + 6))) >= 0.6 {
+                kept.removeSubrange(sealed...)
+                now = t
+                ended = end
+                return
+            }
+        }
+        let startedOver = !now.isEmpty && (ended ? Self.overlap(a, b) < 0.6 : a.count >= 6 && b.count * 2 < a.count)
+        if startedOver { kept.append(now) }
+        now = t
+        ended = end
+    }
+
+    /// The recognizer stopped; whatever comes next is new.
+    mutating func close() {
+        if !now.isEmpty { kept.append(now) }
+        sealed = kept.count
+        now = ""
+        ended = false
+    }
+
+    private static func letters(_ s: String) -> [Character] { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+
+    /// How much of `a` is still in `b`, 0 to 1, by pairs of letters: works
+    /// without spaces too (Thai), and when an early word was corrected.
+    private static func overlap(_ a: [Character], _ b: [Character]) -> Double {
+        guard a.count > 1 else { return a.isEmpty || b.starts(with: a) ? 1 : 0 }
+        guard b.count > 1 else { return 0 }
+        var have: [String: Int] = [:]
+        for i in 1..<b.count { have[String([b[i - 1], b[i]]), default: 0] += 1 }
+        var hit = 0
+        for i in 1..<a.count {
+            let k = String([a[i - 1], a[i]])
+            if let n = have[k], n > 0 { hit += 1; have[k] = n - 1 }
+        }
+        return Double(hit) / Double(a.count - 1)
+    }
+}
+
+/// The microphone's end of SpeechEars, used on the audio thread: hands each
+/// buffer to the recognizer of the moment, keeps the turn's sound so another
+/// language can be tried on it, and notices when you're talking.
+final class EarFeed: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var kept: [AVAudioPCMBuffer] = []
+    private var keptSeconds = 0.0
+    private var floor: Float = 0.3
+    private var lastVoice: Date?
+    private var talked = 0.0
+    private var any = false
+
+    /// Apple takes at most a minute of sound at a time.
+    private static let most = 55.0
+
+    /// The sound goes to `r` from now on, or to nobody.
+    func set(_ r: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.lock(); defer { lock.unlock() }
+        request = r
+    }
+
+    /// How many pieces of sound are kept, to come back to this moment later.
+    var mark: Int { lock.lock(); defer { lock.unlock() }; return kept.count }
+    /// The whole turn is still kept.
+    var whole: Bool { lock.lock(); defer { lock.unlock() }; return keptSeconds < Self.most }
+
+    /// Gives `r` the turn's sound from `mark` on, then what comes in live.
+    func replay(into r: SFSpeechAudioBufferRecognitionRequest, from mark: Int) {
+        lock.lock()
+        request = nil
+        var next = min(mark, kept.count)
+        while next < kept.count {
+            let some = Array(kept[next...])
+            next = kept.count
+            // The microphone isn't held up meanwhile.
+            lock.unlock()
+            for b in some { r.append(b) }
+            lock.lock()
+        }
+        request = r
+        lock.unlock()
+    }
+
+    func take(_ buffer: AVAudioPCMBuffer, level: Float) {
+        let copy = Self.copy(buffer)
+        lock.lock()
+        let r = request
+        any = true
+        let seconds = Double(buffer.frameLength) / max(1, buffer.format.sampleRate)
+        if let copy, keptSeconds < Self.most {
+            kept.append(copy)
+            keptSeconds += seconds
+        }
+        // The room's own noise: down at once, up slowly.
+        floor = level < floor ? level : floor + (level - floor) * 0.01
+        if level > max(0.22, floor + 0.2) {
+            lastVoice = Date()
+            talked += seconds
+        }
+        r?.append(buffer)
+        lock.unlock()
+    }
+
+    /// The microphone may use its buffer again, so what's kept is a copy.
+    private static func copy(_ b: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard b.frameLength > 0, let c = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: b.frameLength) else { return nil }
+        c.frameLength = b.frameLength
+        let from = UnsafeMutableAudioBufferListPointer(b.mutableAudioBufferList), to = UnsafeMutableAudioBufferListPointer(c.mutableAudioBufferList)
+        for (x, y) in zip(from, to) {
+            guard let p = x.mData, let q = y.mData else { return nil }
+            memcpy(q, p, Int(min(x.mDataByteSize, y.mDataByteSize)))
+        }
+        return c
+    }
+
+    /// Seconds since there was a voice, or nil when there hasn't been one.
+    var quietFor: Double? {
+        lock.lock(); defer { lock.unlock() }
+        return lastVoice.map { -$0.timeIntervalSinceNow }
+    }
+    /// Seconds of voice so far.
+    var voice: Double { lock.lock(); defer { lock.unlock() }; return talked }
+    /// The microphone has given any sound at all, silence included.
+    var hasSound: Bool { lock.lock(); defer { lock.unlock() }; return any }
+}
+
+/// Listens in several languages, one at a time. Apple gives an app one
+/// recognizer at once: a second one, started beside it, shuts the first one
+/// off (kAFAssistantErrorDomain 209), and English then ended up written down
+/// by the Thai one. So the language you spoke last listens, and only when it
+/// isn't sure of what it heard, or hears nothing in it, the next language
+/// gets the same sound again, and the surer one is used.
+///
+/// The caller owns the microphone and feeds `tapBlock`. Shared by calls and
+/// dictation. Apple ends a recognizer by itself now and then (a minute is up,
+/// nothing said for a while, an error); as long as the turn goes on, it's
+/// started again and the words so far are kept.
 @MainActor
 final class SpeechEars {
     final class Ear {
         let locale: String
         let recognizer: SFSpeechRecognizer
-        let request = SFSpeechAudioBufferRecognitionRequest()
         var task: SFSpeechRecognitionTask?
-        var text = ""
-        /// How sure it was, 0 to 1, from its final result.
-        var confidence: Float?
-        var done = false
+        var request: SFSpeechAudioBufferRecognitionRequest?
+        var heard = HeardText()
+        var text: String { heard.text }
+        /// How sure it was, 0 to 1, from its final results.
+        var sure: [Float] = []
+        var confidence: Float? { sure.isEmpty ? nil : sure.reduce(0, +) / Float(sure.count) }
+        /// It had its go at this turn.
+        var tried = false
+        /// Failures in a row, right after starting.
+        var misses = 0
+        var startedAt = Date()
+        /// Where in the turn's sound it started, and how much voice there was.
+        var from = 0
+        var voiceBefore = 0.0
+        /// Words came since it was last started.
+        var wrote = false
+        /// Goes up with every start, so an old one's late answer is ignored.
+        var go = 0
         init(locale: String, recognizer: SFSpeechRecognizer) {
             self.locale = locale
             self.recognizer = recognizer
-            request.shouldReportPartialResults = true
-            request.addsPunctuation = true
         }
     }
 
+    /// The likeliest language first.
     private(set) var ears: [Ear] = []
+    private let feed = EarFeed()
+    private var live = 0
+    private var onChange: @MainActor () -> Void = {}
+    private var closing = false
+    private(set) var allDone = false
+    private var watch: Task<Void, Never>?
+    /// Asked, in a pause, how sure it is, before it's trusted.
+    private var asking = false
+    private var askedAt = 0
+    /// Another language is catching up on what was already said.
+    private(set) var catchingUp = false
+    /// Every language had its go and none wrote a word: the likeliest one
+    /// listens on the phone itself now, where it can.
+    private(set) var rescued = false
+    /// The last thing a recognizer said was wrong, for the crash log.
+    private(set) var lastError: String?
+
+    /// Surer than this is right: English heard as English is 0.6 to 1, and
+    /// English heard as Thai 0 to 0.35 (measured Dec 25 2026).
+    static let sureEnough: Float = 0.6
+    /// The language that was last heard for sure; it needs no second look
+    /// in the middle of a turn.
+    private static var trusted: String?
+    static func forget() { trusted = nil }
 
     /// Recognizers for these locales that the phone has and can use now.
     static func recognizers(_ locales: [String]) -> [(locale: String, recognizer: SFSpeechRecognizer)] {
         locales.compactMap { id in SFSpeechRecognizer(locale: Locale(identifier: id)).map { (id, $0) } }
     }
 
-    init(_ recognizers: [(locale: String, recognizer: SFSpeechRecognizer)]) {
-        ears = recognizers.filter { $0.recognizer.isAvailable }.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
+    /// `first` is the language to listen in to begin with.
+    init(_ recognizers: [(locale: String, recognizer: SFSpeechRecognizer)], first: String) {
+        let all = recognizers.filter { $0.recognizer.isAvailable }.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
+        let code = first.prefix(2)
+        ears = all.filter { $0.locale.prefix(2) == code } + all.filter { $0.locale.prefix(2) != code }
     }
 
     var isEmpty: Bool { ears.isEmpty }
     var count: Int { ears.count }
-    var allDone: Bool { ears.allSatisfy(\.done) }
+    /// Seconds since there was a voice in the microphone, nil before the first.
+    var quietFor: Double? { feed.quietFor }
+    /// You've talked for a few seconds, and not one word was recognized.
+    var deaf: Bool { feed.voice > 3 && ears.allSatisfy(\.text.isEmpty) }
+    var hasSound: Bool { feed.hasSound }
+    /// Seconds of voice heard so far.
+    var voice: Double { feed.voice }
 
-    /// Feeds every recognizer; also reports the loudness about twenty times a second.
+    /// Feeds the recognizer; also reports the loudness about twenty times a second.
     func tapBlock(level: (@Sendable (Float) -> Void)? = nil) -> AVAudioNodeTapBlock {
-        Self.feeder(ears.map(\.request), level: level)
+        Self.feeder(feed, level: level)
     }
 
-    private nonisolated static func feeder(_ reqs: [SFSpeechAudioBufferRecognitionRequest],
-                                           level: (@Sendable (Float) -> Void)?) -> AVAudioNodeTapBlock {
+    private nonisolated static func feeder(_ feed: EarFeed, level: (@Sendable (Float) -> Void)?) -> AVAudioNodeTapBlock {
         var count = 0
         return { buffer, _ in
-            for req in reqs { req.append(buffer) }
+            let n = Int(buffer.frameLength)
+            let loud = buffer.floatChannelData.map { loudness(UnsafeBufferPointer(start: $0[0], count: n)) } ?? 0
+            feed.take(buffer, level: loud)
             guard let level else { return }
             count += 1
             // The phone decides how big a buffer is: every second one when
             // they're small, every one when they're not.
-            let n = Int(buffer.frameLength)
-            guard n >= 2048 || count % 2 == 0, let data = buffer.floatChannelData?[0] else { return }
-            level(loudness(UnsafeBufferPointer(start: data, count: n)))
+            if n >= 2048 || count % 2 == 0 { level(loud) }
         }
     }
 
@@ -328,47 +544,230 @@ final class SpeechEars {
         return min(1, max(0, (db + 52) / 40))
     }
 
-    /// Start recognising. `onChange` runs on the main actor after any
-    /// recognizer has new words, finishes or fails.
+    /// Start recognising. `onChange` runs on the main actor after there are
+    /// new words, or when it's all done.
     func start(onChange: @escaping @MainActor () -> Void) {
-        for ear in ears {
-            ear.task = ear.recognizer.recognitionTask(with: ear.request, resultHandler: Self.handler { [weak self, weak ear] text, final, failed, confidence in
-                guard let self, let ear, self.ears.contains(where: { $0 === ear }) else { return }
-                if let text, !text.isEmpty { ear.text = text }
-                if final || failed {
-                    ear.done = true
-                    if final { ear.confidence = confidence }
-                }
-                onChange()
-            })
+        self.onChange = onChange
+        begin(0, from: 0)
+        watch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled, let self, !self.closing else { return }
+                self.look()
+            }
         }
     }
 
-    /// The best guess so far, or the final pick once every recognizer is done.
+    /// Is the right language listening?
+    private func look() {
+        guard ears.indices.contains(live), !asking else { return }
+        let ear = ears[live], quiet = feed.quietFor ?? 0
+        if quiet < 0.4 { catchingUp = false }
+        if ear.text.isEmpty {
+            // You said something and it wrote nothing.
+            guard feed.voice > 0.3, quiet > 1.5 || feed.voice > 3, -ear.startedAt.timeIntervalSinceNow > 1.5 else { return }
+            if let next = untried { move(to: next) } else if !rescued { rescue() }
+        } else if ears.count > 1, ear.locale != Self.trusted, untried != nil, quiet > 0.8 {
+            // The first pause: ask how sure it is. What you say meanwhile is
+            // kept and heard after.
+            asking = true
+            askedAt = feed.mark
+            feed.set(nil)
+            ear.request?.endAudio()
+            let go = ear.go
+            Task { [weak self, weak ear] in
+                try? await Task.sleep(for: .milliseconds(1200))
+                guard let self, let ear, self.asking, ear.go == go else { return }
+                self.answered(ear)
+            }
+        }
+    }
+
+    private var untried: Int? { feed.whole ? ears.firstIndex { !$0.tried } : nil }
+    /// A word or two sounds like something in any language, so it has to be
+    /// surer ("yeah" is แย่อ่ะ to the Thai recognizer, at 0.67).
+    private func isSure(_ ear: Ear) -> Bool {
+        let letters = ear.text.filter(\.isLetter).count
+        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : Self.sureEnough)
+    }
+
+    /// Hands the turn, from its start, to another language.
+    private func move(to i: Int) {
+        let old = ears[live]
+        old.go += 1
+        old.task?.cancel()
+        old.heard.close()
+        live = i
+        catchingUp = true
+        begin(i, from: 0)
+        if closing { ears[i].request?.endAudio() }
+    }
+
+    private func begin(_ i: Int, from mark: Int) {
+        guard ears.indices.contains(i) else { return }
+        let ear = ears[i]
+        let r = SFSpeechAudioBufferRecognitionRequest()
+        r.shouldReportPartialResults = true
+        r.addsPunctuation = true
+        r.taskHint = .dictation
+        if rescued, ear.recognizer.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
+        ear.go += 1
+        let go = ear.go
+        ear.request = r
+        ear.startedAt = Date()
+        ear.tried = true
+        ear.wrote = false
+        ear.from = mark
+        ear.voiceBefore = mark == 0 ? 0 : feed.voice
+        ear.task = ear.recognizer.recognitionTask(with: r, resultHandler: Self.handler { [weak self, weak ear] got in
+            guard let self, let ear, ear.go == go, self.ears.contains(where: { $0 === ear }) else { return }
+            self.took(got, by: ear, at: i)
+        })
+        feed.replay(into: r, from: mark)
+    }
+
+    private func took(_ got: Got, by ear: Ear, at i: Int) {
+        if let t = got.text, !t.isEmpty {
+            ear.heard.add(t, ended: got.ended || got.final)
+            ear.misses = 0
+            ear.wrote = true
+        }
+        if got.final, let c = got.confidence { ear.sure.append(c) }
+        if let e = got.error { lastError = e }
+        guard got.final || got.error != nil else { onChange(); return }
+        ear.go += 1
+        if asking { answered(ear) } else if closing { settle() } else { again(ear, at: i, failed: got.error != nil) }
+        onChange()
+    }
+
+    /// Apple ended it in the middle of the turn.
+    private func again(_ ear: Ear, at i: Int, failed: Bool) {
+        feed.set(nil)
+        // Nothing written from this stretch though you talked: hear it again.
+        let from = !ear.wrote && feed.whole && feed.voice - ear.voiceBefore > 0.3 ? ear.from : feed.mark
+        ear.heard.close()
+        // One that fails straight away, over and over, isn't coming back
+        // (no connection, say).
+        if failed, -ear.startedAt.timeIntervalSinceNow < 1.5 { ear.misses += 1 }
+        guard ear.misses < 4 else {
+            if let next = untried { move(to: next) } else if !rescued { rescue() } else { allDone = true }
+            return
+        }
+        guard ear.misses > 0 else { begin(i, from: from); return }
+        let go = ear.go
+        Task { [weak self, weak ear] in
+            try? await Task.sleep(for: .milliseconds(120 * (ear?.misses ?? 1)))
+            guard let self, let ear, ear.go == go, self.ears.contains(where: { $0 === ear }) else { return }
+            self.begin(i, from: from)
+            if self.closing { ear.request?.endAudio() }
+        }
+    }
+
+    /// In a pause it said how sure it is: it goes on, or another language
+    /// gets the turn.
+    private func answered(_ ear: Ear) {
+        asking = false
+        guard !closing else { settle(); return }
+        if !isSure(ear), let next = untried { move(to: next); return }
+        if isSure(ear) { Self.trusted = ear.locale }
+        ear.task?.cancel()
+        ear.heard.close()
+        begin(live, from: askedAt)
+    }
+
+    /// The turn is over and the recognizer has finished: that's it when it's
+    /// sure, or else another language hears it too.
+    private func settle() {
+        guard !allDone, ears.indices.contains(live) else { return }
+        if !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
+            move(to: next)
+            giveUp(after: 1800)
+            return
+        }
+        if let best = ears.first(where: isSure) {
+            Self.trusted = best.locale
+            SpeechLanguages.lastSpoken = best.locale
+        }
+        allDone = true
+    }
+
+    /// A recognizer that never says it's done doesn't hold up the answer.
+    private func giveUp(after ms: Int) {
+        guard ears.indices.contains(live) else { return }
+        let ear = ears[live], go = ear.go
+        Task { [weak self, weak ear] in
+            try? await Task.sleep(for: .milliseconds(ms))
+            guard let self, let ear, ear.go == go, self.closing, !self.allDone else { return }
+            ear.go += 1
+            ear.task?.cancel()
+            self.settle()
+            self.onChange()
+        }
+    }
+
+    private func rescue() {
+        rescued = true
+        for ear in ears { ear.go += 1; ear.task?.cancel(); ear.misses = 0 }
+        live = 0
+        begin(0, from: 0)
+        if closing { ears[0].request?.endAudio() }
+    }
+
+    /// The best guess so far, or the final pick once it's all done.
     func best(preferred: String) -> (locale: String, text: String)? {
         SpeechLanguages.pick(ears.map { ($0.locale, $0.text, $0.confidence) }, preferred: preferred)
     }
 
-    /// No more audio: each recognizer finishes what it heard.
-    func endAudio() { for ear in ears { ear.request.endAudio() } }
+    /// What was heard in each language, whichever is picked.
+    var everything: [String] { ears.map(\.text).filter { !$0.isEmpty } }
+
+    /// No more audio: what was heard is finished, and checked when it's
+    /// unsure. `allDone` says when; it takes a moment.
+    func endAudio() {
+        guard !closing else { return }
+        closing = true
+        watch?.cancel()
+        guard ears.indices.contains(live) else { allDone = true; return }
+        feed.set(nil)
+        // Nothing was said: nothing to wait for.
+        if ears.allSatisfy(\.text.isEmpty), feed.voice < 0.2 {
+            ears[live].go += 1
+            ears[live].task?.cancel()
+            allDone = true
+            return
+        }
+        ears[live].request?.endAudio()
+        giveUp(after: 1200)
+    }
 
     func cancel() {
-        for ear in ears { ear.task?.cancel() }
+        closing = true
+        watch?.cancel()
+        feed.set(nil)
+        for ear in ears { ear.go += 1; ear.task?.cancel() }
         ears = []
     }
 
-    private nonisolated static func handler(_ onMain: @escaping @MainActor (String?, Bool, Bool, Float?) -> Void)
+    private struct Got: Sendable {
+        var text: String?
+        var ended = false, final = false
+        var error: String?
+        var confidence: Float?
+    }
+
+    private nonisolated static func handler(_ onMain: @escaping @MainActor (Got) -> Void)
         -> (SFSpeechRecognitionResult?, Error?) -> Void {
         { result, error in
-            let text = result?.bestTranscription.formattedString
-            let final = result?.isFinal ?? false
-            let failed = error != nil
+            var got = Got(text: result?.bestTranscription.formattedString)
+            got.final = result?.isFinal ?? false
+            // Comes with the last words before a pause.
+            got.ended = result?.speechRecognitionMetadata != nil
+            got.error = error.map { let e = $0 as NSError; return "\(e.domain) \(e.code)" }
             // Only a final result carries confidences.
-            var confidence: Float? = nil
-            if final, let segs = result?.bestTranscription.segments, !segs.isEmpty {
-                confidence = segs.map(\.confidence).reduce(0, +) / Float(segs.count)
+            if got.final, let segs = result?.bestTranscription.segments, !segs.isEmpty {
+                got.confidence = segs.map(\.confidence).reduce(0, +) / Float(segs.count)
             }
-            Task { @MainActor in onMain(text, final, failed, confidence) }
+            Task { @MainActor in onMain(got) }
         }
     }
 }

@@ -10,7 +10,7 @@ struct VoicePickerView: View {
     let companion: Companion
     var onChange: () -> Void = {}
 
-    /// The saved picks: a phone voice's identifier or "lumina:F1".
+    /// The saved picks: a phone voice's identifier or "lumina:af_heart".
     @State private var english: String? = nil
     @State private var thai: String? = nil
     @State private var sampler = VoiceSampler()
