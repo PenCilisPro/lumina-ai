@@ -151,7 +151,7 @@ body.landing-body {
 /* ---------------- the way in ---------------- */
 
 .enter { position: relative; margin-top: clamp(96px, 12vw, 168px); }
-.enter .stage { align-items: center; justify-content: center; min-height: 440px; padding: 56px 24px; text-align: center; view-transition-name: none; }
+.enter .stage { align-items: center; justify-content: center; min-height: 440px; padding: 56px 24px; text-align: center; }
 .enter .stage-moon { transform: scale(1.02); object-position: 50% 46%; animation: none; opacity: 0.9; }
 .enter .section-title { color: #f4f5fb; }
 .enter-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
@@ -202,7 +202,7 @@ body.landing-body {
   .enter .stage-moon { transform: translateY(-17%) scale(0.86); object-fit: contain; object-position: 50% 50%; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
   .enter-ways, .enter-ways .btn { width: 100%; }
 }
-@media (max-width: 360px) { .landing-body:not(:lang(th)) .hero-title { font-size: 35px; } }
+@media (max-width: 360px) { .landing-body:not(:lang(th)) .hero-title { font-size: 10vw; } }
 @media (max-width: 400px) {
   /* no room for four; the other language is in the footer too */
   .landing-nav-actions .lang-link { display: none; }
