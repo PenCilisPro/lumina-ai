@@ -98,15 +98,24 @@ final class AuthService {
         store(s)
     }
 
-    /// Returns true when signed in right away, false when the account
-    /// must be confirmed by email first.
-    func signUp(email: String, password: String) async throws -> Bool {
+    enum SignUpResult { case signedIn, confirmByEmail, alreadyExists }
+
+    /// Signed in right away, or the account must be confirmed by email first.
+    /// An email that already has an account comes back as a user with no
+    /// identities, and Supabase sends nothing.
+    func signUp(email: String, password: String) async throws -> SignUpResult {
         let json = try await supabase("auth/v1/signup", body: ["email": email, "password": password])
         if let s = Self.parseSession(json) {
             store(s)
-            return true
+            return .signedIn
         }
-        return false
+        if let identities = json["identities"] as? [Any], identities.isEmpty { return .alreadyExists }
+        return .confirmByEmail
+    }
+
+    /// The confirmation email, once more.
+    func resendSignUp(email: String) async throws {
+        _ = try await supabase("auth/v1/resend", body: ["type": "signup", "email": email])
     }
 
     /// The reset link opens the website, where the new password is set.

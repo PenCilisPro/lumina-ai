@@ -1585,6 +1585,25 @@
   chat.resume = resume;
   chat.openLinked = openLinked;
   /* after sign-in: pick up what was left, then the chat a notification named */
+  /* What they typed on the front page before signing in: in the message box
+     now, and sent as soon as the plan (so which model) is known. If that
+     takes long, or they've started typing, it waits for them instead. */
+  chat.firstMessage = function () {
+    const m = LM.auth.firstMessage.take();
+    if (!m || els.input.value.trim() || chat.conversation) return;
+    els.input.value = m.text;
+    autoGrow();
+    refreshSendButton();
+    if (!m.fresh) return;
+    const until = Date.now() + 10000;
+    const go = function () {
+      if (els.input.value !== m.text || Date.now() > until) return;
+      if (LM.account && !LM.account.state.loaded) { setTimeout(go, 150); return; }
+      handleSend();
+    };
+    go();
+  };
+
   chat.start = function () { resume(); checkHash(); };
   chat.isRunning = function (id) { return runs.has(id); };
   chat.isFresh = function (id) { return fresh.has(id); };

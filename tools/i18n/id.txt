@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Masuk ke Lumina
+1221|Masukkan kata sandi
+1222|Pilih kata sandi
+1223|Buat akunmu
+1224|Atur ulang kata sandi
+1225|Pilih kata sandi baru
+1226|Periksa kotak masukmu
+1227|Kami mengirim tautan konfirmasi ke {email}. Buka untuk menyelesaikan pembuatan akun.
+1228|Jika {email} punya akun, tautan atur ulang sedang dikirim.
+1229|Lanjutkan
+1230|atau
+1231|Baru di Lumina?
+1232|Sudah punya akun?
+1233|Kirim lagi
+1234|Kembali ke halaman masuk
+1235|Terkirim. Mungkin perlu satu menit untuk sampai.
+1236|Masukkan alamat email yang valid.
+1237|Masukkan kata sandimu.
+1238|Gunakan minimal 8 karakter untuk kata sandi.
+1239|Berhasil masuk. Membuka Lumina…
+1240|Sedang masuk…
+1241|Membuat akun…
+1242|Mengirim…
+1243|Kamu sudah punya akun dengan email ini. Masuk dengan kata sandinya.
+1244|Pesan pertamamu
+1245|Dengan melanjutkan, kamu menyetujui:
+1246|Email atau kata sandi salah.
+1247|Konfirmasi emailmu dulu. Periksa kotak masuk.
+1248|Terlalu banyak email dikirim. Tunggu satu menit lalu coba lagi.
+1249|Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.
+1250|Selesaikan di browser. Klik untuk membatalkan.
+1251|Membuka Google…
+1252|Lanjutkan dengan Google
+1253|Lanjutkan dengan email
+1254|Tautan ini tidak valid atau sudah kedaluwarsa. Minta yang baru di bawah.
+1255|Selesaikan ini, lalu beri aku kuis.
+1256|Cari dua angka yang hasil kalinya 6 dan jumlahnya −5: −2 dan −3.
+1257|Sembunyikan kata sandi
+1258|Beri aku kuis tentang fotosintesis
+1259|Jelaskan lubang hitam dengan sederhana
+1260|Buat rencana belajar untuk ujianku

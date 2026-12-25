@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Accedi a Lumina
+1221|Inserisci la password
+1222|Scegli una password
+1223|Crea il tuo account
+1224|Reimposta la password
+1225|Scegli una nuova password
+1226|Controlla la posta
+1227|Abbiamo inviato un link di conferma a {email}. Aprilo per finire di creare l’account.
+1228|Se {email} ha un account, il link per reimpostare la password è in arrivo.
+1229|Continua
+1230|oppure
+1231|È la prima volta su Lumina?
+1232|Hai già un account?
+1233|Invia di nuovo
+1234|Torna all’accesso
+1235|Inviato. Può metterci un minuto ad arrivare.
+1236|Inserisci un indirizzo email valido.
+1237|Inserisci la password.
+1238|Usa almeno 8 caratteri per la password.
+1239|Accesso effettuato. Apertura di Lumina…
+1240|Accesso in corso…
+1241|Creazione dell’account…
+1242|Invio in corso…
+1243|Hai già un account con questa email. Accedi con la sua password.
+1244|Il tuo primo messaggio
+1245|Continuando accetti:
+1246|Email o password non corretta.
+1247|Prima conferma la tua email. Controlla la posta in arrivo.
+1248|Troppe email inviate. Aspetta un minuto e riprova.
+1249|Troppi tentativi. Aspetta un momento e riprova.
+1250|Completa nel browser. Fai clic per annullare.
+1251|Apertura di Google…
+1252|Continua con Google
+1253|Continua con l’email
+1254|Questo link non è valido o è scaduto. Richiedine uno nuovo qui sotto.
+1255|Risolvi questo, poi interrogami.
+1256|Trova due numeri che moltiplicati danno 6 e sommati danno −5: −2 e −3.
+1257|Nascondi password
+1258|Interrogami sulla fotosintesi
+1259|Spiega i buchi neri in modo semplice
+1260|Fai un piano di studio per il mio esame

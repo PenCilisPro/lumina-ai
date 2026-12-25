@@ -30,6 +30,7 @@ const MIME = {
   ".json": "application/json",
   ".md": "text/markdown; charset=utf-8",
   ".woff2": "font/woff2",
+  ".webp": "image/webp",
   ".webmanifest": "application/manifest+json"
 };
 
@@ -115,6 +116,7 @@ const STATIC_ROUTES = [
   "/css/motion.css", "css/motion.css",
   "/css/auth.css", "css/auth.css",
   "/css/landing.css", "css/landing.css",
+  "/css/stage.css", "css/stage.css",
   "/css/phone.css", "css/phone.css",
   "/css/share.css", "css/share.css",
   "/js/share.js", "js/share.js",
@@ -132,6 +134,8 @@ const STATIC_ROUTES = [
   "/js/themes.js", "js/themes.js",
   "/js/markdown.js", "js/markdown.js",
   "/js/landing.js", "js/landing.js",
+  "/js/login.js", "js/login.js",
+  "/assets/night-moon.webp", "assets/night-moon.webp",
   "/js/math.js", "js/math.js",
   "/js/study.js", "js/study.js",
   "/css/study.css", "css/study.css",

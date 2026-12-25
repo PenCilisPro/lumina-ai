@@ -36,7 +36,7 @@
 
 .btn, .side-item, .conv-item, .pill-toggle, .dd-btn, .pop-btn, .suggestion,
 .icon-btn, .msg-action, .tool-opt, .dd-opt, .att-remove, .option-btn,
-.term-model-pill, .auth-tab, .code-copy {
+.term-model-pill, .code-copy {
   transition:
     background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
@@ -49,7 +49,7 @@
 .pill-toggle:active:not(:disabled), .dd-btn:active, .pop-btn:active,
 .suggestion:active, .icon-btn:active, .msg-action:active, .tool-opt:active:not(:disabled),
 .option-btn:active, 
-.term-model-pill:active:not(:disabled), .auth-tab:active, .code-copy:active {
+.term-model-pill:active:not(:disabled), .code-copy:active {
   transform: scale(0.96);
   transition-duration: 60ms;
 }
@@ -161,31 +161,14 @@
 
 .auth-brand { animation: riseIn var(--dur-slow) var(--ease-out) both; }
 .auth-card { animation: riseIn var(--dur-slow) var(--ease-out) 60ms both; }
-.auth-form:not([hidden]) { animation: fadeOnly var(--dur) ease; }
 .auth-msg:not([hidden]) { animation: riseIn var(--dur) var(--ease-out); }
 .auth-form input { transition: border-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
 
 /* ---------------- landing ---------------- */
 
-.hero > * { animation: riseIn 520ms var(--ease-out) both; }
-.hero > :nth-child(2) { animation-delay: 70ms; }
-.hero > :nth-child(3) { animation-delay: 140ms; }
-.hero > :nth-child(4) { animation-delay: 200ms; }
-.hero-demo { animation: riseIn 700ms var(--ease-out) 260ms both; }
-
-/* the demo conversation plays out once: photo, question, answer, composer */
-.demo-user .demo-photo { animation: popIn 420ms var(--ease-out) 700ms both; }
-.demo-user .demo-bubble { animation: popIn 420ms var(--ease-out) 900ms both; transform-origin: bottom right; }
-.demo-ai > * { animation: riseIn 420ms var(--ease-out) both; }
-.demo-ai > :nth-child(1) { animation-delay: 1250ms; }
-.demo-ai > :nth-child(2) { animation-delay: 1400ms; }
-.demo-ai > :nth-child(3) { animation-delay: 1550ms; }
-.demo-chip { animation: popIn 420ms var(--ease-out) 1800ms both; }
-
-/* scroll reveal: only armed by JS, so content is visible without it */
-.js-reveal .reveal { opacity: 0; transform: translateY(16px); transition: opacity 600ms ease, transform 700ms var(--ease-out); }
-.js-reveal .reveal.is-in { opacity: 1; transform: none; }
-.feature-row { transition: background-color var(--dur) ease; }
+.hero-say > * { animation: riseIn 520ms var(--ease-out) both; }
+.hero-say > :nth-child(2) { animation-delay: 70ms; }
+.hero-say > :nth-child(3) { animation-delay: 140ms; }
 
 /* "+" menu */
 .attach-menu.open { animation: riseIn var(--dur) var(--ease-out); }

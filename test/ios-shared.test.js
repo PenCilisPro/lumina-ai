@@ -12,6 +12,10 @@ test("the activity rows are the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/Activity.swift"), read("ios-bot/LuminaBot/Shared/Activity.swift"));
 });
 
+test("signing in is the same in both iPhone apps", function () {
+  assert.equal(read("ios/Lumina/Views/SignIn.swift"), read("ios-bot/LuminaBot/Shared/SignIn.swift"));
+});
+
 test("Lumina Bot draws PDFs the way the main app does", function () {
   const from = function (s, a, b) { const i = s.indexOf(a), j = b ? s.indexOf(b, i) : s.length; assert.ok(i >= 0 && j > i, a); return s.slice(i, j).trim(); };
   const bot = read("ios-bot/LuminaBot/Shared/PDFMaker.swift");

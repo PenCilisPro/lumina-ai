@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Bei Lumina anmelden
+1221|Passwort eingeben
+1222|Passwort wählen
+1223|Konto erstellen
+1224|Passwort zurücksetzen
+1225|Neues Passwort wählen
+1226|Sieh in deinem Posteingang nach
+1227|Wir haben einen Bestätigungslink an {email} gesendet. Öffne ihn, um dein Konto fertig zu erstellen.
+1228|Falls {email} ein Konto hat, ist ein Link zum Zurücksetzen unterwegs.
+1229|Weiter
+1230|oder
+1231|Neu bei Lumina?
+1232|Du hast schon ein Konto?
+1233|Noch einmal senden
+1234|Zurück zur Anmeldung
+1235|Gesendet. Es kann eine Minute dauern, bis die E-Mail ankommt.
+1236|Bitte gib eine gültige E-Mail-Adresse ein.
+1237|Bitte gib dein Passwort ein.
+1238|Verwende mindestens 8 Zeichen für dein Passwort.
+1239|Angemeldet. Lumina wird geöffnet…
+1240|Anmeldung läuft…
+1241|Konto wird erstellt…
+1242|Wird gesendet…
+1243|Mit dieser E-Mail gibt es bereits ein Konto. Melde dich mit dem Passwort dazu an.
+1244|Deine erste Nachricht
+1245|Wenn du fortfährst, stimmst du Folgendem zu:
+1246|E-Mail oder Passwort ist falsch.
+1247|Bitte bestätige zuerst deine E-Mail. Sieh in deinem Posteingang nach.
+1248|Zu viele E-Mails gesendet. Warte bitte eine Minute und versuche es noch einmal.
+1249|Zu viele Versuche. Warte bitte einen Moment und versuche es noch einmal.
+1250|Im Browser abschließen. Klicken zum Abbrechen.
+1251|Google wird geöffnet…
+1252|Weiter mit Google
+1253|Weiter mit E-Mail
+1254|Dieser Link ist ungültig oder abgelaufen. Fordere unten einen neuen an.
+1255|Löse das und frag mich dann dazu ab.
+1256|Such zwei Zahlen, die multipliziert 6 und addiert −5 ergeben: −2 und −3.
+1257|Passwort verbergen
+1258|Frag mich zur Fotosynthese ab
+1259|Erklär schwarze Löcher einfach
+1260|Mach mir einen Lernplan für meine Prüfung

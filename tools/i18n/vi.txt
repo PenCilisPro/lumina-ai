@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Đăng nhập vào Lumina
+1221|Nhập mật khẩu
+1222|Chọn mật khẩu
+1223|Tạo tài khoản của bạn
+1224|Đặt lại mật khẩu
+1225|Chọn mật khẩu mới
+1226|Kiểm tra hộp thư
+1227|Chúng tôi đã gửi liên kết xác nhận đến {email}. Hãy mở liên kết để hoàn tất tạo tài khoản.
+1228|Nếu {email} có tài khoản, liên kết đặt lại đang được gửi đến.
+1229|Tiếp tục
+1230|hoặc
+1231|Bạn mới dùng Lumina?
+1232|Đã có tài khoản?
+1233|Gửi lại
+1234|Quay lại đăng nhập
+1235|Đã gửi. Có thể mất một phút để thư đến.
+1236|Hãy nhập địa chỉ email hợp lệ.
+1237|Hãy nhập mật khẩu.
+1238|Mật khẩu cần ít nhất 8 ký tự.
+1239|Đã đăng nhập. Đang mở Lumina…
+1240|Đang đăng nhập…
+1241|Đang tạo tài khoản…
+1242|Đang gửi…
+1243|Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu của tài khoản đó.
+1244|Tin nhắn đầu tiên của bạn
+1245|Khi tiếp tục, bạn đồng ý với:
+1246|Email hoặc mật khẩu không đúng.
+1247|Hãy xác nhận email trước. Kiểm tra hộp thư đến.
+1248|Đã gửi quá nhiều email. Hãy đợi một phút rồi thử lại.
+1249|Quá nhiều lần thử. Hãy đợi một lát rồi thử lại.
+1250|Hoàn tất trong trình duyệt. Nhấp để hủy.
+1251|Đang mở Google…
+1252|Tiếp tục với Google
+1253|Tiếp tục với email
+1254|Liên kết này không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới bên dưới.
+1255|Giải bài này rồi đố mình nhé.
+1256|Tìm hai số có tích là 6 và tổng là −5: −2 và −3.
+1257|Ẩn mật khẩu
+1258|Đố mình về quang hợp
+1259|Giải thích lỗ đen thật đơn giản
+1260|Lập kế hoạch ôn thi cho mình

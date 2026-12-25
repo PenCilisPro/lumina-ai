@@ -15,8 +15,32 @@
   const VENDOR_PATH = "js/vendor/supabase.js";
   const CDN_FALLBACK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
   const LOGIN_PAGE = "login.html";
-  const LANDING_PAGE = LM.i18n && LM.i18n.lang === "th" ? "th.html" : "landing.html";
+  /* someone who installed the desktop app needs no front page: straight to signing in */
+  const LANDING_PAGE = window.luminaDesktop ? LOGIN_PAGE : LM.i18n && LM.i18n.lang === "th" ? "th.html" : "landing.html";
   const NEXT_KEY = "lm-auth-next";   /* where to go after the Google round trip */
+
+  /* What a visitor typed on the front page before they had an account. Kept
+     in this browser only, never in the address; sent once they're in, or
+     left in the message box when it's more than an hour old. */
+  const FIRST_KEY = "lumina.firstMessage";
+  const HOUR = 3600000;
+  const firstMessage = {
+    save: function (text) {
+      try { localStorage.setItem(FIRST_KEY, JSON.stringify({ text: String(text).slice(0, 4000), at: Date.now() })); } catch (e) { /* storage blocked */ }
+    },
+    peek: function () {
+      try {
+        const m = JSON.parse(localStorage.getItem(FIRST_KEY) || "null");
+        const age = m && Date.now() - m.at;
+        return m && typeof m.text === "string" && m.text && age >= 0 && age < 24 * HOUR ? { text: m.text, fresh: age < HOUR } : null;
+      } catch (e) { return null; }
+    },
+    take: function () {
+      const m = firstMessage.peek();
+      try { localStorage.removeItem(FIRST_KEY); } catch (e) { /* storage blocked */ }
+      return m;
+    }
+  };
 
   let client = null;
   let clientPromise = null;
@@ -101,7 +125,7 @@
     const raw = (err && (err.message || err.msg)) || String(err || "Something went wrong.");
     const map = {
       "invalid login credentials": "Wrong email or password.",
-      "email not confirmed": "Please confirm your email first — check your inbox.",
+      "email not confirmed": "Please confirm your email first. Check your inbox.",
       "user already registered": "An account with this email already exists — try signing in.",
       "email rate limit exceeded": "Too many emails sent. Please wait a minute and try again.",
       "over_request_rate_limit": "Too many attempts. Please wait a moment and try again.",
@@ -127,6 +151,13 @@
     const res = await c.auth.signUp({ email: email, password: password });
     if (res.error) throw res.error;
     return res.data; // { user, session } — session is null when email confirmation is on
+  }
+
+  /* the confirmation email, once more */
+  async function resendSignUp(email) {
+    const c = await requireClient();
+    const res = await c.auth.resend({ type: "signup", email: email });
+    if (res.error) throw res.error;
   }
 
   async function signIn(email, password) {
@@ -336,6 +367,8 @@
     getSession: getSession,
     gate: gate,
     signUp: signUp,
+    resendSignUp: resendSignUp,
+    firstMessage: firstMessage,
     signIn: signIn,
     signInWithGoogle: signInWithGoogle,
     cancelGoogle: cancelGoogle,

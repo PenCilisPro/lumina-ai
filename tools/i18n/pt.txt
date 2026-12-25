@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Entrar no Lumina
+1221|Digite sua senha
+1222|Escolha uma senha
+1223|Crie sua conta
+1224|Redefina sua senha
+1225|Escolha uma nova senha
+1226|Confira seu e-mail
+1227|Enviamos um link de confirmação para {email}. Abra-o para terminar de criar sua conta.
+1228|Se {email} tiver uma conta, um link de redefinição está a caminho.
+1229|Continuar
+1230|ou
+1231|É novo no Lumina?
+1232|Já tem uma conta?
+1233|Enviar de novo
+1234|Voltar para o login
+1235|Enviado. Pode levar um minuto para chegar.
+1236|Digite um e-mail válido.
+1237|Digite sua senha.
+1238|Use pelo menos 8 caracteres na senha.
+1239|Você entrou. Abrindo o Lumina…
+1240|Entrando…
+1241|Criando a conta…
+1242|Enviando…
+1243|Você já tem uma conta com este e-mail. Entre com a senha dela.
+1244|Sua primeira mensagem
+1245|Ao continuar, você aceita:
+1246|E-mail ou senha incorretos.
+1247|Confirme seu e-mail primeiro. Confira sua caixa de entrada.
+1248|Muitos e-mails enviados. Espere um minuto e tente de novo.
+1249|Muitas tentativas. Espere um momento e tente de novo.
+1250|Termine no navegador. Clique para cancelar.
+1251|Abrindo o Google…
+1252|Continuar com o Google
+1253|Continuar com e-mail
+1254|Este link é inválido ou expirou. Peça um novo abaixo.
+1255|Resolva isto e depois me faça perguntas.
+1256|Ache dois números que multiplicados dão 6 e somados dão −5: −2 e −3.
+1257|Ocultar senha
+1258|Faça um quiz sobre fotossíntese
+1259|Explique buracos negros de forma simples
+1260|Faça um plano de estudos para minha prova

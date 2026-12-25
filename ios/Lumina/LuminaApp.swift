@@ -45,7 +45,8 @@ struct LuminaApp: App {
             .environment(\.locale, language.locale)
             // A new language rebuilds the interface, like the website reloading.
             .id(language.current)
-            .preferredColorScheme(settings.theme == "light" ? .light : .dark)
+            // signed out is always night (SignIn.swift), so the clock stays white
+            .preferredColorScheme(settings.theme == "light" && auth.isSignedIn ? .light : .dark)
             .animation(.default, value: auth.isSignedIn)
             .overlay {
                 if showSplash {

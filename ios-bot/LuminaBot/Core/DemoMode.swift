@@ -37,7 +37,7 @@ enum DemoMode {
     /// Not a real token: every network call with it fails quietly.
     /// nil on the sign-in screen, so that screen shows.
     static var session: AuthSession? {
-        if screen == "signin" { return nil }
+        if screen.hasPrefix("signin") { return nil }
         return AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture,
                            email: "alex@example.com", name: "Alex")
     }

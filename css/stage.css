@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Lumina AI — stage.css
+   The front door (landing.html, th.html, login.html): the app icon's glass
+   moon at night, with one real exchange in front of it. The same panel sits
+   on the landing page and beside the sign-in form, so going from one to the
+   other keeps its place. It is always night; what stands in it is the app's
+   own surfaces in the visitor's theme. DESIGN.md, "The front door".
+   ========================================================================== */
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #070916;                /* the picture's own edge, in every theme */
+  view-transition-name: stage;
+}
+
+.stage-moon {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translate(-13%, -17%) scale(1.42);
+  pointer-events: none;
+  user-select: none;
+}
+
+.stage-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 468px);
+  margin: 0 0 0 auto;
+  padding: 28px;
+}
+
+.stroke { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* what the person sent: a photo, then the message */
+.stage-photo {
+  align-self: flex-end;
+  width: 206px;
+  border-radius: 18px;
+  overflow: hidden;
+  line-height: 0;
+}
+.stage-photo svg { width: 100%; height: auto; }
+.stage-bubble {
+  align-self: flex-end;
+  max-width: 88%;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bubble);
+  color: var(--text-primary);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* what came back */
+.stage-reply {
+  margin-top: 6px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}
+.stage-reply > p { margin: 0 0 14px; font-size: 15.5px; line-height: 1.6; }
+.stage-reply .eq { font-family: "KaTeX_Main", "Cambria Math", Cambria, "Times New Roman", serif; font-size: 1.1em; white-space: nowrap; }
+.stage-reply .eq i { padding-right: 0.04em; }
+.stage-reply .study { margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; font-size: 15px; background: transparent; }
+.stage-reply .study-opt { min-height: 46px; }
+.stage-reply .study-head { min-height: 24px; margin-bottom: 8px; }
+.stage-reply .study-why { min-height: 1.5em; margin-top: 12px; font-size: 14px; line-height: 1.5; }
+
+/* ---------------- it plays once, then rests ---------------- */
+
+.stage-moon { animation: moonSettle 1800ms var(--ease-out, ease-out) both; }
+.stage-scene > * { animation: stageIn 560ms var(--ease-out, ease-out) both; }
+.stage-scene > :nth-child(1) { animation-delay: 240ms; }
+.stage-scene > :nth-child(2) { animation-delay: 420ms; }
+.stage-scene > :nth-child(3) { animation-delay: 780ms; }
+.stage-reply > p { animation: fadeOnly 500ms ease 1000ms both; }
+.stage-reply > .study { animation: fadeOnly 600ms ease 1250ms both; }
+
+@keyframes moonSettle {
+  from { opacity: 0; transform: translate(-13%, -13%) scale(1.5); }
+  to { opacity: 1; transform: translate(-13%, -17%) scale(1.42); }
+}
+@keyframes stageIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* landing page to sign-in and back: the panel glides instead of blinking */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-group(stage) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+.from-stage .hero .stage *, .from-stage .auth-stage * { animation: none; }
+
+@media (max-width: 560px) {
+  .stage { border-radius: 24px; }
+  .stage-scene { padding: 16px; }
+  .stage-photo { width: 172px; }
+}
