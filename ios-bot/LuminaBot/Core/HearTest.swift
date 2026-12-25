@@ -20,7 +20,7 @@ enum HearTest {
             print("HEAR \(id) available \(r?.isAvailable ?? false) onDevice \(r?.supportsOnDeviceRecognition ?? false)")
         }
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".wav") }.sorted()
-        for (kind, talk) in [("was", false), ("call", true), ("box", false)] {
+        for (kind, talk) in [("was", false), ("call", true), ("box", false)] where kind == UserDefaults.standard.string(forKey: "HearKind") {
             SpeechEars.was = kind == "was"
             SpeechEars.forget()
             for f in files {
