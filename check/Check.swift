@@ -195,6 +195,39 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         done("menu")
     }
 
+    /// Killed while typing on a call, opened again, + tapped: what is on the screen?
+    func again(_ tag: String, keyboard: Bool, sends: Bool, second: String) {
+        start("call", theme: "midnight")
+        if keyboard {
+            field.tap(); rest(2); app.typeText("what about dessert"); rest(1)
+            if sends { app.buttons.matching(NSPredicate(format: "label == 'Send'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(1.5) }
+        }
+        shot("\(tag)-0-first")
+        start("call", theme: second)
+        for i in 1...3 { shot("\(tag)-1-before-\(i)"); rest(1) }
+        write("\(tag)-before", app.debugDescription)
+        say("\(tag): app state \(app.state.rawValue), + there \(plus.exists)")
+        plus.tap(); shot("\(tag)-2-tapped-0")
+        for i in 1...4 { rest(1); shot("\(tag)-2-tapped-\(i)") }
+        write("\(tag)-after", app.debugDescription)
+        let there = row("Camera").waitForExistence(timeout: 15)
+        say("\(tag): menu \(there), app state \(app.state.rawValue)")
+        shot("\(tag)-3-later")
+        if !there {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap(); rest(2); shot("\(tag)-4-tap-away")
+            XCUIDevice.shared.press(.home); rest(2); app.activate(); rest(3); shot("\(tag)-5-back")
+            say("\(tag): after leaving and coming back, + there \(plus.exists)")
+        }
+    }
+    func write(_ name: String, _ text: String) { try? text.write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8) }
+    func testAgain() {
+        again("a-sent", keyboard: true, sends: true, second: "light")
+        again("b-dark", keyboard: true, sends: true, second: "midnight")
+        again("c-typed", keyboard: true, sends: false, second: "light")
+        again("d-quiet", keyboard: false, sends: false, second: "light")
+        done("again")
+    }
+
     /// Lumina Code, main app only.
     func testCode() throws {
         try XCTSkipIf(bot)
