@@ -1,0 +1,24 @@
+Lumina Code first=207.4 worst=216.3 missed=12 frames=32
+Lumina Creations first=108.0 worst=108.1 missed=9 frames=35
+Scheduled first=121.5 worst=121.6 missed=13 frames=29
+Lumina Creations first=116.6 worst=121.3 missed=10 frames=32
+Lumina Code first=125.6 worst=133.3 missed=10 frames=35
+Lumina first=101.4 worst=112.4 missed=9 frames=35
+Lumina Code first=106.6 worst=110.5 missed=9 frames=35
+Lumina Creations first=101.1 worst=101.5 missed=8 frames=35
+Scheduled first=97.9 worst=130.8 missed=13 frames=29
+Lumina Creations first=152.9 worst=158.9 missed=12 frames=31
+Lumina Code first=145.2 worst=157.3 missed=12 frames=33
+Lumina first=97.5 worst=100.0 missed=7 frames=37
+Lumina Code first=80.9 worst=93.1 missed=7 frames=36
+Lumina Creations first=72.0 worst=85.8 missed=7 frames=37
+Scheduled first=84.7 worst=92.2 missed=9 frames=34
+Lumina Creations first=69.0 worst=70.8 missed=6 frames=37
+Lumina Code first=88.7 worst=93.3 missed=7 frames=36
+Lumina first=68.7 worst=81.2 missed=6 frames=39
+Lumina Code first=78.3 worst=88.9 missed=8 frames=35
+Lumina Creations first=79.1 worst=86.4 missed=7 frames=37
+Scheduled first=46.4 worst=74.1 missed=7 frames=36
+Lumina Creations first=57.0 worst=65.5 missed=5 frames=39
+Lumina Code first=87.6 worst=94.0 missed=7 frames=35
+Lumina first=49.6 worst=62.6 missed=5 frames=38
