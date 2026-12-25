@@ -1,0 +1,10 @@
+ok    the call is on
+ok    it's in the chat
+ok    the call goes on
+ok    the camera opens on a call
+ok    a photo joins it
+ok    closing the panel keeps the photo and the call
+ok    photos open on a call
+ok    the photo went
+ok    and the panel closed
+ok    the call is still on

@@ -1,0 +1,6 @@
+ok    the camera opens in the panel
+ok    a photo joins the message
+ok    up to four
+ok    then the button rests
+ok    removing one frees it
+ok    + closes the panel

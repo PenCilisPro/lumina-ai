@@ -1,0 +1,470 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testCall" "-only-testing:Check/Check/testCamera" "-only-testing:Check/Check/testCode" "-only-testing:Check/Check/testLooks"
+
+2026-12-25 21:30:20.053468+0000 Check-Runner[29823:78283] [Default] Running tests...
+2026-12-25 21:30:20.219591+0000 Check-Runner[29823:78554] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-25 21:30:20.260426+0000 Check-Runner[29823:78548] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 21:30:40.373.
+Test Suite 'Check.xctest' started at 2026-12-25 21:30:40.374.
+Test Suite 'Check' started at 2026-12-25 21:30:40.374.
+Test Case '-[Check.Check testCall]' started.
+    t =     0.00s Start Test at 2026-12-25 21:30:40.378
+    t =     0.55s Set Up
+    t =     0.57s Open com.example.lumina
+    t =     0.57s     Launch com.example.lumina
+    t =     1.54s         Setting up automation session
+    t =     3.85s         Wait for com.example.lumina to idle
+    t =    52.35s Checking existence of `Button (First Match)`
+CHECK ok    the call is on
+    t =    53.40s Get all elements bound by index for: Descendants matching type TextView
+    t =    54.19s Get all elements bound by index for: Descendants matching type TextField
+    t =    54.96s Find the TextField (Element at index 0)
+    t =    55.93s Find the TextField (Element at index 1)
+    t =    56.91s Tap "Type a message" TextField
+    t =    56.91s     Wait for com.example.lumina to idle
+    t =    56.92s     Find the "Type a message" TextField
+    t =    57.41s     Check for interrupting elements affecting "Type a message" TextField
+    t =    58.57s     Synthesize event
+    t =    59.44s     Wait for com.example.lumina to idle
+    t =    72.26s Type 'what about dessert' into Application 'com.example.lumina'
+    t =    72.26s     Wait for com.example.lumina to idle
+    t =    72.29s     Find the Application 'com.example.lumina'
+    t =    73.19s     Check for interrupting elements affecting "Lumina" Application
+    t =    74.48s     Synthesize event
+    t =    74.59s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    78.20s     Wait for com.example.lumina to idle
+    t =    87.98s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =    89.79s Find the Button (Element at index 0)
+    t =    91.66s Tap "arrow.up" Button
+    t =    91.66s     Wait for com.example.lumina to idle
+    t =    91.83s     Find the "arrow.up" Button
+    t =    92.95s     Check for interrupting elements affecting "arrow.up" Button
+    t =    93.97s     Synthesize event
+    t =    94.37s     Wait for com.example.lumina to idle
+    t =   101.03s Get number of matches for: Elements matching predicate 'label CONTAINS "what about dessert"'
+    t =   103.22s Get number of matches for: Elements matching predicate 'value CONTAINS "what about dessert"'
+CHECK ok    it's in the chat
+    t =   104.44s Checking existence of `Button (First Match)`
+CHECK ok    the call goes on
+    t =   105.90s Open com.example.lumina
+    t =   105.93s     Launch com.example.lumina
+    t =   105.94s         Terminate com.example.lumina:30809
+    t =   110.84s         Setting up automation session
+    t =   117.74s         Wait for com.example.lumina to idle
+    t =   171.94s Tap Button (First Match)
+    t =   171.94s     Wait for com.example.lumina to idle
+    t =   171.99s     Find the Button (First Match)
+    t =   173.95s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   175.73s     Synthesize event
+    t =   176.60s     Wait for com.example.lumina to idle
+    t =   185.43s Tap Button (First Match)
+    t =   185.43s     Wait for com.example.lumina to idle
+    t =   185.85s     Find the Button (First Match)
+    t =   187.80s     Check for interrupting elements affecting "camera" Button
+    t =   189.61s     Synthesize event
+    t =   190.39s     Wait for com.example.lumina to idle
+    t =   202.00s Checking existence of `"Take photo" Button`
+CHECK ok    the camera opens on a call
+    t =   202.81s Tap "Take photo" Button
+    t =   202.81s     Wait for com.example.lumina to idle
+    t =   202.84s     Find the "Take photo" Button
+    t =   203.80s     Check for interrupting elements affecting "Take photo" Button
+    t =   204.75s     Synthesize event
+    t =   205.20s     Wait for com.example.lumina to idle
+    t =   205.70s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   208.80s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   212.44s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   213.78s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    a photo joins it
+    t =   217.10s Tap Button (First Match)
+    t =   217.10s     Wait for com.example.lumina to idle
+    t =   217.12s     Find the Button (First Match)
+    t =   217.94s     Check for interrupting elements affecting "plus" Button
+    t =   219.01s     Synthesize event
+    t =   219.43s     Wait for com.example.lumina to idle
+    t =   226.37s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   227.94s Checking existence of `Button (First Match)`
+CHECK ok    closing the panel keeps the photo and the call
+    t =   228.78s Tap Button (First Match)
+    t =   228.78s     Wait for com.example.lumina to idle
+    t =   228.80s     Find the Button (First Match)
+    t =   229.72s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   230.84s     Synthesize event
+    t =   231.56s     Wait for com.example.lumina to idle
+    t =   242.56s Tap Button (First Match)
+    t =   242.88s     Wait for com.example.lumina to idle
+    t =   243.27s     Find the Button (First Match)
+    t =   245.05s     Check for interrupting elements affecting "photo" Button
+    t =   246.91s     Synthesize event
+    t =   247.56s     Wait for com.example.lumina to idle
+    t =   251.66s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   256.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   258.64s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   260.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   263.23s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   266.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   268.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   270.80s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   273.46s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   281.42s Find the Image (Element at index 0)
+    t =   283.87s Find the "PXGGridLayout-Info" Image
+    t =   286.49s Find the Image (Element at index 1)
+    t =   289.01s Find the "PXGGridLayout-Info" Image
+    t =   292.26s Find the Image (Element at index 2)
+    t =   295.46s Find the "PXGGridLayout-Info" Image
+    t =   298.70s Find the Image (Element at index 3)
+    t =   302.07s Find the "PXGGridLayout-Info" Image
+    t =   305.47s Find the Image (Element at index 4)
+    t =   309.02s Find the "PXGGridLayout-Info" Image
+    t =   312.46s Find the Image (Element at index 5)
+    t =   316.21s Find the "PXGGridLayout-Info" Image
+    t =   320.44s Find the Image (Element at index 6)
+    t =   323.80s Find the "PXGGridLayout-Info" Image
+    t =   327.38s Find the Image (Element at index 7)
+    t =   330.53s Find the "PXGGridLayout-Info" Image
+    t =   333.66s Find the Image (Element at index 8)
+    t =   337.42s Find the "PXGGridLayout-Info" Image
+    t =   340.74s Waiting 6.0s for "OK" Button to exist
+    t =   341.83s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   341.83s         Checking existence of `"OK" Button`
+    t =   349.54s Tap "OK" Button[0.50, 0.50]
+    t =   349.54s     Wait for com.example.lumina to idle
+    t =   349.58s     Find the "OK" Button
+    t =   353.68s     Check for interrupting elements affecting "OK" Button
+    t =   356.11s     Synthesize event
+    t =   356.11s         Find the "OK" Button
+    t =   359.94s         Find the "OK" Button
+    t =   363.59s         Find the "OK" Button
+    t =   367.45s     Wait for com.example.lumina to idle
+    t =   379.76s Checking existence of `"All photos" Button`
+CHECK ok    photos open on a call
+    t =   383.71s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =   392.53s Find the Button (Element at index 0)
+    t =   395.62s Tap "arrow.up" Button
+    t =   395.62s     Wait for com.example.lumina to idle
+    t =   395.65s     Find the "arrow.up" Button
+    t =   398.83s     Check for interrupting elements affecting "arrow.up" Button
+    t =   400.83s     Synthesize event
+    t =   401.21s     Wait for com.example.lumina to idle
+    t =   407.64s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   410.55s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    the photo went
+    t =   411.93s Checking existence of `"All photos" Button`
+CHECK ok    and the panel closed
+    t =   413.71s Checking existence of `Button (First Match)`
+CHECK ok    the call is still on
+    t =   415.04s Tap Button (First Match)
+    t =   415.04s     Wait for com.example.lumina to idle
+    t =   415.25s     Find the Button (First Match)
+    t =   416.50s     Check for interrupting elements affecting "End call" Button
+    t =   417.46s     Synthesize event
+    t =   418.08s     Wait for com.example.lumina to idle
+    t =   423.64s Open com.example.lumina
+    t =   423.64s     Launch com.example.lumina
+    t =   423.64s         Terminate com.example.lumina:32300
+    t =   431.85s         Setting up automation session
+    t =   435.87s         Wait for com.example.lumina to idle
+    t =   462.68s Tear Down
+Test Case '-[Check.Check testCall]' passed (474.851 seconds).
+Test Case '-[Check.Check testCamera]' started.
+    t =     0.00s Start Test at 2026-12-25 21:38:35.231
+    t =     0.04s Set Up
+    t =     0.06s Open com.example.lumina
+    t =     0.06s     Launch com.example.lumina
+    t =     0.06s         Terminate com.example.lumina:36977
+    t =     2.80s         Setting up automation session
+    t =     8.72s         Wait for com.example.lumina to idle
+    t =    27.04s Tap Button (First Match)
+    t =    27.04s     Wait for com.example.lumina to idle
+    t =    27.05s     Find the Button (First Match)
+    t =    27.95s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    28.85s     Synthesize event
+    t =    29.20s     Wait for com.example.lumina to idle
+    t =    32.28s Tap Button (First Match)
+    t =    32.28s     Wait for com.example.lumina to idle
+    t =    32.29s     Find the Button (First Match)
+    t =    32.86s     Check for interrupting elements affecting "Camera" Button
+    t =    33.71s     Synthesize event
+    t =    34.05s     Wait for com.example.lumina to idle
+    t =    41.28s Checking existence of `"Take photo" Button`
+CHECK ok    the camera opens in the panel
+    t =    41.94s Tap "Take photo" Button
+    t =    41.94s     Wait for com.example.lumina to idle
+    t =    41.96s     Find the "Take photo" Button
+    t =    42.79s     Check for interrupting elements affecting "Take photo" Button
+    t =    43.32s     Synthesize event
+    t =    43.63s     Wait for com.example.lumina to idle
+    t =    43.95s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    44.75s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    45.64s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    a photo joins the message
+    t =    47.55s Tap "Take photo" Button
+    t =    47.55s     Wait for com.example.lumina to idle
+    t =    47.57s     Find the "Take photo" Button
+    t =    48.36s     Check for interrupting elements affecting "Take photo" Button
+    t =    49.12s     Synthesize event
+    t =    49.47s     Wait for com.example.lumina to idle
+    t =    53.61s Tap "Take photo" Button
+    t =    53.61s     Wait for com.example.lumina to idle
+    t =    53.62s     Find the "Take photo" Button
+    t =    54.18s     Check for interrupting elements affecting "Take photo" Button
+    t =    55.01s     Synthesize event
+    t =    55.36s     Wait for com.example.lumina to idle
+    t =    59.52s Tap "Take photo" Button
+    t =    59.52s     Wait for com.example.lumina to idle
+    t =    59.53s     Find the "Take photo" Button
+    t =    60.28s     Check for interrupting elements affecting "Take photo" Button
+    t =    60.93s     Synthesize event
+    t =    61.27s     Wait for com.example.lumina to idle
+    t =    65.37s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    66.15s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    up to four
+    t =    67.16s Find the "Take photo" Button
+CHECK ok    then the button rests
+    t =    69.37s Tap "Remove" Button
+    t =    69.37s     Wait for com.example.lumina to idle
+    t =    69.38s     Find the "Remove" Button
+    t =    69.95s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =    70.88s     Synthesize event
+    t =    71.22s     Wait for com.example.lumina to idle
+    t =    74.29s Find the "Take photo" Button
+    t =    74.76s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    75.78s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    removing one frees it
+    t =    76.68s Tap Button (First Match)
+    t =    76.68s     Wait for com.example.lumina to idle
+    t =    76.69s     Find the Button (First Match)
+    t =    77.13s     Check for interrupting elements affecting "Close" Button
+    t =    77.94s     Synthesize event
+    t =    78.26s     Wait for com.example.lumina to idle
+    t =    82.80s Checking existence of `"Take photo" Button`
+CHECK ok    + closes the panel
+    t =    84.13s Tear Down
+Test Case '-[Check.Check testCamera]' passed (86.572 seconds).
+Test Case '-[Check.Check testCode]' started.
+    t =     0.00s Start Test at 2026-12-25 21:40:01.803
+    t =     0.02s Set Up
+    t =     0.02s Open com.example.lumina
+    t =     0.03s     Launch com.example.lumina
+    t =     0.03s         Terminate com.example.lumina:38407
+    t =     2.52s         Setting up automation session
+    t =     6.97s         Wait for com.example.lumina to idle
+    t =    24.83s Get all elements bound by index for: Elements matching predicate 'label == "Add photos and files"'
+    t =    25.60s Find the Button (Element at index 0)
+    t =    26.18s Find the Button (Element at index 1)
+    t =    26.63s Tap "Add photos and files" Button
+    t =    26.63s     Wait for com.example.lumina to idle
+    t =    26.64s     Find the "Add photos and files" Button
+    t =    27.29s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    27.66s     Synthesize event
+    t =    28.01s     Wait for com.example.lumina to idle
+    t =    32.55s Get all elements bound by index for: Elements matching predicate 'label == "Photos"'
+    t =    33.16s Find the Button (Element at index 0)
+    t =    33.98s Tap "Photos" Button
+    t =    33.98s     Wait for com.example.lumina to idle
+    t =    33.99s     Find the "Photos" Button
+    t =    34.72s     Check for interrupting elements affecting "Photos" Button
+    t =    35.17s     Synthesize event
+    t =    35.49s     Wait for com.example.lumina to idle
+    t =    46.05s Checking existence of `"All photos" Button`
+CHECK ok    the panel opens in Code
+    t =    46.95s Tap Button (First Match)
+    t =    46.95s     Wait for com.example.lumina to idle
+    t =    46.97s     Find the Button (First Match)
+    t =    47.35s     Check for interrupting elements affecting "Close" Button
+    t =    49.11s     Synthesize event
+    t =    49.44s     Wait for com.example.lumina to idle
+    t =    52.69s Open com.example.lumina
+    t =    52.69s     Launch com.example.lumina
+    t =    52.69s         Terminate com.example.lumina:41546
+    t =    54.81s         Setting up automation session
+    t =    58.14s         Wait for com.example.lumina to idle
+    t =    74.68s Tear Down
+Test Case '-[Check.Check testCode]' passed (79.488 seconds).
+Test Case '-[Check.Check testLooks]' started.
+    t =     0.00s Start Test at 2026-12-25 21:41:21.294
+    t =     0.03s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.04s         Terminate com.example.lumina:43706
+    t =     2.42s         Setting up automation session
+    t =     5.83s         Wait for com.example.lumina to idle
+    t =    21.29s Tap Button (First Match)
+    t =    21.29s     Wait for com.example.lumina to idle
+    t =    21.30s     Find the Button (First Match)
+    t =    21.97s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    22.59s     Synthesize event
+    t =    22.94s     Wait for com.example.lumina to idle
+    t =    26.00s Tap Button (First Match)
+    t =    26.00s     Wait for com.example.lumina to idle
+    t =    26.00s     Find the Button (First Match)
+    t =    26.24s     Check for interrupting elements affecting "Photos" Button
+    t =    26.62s     Synthesize event
+    t =    26.94s     Wait for com.example.lumina to idle
+    t =    27.65s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    28.97s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    30.67s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.55s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    34.01s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.23s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    38.63s Find the Image (Element at index 0)
+    t =    39.84s Find the "PXGGridLayout-Info" Image
+    t =    40.87s Find the Image (Element at index 1)
+    t =    42.03s Find the "PXGGridLayout-Info" Image
+    t =    43.26s Find the Image (Element at index 2)
+    t =    44.34s Find the "PXGGridLayout-Info" Image
+    t =    45.61s Find the Image (Element at index 3)
+    t =    46.93s Find the "PXGGridLayout-Info" Image
+    t =    48.01s Find the Image (Element at index 4)
+    t =    49.31s Find the "PXGGridLayout-Info" Image
+    t =    50.44s Find the Image (Element at index 5)
+    t =    51.57s Find the "PXGGridLayout-Info" Image
+    t =    52.72s Find the Image (Element at index 6)
+    t =    53.98s Find the "PXGGridLayout-Info" Image
+    t =    55.29s Find the Image (Element at index 7)
+    t =    56.38s Find the "PXGGridLayout-Info" Image
+    t =    57.52s Find the Image (Element at index 8)
+    t =    58.98s Find the "PXGGridLayout-Info" Image
+    t =    60.48s Waiting 6.0s for "OK" Button to exist
+    t =    61.49s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    61.49s         Checking existence of `"OK" Button`
+    t =    63.62s         Capturing element debug description
+    t =    64.51s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    64.51s         Checking existence of `"OK" Button`
+    t =    66.35s         Capturing element debug description
+    t =    66.48s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    66.48s         Checking existence of `"OK" Button`
+    t =    66.78s         Capturing element debug description
+    t =    66.78s     Checking existence of `"OK" Button`
+    t =    69.06s Collecting debug information to assist test failure triage
+    t =    69.06s     Requesting snapshot of accessibility hierarchy for app with pid 44079
+    t =    76.38s Tap Button (First Match)
+    t =    76.39s     Wait for com.example.lumina to idle
+    t =    76.39s     Find the Button (First Match)
+    t =    76.76s     Check for interrupting elements affecting "Close" Button
+    t =    77.81s     Synthesize event
+    t =    78.28s     Wait for com.example.lumina to idle
+    t =    81.29s Tap Button (First Match)
+    t =    81.29s     Wait for com.example.lumina to idle
+    t =    81.30s     Find the Button (First Match)
+    t =    81.71s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    82.13s     Synthesize event
+    t =    82.58s     Wait for com.example.lumina to idle
+    t =    85.69s Tap Button (First Match)
+    t =    85.69s     Wait for com.example.lumina to idle
+    t =    85.70s     Find the Button (First Match)
+    t =    86.33s     Check for interrupting elements affecting "Camera" Button
+    t =    86.90s     Synthesize event
+    t =    87.33s     Wait for com.example.lumina to idle
+    t =    94.82s Open com.example.lumina
+    t =    94.82s     Launch com.example.lumina
+    t =    94.82s         Terminate com.example.lumina:44079
+    t =    97.46s         Setting up automation session
+    t =   101.31s         Wait for com.example.lumina to idle
+    t =   118.23s Tap Button (First Match)
+    t =   118.23s     Wait for com.example.lumina to idle
+    t =   118.24s     Find the Button (First Match)
+    t =   120.18s     Check for interrupting elements affecting "เพิ่มรูปภาพและไฟล์" Button
+    t =   121.19s     Synthesize event
+    t =   121.59s     Wait for com.example.lumina to idle
+    t =   125.35s Tap Button (First Match)
+    t =   125.35s     Wait for com.example.lumina to idle
+    t =   125.36s     Find the Button (First Match)
+    t =   125.90s     Check for interrupting elements affecting "รูปภาพ" Button
+    t =   126.45s     Synthesize event
+    t =   126.80s     Wait for com.example.lumina to idle
+    t =   127.39s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   129.07s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   131.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   134.07s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   136.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   138.71s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   141.00s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   143.73s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   148.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   150.85s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   153.18s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   155.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   157.01s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   159.33s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   161.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   163.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   165.73s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   167.51s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   169.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   170.93s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   172.44s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   174.32s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   176.02s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   177.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   179.44s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   181.16s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   182.78s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   184.29s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   186.18s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   187.86s Waiting 6.0s for "OK" Button to exist
+    t =   188.86s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   188.86s         Checking existence of `"OK" Button`
+    t =   190.22s         Capturing element debug description
+    t =   190.91s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   190.91s         Checking existence of `"OK" Button`
+    t =   192.24s         Capturing element debug description
+    t =   192.86s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   192.86s         Checking existence of `"OK" Button`
+    t =   194.11s         Capturing element debug description
+    t =   194.11s     Checking existence of `"OK" Button`
+    t =   195.32s Collecting debug information to assist test failure triage
+    t =   195.32s     Requesting snapshot of accessibility hierarchy for app with pid 48139
+    t =   201.67s Open com.example.lumina
+    t =   201.67s     Launch com.example.lumina
+    t =   201.67s         Terminate com.example.lumina:48139
+    t =   204.07s         Setting up automation session
+    t =   206.86s         Wait for com.example.lumina to idle
+    t =   220.43s Tap Button (First Match)
+    t =   220.43s     Wait for com.example.lumina to idle
+    t =   220.44s     Find the Button (First Match)
+    t =   221.10s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   221.66s     Synthesize event
+    t =   221.99s     Wait for com.example.lumina to idle
+    t =   225.01s Tap Button (First Match)
+    t =   225.01s     Wait for com.example.lumina to idle
+    t =   225.02s     Find the Button (First Match)
+    t =   225.40s     Check for interrupting elements affecting "Camera" Button
+    t =   225.93s     Synthesize event
+    t =   226.27s     Wait for com.example.lumina to idle
+    t =   232.93s Open com.example.lumina
+    t =   232.93s     Launch com.example.lumina
+    t =   232.93s         Terminate com.example.lumina:52433
+    t =   235.38s         Setting up automation session
+    t =   238.37s         Wait for com.example.lumina to idle
+    t =   254.34s Tap Button (First Match)
+    t =   254.34s     Wait for com.example.lumina to idle
+    t =   254.35s     Find the Button (First Match)
+    t =   255.03s     Check for interrupting elements affecting "เพิ่มรูปภาพและไฟล์" Button
+    t =   255.58s     Synthesize event
+    t =   255.93s     Wait for com.example.lumina to idle
+    t =   258.95s Tap Button (First Match)
+    t =   258.95s     Wait for com.example.lumina to idle
+    t =   258.96s     Find the Button (First Match)
+    t =   259.38s     Check for interrupting elements affecting "กล้อง" Button
+    t =   259.96s     Synthesize event
+    t =   260.32s     Wait for com.example.lumina to idle
+    t =   267.27s Tear Down
+Test Case '-[Check.Check testLooks]' passed (269.360 seconds).
+Test Suite 'Check' passed at 2026-12-25 21:45:50.654.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 910.271 (910.280) seconds
+Test Suite 'Check.xctest' passed at 2026-12-25 21:45:50.657.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 910.271 (910.283) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 21:45:50.659.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 910.271 (910.286) seconds
+2026-12-25 21:45:51.361 xcodebuild[27504:72652] [MT] IDETestOperationsObserverDebug: 983.516 elapsed -- Testing started completed.
+2026-12-25 21:45:51.362 xcodebuild[27504:72652] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 21:45:51.362 xcodebuild[27504:72652] [MT] IDETestOperationsObserverDebug: 983.517 sec, +983.517 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_21-29-16-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
