@@ -1,0 +1,1555 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+HEAR auth 3
+HEAR auth now 3 (3 is allowed)
+2026-12-25 08:41:22.654 LuminaBot[4693:18265] No Assistant asset for language en-US
+HEAR en-US available true onDevice false
+2026-12-25 08:41:22.658 LuminaBot[4693:18265] No Assistant asset for language th-TH
+HEAR th-TH available true onDevice false
+CLIP acc-mali-cook.wav th-TH+en-US 5.8s
+   0.15 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.78 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.90 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   1.12 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   1.39 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   2.25 th-TH go3 part c=-  | เธอ
+   2.46 th-TH go3 part c=-  | เธอน่าจะ
+   2.56 th-TH go3 part c=-  | เธอได้
+   5.38 th-TH go3 part c=-  | เธอน่าจะวิทย์
+   5.48 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์
+   5.91 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์แอน
+   6.00 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์ and
+   6.03 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์ and ไร
+   6.12 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์ and ไร
+   8.51 END rescued=false voice=2.6 quiet=3.0
+   8.61 th-TH go3 part c=-  | เธอได้วิทย์เอ็กซ์ and ไร
+   8.62 th-TH go3 FINAL ENDED c=0.33  | เธอได้วิทย์เอ็กซ์ and ไร
+  HEARD th-TH c=0.33 done=true | เธอได้วิทย์เอ็กซ์ and ไร
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | เธอได้วิทย์เอ็กซ์ and ไร
+  BEST(en-US) th-TH | เธอได้วิทย์เอ็กซ์ and ไร
+CLIP acc-mali-dictation.wav th-TH+en-US 19.5s
+   0.03 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.15 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.27 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.26 th-TH go3 part c=-  | ทำ
+   1.56 th-TH go3 part c=-  | ทำตัวเอง
+   1.66 th-TH go3 part c=-  | ทำลายติง
+   1.75 th-TH go3 part c=-  | ทำลายติง A
+   1.85 th-TH go3 part c=-  | ทำลาย Thing A
+   2.07 th-TH go3 part c=-  | ทำลาย Thing AM
+   2.17 th-TH go3 part c=-  | ทำลาย Thing A Missi
+   2.27 th-TH go3 part c=-  | ทำลาย Thing AM Missi
+   2.37 th-TH go3 part c=-  | ทำลาย Thing Amaze Missi
+   2.50 th-TH go3 part c=-  | ทำลาย Thing Amaze
+   2.65 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม
+   2.95 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม T
+   3.06 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TH
+   3.49 th-TH go3 part c=-  | ทำลาย Thing Amazon ไหม TH
+   3.59 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE
+   3.65 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE Arab
+   3.75 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE About
+   4.02 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE About ดี
+   4.12 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดี
+   4.71 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย
+   5.05 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ย
+   5.14 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ย
+HEAR waited 15 s for permission
+   6.95 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ยอาย
+   7.18 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ยอายอายคุณ
+   7.26 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีทอมเว้ยอายคุณ
+   7.57 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ยอาย fee คุณ
+   7.66 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ยอาย fee คุณ FE N
+   7.75 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ยอาย fee Near FE N
+   7.85 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I
+   7.95 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near It
+   8.33 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near It เบอร์
+   8.85 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near It Cash I
+   8.96 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I W
+   8.99 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want
+   9.09 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want S
+   9.12 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sis
+   9.26 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick
+   9.36 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on
+   9.67 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on and
+   9.76 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday
+  10.64 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cuts I Want Sick on Monday
+  10.74 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cuts I Want Sick on Monday
+  12.92 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I
+  13.63 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I
+  14.11 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I เธอ
+  14.48 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I เธอโร
+  14.59 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow โร
+  14.76 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow More
+  14.96 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow Morning B
+  15.27 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow Morning B ฟ
+  15.47 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow Morning Before ฟ
+  15.56 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I I Tomorrow Morning Before Crash
+  16.02 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cuts I Want Sick on Monday I I Tomorrow Morning B ฟอร์
+  16.12 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cuts I Want Sick on Monday I I Tomorrow Morning B ฟอร์
+  18.55 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning Before Chat
+  18.88 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning Before Chat เอา
+  19.08 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning Before Chat เอาแค่
+  19.55 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning Before Chat with แค่
+  19.65 th-TH go3 part c=-  | ทำลาย Thing Amazon TREASURE about ดีเว้ย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning Before Chat with You
+  20.07 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  20.17 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.29 th-TH go3 part c=-  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  22.32 th-TH go3 FINAL ENDED c=0.25  | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  HEARD th-TH c=0.25 done=true | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+  BEST(en-US) th-TH | ทำลาย Thing Amaze ไหม TREASURE About ดีเว้ยอาย Good Feel Near I Cash I Want Sick on Monday I It Tomorrow Morning B ฟอร์ Chat เอาแค่ with You
+CLIP acc-mali-exam.wav th-TH+en-US 5.0s
+   0.04 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.16 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.28 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.51 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.72 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.65 th-TH go3 part c=-  | ไป
+   2.16 th-TH go3 part c=-  | ไปแทน
+   2.37 th-TH go3 part c=-  | ไปแทนคิว
+   2.48 th-TH go3 part c=-  | ไปแทน Kill
+   2.58 th-TH go3 part c=-  | ไปแทน Kalle
+   2.91 th-TH go3 part c=-  | ไปแทน Kalle ดี
+   3.01 th-TH go3 part c=-  | ไปแทน Kalle ดีสำหรับ
+   3.36 th-TH go3 part c=-  | ไปแทน Called slow สำหรับ
+   3.46 th-TH go3 part c=-  | ไปแทน Called slow up
+   3.55 th-TH go3 part c=-  | ไปแทน Called slow up Al
+   3.65 th-TH go3 part c=-  | ไปแทน Called slow up Allie
+   3.75 th-TH go3 part c=-  | ไปแทน Called slow up Allie F
+   3.85 th-TH go3 part c=-  | ไปแทน Called slow up Allie Form
+   4.18 th-TH go3 part c=-  | ไปแทน Called slow up Allie Form mind
+   4.29 th-TH go3 part c=-  | ไปแทน Called slow up Allie from mind match
+   4.32 th-TH go3 part c=-  | ไปแทน Called slow up light from mind match
+   5.08 th-TH go3 part c=-  | ไปแทน Called slow up light from mind match Shazam
+   5.24 th-TH go3 part c=-  | ไปแทน Called ดี slow up Allie Form mind match แซม
+   5.32 th-TH go3 part c=-  | ไปแทน Called slow up Allie from mind match Shazam
+   7.60 END rescued=false voice=3.8 quiet=3.0
+   7.71 th-TH go3 part c=-  | ไปแทน Called ดี slow up Allie Form mind match แซม
+   7.72 th-TH go3 FINAL ENDED c=0.11  | ไปแทน Called ดี slow up Allie Form mind match แซม
+  HEARD th-TH c=0.11 done=true | ไปแทน Called ดี slow up Allie Form mind match แซม
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ไปแทน Called ดี slow up Allie Form mind match แซม
+  BEST(en-US) th-TH | ไปแทน Called ดี slow up Allie Form mind match แซม
+CLIP acc-mali-hang.wav th-TH+en-US 1.3s
+   0.03 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.33 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.55 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.79 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   3.91 END rescued=false voice=0.6 quiet=3.0
+   3.98 en-US go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP acc-mali-hang2.wav th-TH+en-US 2.6s
+   0.03 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.27 en-US go3 part c=-  | You
+   1.56 en-US go3 part c=-  | You can
+   1.77 en-US go3 part c=-  | You can't do
+   2.09 en-US go3 part c=-  | You can't do hang up
+   2.26 en-US go3 part c=-  | You can't hang hang up
+   2.46 en-US go3 part c=-  | You can't do hang up for me
+   2.76 en-US go3 part c=-  | You can't do hang up for me, please
+   3.73 en-US go3 part c=-  | You can you hang up for me, please
+   3.83 en-US go3 part c=-  | You can you hang up for me, please
+   5.31 END rescued=false voice=1.9 quiet=3.1
+   5.38 en-US go3 part c=-  | You can you hang up for me, please
+   5.39 en-US go3 FINAL ENDED c=0.69  | You can you hang up for me, please
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.69 done=true | You can you hang up for me, please
+  BEST(th-TH) en-US | You can you hang up for me, please
+  BEST(en-US) en-US | You can you hang up for me, please
+CLIP acc-mali-remind.wav th-TH+en-US 3.7s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.60 th-TH go3 part c=-  | เรือ
+   1.81 th-TH go3 part c=-  | เรือไม่มี
+   2.07 th-TH go3 part c=-  | เรือไม่มีท
+   2.16 th-TH go3 part c=-  | เรือไม่มีทู
+   2.20 th-TH go3 part c=-  | เรือไม่มีทูคอน
+   2.30 th-TH go3 part c=-  | เธอไม่มีทูคอนไหม
+   2.45 th-TH go3 part c=-  | เธอไม่มีทูคอลไหม
+   2.55 th-TH go3 part c=-  | เธอไม่มีทูคอล My Mom
+   3.00 th-TH go3 part c=-  | เธอไม่มีทูคอล My Mom เธอ
+   3.10 th-TH go3 part c=-  | เธอไม่มีทูคอล My Mom เทอร์
+   3.29 th-TH go3 part c=-  | เธอไม่มีทูคอล My Mom term
+   3.39 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom term
+   3.46 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow
+   3.70 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow and
+   3.80 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow and S
+   3.95 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow and Sis
+   4.06 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+   6.31 END rescued=false voice=2.8 quiet=3.0
+   6.40 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+   6.41 th-TH go3 FINAL ENDED c=0.34  | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+  HEARD th-TH c=0.34 done=true | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+  BEST(en-US) th-TH | เรือไม่มีทูคอน My Mom Tomorrow and Sick
+CLIP acc-mali-weekend.wav th-TH+en-US 8.0s
+   0.02 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.15 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 en-US go3 part c=-  | Thinking
+   2.06 en-US go3 part c=-  | Thinking about
+   2.46 en-US go3 part c=-  | Thinking about the
+   3.27 en-US go3 part c=-  | Thinking about the weekend
+   4.17 en-US go3 part c=-  | Thinking about the weekend
+   4.27 en-US go3 part c=-  | Thinking about the weekend
+   7.07 en-US go3 part c=-  | Thinking about the weekend, maybe
+   7.27 en-US go3 part c=-  | Thinking about the weekend, maybe we
+   7.57 en-US go3 part c=-  | Thinking about the weekend, maybe we could
+   7.76 en-US go3 part c=-  | Thinking about the weekend, maybe we could go
+   7.86 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to
+   8.08 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to the
+   8.29 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to the bed
+   9.30 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to the bed
+   9.40 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to the bed
+  10.71 END rescued=false voice=3.9 quiet=3.1
+  10.78 en-US go3 part c=-  | Thinking about the weekend, maybe we could go to the bed
+  10.80 en-US go3 FINAL ENDED c=0.62  | Thinking about the weekend, maybe we could go to the bed
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.62 done=true | Thinking about the weekend, maybe we could go to the bed
+  BEST(th-TH) en-US | Thinking about the weekend, maybe we could go to the bed
+  BEST(en-US) en-US | Thinking about the weekend, maybe we could go to the bed
+CLIP acc-mali-yes.wav th-TH+en-US 1.1s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 th-TH go3 part c=-  | สัตว์
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   3.77 th-TH go3 part c=-  | สัตว์
+   3.78 th-TH go3 FINAL ENDED c=0.53  | สัตว์
+  HEARD th-TH c=0.53 done=true | สัตว์
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | สัตว์
+  BEST(en-US) th-TH | สัตว์
+CLIP acc-nont-cook.wav th-TH+en-US 5.6s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 th-TH go3 part c=-  | โหด
+   2.38 th-TH go3 part c=-  | โหด
+   5.35 th-TH go3 part c=-  | iPhone X
+   5.77 th-TH go3 part c=-  | iPhone X ไร
+   6.03 th-TH go3 part c=-  | iPhone X ไร
+   6.14 th-TH go3 part c=-  | iPhone X ไร
+   8.20 END rescued=false voice=2.3 quiet=3.0
+   8.30 th-TH go3 part c=-  | iPhone X ไร
+   8.31 th-TH go3 FINAL ENDED c=0.28  | iPhone X ไร
+  HEARD th-TH c=0.28 done=true | iPhone X ไร
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | iPhone X ไร
+  BEST(en-US) th-TH | iPhone X ไร
+CLIP acc-nont-exam.wav th-TH+en-US 4.8s
+   0.02 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   2.08 en-US go3 part c=-  | Pan
+   3.01 en-US go3 part c=-  | Pan pan soap
+   3.30 en-US go3 part c=-  | Pan up soap
+   3.50 en-US go3 part c=-  | Pan up
+   3.76 en-US go3 part c=-  | Pan up all
+   4.02 en-US go3 part c=-  | Pan up all for my
+   4.16 en-US go3 part c=-  | Pan up soap for my
+   4.26 en-US go3 part c=-  | Buy pan soap for my
+   4.34 en-US go3 part c=-  | Buy pan soap for my mouth
+   5.18 en-US go3 part c=-  | Buy pan soap for my mouth exam
+   6.25 en-US go3 part c=-  | Buy pan soap for my mouth exam
+   6.35 en-US go3 part c=-  | Buy pan soap for my mouth exam
+   7.50 END rescued=false voice=3.6 quiet=3.0
+   7.59 en-US go3 part c=-  | Buy pan soap for my mouth exam
+   7.59 en-US go3 FINAL ENDED c=0.41  | Buy pan soap for my mouth exam
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.41 done=true | Buy pan soap for my mouth exam
+  BEST(th-TH) en-US | Buy pan soap for my mouth exam
+  BEST(en-US) en-US | Buy pan soap for my mouth exam
+CLIP acc-nont-hang.wav th-TH+en-US 1.3s
+   0.03 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   4.00 END rescued=false voice=0.6 quiet=3.1
+   4.09 th-TH go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP acc-nont-hang2.wav th-TH+en-US 2.6s
+   0.01 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.67 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 en-US go3 part c=-  | Can
+   1.77 en-US go3 part c=-  | Can you
+   1.87 en-US go3 part c=-  | Can you hang
+   2.06 en-US go3 part c=-  | Can you hang up
+   2.26 en-US go3 part c=-  | Can you hang up for
+   2.46 en-US go3 part c=-  | Can you hang up for me
+   2.76 en-US go3 part c=-  | Can you hang up for me, please
+   2.86 en-US go3 part c=-  | Can you hang up for me, please?
+   3.67 en-US go3 part c=-  | Can you hang up for me, please?
+   3.78 en-US go3 part c=-  | Can you hang up for me, please?
+   5.30 END rescued=false voice=1.8 quiet=3.1
+   5.38 en-US go3 part c=-  | Can you hang up for me, please?
+   5.38 en-US go3 FINAL ENDED c=0.98  | Can you hang up for me, please?
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.98 done=true | Can you hang up for me, please?
+  BEST(th-TH) en-US | Can you hang up for me, please?
+  BEST(en-US) en-US | Can you hang up for me, please?
+CLIP acc-nont-remind.wav th-TH+en-US 3.8s
+   0.07 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.19 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.30 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.52 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.73 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.35 th-TH go3 part c=-  | เรือ
+   1.85 th-TH go3 part c=-  | เรือไม่มี
+   1.95 th-TH go3 part c=-  | เรือไม่มีทู
+   2.19 th-TH go3 part c=-  | เรือไม่มีทูคอล
+   2.56 th-TH go3 part c=-  | เรือไม่มีทูคอล My Mom
+   2.66 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom
+   3.06 th-TH go3 part c=-  | เรือไม่มีทูคอล My Mom เท
+   3.16 th-TH go3 part c=-  | เรือไม่มีทูคอล My Mom เทอร์
+   3.37 th-TH go3 part c=-  | เรือไม่มีทูคอล My Mom term
+   3.47 th-TH go3 part c=-  | เรือไม่มีทูคอล My Mom term โร
+   3.55 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow โร
+   3.76 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow A
+   3.86 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow &
+   4.11 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+   4.21 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+   6.50 END rescued=false voice=2.9 quiet=3.1
+   6.58 th-TH go3 part c=-  | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+   6.59 th-TH go3 FINAL ENDED c=0.25  | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+  HEARD th-TH c=0.25 done=true | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+  BEST(en-US) th-TH | เรือไม่มีทูคอน My Mom Tomorrow &สี่
+CLIP acc-nont-weekend.wav th-TH+en-US 7.8s
+   0.01 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.45 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 th-TH go3 part c=-  | ตัวเอง
+   1.67 th-TH go3 part c=-  | ตัวเองขิง
+   1.78 th-TH go3 part c=-  | ตัวเองขิงเอา
+   2.30 th-TH go3 part c=-  | ตัวเองคิง About ดี
+   2.40 th-TH go3 part c=-  | ตัวเองคิง about ดี
+   6.56 th-TH go3 part c=-  | ติ่งคิง about ดีแม้
+   6.66 th-TH go3 part c=-  | ตัวเองคิง about ดีแม้
+   7.07 th-TH go3 part c=-  | ตัวเองคิง about ดีแม้อยากมีคน
+   7.30 th-TH go3 part c=-  | ตัวเองคิง about ดีแม้มีคนมีคน
+   7.40 th-TH go3 part c=-  | ตัวเอง King about ดีแม้มีคนกลอง
+   8.09 th-TH go3 part c=-  | ตัวเอง King about ดีแม้กลองคงดี
+   8.32 th-TH go3 part c=-  | ตัวเอง King about ดีแม้กลองคงดีเบต
+   8.66 th-TH go3 part c=-  | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+   8.76 th-TH go3 part c=-  | ตัวเองคิง about ดีแม้กองทุนดีเบต
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.52 th-TH go3 part c=-  | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+  10.53 th-TH go3 FINAL ENDED c=0.21  | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+  HEARD th-TH c=0.21 done=true | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+  BEST(en-US) th-TH | ตัวเองคิง about ดีมีคนกองทุนดีเบต
+CLIP acc-nont-yes.wav th-TH+en-US 1.0s
+   0.03 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   3.61 END rescued=false voice=0.3 quiet=3.0
+   3.69 th-TH go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP en-af_heart-cook.wav th-TH+en-US 5.1s
+   0.01 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.27 th-TH go3 part c=-  | เมื่อไหร่
+   1.78 th-TH go3 part c=-  | คลิก
+   1.89 th-TH go3 part c=-  | คลิกเคิกไฉน
+   2.04 th-TH go3 part c=-  | คลิกคิก Tonight
+   2.14 th-TH go3 part c=-  | เมื่อไหร่เคิกไฉน
+   4.49 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what
+   4.66 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight with
+   4.76 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight with and
+   4.85 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and
+   5.21 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and ซัน
+   5.31 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and Son
+   5.36 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and Son Light
+   5.46 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and Sunrise Light
+   5.65 th-TH go3 part c=-  | เมื่อไหร่คิก Tonight what and Sunrise
+   5.76 th-TH go3 part c=-  | เมื่อไหร่ kick Tonight what and Sunrise
+   7.70 END rescued=false voice=2.3 quiet=2.8
+   7.79 th-TH go3 part c=-  | เมื่อไหร่ kick Tonight what and Sunrise
+   7.80 th-TH go3 FINAL ENDED c=0.18  | เมื่อไหร่ kick Tonight what and Sunrise
+  HEARD th-TH c=0.18 done=true | เมื่อไหร่ kick Tonight what and Sunrise
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | เมื่อไหร่ kick Tonight what and Sunrise
+  BEST(en-US) th-TH | เมื่อไหร่ kick Tonight what and Sunrise
+CLIP en-af_heart-dictation.wav th-TH+en-US 16.0s
+   0.06 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.18 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.29 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.51 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.72 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.67 en-US go3 part c=-  | I am
+   1.87 en-US go3 part c=-  | I am writing
+   2.16 en-US go3 part c=-  | I am writing a
+   2.36 en-US go3 part c=-  | I am writing a message
+   2.56 en-US go3 part c=-  | I am writing a message to
+   2.86 en-US go3 part c=-  | I am writing a message to my
+   2.96 en-US go3 part c=-  | I am writing a message to my teacher
+   3.36 en-US go3 part c=-  | I am writing a message to my teacher about
+   3.56 en-US go3 part c=-  | I am writing a message to my teacher about the
+   3.76 en-US go3 part c=-  | I am writing a message to my teacher about the homework
+   4.78 en-US go3 part c=-  | I am writing a message to my teacher about the homework
+   4.87 en-US go3 part c=-  | I am writing a message to my teacher about the homework
+   5.77 en-US go3 part c=-  | I am writing a message to my teacher about the homework I
+   6.17 en-US go3 part c=-  | I am writing a message to my teacher about the homework I cannot
+   6.47 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish
+   6.67 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it
+   6.96 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because
+   7.17 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I
+   7.37 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was
+   7.47 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick
+   7.67 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on
+   7.86 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday
+   7.96 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   8.89 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   8.99 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+  10.77 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but
+  10.96 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I
+  11.06 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will
+  11.27 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send
+  11.47 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it
+  11.78 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow
+  11.97 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning
+  12.46 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before
+  12.97 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class
+  13.07 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  13.89 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  13.99 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  15.36 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is
+  15.56 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is that
+  15.76 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK
+  16.06 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with
+  16.16 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you
+  16.26 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.30 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.40 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.68 en-US go3 part c=-  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.70 en-US go3 FINAL ENDED c=0.94  | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.94 done=true | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(th-TH) en-US | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav th-TH+en-US 3.5s
+   0.03 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.26 th-TH go3 part c=-  | ไว้
+   1.60 th-TH go3 part c=-  | ไว้เค้า
+   2.25 th-TH go3 part c=-  | ไป Calculator
+   3.26 th-TH go3 part c=-  | ไป Calculator Find
+   3.71 th-TH go3 part c=-  | ไป Calculator Find แซม
+   4.03 th-TH go3 part c=-  | ไป Calculator Find แซม
+   4.13 th-TH go3 part c=-  | ไป Calculator Find แซม
+   6.20 END rescued=false voice=2.8 quiet=2.9
+   6.28 th-TH go3 part c=-  | ไป Calculator Find แซม
+   6.29 th-TH go3 FINAL ENDED c=0.06  | ไป Calculator Find แซม
+  HEARD th-TH c=0.06 done=true | ไป Calculator Find แซม
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ไป Calculator Find แซม
+  BEST(en-US) th-TH | ไป Calculator Find แซม
+CLIP en-af_heart-hang.wav th-TH+en-US 1.1s
+   0.01 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.12 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.45 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   3.80 END rescued=false voice=0.6 quiet=2.9
+   3.88 en-US go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP en-af_heart-hang2.wav th-TH+en-US 2.3s
+   0.01 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.12 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.45 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.67 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.57 en-US go3 part c=-  | Can
+   1.67 en-US go3 part c=-  | Can you
+   1.76 en-US go3 part c=-  | Can you hang
+   1.86 en-US go3 part c=-  | Can you hang up
+   2.06 en-US go3 part c=-  | Can you hang up for
+   2.16 en-US go3 part c=-  | Can you hang up for me
+   2.27 en-US go3 part c=-  | Can you hang up for me, please
+   2.46 en-US go3 part c=-  | Can you hang up for me, please?
+   3.47 en-US go3 part c=-  | Can you hang up for me, please?
+   3.57 en-US go3 part c=-  | Can you hang up for me, please?
+   4.91 END rescued=false voice=1.8 quiet=2.8
+   4.98 en-US go3 part c=-  | Can you hang up for me, please?
+   4.98 en-US go3 FINAL ENDED c=0.99  | Can you hang up for me, please?
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | Can you hang up for me, please?
+  BEST(th-TH) en-US | Can you hang up for me, please?
+  BEST(en-US) en-US | Can you hang up for me, please?
+CLIP en-af_heart-remind.wav th-TH+en-US 3.1s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.83 th-TH go3 part c=-  | มีแต่
+   2.07 th-TH go3 part c=-  | มีแต่คอล
+   2.17 th-TH go3 part c=-  | มีแต่ Call
+   2.25 th-TH go3 part c=-  | มีแต่ Call ใหม่
+   2.35 th-TH go3 part c=-  | มีแต่ Call My Mom
+   2.80 th-TH go3 part c=-  | มีแต่ Call My Mom Mother
+   3.00 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow
+   3.45 th-TH go3 part c=-  | มีแต่ Call My Mom there
+   3.55 th-TH go3 part c=-  | มีแต่ Call My Mom there
+   5.71 END rescued=false voice=2.4 quiet=2.9
+   5.79 th-TH go3 part c=-  | มีแต่ Call My Mom there
+   5.79 th-TH go3 FINAL ENDED c=0.14  | มีแต่ Call My Mom there
+  HEARD th-TH c=0.14 done=true | มีแต่ Call My Mom there
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | มีแต่ Call My Mom there
+  BEST(en-US) th-TH | มีแต่ Call My Mom there
+CLIP en-af_heart-weekend.wav th-TH+en-US 6.7s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.55 th-TH go3 part c=-  | คิง
+   1.65 th-TH go3 part c=-  | คิงกับ
+   1.77 th-TH go3 part c=-  | คิงกับบ่าว
+   2.27 th-TH go3 part c=-  | คิงกับบ่าว The Weeknd
+   2.47 th-TH go3 part c=-  | คิงกับบ่าว tan
+   2.57 th-TH go3 part c=-  | คิงกับบ่าว tan
+   5.88 th-TH go3 part c=-  | คิงกับบ่าว The Weeknd บี
+   5.98 th-TH go3 part c=-  | คิงกับ Bout The Weeknd Baby
+   6.05 th-TH go3 part c=-  | คิงกับ Bout can't Baby W
+   6.15 th-TH go3 part c=-  | คิงกับ Bout can't Baby Baby Week
+   6.56 th-TH go3 part c=-  | คิงกับ Bout can't Baby workout Week
+   6.68 th-TH go3 part c=-  | คิงกับ Bout can't Baby workout tout
+   6.99 th-TH go3 part c=-  | คิงกับ Bout can't Baby workout tout The Beat
+   7.08 th-TH go3 part c=-  | คิงกับ Bout can't Baby workout that The Beach
+   7.13 th-TH go3 part c=-  | คิงกับ Bout can't Maybe Week that The Beach
+   7.23 th-TH go3 part c=-  | คิงกับ Bout can't Maybe Week that The Beach
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.40 th-TH go3 part c=-  | คิงกับ Bout can't Maybe Week that The Beach
+   9.41 th-TH go3 FINAL ENDED c=0.19  | คิงกับ Bout can't Maybe Week that The Beach
+  HEARD th-TH c=0.19 done=true | คิงกับ Bout can't Maybe Week that The Beach
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | คิงกับ Bout can't Maybe Week that The Beach
+  BEST(en-US) th-TH | คิงกับ Bout can't Maybe Week that The Beach
+CLIP en-af_heart-yes.wav th-TH+en-US 1.0s
+   0.01 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.12 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP en-am_michael-cook.wav th-TH+en-US 5.3s
+   0.01 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.64 th-TH go3 part c=-  | ได้
+   2.20 th-TH go3 part c=-  | ได้ทนาย
+   2.32 th-TH go3 part c=-  | ก็ได้ทนาย
+   2.42 th-TH go3 part c=-  | ก็ได้ทนาย
+   4.75 th-TH go3 part c=-  | ได้ทนาย what
+   4.93 th-TH go3 part c=-  | ก็ได้คุณนาย what
+   5.03 th-TH go3 part c=-  | ก็ได้คุณนาย what and
+   5.48 th-TH go3 part c=-  | ก็ได้คุณนาย what and Soul
+   5.58 th-TH go3 part c=-  | ก็ได้คุณนาย what and and Life
+   5.74 th-TH go3 part c=-  | ก็ได้นาย what and and Life
+   5.85 th-TH go3 part c=-  | ก็ได้คุณนาย what Live
+   5.94 th-TH go3 part c=-  | ก็ได้คุณนาย what Live
+   7.91 END rescued=false voice=2.5 quiet=2.8
+   8.07 th-TH go3 part c=-  | ก็ได้คุณนาย what Live
+   8.15 th-TH go3 FINAL ENDED c=0.12  | ก็ได้คุณนาย what Live
+  HEARD th-TH c=0.12 done=true | ก็ได้คุณนาย what Live
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ก็ได้คุณนาย what Live
+  BEST(en-US) th-TH | ก็ได้คุณนาย what Live
+CLIP en-am_michael-exam.wav th-TH+en-US 3.8s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.70 th-TH go3 part c=-  | วายแค
+   1.80 th-TH go3 part c=-  | ปวดแค่ว
+   2.52 th-TH go3 part c=-  | ปวดแค่ว slow
+   3.02 th-TH go3 part c=-  | วาย Calculator แปลว่าอะไร
+   3.34 th-TH go3 part c=-  | วาย Calculator แปลว่าอะไร Find
+   3.55 th-TH go3 part c=-  | What Calculator Find My อะไร Find
+   3.81 th-TH go3 part c=-  | What Calculator Find My
+   4.34 th-TH go3 part c=-  | วายแค่วแปลว่าอะไร Find My ซ
+   4.44 th-TH go3 part c=-  | วายแค่วแปลว่าอะไร Find My ซ
+   6.50 END rescued=false voice=3.0 quiet=3.0
+   6.66 th-TH go3 part c=-  | วายแค่วแปลว่าอะไร Find My ซ
+   6.66 th-TH go3 FINAL ENDED c=0.00  | วายแค่วแปลว่าอะไร Find My ซ
+  HEARD th-TH c=0.00 done=true | วายแค่วแปลว่าอะไร Find My ซ
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | วายแค่วแปลว่าอะไร Find My ซ
+  BEST(en-US) th-TH | วายแค่วแปลว่าอะไร Find My ซ
+CLIP en-am_michael-hang.wav th-TH+en-US 1.2s
+   3.90 END rescued=false voice=0.6 quiet=3.0
+  HEARD th-TH c=- done=false | 
+  HEARD en-US c=- done=false | 
+CLIP en-am_michael-hang2.wav th-TH+en-US 2.5s
+   0.25 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.28 en-US go1 part c=- kAFAssistantErrorDomain 216 | 
+   0.39 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.65 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.88 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.53 en-US go3 part c=-  | Can
+   1.63 en-US go3 part c=-  | Can you
+   1.84 en-US go3 part c=-  | Can you hang
+   2.04 en-US go3 part c=-  | Can you hang up
+   2.33 en-US go3 part c=-  | Can you hang up for
+   2.44 en-US go3 part c=-  | Can you hang up for me
+   2.54 en-US go3 part c=-  | Can you hang up for me, please
+   2.73 en-US go3 part c=-  | Can you hang up for me, please?
+   3.75 en-US go3 part c=-  | Can you hang up for me, please?
+   3.85 en-US go3 part c=-  | Can you hang up for me, please?
+   5.21 END rescued=false voice=2.0 quiet=2.9
+   5.35 en-US go3 part c=-  | Can you hang up for me, please?
+   5.36 en-US go3 FINAL ENDED c=0.99  | Can you hang up for me, please?
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | Can you hang up for me, please?
+  BEST(th-TH) en-US | Can you hang up for me, please?
+  BEST(en-US) en-US | Can you hang up for me, please?
+CLIP en-am_michael-remind.wav th-TH+en-US 3.3s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.88 th-TH go3 part c=-  | มีแต่
+   2.13 th-TH go3 part c=-  | มีแต่คอล
+   2.33 th-TH go3 part c=-  | มีแต่คอลใหม่
+   2.42 th-TH go3 part c=-  | มีแต่ Call ใหม่
+   2.53 th-TH go3 part c=-  | มีแต่ Call My Mom
+   2.83 th-TH go3 part c=-  | มีแต่ Call My Mom T
+   3.04 th-TH go3 part c=-  | มีแต่ Call My Mom term
+   3.33 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow
+   3.55 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow Sick
+   3.74 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow SEX
+   3.85 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow SEX
+   6.01 END rescued=false voice=2.7 quiet=2.9
+   6.16 th-TH go3 part c=-  | มีแต่ Call My Mom Tomorrow SEX
+   6.17 th-TH go3 FINAL ENDED c=0.21  | มีแต่ Call My Mom Tomorrow SEX
+  HEARD th-TH c=0.21 done=true | มีแต่ Call My Mom Tomorrow SEX
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | มีแต่ Call My Mom Tomorrow SEX
+  BEST(en-US) th-TH | มีแต่ Call My Mom Tomorrow SEX
+CLIP en-am_michael-weekend.wav th-TH+en-US 7.0s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.33 th-TH go3 part c=-  | ซึ่ง
+   1.64 th-TH go3 part c=-  | ซึ่งคิง
+   1.74 th-TH go3 part c=-  | ซึ่งคิงกับ
+   1.87 th-TH go3 part c=-  | ซึ่งคิงกับบ่าว
+   2.35 th-TH go3 part c=-  | ซึ่งคิงกับบ่าววี
+   2.54 th-TH go3 part c=-  | ซึ่งคิงกับบ่าว The Weeknd
+   2.64 th-TH go3 part c=-  | ซึ่งคิงกับบ่าว Weeknd
+   6.13 th-TH go3 part c=-  | ซึ่งคิงกับบ่าว The Weeknd Maybe
+   6.42 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Weekend Maybe
+   6.52 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Weekend Maybe with
+   6.71 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Weekend Maybe Wagon
+   6.93 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Weekend Maybe Wagon gold
+   7.34 th-TH go3 part c=-  | ซึ่งจริงๆ About Weekend Maybe when Go Speak
+   7.44 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+   9.61 END rescued=false voice=3.1 quiet=2.8
+   9.79 th-TH go3 part c=-  | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+  10.28 th-TH go3 FINAL ENDED c=0.06  | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+  HEARD th-TH c=0.06 done=true | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+  BEST(en-US) th-TH | ซึ่งคิงกับ Bout Week Maybe when Go Speak
+CLIP en-am_michael-yes.wav th-TH+en-US 1.1s
+   0.03 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.86 th-TH go3 part c=- kAFAssistantErrorDomain 203 | 
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=- done=true | 
+CLIP hu-0.wav th-TH+en-US 6.6s
+   0.03 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.15 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.49 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.70 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.63 en-US go3 part c=-  | Early
+   1.94 en-US go3 part c=-  | Early night
+   2.08 en-US go3 part c=-  | Early night fall
+   2.38 en-US go3 part c=-  | Early nightfall fall
+   2.54 en-US go3 part c=-  | Early nightfall, the
+   2.64 en-US go3 part c=-  | Early nightfall, the yellow
+   3.13 en-US go3 part c=-  | Early nightfall, the yellow lamp
+   3.28 en-US go3 part c=-  | Early nightfall, the yellow lamps
+   3.38 en-US go3 part c=-  | Early nightfall, the yellow lamps would
+   3.59 en-US go3 part c=-  | Early nightfall, the yellow lamps would light
+   3.74 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up
+   4.04 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here
+   4.34 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and
+   4.49 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there
+   4.79 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the
+   5.24 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the qua
+   5.34 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squall
+   5.55 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squalid
+   5.71 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squalid quarter
+   5.80 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter
+   6.02 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter of
+   6.15 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter of the
+   6.44 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter of the bro
+   6.54 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter of the broth
+   6.75 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the quad quarter of the brothel
+   6.85 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothel
+   6.90 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squalid quarter of the Braunfels
+   7.72 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   7.82 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.31 END rescued=false voice=5.6 quiet=3.4
+   9.46 en-US go3 part c=-  | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.54 en-US go3 FINAL ENDED c=0.82  | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.82 done=true | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  BEST(th-TH) en-US | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  BEST(en-US) en-US | Early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+CLIP hu-8k.wav th-TH+en-US 4.8s
+   0.03 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.26 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.48 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.71 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.97 en-US go3 part c=-  | Thought
+   2.27 en-US go3 part c=-  | Thought affect
+   2.57 en-US go3 part c=-  | Thought affected
+   2.67 en-US go3 part c=-  | Thought affected he
+   2.84 en-US go3 part c=-  | Thought affected Hester
+   3.20 en-US go3 part c=-  | Thought affected Hester less
+   3.77 en-US go3 part c=-  | Thought affected Hester less with
+   4.07 en-US go3 part c=-  | Thought affected Hester less with hope
+   4.39 en-US go3 part c=-  | Thought affected Hester less with hope than
+   4.64 en-US go3 part c=-  | Thought affected Hester less with hope than app
+   4.95 en-US go3 part c=-  | Thought affected Hester less with hope than apprehension
+   6.36 en-US go3 part c=-  | Thought affected Hester print less with hope than apprehension
+   6.46 en-US go3 part c=-  | Thought affected Hester print less with hope than apprehension
+   7.52 END rescued=false voice=3.6 quiet=3.3
+   7.72 en-US go3 part c=-  | Thought affected Hester print less with hope than apprehension
+   7.72 en-US go3 FINAL ENDED c=0.69  | Thought affected Hester print less with hope than apprehension
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.69 done=true | Thought affected Hester print less with hope than apprehension
+  BEST(th-TH) en-US | Thought affected Hester print less with hope than apprehension
+  BEST(en-US) en-US | Thought affected Hester print less with hope than apprehension
+CLIP mix-nont-meeting.wav th-TH+en-US 3.0s
+   0.01 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.46 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.68 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.33 th-TH go3 part c=-  | นี้
+   1.65 th-TH go3 part c=-  | นี้มี
+   1.75 th-TH go3 part c=-  | วันนี้มีมี
+   1.87 th-TH go3 part c=-  | วันนี้มีมีตีน
+   2.16 th-TH go3 part c=-  | วันนี้มีมีเตียงกับ
+   2.35 th-TH go3 part c=-  | นี้มีมีตีนกับใคร
+   2.54 th-TH go3 part c=-  | นี้มีมีตีนกับใครอัน
+   2.64 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอน
+   2.83 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอน 10
+   3.03 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอนโมง
+   3.32 th-TH go3 part c=-  | นี้มีมีตีนกับใครตอน 10 โมง
+   3.42 th-TH go3 part c=-  | นี้มีมีตีนกับใครตอน 10 โมงอ่ะ
+   3.61 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+   3.71 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+   5.61 END rescued=false voice=2.3 quiet=3.0
+   5.76 th-TH go3 part c=-  | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+   5.77 th-TH go3 FINAL ENDED c=0.49  | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+  HEARD th-TH c=0.49 done=true | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+  BEST(en-US) th-TH | นี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+CLIP mix-nont-send.wav th-TH+en-US 2.4s
+   0.02 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   2.13 en-US go3 part c=-  | E-
+   2.33 en-US go3 part c=-  | Email
+   3.35 en-US go3 part c=-  | Email
+   3.45 en-US go3 part c=-  | Email
+   5.01 END rescued=false voice=1.4 quiet=3.0
+   5.15 en-US go3 part c=-  | Email
+   5.15 en-US go3 FINAL ENDED c=0.59  | Email
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.59 done=true | Email
+  BEST(th-TH) en-US | Email
+  BEST(en-US) en-US | Email
+CLIP th-mali-alarm.wav th-TH+en-US 3.2s
+   0.02 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.14 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.27 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.49 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.72 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.72 th-TH go3 part c=-  | ช่วย
+   1.82 th-TH go3 part c=-  | ช่วยเตือน
+   1.93 th-TH go3 part c=-  | ช่วยเตือนให้
+   2.12 th-TH go3 part c=-  | ช่วยเตือนให้โทรหา
+   2.62 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่
+   2.93 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอน
+   3.03 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอนหก
+   3.12 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอน 6 โมง
+   3.33 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+   3.43 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+   5.91 END rescued=false voice=2.6 quiet=3.0
+   6.05 th-TH go3 part c=-  | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+   6.07 th-TH go3 FINAL ENDED c=0.95  | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+  HEARD th-TH c=0.95 done=true | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+  BEST(en-US) th-TH | ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+CLIP th-mali-hang.wav th-TH+en-US 1.7s
+   0.01 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.24 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 en-US go3 part c=- kAFAssistantErrorDomain 209 | 
+   1.32 th-TH go3 part c=-  | สาย
+   1.82 th-TH go3 part c=-  | สายได้เลย
+   1.92 th-TH go3 part c=-  | สายได้เลย
+   4.41 END rescued=false voice=1.1 quiet=3.0
+   4.56 th-TH go3 part c=-  | สายได้เลย
+   4.56 th-TH go3 FINAL ENDED c=0.95  | สายได้เลย
+  HEARD th-TH c=0.95 done=true | สายได้เลย
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | สายได้เลย
+  BEST(en-US) th-TH | สายได้เลย
+CLIP th-mali-think.wav th-TH+en-US 6.0s
+   0.02 th-TH go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.13 en-US go1 part c=- kAFAssistantErrorDomain 209 | 
+   0.25 th-TH go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.47 en-US go2 part c=- kAFAssistantErrorDomain 209 | 
+   0.69 th-TH go3 part c=- kAFAssistantErrorDomain 209 | 
+   5.83 en-US go3 part c=-  | How
+   6.00 en-US go3 part c=-  | How I call you
+   6.10 en-US go3 part c=-  | Can I call you
+   6.15 en-US go3 part c=-  | Can I call you?
+   7.00 en-US go3 part c=-  | Can I call you?
+   7.11 en-US go3 part c=-  | Can I call you?
+   8.61 END rescued=false voice=3.0 quiet=2.9
+   8.77 en-US go3 part c=-  | Can I call you?
+   8.85 en-US go3 FINAL ENDED c=0.00  | Can I call you?
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.00 done=true | Can I call you?
+  BEST(th-TH) en-US | Can I call you?
+  BEST(en-US) en-US | Can I call you?
+CLIP acc-mali-cook.wav en-US 5.8s
+   1.43 en-US go1 part c=-  | What
+   1.53 en-US go1 part c=-  | What should
+   1.64 en-US go1 part c=-  | What should I
+   1.74 en-US go1 part c=-  | What should I?
+   1.83 en-US go1 part c=-  | What should I call
+   2.14 en-US go1 part c=-  | What should I call him
+   2.63 en-US go1 part c=-  | What should I call him?
+   3.61 en-US go1 part c=-  | What should I call him tonight?
+   3.71 en-US go1 part c=-  | What should I call him tonight?
+   5.47 en-US go1 part c=-  | What should I call him tonight with
+   5.87 en-US go1 part c=-  | What should I call him tonight with a
+   6.04 en-US go1 part c=-  | What should I call him tonight with a and
+   6.14 en-US go1 part c=-  | What should I call him tonight with egg and
+   6.56 en-US go1 part c=-  | What should I call him tonight with a lie
+   6.66 en-US go1 part c=-  | What should I call him tonight with a lie?
+   7.26 en-US go1 part c=-  | What should I call him tonight with egg and rice?
+   7.36 en-US go1 part c=-  | What should I call him tonight with egg and rice?
+   8.50 END rescued=false voice=2.6 quiet=3.0
+   8.68 en-US go1 part c=-  | What should I call him tonight with egg and rice?
+   8.76 en-US go1 FINAL ENDED c=0.46  | What should I call him tonight with egg and rice?
+  HEARD en-US c=0.46 done=true | What should I call him tonight with egg and rice?
+  BEST(en-US) en-US | What should I call him tonight with egg and rice?
+CLIP acc-mali-dictation.wav en-US 19.5s
+   1.15 en-US go1 part c=-  | I
+   1.44 en-US go1 part c=-  | I am
+   1.64 en-US go1 part c=-  | I am writing
+   2.13 en-US go1 part c=-  | I am writing a
+   2.24 en-US go1 part c=-  | I am writing a message
+   2.64 en-US go1 part c=-  | I am writing a message to
+   2.84 en-US go1 part c=-  | I am writing a message to my
+   3.41 en-US go1 part c=-  | I am writing a message to my teacher
+   3.85 en-US go1 part c=-  | I am writing a message to my teacher about
+   4.25 en-US go1 part c=-  | I am writing a message to my teacher about the
+   4.76 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.74 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.84 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   6.97 en-US go1 part c=-  | I am writing a message to my teacher about the homework I
+   7.17 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could
+   7.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not
+   7.73 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not finish
+   8.21 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it
+   8.68 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but
+   9.21 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but I
+   9.31 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was
+   9.40 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick
+   9.54 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on
+   9.64 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday
+   9.84 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday.
+  10.98 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  11.08 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  12.95 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday how about
+  13.15 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday. How about I
+  13.50 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will
+  13.65 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send
+  13.75 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send.
+  13.85 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it
+  14.34 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow
+  14.84 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning
+  15.34 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before
+  15.54 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before.
+  17.11 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  17.21 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  18.28 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he
+  18.43 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he.
+  18.53 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died
+  19.17 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK
+  19.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK with
+  19.66 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.57 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.11 END rescued=false voice=11.0 quiet=2.9
+  22.30 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.51 en-US go1 FINAL ENDED c=0.59  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  HEARD en-US c=0.59 done=true | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+CLIP acc-mali-exam.wav en-US 5.0s
+   1.14 en-US go1 part c=-  | How
+   1.44 en-US go1 part c=-  | How do
+   1.83 en-US go1 part c=-  | How do I
+   2.35 en-US go1 part c=-  | How do I pan
+   2.70 en-US go1 part c=-  | How do I thank you
+   3.31 en-US go1 part c=-  | How do I thank you your legs
+   3.41 en-US go1 part c=-  | How do I thank you lo legs
+   3.45 en-US go1 part c=-  | How do I thank you the slope
+   3.54 en-US go1 part c=-  | How do I pan the slope
+   3.58 en-US go1 part c=-  | How do I pan the slope up
+   3.65 en-US go1 part c=-  | How do I pan the slope up a
+   3.89 en-US go1 part c=-  | How do I pan the slope up a line
+   4.11 en-US go1 part c=-  | How do I pan the slope up a line for
+   4.21 en-US go1 part c=-  | How do I pan the slope up a line for my
+   4.35 en-US go1 part c=-  | How do I pan the slope up a line for my math
+   5.06 en-US go1 part c=-  | How do I pan the slope up a line for my math because
+   5.30 en-US go1 part c=-  | How do I pan the slope up a line for my math because I
+   5.40 en-US go1 part c=-  | How do I pan the slope up a line for my math because I am
+   6.66 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   6.77 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.60 END rescued=false voice=3.8 quiet=3.0
+   7.78 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.87 en-US go1 FINAL ENDED c=0.58  | How do I pan the slope up a life for my math because I am
+  HEARD en-US c=0.58 done=true | How do I pan the slope up a life for my math because I am
+  BEST(en-US) en-US | How do I pan the slope up a life for my math because I am
+CLIP acc-mali-hang.wav en-US 1.3s
+   1.44 en-US go1 part c=-  | Hang
+   1.64 en-US go1 part c=-  | Hang up
+   2.64 en-US go1 part c=-  | Hang up
+   2.74 en-US go1 part c=-  | Hang up
+   3.90 END rescued=false voice=0.6 quiet=3.0
+   4.05 en-US go1 part c=-  | Hang up
+   4.06 en-US go1 FINAL ENDED c=0.98  | Hang up
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-mali-hang2.wav en-US 2.6s
+   1.16 en-US go1 part c=-  | Rome
+   1.66 en-US go1 part c=-  | Romeo and
+   1.85 en-US go1 part c=-  | Romeo and you
+   1.95 en-US go1 part c=-  | Romeo can you
+   2.14 en-US go1 part c=-  | Romeo, can you hang
+   2.24 en-US go1 part c=-  | Romeo, can you hang up
+   2.33 en-US go1 part c=-  | Romeo, can you hang up for
+   2.63 en-US go1 part c=-  | Romeo, can you hang up for me
+   2.84 en-US go1 part c=-  | Romeo, can you hang up for me?
+   2.94 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.84 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.95 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.31 END rescued=false voice=1.9 quiet=3.1
+   5.46 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.46 en-US go1 FINAL ENDED c=0.80  | Romeo, can you hang up for me, please?
+  HEARD en-US c=0.80 done=true | Romeo, can you hang up for me, please?
+  BEST(en-US) en-US | Romeo, can you hang up for me, please?
+CLIP acc-mali-remind.wav en-US 3.7s
+   1.14 en-US go1 part c=-  | Can
+   1.43 en-US go1 part c=-  | Can you
+   1.84 en-US go1 part c=-  | Can you remind
+   1.94 en-US go1 part c=-  | Can you remind me
+   2.13 en-US go1 part c=-  | Can you remind me to
+   2.34 en-US go1 part c=-  | Can you remind me to call
+   2.65 en-US go1 part c=-  | Can you remind me to call my
+   2.75 en-US go1 part c=-  | Can you remind me to call my mom
+   3.35 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.86 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and
+   4.06 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see
+   4.17 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.07 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.17 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.30 END rescued=false voice=2.8 quiet=3.0
+   6.45 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.46 en-US go1 FINAL ENDED c=0.71  | Can you remind me to call my mom tomorrow and see?
+  HEARD en-US c=0.71 done=true | Can you remind me to call my mom tomorrow and see?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow and see?
+CLIP acc-mali-weekend.wav en-US 8.0s
+   1.14 en-US go1 part c=-  | I
+   1.44 en-US go1 part c=-  | I was
+   1.63 en-US go1 part c=-  | I was thinking
+   2.13 en-US go1 part c=-  | I was thinking about
+   2.63 en-US go1 part c=-  | I was thinking about the
+   3.34 en-US go1 part c=-  | I was thinking about the weekend
+   4.24 en-US go1 part c=-  | I was thinking about the weekend
+   4.34 en-US go1 part c=-  | I was thinking about the weekend
+   7.14 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.44 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.64 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.84 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.94 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   8.15 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.38 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.39 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.49 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.71 END rescued=false voice=3.9 quiet=3.1
+  10.86 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.95 en-US go1 FINAL ENDED c=0.70  | I was thinking about the weekend maybe we could go to the bed
+  HEARD en-US c=0.70 done=true | I was thinking about the weekend maybe we could go to the bed
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the bed
+CLIP acc-mali-yes.wav en-US 1.1s
+   1.44 en-US go1 part c=-  | Yeah
+   1.64 en-US go1 part c=-  | Yeah, that
+   2.36 en-US go1 part c=-  | Yeah
+   2.46 en-US go1 part c=-  | Yeah
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go1 part c=-  | Yeah
+   3.86 en-US go1 FINAL ENDED c=0.76  | Yeah
+  HEARD en-US c=0.76 done=true | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP acc-nont-cook.wav en-US 5.6s
+   1.16 en-US go1 part c=-  | What
+   1.51 en-US go1 part c=-  | What should I
+   1.63 en-US go1 part c=-  | What should I?
+   2.26 en-US go1 part c=-  | What should I call?
+   2.36 en-US go1 part c=-  | What should I call?
+   3.40 en-US go1 part c=-  | What should I call Bill?
+   3.51 en-US go1 part c=-  | What should I call Bill?
+   5.27 en-US go1 part c=-  | What should I call with
+   5.87 en-US go1 part c=-  | What should I call with with egg and
+   5.97 en-US go1 part c=-  | What should I call Bill with egg and
+   7.14 en-US go1 part c=-  | What should I call with egg and rice?
+   7.25 en-US go1 part c=-  | What should I call with egg and rice?
+   8.21 END rescued=false voice=2.3 quiet=3.0
+   8.38 en-US go1 part c=-  | What should I call with egg and rice?
+   8.46 en-US go1 FINAL ENDED c=0.04  | What should I call with egg and rice?
+  HEARD en-US c=0.04 done=true | What should I call with egg and rice?
+  BEST(en-US) en-US | What should I call with egg and rice?
+CLIP acc-nont-exam.wav en-US 4.8s
+   1.14 en-US go1 part c=-  | How
+   1.44 en-US go1 part c=-  | How do
+   1.64 en-US go1 part c=-  | How do I
+   2.35 en-US go1 part c=-  | How do I pan
+   2.67 en-US go1 part c=-  | How do I pan a
+   3.06 en-US go1 part c=-  | How do I pan a diesel
+   3.37 en-US go1 part c=-  | How do I pan a diesel up
+   3.60 en-US go1 part c=-  | How do I pan a diesel up a
+   3.70 en-US go1 part c=-  | How do I pan a diesel up a life
+   3.95 en-US go1 part c=-  | How do I pan a diesel up a life on
+   4.08 en-US go1 part c=-  | How do I pan a diesel up a life on my
+   4.31 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac
+   5.04 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac?
+   5.26 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam
+   5.36 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam
+   5.44 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam?
+   6.33 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   6.42 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.51 END rescued=false voice=3.6 quiet=3.0
+   7.67 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.75 en-US go1 FINAL ENDED c=0.49  | How do I pan a diesel up a life on my Mac exam?
+  HEARD en-US c=0.49 done=true | How do I pan a diesel up a life on my Mac exam?
+  BEST(en-US) en-US | How do I pan a diesel up a life on my Mac exam?
+CLIP acc-nont-hang.wav en-US 1.3s
+   1.45 en-US go1 part c=-  | Hang
+   1.66 en-US go1 part c=-  | Hang up
+   2.64 en-US go1 part c=-  | Hang up
+   2.74 en-US go1 part c=-  | Hang up
+   4.01 END rescued=false voice=0.6 quiet=3.1
+   4.15 en-US go1 part c=-  | Hang up
+   4.16 en-US go1 FINAL ENDED c=0.70  | Hang up
+  HEARD en-US c=0.70 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-nont-hang2.wav en-US 2.6s
+   1.18 en-US go1 part c=-  | Show
+   1.47 en-US go1 part c=-  | Show me
+   1.95 en-US go1 part c=-  | Show me can you
+   2.05 en-US go1 part c=-  | Show me can you hang
+   2.15 en-US go1 part c=-  | Show me can you hang up
+   2.34 en-US go1 part c=-  | Show me can you hang up for
+   2.63 en-US go1 part c=-  | Show me can you hang up for me
+   2.84 en-US go1 part c=-  | Show me can you hang up for me, please
+   2.94 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.88 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.98 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.30 END rescued=false voice=1.8 quiet=3.1
+   5.46 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.46 en-US go1 FINAL ENDED c=0.73  | Show me can you hang up for me, please?
+  HEARD en-US c=0.73 done=true | Show me can you hang up for me, please?
+  BEST(en-US) en-US | Show me can you hang up for me, please?
+CLIP acc-nont-remind.wav en-US 3.8s
+   1.13 en-US go1 part c=-  | Can
+   1.43 en-US go1 part c=-  | Can you
+   1.83 en-US go1 part c=-  | Can you remind
+   1.93 en-US go1 part c=-  | Can you remind me
+   2.13 en-US go1 part c=-  | Can you remind me to
+   2.34 en-US go1 part c=-  | Can you remind me to call
+   2.64 en-US go1 part c=-  | Can you remind me to call my
+   2.74 en-US go1 part c=-  | Can you remind me to call my mom
+   2.83 en-US go1 part c=-  | Can you remind me to call my mom?
+   2.94 en-US go1 part c=-  | Can you remind me to call my mum
+   3.55 en-US go1 part c=-  | Can you remind me to call my mum tomorrow
+   4.05 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at
+   4.15 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at?
+   4.25 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid
+   4.35 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.26 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.36 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.51 END rescued=false voice=2.9 quiet=3.1
+   6.65 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.66 en-US go1 FINAL ENDED c=0.69  | Can you remind me to call my mum tomorrow acid?
+  HEARD en-US c=0.69 done=true | Can you remind me to call my mum tomorrow acid?
+  BEST(en-US) en-US | Can you remind me to call my mum tomorrow acid?
+CLIP acc-nont-weekend.wav en-US 7.8s
+   1.14 en-US go1 part c=-  | I
+   1.43 en-US go1 part c=-  | I was
+   1.63 en-US go1 part c=-  | I was thinking
+   2.13 en-US go1 part c=-  | I was thinking about
+   2.64 en-US go1 part c=-  | I was thinking about it
+   3.05 en-US go1 part c=-  | I was thinking about it weekend
+   3.15 en-US go1 part c=-  | I was thinking about the weekend
+   4.06 en-US go1 part c=-  | I was thinking about the weekend
+   4.17 en-US go1 part c=-  | I was thinking about the weekend
+   6.65 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.15 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.25 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.44 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.65 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   7.86 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.19 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.10 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.20 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.41 END rescued=false voice=3.4 quiet=3.1
+  10.56 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.65 en-US go1 FINAL ENDED c=0.71  | I was thinking about the weekend maybe we could go to the beer
+  HEARD en-US c=0.71 done=true | I was thinking about the weekend maybe we could go to the beer
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beer
+CLIP acc-nont-yes.wav en-US 1.0s
+   1.44 en-US go1 part c=-  | Yeah
+   2.35 en-US go1 part c=-  | Yeah
+   2.45 en-US go1 part c=-  | Yeah
+   3.61 END rescued=false voice=0.3 quiet=3.0
+   3.77 en-US go1 part c=-  | Yeah
+   3.77 en-US go1 FINAL ENDED c=0.89  | Yeah
+  HEARD en-US c=0.89 done=true | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP en-af_heart-cook.wav en-US 5.1s
+   1.13 en-US go1 part c=-  | What
+   1.44 en-US go1 part c=-  | What should
+   1.54 en-US go1 part c=-  | What should I
+   1.63 en-US go1 part c=-  | What should I cook
+   1.83 en-US go1 part c=-  | What should I cook tonight
+   2.14 en-US go1 part c=-  | What should I cook tonight?
+   2.84 en-US go1 part c=-  | What should I cook tonight?
+   2.94 en-US go1 part c=-  | What should I cook tonight?
+   4.74 en-US go1 part c=-  | What should I cook tonight with
+   5.05 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.24 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.45 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.55 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.45 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.55 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.71 END rescued=false voice=2.3 quiet=2.8
+   7.86 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.94 en-US go1 FINAL ENDED c=0.95  | What should I cook tonight with eggs and rice?
+  HEARD en-US c=0.95 done=true | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-af_heart-dictation.wav en-US 16.0s
+   1.14 en-US go1 part c=-  | I
+   1.65 en-US go1 part c=-  | I am
+   1.75 en-US go1 part c=-  | I a.m.
+   2.15 en-US go1 part c=-  | I a.m. writing
+   2.34 en-US go1 part c=-  | I a.m. writing a
+   2.45 en-US go1 part c=-  | I a.m. writing a message
+   2.65 en-US go1 part c=-  | I a.m. writing a message to
+   2.85 en-US go1 part c=-  | I a.m. writing a message to my
+   3.04 en-US go1 part c=-  | I a.m. writing a message to my teacher
+   3.55 en-US go1 part c=-  | I a.m. writing a message to my teacher about
+   3.65 en-US go1 part c=-  | I a.m. writing a message to my teacher about the
+   3.84 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.75 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.85 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   5.95 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I
+   6.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot
+   6.44 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot finish
+   6.65 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it
+   6.94 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because
+   7.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I
+   7.44 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was
+   7.65 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick
+   7.83 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on
+   7.94 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday
+   8.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.08 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.18 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+  10.74 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but
+  11.04 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I
+  11.24 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will
+  11.34 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send
+  11.44 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it
+  11.74 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow
+  12.24 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning
+  12.44 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before
+  12.95 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class
+  13.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.21 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.31 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  15.35 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is
+  15.55 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is that
+  15.84 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK
+  16.04 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK with
+  16.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you
+  16.24 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.32 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.42 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.76 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.92 en-US go1 FINAL ENDED c=0.94  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  HEARD en-US c=0.94 done=true | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav en-US 3.5s
+   1.13 en-US go1 part c=-  | How
+   1.23 en-US go1 part c=-  | How do
+   1.43 en-US go1 part c=-  | How do I
+   1.84 en-US go1 part c=-  | How do I Calculo
+   1.94 en-US go1 part c=-  | How do I calculate
+   2.14 en-US go1 part c=-  | How do I calculate the
+   2.33 en-US go1 part c=-  | How do I calculate the lo
+   2.43 en-US go1 part c=-  | How do I calculate the slope of
+   2.64 en-US go1 part c=-  | How do I calculate the slope of a
+   2.83 en-US go1 part c=-  | How do I calculate the slope of a line
+   3.03 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.34 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.54 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   3.83 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam
+   3.93 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.05 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.15 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.21 END rescued=false voice=2.8 quiet=2.9
+   6.36 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.44 en-US go1 FINAL ENDED c=0.96  | How do I calculate the slope of a line for my math exam?
+  HEARD en-US c=0.96 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-af_heart-hang.wav en-US 1.1s
+   1.13 en-US go1 part c=-  | Hang
+   1.43 en-US go1 part c=-  | Hang up
+   2.34 en-US go1 part c=-  | Hang up
+   2.44 en-US go1 part c=-  | Hang up
+   3.81 END rescued=false voice=0.6 quiet=2.9
+   3.96 en-US go1 part c=-  | Hang up
+   3.96 en-US go1 FINAL ENDED c=0.99  | Hang up
+  HEARD en-US c=0.99 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-af_heart-hang2.wav en-US 2.3s
+   1.15 en-US go1 part c=-  | Lu
+   1.25 en-US go1 part c=-  | Luo
+   1.46 en-US go1 part c=-  | Lumi
+   1.64 en-US go1 part c=-  | Lumi can
+   1.74 en-US go1 part c=-  | Lumi, can you
+   1.83 en-US go1 part c=-  | Lumi, can you hang
+   1.93 en-US go1 part c=-  | Lumi, can you hang up
+   2.13 en-US go1 part c=-  | Lumi, can you hang up for
+   2.23 en-US go1 part c=-  | Lumi, can you hang up for me
+   2.34 en-US go1 part c=-  | Lumi, can you hang up for me please
+   2.64 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.55 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.66 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   4.90 END rescued=false voice=1.8 quiet=2.8
+   5.05 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.06 en-US go1 FINAL ENDED c=0.97  | Lumi, can you hang up for me please?
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-af_heart-remind.wav en-US 3.1s
+   0.94 en-US go1 part c=-  | Can
+   1.13 en-US go1 part c=-  | Can you
+   1.64 en-US go1 part c=-  | Can you remind
+   1.74 en-US go1 part c=-  | Can you remind me
+   1.84 en-US go1 part c=-  | Can you remind me to
+   2.13 en-US go1 part c=-  | Can you remind me to call
+   2.33 en-US go1 part c=-  | Can you remind me to call my
+   2.43 en-US go1 part c=-  | Can you remind me to call my mom
+   2.84 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.04 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at
+   3.33 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six
+   3.44 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.25 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.35 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.70 END rescued=false voice=2.4 quiet=2.9
+   5.85 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.86 en-US go1 FINAL ENDED c=1.00  | Can you remind me to call my mom tomorrow at six?
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-af_heart-weekend.wav en-US 6.7s
+   1.14 en-US go1 part c=-  | I
+   1.24 en-US go1 part c=-  | I was
+   1.43 en-US go1 part c=-  | I was thinking
+   1.63 en-US go1 part c=-  | I was thinking about
+   1.84 en-US go1 part c=-  | I was thinking about the
+   2.14 en-US go1 part c=-  | I was thinking about the weekend
+   3.04 en-US go1 part c=-  | I was thinking about the weekend
+   3.14 en-US go1 part c=-  | I was thinking about the weekend
+   5.94 en-US go1 part c=-  | I was thinking about the weekend maybe
+   6.24 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   6.34 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   6.44 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   6.54 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   6.63 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   6.94 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.85 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.95 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.31 END rescued=false voice=2.9 quiet=2.9
+   9.45 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.54 en-US go1 FINAL ENDED c=0.99  | I was thinking about the weekend maybe we could go to the beach
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-yes.wav en-US 1.0s
+   1.14 en-US go1 part c=-  | Yes
+   2.14 en-US go1 part c=-  | Yes
+   2.24 en-US go1 part c=-  | Yes
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go1 part c=-  | Yes
+   3.86 en-US go1 FINAL ENDED c=0.99  | Yes
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(en-US) en-US | Yes
+CLIP en-am_michael-cook.wav en-US 5.3s
+   1.13 en-US go1 part c=-  | What
+   1.44 en-US go1 part c=-  | What should
+   1.54 en-US go1 part c=-  | What should I
+   1.63 en-US go1 part c=-  | What should I cook
+   1.84 en-US go1 part c=-  | What should I cook tonight
+   2.13 en-US go1 part c=-  | What should I cook tonight?
+   3.05 en-US go1 part c=-  | What should I cook tonight?
+   3.15 en-US go1 part c=-  | What should I cook tonight?
+   4.73 en-US go1 part c=-  | What should I cook tonight with
+   5.04 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.45 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.55 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.74 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.65 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.75 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.90 END rescued=false voice=2.5 quiet=2.8
+   8.05 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   8.13 en-US go1 FINAL ENDED c=0.99  | What should I cook tonight with eggs and rice?
+  HEARD en-US c=0.99 done=true | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-am_michael-exam.wav en-US 3.8s
+   1.13 en-US go1 part c=-  | How
+   1.23 en-US go1 part c=-  | How do
+   1.44 en-US go1 part c=-  | How do I
+   1.84 en-US go1 part c=-  | How do I Calculo
+   2.14 en-US go1 part c=-  | How do I calculate
+   2.34 en-US go1 part c=-  | How do I calculate the
+   2.64 en-US go1 part c=-  | How do I calculate the lo
+   2.74 en-US go1 part c=-  | How do I calculate the slope
+   2.84 en-US go1 part c=-  | How do I calculate the slope of
+   3.04 en-US go1 part c=-  | How do I calculate the slope of a
+   3.14 en-US go1 part c=-  | How do I calculate the slope of a line
+   3.34 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.54 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.84 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   4.23 en-US go1 part c=-  | How do I calculate the slope of a line for my math?
+   4.34 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.26 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.36 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.51 END rescued=false voice=3.0 quiet=3.0
+   6.66 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.74 en-US go1 FINAL ENDED c=0.99  | How do I calculate the slope of a line for my math exam?
+  HEARD en-US c=0.99 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-am_michael-hang.wav en-US 1.2s
+   1.13 en-US go1 part c=-  | Hang
+   1.64 en-US go1 part c=-  | Hang up
+   2.64 en-US go1 part c=-  | Hang up
+   2.74 en-US go1 part c=-  | Hang up
+   3.91 END rescued=false voice=0.6 quiet=3.0
+   4.05 en-US go1 part c=-  | Hang up
+   4.06 en-US go1 FINAL ENDED c=0.98  | Hang up
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-am_michael-hang2.wav en-US 2.5s
+   1.14 en-US go1 part c=-  | Lu
+   1.63 en-US go1 part c=-  | Lumi
+   1.73 en-US go1 part c=-  | Lumi, can you
+   1.83 en-US go1 part c=-  | Lumi, can you hang
+   2.13 en-US go1 part c=-  | Lumi, can you hang up
+   2.33 en-US go1 part c=-  | Lumi, can you hang up for
+   2.43 en-US go1 part c=-  | Lumi, can you hang up for me
+   2.63 en-US go1 part c=-  | Lumi, can you hang up for me please
+   2.83 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.55 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.65 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.21 END rescued=false voice=2.0 quiet=2.9
+   5.36 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.37 en-US go1 FINAL ENDED c=0.97  | Lumi, can you hang up for me please?
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-am_michael-remind.wav en-US 3.3s
+   0.93 en-US go1 part c=-  | Can
+   1.13 en-US go1 part c=-  | Can you
+   1.44 en-US go1 part c=-  | Can you remind
+   1.65 en-US go1 part c=-  | Can you remind me
+   1.84 en-US go1 part c=-  | Can you remind me to
+   2.14 en-US go1 part c=-  | Can you remind me to call
+   2.34 en-US go1 part c=-  | Can you remind me to call my
+   2.64 en-US go1 part c=-  | Can you remind me to call my mom
+   2.84 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.33 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at
+   3.54 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six
+   3.64 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.55 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.66 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   6.01 END rescued=false voice=2.7 quiet=2.9
+   6.16 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   6.17 en-US go1 FINAL ENDED c=1.00  | Can you remind me to call my mom tomorrow at six?
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-am_michael-weekend.wav en-US 7.0s
+   1.14 en-US go1 part c=-  | I
+   1.24 en-US go1 part c=-  | I was
+   1.44 en-US go1 part c=-  | I was thinking
+   1.64 en-US go1 part c=-  | I was thinking about
+   2.14 en-US go1 part c=-  | I was thinking about the
+   2.33 en-US go1 part c=-  | I was thinking about the weekend
+   3.35 en-US go1 part c=-  | I was thinking about the weekend
+   3.45 en-US go1 part c=-  | I was thinking about the weekend
+   6.23 en-US go1 part c=-  | I was thinking about the weekend maybe
+   6.44 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   6.63 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   6.74 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   6.95 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   7.04 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   7.14 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.35 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.45 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.60 END rescued=false voice=3.1 quiet=2.8
+   9.75 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.85 en-US go1 FINAL ENDED c=0.99  | I was thinking about the weekend maybe we could go to the beach
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-am_michael-yes.wav en-US 1.1s
+   1.13 en-US go1 part c=-  | Yes
+   2.14 en-US go1 part c=-  | Yes
+   2.24 en-US go1 part c=-  | Yes
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go1 part c=-  | Yes
+   3.86 en-US go1 FINAL ENDED c=0.99  | Yes
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(en-US) en-US | Yes
+CLIP hu-0.wav en-US 6.6s
+   1.20 en-US go1 part c=-  | After
+   1.64 en-US go1 part c=-  | After early
+   2.10 en-US go1 part c=-  | After early night
+   2.39 en-US go1 part c=-  | After early night fall
+   2.54 en-US go1 part c=-  | After early nightfall, the
+   2.64 en-US go1 part c=-  | After early nightfall, the yellow
+   3.00 en-US go1 part c=-  | After early nightfall, the yellow lamp
+   3.30 en-US go1 part c=-  | After early nightfall, the yellow lamps
+   3.40 en-US go1 part c=-  | After early nightfall, the yellow lamps would
+   3.59 en-US go1 part c=-  | After early nightfall, the yellow lamps would light
+   3.74 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up
+   4.03 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here
+   4.20 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and
+   4.49 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there
+   4.95 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the
+   5.24 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the qua
+   5.40 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall
+   5.50 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad
+   5.71 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter
+   6.04 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of
+   6.16 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the
+   6.44 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the bro
+   6.54 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the broth
+   6.60 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the brothel
+   6.89 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the Braunfels
+   7.90 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   8.00 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.31 END rescued=false voice=5.6 quiet=3.4
+   9.46 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.55 en-US go1 FINAL ENDED c=0.86  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  HEARD en-US c=0.86 done=true | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  BEST(en-US) en-US | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+CLIP hu-8k.wav en-US 4.8s
+   1.66 en-US go1 part c=-  | Yet
+   1.76 en-US go1 part c=-  | Yet these thought
+   1.82 en-US go1 part c=-  | Yet these thoughts
+   1.96 en-US go1 part c=-  | Yet these thoughts affect
+   2.29 en-US go1 part c=-  | Yet these thoughts affected
+   2.55 en-US go1 part c=-  | Yet these thoughts affected he
+   2.87 en-US go1 part c=-  | Yet these thoughts affected Hester
+   3.17 en-US go1 part c=-  | Yet these thoughts affected Hester print
+   3.49 en-US go1 part c=-  | Yet these thoughts affected Hester print less
+   3.77 en-US go1 part c=-  | Yet these thoughts affected Hester print less with
+   4.09 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope
+   4.37 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than
+   4.66 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than app
+   5.00 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehends
+   5.10 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.31 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.41 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.51 END rescued=false voice=3.6 quiet=3.3
+   7.67 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.76 en-US go1 FINAL ENDED c=0.84  | Yet these thoughts affected Hester print less with hope than apprehension
+  HEARD en-US c=0.84 done=true | Yet these thoughts affected Hester print less with hope than apprehension
+  BEST(en-US) en-US | Yet these thoughts affected Hester print less with hope than apprehension
+HEAR DONE
+com.example.luminabot: 4693
