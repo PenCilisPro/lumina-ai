@@ -8,7 +8,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const read = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+/* a checkout on Windows has \r\n; a browser reads both the same */
+const read = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8").replace(/\r\n/g, "\n");
 
 function auth(desktop) {
   const kept = new Map();
