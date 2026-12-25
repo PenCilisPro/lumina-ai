@@ -458,13 +458,16 @@ final class SpeechEars {
         var request: SFSpeechAudioBufferRecognitionRequest?
         var heard = HeardText()
         /// What it wrote the first time, while it hears the turn once more.
-        var firstLook: (heard: HeardText, sure: [Float])?
+        var firstLook: (heard: HeardText, sure: [Float], others: [String])?
         var text: String { heard.text.isEmpty ? firstLook?.heard.text ?? "" : heard.text }
         /// How sure it was, 0 to 1, from its final results.
         var sure: [Float] = []
         /// What else it may have been, from its final results.
         var others: [String] = []
         var confidence: Float? { sure.isEmpty ? nil : sure.reduce(0, +) / Float(sure.count) }
+        /// How much voice there had been when it last wrote something new.
+        var voiceAt = 0.0
+        var latest = ""
         /// It had its go at this turn.
         var tried = false
         /// Failures in a row, right after starting.
@@ -595,7 +598,10 @@ final class SpeechEars {
         guard ears.indices.contains(live), !asking else { return }
         let ear = ears[live], quiet = feed.quietFor ?? 0
         if quiet < 0.4 { catchingUp = false }
-        if ear.text.isEmpty {
+        if !ear.text.isEmpty, !stalled, feed.whole, feed.voice - ear.voiceAt > 2.5 {
+            stalled = true
+            startOver(ear, at: live)
+        } else if ear.text.isEmpty {
             // You said something and it wrote nothing.
             guard feed.voice > 0.3, quiet > 1.5 || feed.voice > 3, -ear.startedAt.timeIntervalSinceNow > 1.5 else { return }
             if let next = untried { move(to: next) } else if !rescued { rescue() }
@@ -652,6 +658,7 @@ final class SpeechEars {
         ear.wrote = false
         ear.from = mark
         ear.voiceBefore = mark == 0 ? 0 : feed.voice
+        ear.voiceAt = feed.voice
         ear.task = ear.recognizer.recognitionTask(with: r, resultHandler: Self.handler { [weak self, weak ear] got in
             guard let self, let ear, ear.go == go, self.ears.contains(where: { $0 === ear }) else { return }
             self.took(got, by: ear, at: i)
@@ -661,6 +668,7 @@ final class SpeechEars {
 
     private func took(_ got: Got, by ear: Ear, at i: Int) {
         if let t = got.text, !t.isEmpty {
+            if t != ear.latest { ear.latest = t; ear.voiceAt = feed.voice }
             ear.heard.add(t, ended: got.ended || got.final)
             ear.misses = 0
             ear.wrote = true
@@ -715,6 +723,12 @@ final class SpeechEars {
     /// sure, or else another language hears it too.
     private func settle() {
         guard !allDone, ears.indices.contains(live) else { return }
+        // Hearing it once more was cut off: what it wrote the first time is
+        // whole, and what it had now may not be.
+        let ear = ears[live]
+        if let first = ear.firstLook, ear.confidence == nil, secondLook || ear.text.count < first.heard.text.count {
+            (ear.heard, ear.sure, ear.others) = first
+        }
         if !secondLook, !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
             move(to: next)
             giveUp(after: 1800)
@@ -747,7 +761,7 @@ final class SpeechEars {
     private func hearAgain(_ i: Int) {
         secondLook = true
         let ear = ears[i]
-        ear.firstLook = (ear.heard, ear.sure)
+        ear.firstLook = (ear.heard, ear.sure, ear.others)
         ear.heard = HeardText()
         ear.sure = []
         ear.others = []
@@ -782,6 +796,21 @@ final class SpeechEars {
             self.onChange()
         }
     }
+
+    /// It wrote some words and then no more while you went on talking (seen
+    /// once in 110 recordings): it hears the turn again from the start. What
+    /// it wrote stays until there's more.
+    private func startOver(_ ear: Ear, at i: Int) {
+        ear.task?.cancel()
+        ear.firstLook = (ear.heard, ear.sure, ear.others)
+        ear.heard = HeardText()
+        ear.sure = []
+        ear.others = []
+        catchingUp = true
+        begin(i, from: 0)
+    }
+    /// Only once a turn.
+    private var stalled = false
 
     private func rescue() {
         rescued = true
