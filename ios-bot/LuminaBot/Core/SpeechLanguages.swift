@@ -616,7 +616,9 @@ final class SpeechEars {
         feed.replay(into: r, from: mark)
     }
 
+    static var log: ((String) -> Void)?
     private func took(_ got: Got, by ear: Ear, at i: Int) {
+        Self.log?("\(ear.locale) go\(ear.go) \(got.final ? "FINAL" : "part") c=\(got.confidence.map { String(format: "%.2f", $0) } ?? "-") \(got.error ?? "") | \(got.text ?? "")")
         if let t = got.text, !t.isEmpty {
             ear.heard.add(t, ended: got.ended || got.final)
             ear.misses = 0

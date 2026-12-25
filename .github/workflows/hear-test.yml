@@ -1,0 +1,48 @@
+name: Hear test
+on:
+  push:
+    branches: [claude/hear-old, claude/hear-new]
+permissions:
+  contents: write
+jobs:
+  hear:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - name: Build
+        run: |
+          xcodebuild -project ios-bot/LuminaBot.xcodeproj -target LuminaBot -configuration Debug -sdk iphonesimulator -arch "$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO SYMROOT="$PWD/build" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -n 80; exit 1; }
+      - name: Listen
+        run: |
+          APP=build/Debug-iphonesimulator/LuminaBot.app
+          ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys,re
+          d=json.load(sys.stdin)["devices"]
+          l=[(tuple(int(x) for x in re.findall(r"\d+",r.split("iOS")[-1])),v["name"],v["udid"]) for r,vs in d.items() if "iOS" in r for v in vs if v["name"].startswith("iPhone") and "Pro" in v["name"] and "Max" not in v["name"]]
+          l.sort(); print(l[-1][2]); print(l[-1],file=sys.stderr)')
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          DB="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
+          xcrun simctl privacy "$UDID" grant microphone "$ID" || true
+          sqlite3 "$DB" ".schema access" | head -30 || true
+          # the test app's own permission, in this throwaway Simulator
+          sqlite3 "$DB" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version) VALUES ('kTCCServiceSpeechRecognition','$ID',0,2,2,1);" || true
+          sqlite3 "$DB" "select service,client,auth_value from access" || true
+          mkdir -p out
+          perl -e 'alarm 2300; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$ID" -LuminaDemo YES -BotScreen hear-test -HearDir "$PWD/hear-test" > out/${{ matrix.machine }}.txt 2>&1 || true
+          head -c 6000 out/${{ matrix.machine }}.txt; echo; echo ....; tail -40 out/${{ matrix.machine }}.txt
+      - name: Keep the text
+        if: always()
+        run: |
+          cd out && git init -q -b o && git config user.name bot && git config user.email bot@users.noreply.github.com
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git add -A && git commit -qm hear
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "o:refs/heads/hear-out/${{ github.ref_name }}"
