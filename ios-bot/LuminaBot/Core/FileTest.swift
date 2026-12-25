@@ -216,22 +216,15 @@ enum FileTest {
         check("the new version is its own file, marked as updated", m.made?.first?.id != first.made?.first?.id && second.contains("Nikko") && m.made?.first?.again == true && first.made?.first?.again != true, second)
         check("the first one is still there", earlier.contains("Senso-ji"))
 
-        // PROBE
-        for f in ["official", "easy", "modern", "geometric", "bold", "rounded", "tech", "serif", "slab", "luxury", "handwritten", "calligraphy"] {
-            guard let made = try? MadeFile.make(name: "p.pdf", content: "Style: look=clean, title=\(f), font=\(f), color=blue\n\n# แผนเที่ยวเชียงใหม่\n\nผู้ใหญ่ที่นี่น้ำใจดี\n\nนี่ น้ำ ที่ ปี่ ฝั่ง ฟื้น\n\nที่นี่ นี่น้ำ น้ำแข็ง กตัญญู\n\n**ที่นี่น้ำใจดี** ค่ำ ก็ได้"), let html = made.html else { print("PROBE none", f); continue }
-            for (way, css) in [("plain", ""), ("noopt", "*{text-rendering:optimizeSpeed}"), ("spaced", "body{letter-spacing:.01px}"), ("noliga", "*{font-variant-ligatures:none;font-kerning:none}")] {
-                guard let d = await DocPDF.draw(css.isEmpty ? html : html.replacingOccurrences(of: "</head>", with: "<style>\(css)</style></head>")) else { print("PROBE undrawn", f); continue }
-                print("PROBE", f, way, (PDFDocument(data: d)?.string ?? "none").replacingOccurrences(of: "\n", with: " | "))
-                if ["handwritten", "official"].contains(f), way == "plain" || way == "noopt" { print("PROBEPDF", f, way, d.base64EncodedString()) }
-            }
-        }
-
         // How a PDF looks: asked for in words, kept, and picked by hand.
         m = await say("ทำแผนเที่ยวเป็น pdf สีชมพู ฟอนต์ลายมือ", ReplyResult(text: "ได้แล้ว\n[[file: ทริป.pdf]]\n# แผนเที่ยวเชียงใหม่\nผู้ใหญ่ที่นี่น้ำใจดี\n[[/file]]"))
         let pink = m.made?.first
         check("a look asked for in Thai", pink?.source.hasPrefix("Style: ") == true && pink?.source.contains("font=handwritten") == true && pink?.source.contains("color=pink") == true, pink?.source ?? "none")
         check("the fonts are in the app", pink?.html?.contains("font/woff2;base64,") == true)
-        let inPink = await pdfText(pink).filter { !$0.isWhitespace }
+        // Letter by letter: a space and the mark after it are one Character. Drawing
+        // "ำ" splits it in two, in every font, so it's put together again here.
+        let inPink = String(String.UnicodeScalarView(await pdfText(pink).unicodeScalars.filter { !$0.properties.isWhitespace }))
+            .replacingOccurrences(of: "\u{0E4D}\u{0E49}\u{0E32}", with: "\u{0E49}\u{0E33}", options: .literal)
         check("its words can still be read back", inPink.contains("แผนเที่ยวเชียงใหม่") && inPink.contains("ผู้ใหญ่ที่นี่น้ำใจดี") && !inPink.contains("Style"), inPink)
         m = await say("make it green", ReplyResult(text: "Sure, green it is!"))
         check("green, though the model sent no file", m.made?.first?.source.contains("color=green") == true && m.made?.first?.source.contains("font=handwritten") == true && m.made?.first?.again == true, m)
