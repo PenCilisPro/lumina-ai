@@ -27,17 +27,30 @@ async function main() {
   ]);
 }
 
+/* one failed download used to leave a voice out until the next deployment */
+async function download(url, sha) {
+  for (let tries = 1; ; tries++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("the download answered " + res.status);
+      const data = Buffer.from(await res.arrayBuffer());
+      if (crypto.createHash("sha256").update(data).digest("hex") !== sha) throw new Error("the download was damaged");
+      return data;
+    } catch (e) {
+      if (tries >= 4) throw e;
+      console.warn("Trying " + url.split("/").pop() + " again: " + e.message + (e.cause ? " (" + (e.cause.code || e.cause.message) + ")" : ""));
+      await new Promise((done) => setTimeout(done, tries * 3000));
+    }
+  }
+}
+
 async function kokoro(name, list) {
   const files = list.map((f) => Object.assign({ to: path.join(OUT, f.url.split("/").pop()) }, f));
   if (files.every((f) => fs.existsSync(f.to))) return;
   try {
     fs.mkdirSync(OUT, { recursive: true });
     for (const f of files) {
-      const res = await fetch(f.url);
-      if (!res.ok) throw new Error("the download answered " + res.status);
-      const data = Buffer.from(await res.arrayBuffer());
-      if (crypto.createHash("sha256").update(data).digest("hex") !== f.sha) throw new Error("the download was damaged");
-      fs.writeFileSync(f.to, data);
+      fs.writeFileSync(f.to, await download(f.url, f.sha));
     }
     console.log(name + " voice ready: " + (files.reduce((n, f) => n + f.size, 0) / 1e6).toFixed(0) + " MB");
   } catch (e) {
@@ -50,11 +63,7 @@ async function english() {
   if (FILES.every((f) => fs.existsSync(path.join(OUT, f)))) return;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-"));
   try {
-    const res = await fetch(URL_);
-    if (!res.ok) throw new Error("the download answered " + res.status);
-    const data = Buffer.from(await res.arrayBuffer());
-    const sha = crypto.createHash("sha256").update(data).digest("hex");
-    if (sha !== SHA) throw new Error("the download was damaged (" + sha + ")");
+    const data = await download(URL_, SHA);
     const tar = path.join(tmp, "voice.tar.bz2");
     fs.writeFileSync(tar, data);
     execFileSync("tar", ["-xjf", tar, "-C", tmp], { stdio: "inherit" });
