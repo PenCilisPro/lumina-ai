@@ -35,15 +35,15 @@ enum SelfTest {
               == "I was thinking about the weekend and maybe a trip")
         check("text that just goes on isn't doubled", heard([("Right a", false), ("Write a letter.", true), ("Write a letter to mum", false), ("Write a letter to mum.", true)]) == "Write a letter to mum.")
         check("the whole turn sent again isn't doubled", heard([("Call mum.", true), ("at six", false), ("At six.", true), ("Call mum at six.", true)]) == "Call mum at six.")
-        var two = HeardText()
-        two.add("I am writing a message to my teacher about the homework", ended: true)
-        two.close()
-        for s in ["I could not feel it because I was sick on Monday", "I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class"] { two.add(s, ended: false) }
-        check("a long second sentence doesn't push the first one out", two.text.hasPrefix("I am writing") && two.text.hasSuffix("before class"), two.text)
-        var one = HeardText()
-        one.add("I am writing a message to my teacher about the homework", ended: true)
-        one.add("I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class", ended: false)
-        check("nor when the recognizer was never started again", one.text.hasPrefix("I am writing"), one.text)
+        var longTurn = HeardText()
+        longTurn.add("I am writing a message to my teacher about the homework", ended: true)
+        longTurn.close()
+        for s in ["I could not feel it because I was sick on Monday", "I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class"] { longTurn.add(s, ended: false) }
+        check("a long second sentence doesn't push the first one out", longTurn.text.hasPrefix("I am writing") && longTurn.text.hasSuffix("before class"), longTurn.text)
+        var straightOn = HeardText()
+        straightOn.add("I am writing a message to my teacher about the homework", ended: true)
+        straightOn.add("I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class", ended: false)
+        check("nor when the recognizer was never started again", straightOn.text.hasPrefix("I am writing"), straightOn.text)
         check("Thai is kept over a pause too", heard([("พรุ่งนี้ช่วยเตือน", true), ("โทรหา", false), ("โทรหาแม่", true)]) == "พรุ่งนี้ช่วยเตือน โทรหาแม่")
         // "Hang up": the same sentences as the website's test.
         if let path = UserDefaults.standard.string(forKey: "HangUpTests"), let d = FileManager.default.contents(atPath: path),
