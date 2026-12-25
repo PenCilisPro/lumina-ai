@@ -1,0 +1,446 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testCall" "-only-testing:Check/Check/testCamera" "-only-testing:Check/Check/testCode" "-only-testing:Check/Check/testLooks"
+
+2026-12-25 21:26:34.530122+0000 Check-Runner[34940:92436] [Default] Running tests...
+2026-12-25 21:26:34.677425+0000 Check-Runner[34940:92635] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-25 21:26:34.832513+0000 Check-Runner[34940:92634] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 21:26:52.614.
+Test Suite 'Check.xctest' started at 2026-12-25 21:26:52.616.
+Test Suite 'Check' started at 2026-12-25 21:26:52.617.
+Test Case '-[Check.Check testCall]' started.
+    t =     0.01s Start Test at 2026-12-25 21:26:52.623
+    t =     1.49s Set Up
+    t =     1.51s Open com.example.luminabot
+    t =     1.51s     Launch com.example.luminabot
+    t =     2.08s         Setting up automation session
+    t =    13.92s         Wait for com.example.luminabot to idle
+    t =    37.63s Checking existence of `Button (First Match)`
+CHECK ok    the call is on
+    t =    38.01s Get all elements bound by index for: Descendants matching type TextView
+    t =    38.18s Get all elements bound by index for: Descendants matching type TextField
+    t =    38.34s Find the TextField (Element at index 0)
+    t =    38.83s Tap "Type a message" TextField
+    t =    38.83s     Wait for com.example.luminabot to idle
+    t =    39.03s     Find the "Type a message" TextField
+    t =    39.28s     Check for interrupting elements affecting "Type a message" TextField
+    t =    39.87s     Synthesize event
+    t =    40.45s     Wait for com.example.luminabot to idle
+    t =    54.33s Type 'what about dessert' into Application 'com.example.luminabot'
+    t =    54.33s     Wait for com.example.luminabot to idle
+    t =    54.35s     Find the Application 'com.example.luminabot'
+    t =    54.81s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =    55.36s     Synthesize event
+    t =    55.39s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    56.45s     Wait for com.example.luminabot to idle
+    t =    62.39s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =    63.12s Find the Button (Element at index 0)
+    t =    63.85s Tap "arrow.up" Button
+    t =    63.85s     Wait for com.example.luminabot to idle
+    t =    63.88s     Find the "arrow.up" Button
+    t =    64.36s     Check for interrupting elements affecting "arrow.up" Button
+    t =    65.01s     Synthesize event
+    t =    65.58s     Wait for com.example.luminabot to idle
+    t =    71.96s Get number of matches for: Elements matching predicate 'label CONTAINS "what about dessert"'
+    t =    72.42s Get number of matches for: Elements matching predicate 'value CONTAINS "what about dessert"'
+CHECK ok    it's in the chat
+    t =    73.31s Checking existence of `Button (First Match)`
+CHECK ok    the call goes on
+    t =    74.07s Open com.example.luminabot
+    t =    74.07s     Launch com.example.luminabot
+    t =    74.07s         Terminate com.example.luminabot:35709
+    t =    81.44s         Setting up automation session
+    t =    91.62s         Wait for com.example.luminabot to idle
+    t =   110.03s Tap Button (First Match)
+    t =   110.03s     Wait for com.example.luminabot to idle
+    t =   110.13s     Find the Button (First Match)
+    t =   112.01s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   112.76s     Synthesize event
+    t =   113.51s     Wait for com.example.luminabot to idle
+    t =   117.00s Tap Button (First Match)
+    t =   117.00s     Wait for com.example.luminabot to idle
+    t =   117.02s     Find the Button (First Match)
+    t =   118.27s         Find the Button (First Match) (retry 1)
+    t =   119.48s         Find the Button (First Match) (retry 2)
+    t =   119.73s Requesting snapshot of accessibility hierarchy for app with pid 35977
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:161: error: -[Check.Check testCall] : Failed to tap Button (First Match): No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate 'label IN {"Camera"}'`, given input App element pid: 35977
+Possibly caused by runtime issues:
+Automation type mismatch: computed Button from legacy attributes vs PopUpButton from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 14;
+    "XC_kAXXCAttributeElementBaseType" = UIResponder;
+    "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
+    "XC_kAXXCAttributeTraits" = 1108101562369;
+}
+See test report attachments for more detail.
+    t =   122.76s Tear Down
+Test Case '-[Check.Check testCall]' failed (124.485 seconds).
+Test Case '-[Check.Check testCamera]' started.
+    t =     0.00s Start Test at 2026-12-25 21:28:57.107
+    t =     0.04s Set Up
+    t =     0.04s Open com.example.luminabot
+    t =     0.04s     Launch com.example.luminabot
+    t =     0.04s         Terminate com.example.luminabot:35977
+    t =     3.41s         Setting up automation session
+    t =     9.00s         Wait for com.example.luminabot to idle
+    t =    22.38s Tap Button (First Match)
+    t =    22.38s     Wait for com.example.luminabot to idle
+    t =    22.39s     Find the Button (First Match)
+    t =    22.64s     Check for interrupting elements affecting "plus" Button
+    t =    22.96s     Synthesize event
+    t =    23.30s     Wait for com.example.luminabot to idle
+    t =    26.66s Tap Button (First Match)
+    t =    26.67s     Wait for com.example.luminabot to idle
+    t =    26.68s     Find the Button (First Match)
+    t =    26.84s     Check for interrupting elements affecting "Camera" Button
+    t =    27.02s     Synthesize event
+    t =    27.38s     Wait for com.example.luminabot to idle
+    t =    35.55s Checking existence of `"Take photo" Button`
+CHECK ok    the camera opens in the panel
+    t =    35.72s Tap "Take photo" Button
+    t =    35.73s     Wait for com.example.luminabot to idle
+    t =    35.75s     Find the "Take photo" Button
+    t =    35.97s     Check for interrupting elements affecting "Take photo" Button
+    t =    36.19s     Synthesize event
+    t =    36.59s     Wait for com.example.luminabot to idle
+    t =    36.81s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    38.26s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    38.63s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    38.92s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    a photo joins the message
+    t =    39.02s Tap "Take photo" Button
+    t =    39.02s     Wait for com.example.luminabot to idle
+    t =    39.04s     Find the "Take photo" Button
+    t =    39.30s     Check for interrupting elements affecting "Take photo" Button
+    t =    39.44s     Synthesize event
+    t =    39.98s     Wait for com.example.luminabot to idle
+    t =    44.69s Tap "Take photo" Button
+    t =    44.69s     Wait for com.example.luminabot to idle
+    t =    44.70s     Find the "Take photo" Button
+    t =    44.84s     Check for interrupting elements affecting "Take photo" Button
+    t =    44.96s     Synthesize event
+    t =    45.34s     Wait for com.example.luminabot to idle
+    t =    49.47s Tap "Take photo" Button
+    t =    49.47s     Wait for com.example.luminabot to idle
+    t =    49.48s     Find the "Take photo" Button
+    t =    49.57s     Check for interrupting elements affecting "Take photo" Button
+    t =    49.71s     Synthesize event
+    t =    50.05s     Wait for com.example.luminabot to idle
+    t =    54.16s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    54.26s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    up to four
+    t =    54.35s Find the "Take photo" Button
+CHECK ok    then the button rests
+    t =    55.29s Tap "Remove" Button
+    t =    55.29s     Wait for com.example.luminabot to idle
+    t =    55.31s     Find the "Remove" Button
+    t =    55.53s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =    55.68s     Synthesize event
+    t =    56.05s     Wait for com.example.luminabot to idle
+    t =    59.16s Find the "Take photo" Button
+    t =    59.26s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    59.34s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    removing one frees it
+    t =    59.41s Tap Button (First Match)
+    t =    59.41s     Wait for com.example.luminabot to idle
+    t =    59.42s     Find the Button (First Match)
+    t =    59.49s     Check for interrupting elements affecting "plus" Button
+    t =    59.58s     Synthesize event
+    t =    59.97s     Wait for com.example.luminabot to idle
+    t =    64.75s Checking existence of `"Take photo" Button`
+CHECK ok    + closes the panel
+    t =    64.98s Tear Down
+Test Case '-[Check.Check testCamera]' passed (66.347 seconds).
+Test Case '-[Check.Check testCode]' started.
+    t =     0.00s Start Test at 2026-12-25 21:30:03.456
+    t =     0.03s Set Up
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:182: -[Check.Check testCode] : Test skipped
+    t =     0.09s Tear Down
+Test Case '-[Check.Check testCode]' skipped (0.661 seconds).
+Test Case '-[Check.Check testLooks]' started.
+    t =     0.00s Start Test at 2026-12-25 21:30:04.118
+    t =     0.03s Set Up
+    t =     0.03s Open com.example.luminabot
+    t =     0.03s     Launch com.example.luminabot
+    t =     0.04s         Terminate com.example.luminabot:37717
+    t =     8.20s         Wait for accessibility to load
+    t =     8.32s         Setting up automation session
+    t =    11.42s         Wait for com.example.luminabot to idle
+    t =    25.10s Tap Button (First Match)
+    t =    25.10s     Wait for com.example.luminabot to idle
+    t =    25.11s     Find the Button (First Match)
+    t =    25.31s     Check for interrupting elements affecting "plus" Button
+    t =    25.52s     Synthesize event
+    t =    25.90s     Wait for com.example.luminabot to idle
+    t =    29.08s Tap Button (First Match)
+    t =    29.08s     Wait for com.example.luminabot to idle
+    t =    29.09s     Find the Button (First Match)
+    t =    29.18s     Check for interrupting elements affecting "Photos" Button
+    t =    29.32s     Synthesize event
+    t =    29.67s     Wait for com.example.luminabot to idle
+    t =    30.19s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    30.91s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.74s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    33.37s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    33.98s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    34.57s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.87s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    36.47s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    37.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    37.81s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    38.44s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.07s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.83s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    40.42s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    41.47s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    42.13s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    42.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    43.51s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    44.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    45.03s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    45.67s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    46.27s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    46.84s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    47.49s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    48.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    48.74s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    49.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    49.91s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    50.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    51.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    51.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    52.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    52.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    53.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    54.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    54.75s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    55.33s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    55.92s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    56.51s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    57.10s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    57.71s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    58.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    58.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    59.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    60.10s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    60.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    61.29s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    61.87s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    62.48s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    63.08s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    63.67s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    64.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    64.86s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    65.46s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    66.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    66.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    67.32s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    67.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    68.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    69.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    69.76s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    70.36s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    70.97s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    71.57s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    72.18s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    72.78s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    73.39s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    73.98s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    74.56s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    75.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    75.77s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    76.38s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    76.98s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    77.55s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    78.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    78.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    79.38s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    79.95s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    80.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    81.19s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    81.78s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    82.37s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    82.94s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    83.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    84.13s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    84.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    85.30s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    85.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    86.49s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    87.08s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    87.69s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    88.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    88.88s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    89.46s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    90.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    90.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    90.80s Waiting 6.0s for "OK" Button to exist
+    t =    91.83s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    91.83s         Checking existence of `"OK" Button`
+    t =    91.98s         Capturing element debug description
+    t =    92.82s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    92.82s         Checking existence of `"OK" Button`
+    t =    93.05s         Capturing element debug description
+    t =    93.87s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    93.88s         Checking existence of `"OK" Button`
+    t =    94.16s         Capturing element debug description
+    t =    94.80s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    94.80s         Checking existence of `"OK" Button`
+    t =    95.12s         Capturing element debug description
+    t =    95.87s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    95.87s         Checking existence of `"OK" Button`
+    t =    96.07s         Capturing element debug description
+    t =    96.80s     Checking existence of `"OK" Button`
+    t =    96.98s Collecting debug information to assist test failure triage
+    t =    96.98s     Requesting snapshot of accessibility hierarchy for app with pid 39089
+    t =   102.10s Tap Button (First Match)
+    t =   102.10s     Wait for com.example.luminabot to idle
+    t =   102.12s     Find the Button (First Match)
+    t =   102.18s     Check for interrupting elements affecting "plus" Button
+    t =   102.46s     Synthesize event
+    t =   102.93s     Wait for com.example.luminabot to idle
+    t =   106.01s Tap Button (First Match)
+    t =   106.01s     Wait for com.example.luminabot to idle
+    t =   106.03s     Find the Button (First Match)
+    t =   106.13s     Check for interrupting elements affecting "plus" Button
+    t =   106.26s     Synthesize event
+    t =   106.67s     Wait for com.example.luminabot to idle
+    t =   109.76s Tap Button (First Match)
+    t =   109.76s     Wait for com.example.luminabot to idle
+    t =   109.77s     Find the Button (First Match)
+    t =   109.88s     Check for interrupting elements affecting "Camera" Button
+    t =   110.02s     Synthesize event
+    t =   110.48s     Wait for com.example.luminabot to idle
+    t =   117.10s Open com.example.luminabot
+    t =   117.10s     Launch com.example.luminabot
+    t =   117.10s         Terminate com.example.luminabot:39089
+    t =   118.95s         Setting up automation session
+    t =   121.39s         Wait for com.example.luminabot to idle
+    t =   135.08s Tap Button (First Match)
+    t =   135.08s     Wait for com.example.luminabot to idle
+    t =   135.09s     Find the Button (First Match)
+    t =   135.65s     Check for interrupting elements affecting "plus" Button
+    t =   135.84s     Synthesize event
+    t =   136.19s     Wait for com.example.luminabot to idle
+    t =   140.04s Tap Button (First Match)
+    t =   140.04s     Wait for com.example.luminabot to idle
+    t =   140.04s     Find the Button (First Match)
+    t =   140.18s     Check for interrupting elements affecting "รูปภาพ" Button
+    t =   140.31s     Synthesize event
+    t =   140.69s     Wait for com.example.luminabot to idle
+    t =   140.86s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   141.61s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   142.56s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   143.15s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   143.77s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   144.40s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   145.01s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   145.59s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   146.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   146.79s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   147.41s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   148.05s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   148.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   149.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   150.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   150.77s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   151.42s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   152.05s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   152.69s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   153.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   153.88s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   154.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   155.24s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   155.85s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   156.43s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   157.02s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   158.20s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   158.86s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   159.76s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   162.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   164.83s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   166.59s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   168.30s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   170.02s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   171.86s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   173.85s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   175.93s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   178.15s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   180.16s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   181.94s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   183.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   185.79s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   187.79s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   189.46s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   191.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   193.22s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   195.35s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   197.38s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   199.30s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   201.22s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   202.72s Waiting 6.0s for "OK" Button to exist
+    t =   203.75s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   203.75s         Checking existence of `"OK" Button`
+    t =   205.56s         Capturing element debug description
+    t =   205.76s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   205.76s         Checking existence of `"OK" Button`
+    t =   207.24s         Capturing element debug description
+    t =   207.72s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   207.72s         Checking existence of `"OK" Button`
+    t =   208.97s         Capturing element debug description
+    t =   208.98s     Checking existence of `"OK" Button`
+    t =   210.88s Collecting debug information to assist test failure triage
+    t =   210.88s     Requesting snapshot of accessibility hierarchy for app with pid 40594
+    t =   219.85s Open com.example.luminabot
+    t =   219.85s     Launch com.example.luminabot
+    t =   219.85s         Terminate com.example.luminabot:40594
+    t =   221.74s         Setting up automation session
+    t =   225.33s         Wait for com.example.luminabot to idle
+    t =   237.75s Tap Button (First Match)
+    t =   237.75s     Wait for com.example.luminabot to idle
+    t =   237.76s     Find the Button (First Match)
+    t =   237.98s     Check for interrupting elements affecting "plus" Button
+    t =   238.26s     Synthesize event
+    t =   238.62s     Wait for com.example.luminabot to idle
+    t =   241.82s Tap Button (First Match)
+    t =   241.82s     Wait for com.example.luminabot to idle
+    t =   241.83s     Find the Button (First Match)
+    t =   241.98s     Check for interrupting elements affecting "Camera" Button
+    t =   242.10s     Synthesize event
+    t =   242.46s     Wait for com.example.luminabot to idle
+    t =   249.20s Open com.example.luminabot
+    t =   249.20s     Launch com.example.luminabot
+    t =   249.20s         Terminate com.example.luminabot:42422
+    t =   251.05s         Setting up automation session
+    t =   254.41s         Wait for com.example.luminabot to idle
+    t =   267.20s Tap Button (First Match)
+    t =   267.20s     Wait for com.example.luminabot to idle
+    t =   267.22s     Find the Button (First Match)
+    t =   267.38s     Check for interrupting elements affecting "plus" Button
+    t =   267.53s     Synthesize event
+    t =   267.88s     Wait for com.example.luminabot to idle
+    t =   270.98s Tap Button (First Match)
+    t =   270.99s     Wait for com.example.luminabot to idle
+    t =   270.99s     Find the Button (First Match)
+    t =   271.08s     Check for interrupting elements affecting "กล้อง" Button
+    t =   271.18s     Synthesize event
+    t =   271.52s     Wait for com.example.luminabot to idle
+    t =   278.39s Tear Down
+Test Case '-[Check.Check testLooks]' passed (279.375 seconds).
+Test Suite 'Check' failed at 2026-12-25 21:34:43.494.
+	 Executed 4 tests, with 1 test skipped and 1 failure (0 unexpected) in 470.868 (470.877) seconds
+Test Suite 'Check.xctest' failed at 2026-12-25 21:34:43.495.
+	 Executed 4 tests, with 1 test skipped and 1 failure (0 unexpected) in 470.868 (470.879) seconds
+Test Suite 'Selected tests' failed at 2026-12-25 21:34:43.497.
+	 Executed 4 tests, with 1 test skipped and 1 failure (0 unexpected) in 470.868 (470.882) seconds
+2026-12-25 21:36:22.610 xcodebuild[33082:87736] [MT] IDETestOperationsObserverDebug: 607.424 elapsed -- Testing started completed.
+2026-12-25 21:36:22.612 xcodebuild[33082:87736] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 21:36:22.612 xcodebuild[33082:87736] [MT] IDETestOperationsObserverDebug: 607.424 sec, +607.424 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_21-26-00-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
