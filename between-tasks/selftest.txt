@@ -1,0 +1,48 @@
+ok    a task with no chat isn't asked
+ok    plain to-dos get no chat from being asked
+ok    telling uses one message
+ok    the note is in both chats
+ok    it's new in the task it went to
+ok    the marker is hidden
+ok    opening the chat marks it seen
+ok    asking uses three messages, never more
+ok    the question is answered from the other chat
+ok    the answer reaches the reply
+ok    an answer can't add to the list
+ok    a reply set off by an answer can't tick things off
+ok    connected apps and web search are off after your own message's turn
+ok    only your own message can save to memory
+ok    both chats show the question and the answer
+ok    a reply after an answer can still tell
+ok    order: reply, question, reply, note
+ok    a waiting message gets its own reply, last
+ok    the reply before it doesn't see it
+ok    Stop ends it there
+ok    no repeats, two at most
+ok    a private task isn't offered
+ok    a private task tells nobody and saves no memory
+ok    its title isn't in another task's prompt
+ok    off means off
+ok    the main chat can't send notes
+ok    they show at once, before any answer
+ok    three in a row get one answer
+ok    it reads all three as one turn
+ok    two more while it writes: one more answer, in order
+ok    it's told they came meanwhile
+ok    Stop ends that reply, what you sent meanwhile is still answered
+ok    leaving the app sends it now
+ok    and only once
+ok    group: a tag in the first message counts, both are read
+ok    the slider's low is sent
+ok    the slider's medium is sent
+ok    the slider's high is sent
+ok    the slider's xhigh is sent
+ok    a call stays low
+ok    a to-do's chat follows the slider, its question to another task doesn't
+ok    everyone in a group follows it
+ok    notes survive saving
+ok    a deleted to-do's chat is gone
+ok    a name that fits two tasks is nobody
+ok    found by number or name
+SELFTEST PASS
+com.example.luminabot: 5574
