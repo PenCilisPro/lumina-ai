@@ -106,6 +106,13 @@ test("a heading stays with what it opens, and a short part stays whole", functio
   assert.match(page, /\.k,header,h2,h3,h4,h5\{break-inside:avoid\}/);
 });
 
+test("on a phone only a boxed header is padded, so a title lines up with its text", function () {
+  S.LOOKS.forEach(function (k) {
+    const narrow = D.html("pdf", "Style: look=" + k + ", color=blue\n\n# Title\n\nText").split("@media screen and (max-width:520px)").pop();
+    assert.equal(/header\{padding-left/.test(narrow), k === "bold" || k === "playful", k);
+  });
+});
+
 test("both iPhone apps carry the fonts and the writer", function () {
   const read = function (p) { return fs.readFileSync(path.join(__dirname, "..", p)); };
   ["ios/Lumina", "ios-bot/LuminaBot"].forEach(function (app) {

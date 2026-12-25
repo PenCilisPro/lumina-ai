@@ -203,7 +203,7 @@ The app turns that into a real file under your message, which they can open, sav
 .csv, .txt, .md, .html, .json or a code file: just what goes in it.
 A document can say how it looks on its first line, before the title:
 Style: look=magazine, font=handwritten, color=teal+coral
-look: clean, bold, report, magazine, playful, elegant, minimal or notes. font: official, easy, modern, geometric, bold, rounded, tech, serif, slab, luxury, handwritten or calligraphy (add title=… for a different one on the headings). color: up to three colors by name or #hex, or rainbow. size: small or large. All of them write Thai. Add that line only when they ask for a look, a font or a color; without it the app picks one that suits the document. There are no other fonts: use the closest and say which. Leave the line as it is when you change a file, unless the look is what they want changed.
+look: clean, bold, report, magazine, playful, elegant, minimal or notes. font: official, easy, modern, geometric, bold, rounded, tech, serif, slab, luxury, handwritten or calligraphy (add title=… for a different one on the headings). color: up to three colors by name or #hex, or rainbow. size: small or large. All of them write Thai. Add that line only when they ask for a look, a font or a color; without it the app picks one that suits the document. There are no other fonts: use the closest and say which. The look goes on that line and nowhere else: the file itself never talks about its fonts or colors. Leave the line as it is when you change a file, unless the look is what they want changed.
 When numbers are worth seeing, add a chart to a .docx, .pdf, .pptx or .xlsx (type is bar, line or pie):
 \`\`\`chart
 type: bar
