@@ -196,7 +196,7 @@ async function talkOnWhisper(parts, sent, extra) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "bot-core.js"), "utf8"), ctx);
   ctx.LM.whisper = { ready: () => true, use: async () => {}, rest() {}, hear: async (_, pcm) => { heard.push(pcm.length / 16); return { text: parts[Math.min(n++, parts.length - 1)], lang: "en-US", ms: 50 }; } };
   const spoken = [];
-  ctx.LM.tts = { onChange() {}, news: () => "", warm() {}, unlock() {}, voices: () => [], score: () => 0, best: () => null, line: (s) => { spoken.push(s); return { play() {}, cancel() {} }; } };
+  ctx.LM.tts = { onChange() {}, news: () => "", warm() {}, unlock() {}, voices: () => [], score: () => 0, best: () => null, pieces: (t) => [t], line: (s) => { spoken.push(s); return { play() {}, cancel() {} }; } };
   ctx.LM.ui = { toast() {} };
   const host = Object.assign({ title: "x", bot: true, mount() {}, seat: () => seat, busy: () => false, stop() {}, voice: () => ({}), hangUp: ctx.LM.botCore.hangUp, onEnd() { host.over = true; },
     send: async (t, out) => { sent.push(t); if (extra && extra.reply) for (const d of extra.reply) out.delta(d); return {}; } }, extra && extra.host);

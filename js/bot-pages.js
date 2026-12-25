@@ -208,7 +208,7 @@
         "<h3>" + te("Voices") + "</h3>" + '<div class="bp-group">' + voices + "</div>" +
         '<p class="bp-note">' + te(LM.tts.own ? "The ones marked Natural are Lumina's own and run on this computer. The first voice chat in a language downloads them once. The others come with Windows." : "These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
         "<h3>" + te("Sound") + "</h3>" + '<div class="bp-group">' + sw("callSounds", "Call sounds", p.callSounds) + sw("replySound", "Sound when a reply arrives", p.replySound) + "</div>" +
-        "<h3>" + te("Ringtone") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
+        "<h3>" + te("Alarm sound") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
           return '<button type="button" class="bp-row" data-tone="' + t.id + '" aria-pressed="' + (t.id === p.ringtone) + '"><span class="bp-label">' + te(t.name) + "</span>" + (t.id === p.ringtone ? icon("check", "bp-on") : "") + "</button>";
         }).join("") + "</div>");
     },
@@ -300,27 +300,38 @@
 
   /* b: one of yours, or null for a new one */
   function editCompanion(b, done) {
-    const d = b ? { look: b.look, face: b.face, pfp: b.pfp } : { look: Math.floor(Math.random() * C.COLORS.length), face: 0, pfp: null };
+    const d = Object.assign({ look: b ? b.look : Math.floor(Math.random() * C.COLORS.length), pfp: b ? b.pfp : null }, A.look(b || {}));
+    let tab = "body";
     const s = U.sheet({ title: b ? b.name : tr("New companion"), cls: "be-sheet", html:
       '<form><div class="be-top"><span class="be-face"></span><div class="be-photo"><button type="button" class="bot-ghost" data-photo></button><button type="button" class="bot-plain" data-nophoto>' + te("Remove photo") + '</button><input type="file" accept="image/*" hidden></div></div>' +
       '<label class="be-field"><span>' + te("Name") + '</span><input class="bf" name="name" maxlength="32" autocomplete="off" value="' + esc(b ? b.name : "") + '"></label>' +
       '<label class="be-field"><span>' + te("Vibe") + '</span><textarea class="bf" name="persona" rows="3" maxlength="400" placeholder="' + te("Who are they? How do they talk?") + '">' + esc(b ? b.persona : "") + "</textarea></label>" +
-      '<div class="be-looks"><div class="be-field"><span>' + te("Face") + '</span><div class="be-faces" role="radiogroup" aria-label="' + te("Face") + '"></div></div>' +
-      '<div class="be-field"><span>' + te("Colour") + '</span><div class="be-colors" role="radiogroup" aria-label="' + te("Colour") + '"></div></div></div>' +
+      '<div class="be-looks"><div class="be-tabs" role="tablist" aria-label="' + te("Look") + '">' + [["body", "Shape"], ["face", "Face"], ["look", "Colour"]].map(function (x) {
+        return '<button type="button" role="tab" data-tab="' + x[0] + '">' + te(x[1]) + "</button>";
+      }).join("") + '</div><div class="be-picks" role="tabpanel"></div></div>' +
       '<div class="bsheet-foot">' + (b ? '<button type="button" class="bot-plain danger" data-del>' + te("Delete") + "</button>" : "") + '<span class="grow"></span><button type="submit" class="bot-primary">' + te("Save") + "</button></div></form>" });
     const f = s.body.querySelector("form"), file = f.querySelector("input[type=file]");
-    f.querySelector(".be-colors").innerHTML = C.COLORS.map(function (g, i) {
-      return '<button type="button" role="radio" data-look="' + i + '" style="background:linear-gradient(135deg,' + g[0] + "," + g[1] + ')" aria-label="' + te("Colour {n}", { n: i + 1 }) + '"></button>';
-    }).join("");
+    /* one tab's choices, sorted into groups: faces and shapes are shown on the
+       companion as it is now, so what you see is what you get */
+    function picks() {
+      const pick = function (v, name, style, inner) { return '<button type="button" role="radio" data-' + tab + '="' + v + '" title="' + esc(name) + '" aria-label="' + esc(name) + '"' + style + ">" + inner + "</button>"; };
+      const one = {
+        body: function (id) { const x = A.SHAPES.find(function (y) { return y.id === id; }); return pick(id, tr(x.name), "", A.html({ look: d.look, face: d.face, body: id }, 56) + "<small>" + te(x.name) + "</small>"); },
+        face: function (i) { return pick(i, tr(A.FACES[i].name), "", A.html({ look: d.look, face: i, body: d.body }, 50)); },
+        look: function (i) { const c = C.COLORS[i]; return pick(i, tr("Colour {n}", { n: i + 1 }), ' style="background:' + (c[0] === c[1] ? c[0] : "linear-gradient(135deg," + c[0] + "," + c[1] + ")") + '"', ""); }
+      }[tab];
+      f.querySelector(".be-picks").innerHTML = { body: A.SHAPE_GROUPS, face: A.FACE_GROUPS, look: C.COLOR_GROUPS }[tab].map(function (g) {
+        return '<div class="be-group"><h4>' + te(g[0]) + '</h4><div class="be-' + tab + '" role="radiogroup" aria-label="' + te(g[0]) + '">' + g[1].map(one).join("") + "</div></div>";
+      }).join("");
+    }
     function paint(all) {
       f.querySelector(".be-face").innerHTML = A.html(d, 112, { live: true });
       f.querySelector(".be-looks").hidden = !!d.pfp;
       f.querySelector("[data-photo]").textContent = tr(d.pfp ? "Change photo" : "Use a photo");
       f.querySelector("[data-nophoto]").hidden = !d.pfp;
-      if (all) f.querySelector(".be-faces").innerHTML = A.FACES.map(function (x, i) {
-        return '<button type="button" role="radio" data-face="' + i + '" title="' + te(x[0]) + '" aria-label="' + te(x[0]) + '">' + A.html({ look: d.look, face: i }, 40) + "</button>";
-      }).join("");
-      f.querySelectorAll("[data-look],[data-face]").forEach(function (x) { x.setAttribute("aria-checked", String(+(x.dataset.look || x.dataset.face) === (x.dataset.look ? d.look : d.face))); });
+      if (all) picks();
+      f.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", String(x.dataset.tab === tab)); });
+      f.querySelectorAll(".be-picks [role=radio]").forEach(function (x) { x.setAttribute("aria-checked", String(x.dataset[tab] === String(d[tab]))); });
       f.querySelector("[type=submit]").disabled = !f.name.value.trim();
       A.paint(f);
     }
@@ -328,10 +339,12 @@
     f.addEventListener("click", function (e) {
       const x = e.target.closest("button");
       if (!x) return;
-      if (x.dataset.look) { d.look = +x.dataset.look; paint(true); }
+      if (x.dataset.tab) { tab = x.dataset.tab; paint(true); }
+      else if (x.dataset.body) { d.body = x.dataset.body; paint(); }
+      else if (x.dataset.look) { d.look = +x.dataset.look; paint(); }
       else if (x.dataset.face) { d.face = +x.dataset.face; paint(); }
       else if ("photo" in x.dataset) { file.value = ""; file.click(); }
-      else if ("nophoto" in x.dataset) { d.pfp = null; paint(); }
+      else if ("nophoto" in x.dataset) { d.pfp = null; paint(true); }
       else if ("del" in x.dataset) LM.bot.remove(b).then(function (gone) { if (gone) s.close(); });
     });
     file.addEventListener("change", function () {

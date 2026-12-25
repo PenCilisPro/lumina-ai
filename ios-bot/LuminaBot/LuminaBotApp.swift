@@ -31,6 +31,8 @@ struct LuminaBotApp: App {
             Group {
                 if DemoMode.screen == "live-activity" {
                     LumiIslandPreview()
+                } else if DemoMode.screen.hasPrefix("looks-") {
+                    LooksCheck()
                 } else if auth.isSignedIn {
                     RootView()
                 } else {

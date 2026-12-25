@@ -588,6 +588,7 @@
     for (let i = 0; i < 60 && host.busy(); i++) await new Promise(function (r) { setTimeout(r, 50); });
     if (!call.on || turn !== call.turn) return;
     call.queue = [];
+    call.lead = {};
     call.streamDone = false;
     let spoken = "";
     const chunker = Chunker(function (s) { spoken += (spoken ? " " : "") + s; say(s); },
@@ -629,7 +630,9 @@
     const lang = langOf(s, call.lang), p = prefs();
     const how = host.voice ? host.voice(who, lang) : { voice: pickVoice(lang, p), rate: +p.speed || 1 };
     /* from here on the sentence is being made, even while another one plays */
-    call.queue.push({ text: s, who: who, line: LM.tts.line(s, Object.assign({ lang: lang }, how)) });
+    LM.tts.pieces(s, Object.assign({ lang: lang }, how), call.lead).forEach(function (one) {
+      call.queue.push({ text: one, who: who, line: LM.tts.line(one, Object.assign({ lang: lang }, how)) });
+    });
     if (!call.speakingNow) speakNext();
   }
   function speakNext() {
@@ -971,8 +974,10 @@
     LM.tts.warm(callLangs());
     call.bargeIn = bargeWanted(p);
     voiceNews();
-    if (host.tone) host.tone(true);
     cancelAnimationFrame(raf); animate();
+    /* one sound says you're through; the mic counts from after it */
+    const ms = host.tone ? host.tone(true) : LM.botSound ? LM.botSound.call(true) : 0;
+    if (ms) { await new Promise(function (r) { setTimeout(r, ms); }); if (!call.on) return; }
     listen();
   }
 

@@ -45,6 +45,18 @@ function serve() {
     const lib = /^\/lib\/transformers\/([\w.-]+\.m?js)$/.exec(rel);
     if (lib) {
       const from = /const TRANSFORMERS = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "desktop", "main.js"), "utf8"))[1];
+/* the microphone plays its file over and over: without silence after it,
+   a turn never ends */
+function withPause(file, seconds) {
+  const b = fs.readFileSync(file), at = b.indexOf("data"), rate = b.readUInt32LE(28);
+  const more = Buffer.alloc(rate * seconds), size = Math.min(b.readUInt32LE(at + 4), b.length - at - 8);
+  const out = Buffer.concat([b.subarray(0, at + 8 + size), more]);
+  out.writeUInt32LE(size + more.length, at + 4);
+  out.writeUInt32LE(out.length - 8, 4);
+  const to = path.join(OUT, "speech-and-a-pause.wav");
+  fs.writeFileSync(to, out);
+  return to;
+}
       fetch(from + lib[1]).then(async function (r) {
         res.writeHead(r.ok ? 200 : 502, { "Content-Type": "text/javascript" });
         res.end(r.ok ? Buffer.from(await r.arrayBuffer()) : "");
@@ -513,7 +525,7 @@ async function desktopWhisper(base) {
   if (!WAV) { check("whisper: skipped (no wav given)", true); return; }
   const browser = await chromium.launch({
     channel: process.env.CHROME_PATH ? undefined : process.env.CHROME_CHANNEL || "chrome", executablePath: process.env.CHROME_PATH || undefined,
-    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + WAV, "--autoplay-policy=no-user-gesture-required"]
+    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + withPause(WAV, 6), "--autoplay-policy=no-user-gesture-required"]
   });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: "dark", permissions: ["microphone"] });

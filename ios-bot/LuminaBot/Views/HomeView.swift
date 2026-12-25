@@ -35,7 +35,8 @@ struct HomeView: View {
     /// only when asked, not when SwiftUI redraws the bar.
     @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
-    @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
+    @State private var showCompanions = ["companions", "group-edit"].contains(DemoMode.screen)
+        || DemoMode.screen.hasPrefix("companion-")
     @State private var cheer = false
     /// The message held down, with its menu open.
     @State private var selected: BotMessage? = nil
@@ -109,7 +110,10 @@ struct HomeView: View {
     private var companion: Companion { companions.active }
     /// A group chat, when one is picked instead of a single companion.
     private var group: BotGroup? { companions.activeGroup }
-    private var members: [Companion] { group.map { companions.members(of: $0) } ?? [] }
+    private var members: [Companion] {
+        guard let group else { return [] }
+        return companions.members(of: group)
+    }
     private var threadID: String { group?.id ?? companion.id }
     private var messages: [BotMessage] { chat.messages(threadID) }
     private var title: String { group?.name ?? companion.name }

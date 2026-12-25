@@ -191,7 +191,7 @@ enum SpeechLanguages {
                 r.processString(o.text)
                 if r.dominantLanguage?.rawValue == String(o.locale.prefix(2)) { s += 0.06 }
             }
-            if o.locale.prefix(2) == preferred.prefix(2) { s += 0.04 }
+            if o.locale.prefix(2) == preferred.prefix(2) { s += 0.12 }
             return s
         }
         let best = options.max { score($0) < score($1) }!
@@ -284,6 +284,9 @@ struct HeardText {
     /// The recognizer marked `now` as finished, so the next words are new
     /// ones unless they clearly go on from it.
     private var ended = false
+    /// So many of `kept` came from a recognizer that was started again since;
+    /// it can't send those words a second time.
+    private var sealed = 0
 
     var text: String { (kept + [now]).filter { !$0.isEmpty }.joined(separator: " ") }
 
@@ -293,10 +296,11 @@ struct HeardText {
         let a = Self.letters(now), b = Self.letters(t)
         // The whole turn again, the way a recognizer that never starts over
         // writes it.
-        if !kept.isEmpty {
-            let all = Self.letters(text)
-            if b.count * 10 >= all.count * 7, Self.overlap(all, b) >= 0.6 {
-                kept = []
+        if kept.count > sealed {
+            let all = Self.letters((kept[sealed...] + [now]).joined(separator: " ")), start = min(24, all.count)
+            if b.count * 10 >= all.count * 7, Self.overlap(all, b) >= 0.6,
+               Self.overlap(Array(all.prefix(start)), Array(b.prefix(start + 6))) >= 0.6 {
+                kept.removeSubrange(sealed...)
                 now = t
                 ended = end
                 return
@@ -311,6 +315,7 @@ struct HeardText {
     /// The recognizer stopped; whatever comes next is new.
     mutating func close() {
         if !now.isEmpty { kept.append(now) }
+        sealed = kept.count
         now = ""
         ended = false
     }
@@ -579,7 +584,12 @@ final class SpeechEars {
     }
 
     private var untried: Int? { feed.whole ? ears.firstIndex { !$0.tried } : nil }
-    private func isSure(_ ear: Ear) -> Bool { !ear.text.isEmpty && (ear.confidence ?? 0) >= Self.sureEnough }
+    /// A word or two sounds like something in any language, so it has to be
+    /// surer ("yeah" is แย่อ่ะ to the Thai recognizer, at 0.67).
+    private func isSure(_ ear: Ear) -> Bool {
+        let letters = ear.text.filter(\.isLetter).count
+        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : Self.sureEnough)
+    }
 
     /// Hands the turn, from its start, to another language.
     private func move(to i: Int) {

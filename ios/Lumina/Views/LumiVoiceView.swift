@@ -7,7 +7,7 @@ import SwiftUI
 struct LumiVoiceView: View {
     @Environment(AuthService.self) private var auth
 
-    /// The saved picks: a phone voice's identifier or "lumina:F1".
+    /// The saved picks: a phone voice's identifier or "lumina:af_heart".
     @State private var english = LumiCall.chosenVoice("en")
     @State private var thai = LumiCall.chosenVoice("th")
     @State private var phoneEnglish: [AVSpeechSynthesisVoice] = []

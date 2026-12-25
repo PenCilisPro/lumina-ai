@@ -38,3 +38,10 @@ test("the message box in both iPhone apps is translated", function () {
   assert.equal(Object.keys(strings("ios/Lumina/Localizable.xcstrings")[box[1]].localizations).length, 16);
   assert.ok(strings("ios-bot/LuminaBot/Localizable.xcstrings")["Message %@"].localizations.th);
 });
+
+test("calls end and sound the same in both iPhone apps", function () {
+  for (const f of ["HangUp", "CallSound", "CloudVoice"]) assert.equal(read("ios/Lumina/Core/" + f + ".swift"), read("ios-bot/LuminaBot/Core/" + f + ".swift"), f);
+  const notes = (s) => (s.match(/[\d.]+/g) || []).map(Number).join();
+  const swift = /let notes[^=]*= \[([\s\S]*?)\n    \]/.exec(read("ios/Lumina/Core/CallSound.swift"))[1];
+  assert.equal(notes(swift), notes(/const PICKUP = .*notes: (.*) \};/.exec(read("js/bot-sound.js"))[1]));
+});

@@ -19,11 +19,14 @@ enum CloudVoice {
 
     /// The same ones as js/tts.js, best first.
     static let english: [Voice] = [
-        Voice(id: "F1", name: "Mia"), Voice(id: "F2", name: "Ivy"), Voice(id: "M1", name: "Leo"),
-        Voice(id: "M3", name: "Theo"), Voice(id: "F3", name: "Ruby"), Voice(id: "M2", name: "Max"),
-        Voice(id: "M4", name: "Finn"), Voice(id: "M5", name: "Kai"), Voice(id: "F5", name: "Nora"),
-        Voice(id: "F4", name: "June"),
+        Voice(id: "af_heart", name: "Mia"), Voice(id: "af_bella", name: "Ivy"), Voice(id: "am_michael", name: "Leo"),
+        Voice(id: "am_fenrir", name: "Theo"), Voice(id: "bf_emma", name: "Ruby"), Voice(id: "am_puck", name: "Max"),
+        Voice(id: "bm_george", name: "Finn"), Voice(id: "af_sarah", name: "Nora"), Voice(id: "af_aoede", name: "June"),
     ]
+    /// What a voice picked before Dec 25 2026 is now: the same name, in the
+    /// newer voices.
+    private static let renamed = ["F1": "af_heart", "F2": "af_bella", "M1": "am_michael", "M3": "am_fenrir", "F3": "bf_emma",
+                                  "M2": "am_puck", "M4": "bm_george", "F5": "af_sarah", "F4": "af_aoede", "M5": "am_puck"]
     static let thai: [Voice] = [
         Voice(id: "mali", name: "Mali", lang: "th"), Voice(id: "fah", name: "Fah", lang: "th"),
         Voice(id: "tawan", name: "Tawan", lang: "th"), Voice(id: "nont", name: "Nont", lang: "th"),
@@ -31,9 +34,15 @@ enum CloudVoice {
     ]
     static func all(_ lang: String) -> [Voice] { lang == "th" ? thai : lang == "en" ? english : [] }
 
-    /// How one of these is saved as a picked voice: "lumina:F1".
+    /// How one of these is saved as a picked voice: "lumina:af_heart".
     static let prefix = "lumina:"
     static func key(_ v: Voice) -> String { prefix + v.id }
+
+    /// A saved choice, with an older voice's name brought up to date.
+    static func current(_ choice: String?) -> String? {
+        guard let choice, choice.hasPrefix(prefix), let now = renamed[String(choice.dropFirst(prefix.count))] else { return choice }
+        return prefix + now
+    }
 
     /// The natural voice for a saved choice, or nil when a phone voice was
     /// picked. With nothing picked, each companion (`index`) gets its own; in
@@ -41,7 +50,7 @@ enum CloudVoice {
     static func voice(choice: String?, index: Int, lang: String = "en") -> Voice? {
         let list = all(lang)
         guard !list.isEmpty else { return nil }
-        if let choice { return list.first { key($0) == choice } }
+        if let choice { return list.first { key($0) == current(choice) } }
         if lang == "th", phoneHasGoodThai { return nil }
         return list[abs(index) % list.count]
     }
@@ -70,13 +79,15 @@ enum CloudVoice {
     /// phone reads for a minute, so you don't wait for it line after line.
     @MainActor static var resting: [String: Date] = [:]
 
-    /// The server takes about 300 characters at a time. The first sentence
-    /// goes alone, so the voice starts sooner; the rest go as many whole
-    /// sentences as fit. Thai takes longer to make, so it goes in shorter
-    /// pieces, cut at its spaces, or between words where there's none, and
-    /// the first one shorter still.
+    /// The server makes speech only somewhat faster than it's said, so a long
+    /// piece right after a short one would leave a silence. English is cut at
+    /// its sentences and commas into pieces that are ready by the time what's
+    /// before them has been said (js/tts.js does the same). Thai goes in short
+    /// pieces; it's written without spaces, so it's cut at the ones it has, or
+    /// else between words.
     static func pieces(_ text: String, lang: String = "en") -> [String] {
-        let limit = lang == "th" ? 90 : 300
+        guard lang == "th" else { return english(text) }
+        let limit = 90
         var sentences: [String] = []
         text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { s, _, _, _ in
             let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -84,7 +95,7 @@ enum CloudVoice {
         }
         // A sentence longer than the limit is cut between words.
         var parts: [String] = []
-        func room() -> Int { lang == "th" && parts.isEmpty ? 45 : limit }
+        func room() -> Int { parts.isEmpty ? 45 : limit }
         for s in sentences {
             var line = ""
             for word in s.split(whereSeparator: \.isWhitespace) {
@@ -112,6 +123,40 @@ enum CloudVoice {
         return out
     }
 
+    private static func english(_ text: String) -> [String] {
+        // At a full stop or a comma with a space after it, or a new line.
+        var clauses: [String] = [], word = "", ends = false
+        for c in text {
+            if c.isWhitespace, ends || c.isNewline {
+                clauses.append(word)
+                word = ""
+            } else {
+                word.append(c)
+            }
+            if !c.isWhitespace { ends = ".!?,;:…".contains(c) || (ends && "\"'”’)".contains(c)) }
+        }
+        clauses.append(word)
+        var out: [String] = [], now = "", made = 0.0, play = 0.0
+        func add(_ s: String) {
+            let long = Double(s.count) / 16
+            made += 0.7 * long
+            play = max(play, made) + long
+            out.append(s)
+        }
+        for clause in clauses {
+            // One without a comma for very long is cut between words.
+            for c in cut(clause.trimmingCharacters(in: .whitespaces), 200) where !c.isEmpty {
+                let one = c.trimmingCharacters(in: .whitespaces)
+                let room = play == 0 ? 55 : max(40, min(110, Int((play - made) * 16 / 0.7)))
+                let both = now.isEmpty ? one : now + " " + one
+                // A word or two isn't left alone.
+                if now.count >= 12, one.count >= 12, both.count > room { add(now); now = one } else { now = both }
+            }
+        }
+        if !now.isEmpty { add(now) }
+        return out
+    }
+
     /// A stretch with no spaces that's too long on its own (Thai is written
     /// without them), in pieces that end at a word.
     private static func cut(_ s: String, _ limit: Int) -> [String] {
@@ -134,7 +179,7 @@ enum CloudVoice {
     /// A talk is starting: wakes the server's voices, so the first line
     /// doesn't wait for them to load.
     static func warm(_ langs: [String]) {
-        let want = ["en", "th"].filter { langs.contains($0) }
+        let want = ["en", "th"].filter { langs.contains($0) }.map { $0 == "en" ? "en2" : $0 }
         guard !want.isEmpty else { return }
         Task.detached(priority: .utility) {
             _ = try? await LuminaAPI.request("GET", "api/speak", query: ["warm": want.joined(separator: ",")],
@@ -146,7 +191,7 @@ enum CloudVoice {
     static func audio(_ text: String, voice: Voice, speed: Double, token: String) async throws -> Data {
         try await LuminaAPI.request("POST", "api/speak",
                                     body: ["text": text, "voice": voice.id, "speed": speed],
-                                    token: token, timeout: voice.lang == "th" ? 9 : 5)
+                                    token: token, timeout: 14 + Double(text.count) * 0.07)
     }
 }
 
@@ -175,11 +220,13 @@ final class CloudSpeaker: NSObject {
             }
         }
         work = Task { [weak self] in
-            var next: Task<Data?, Never>? = pieces.isEmpty ? nil : fetch(0)
+            var coming: [Task<Data?, Never>] = []
+            defer { coming.forEach { $0.cancel() } }
             for i in pieces.indices {
-                let data = await next?.value
+                // The next three are asked for early, so the server never waits.
+                while coming.count < pieces.count, coming.count <= i + 3 { coming.append(fetch(coming.count)) }
+                let data = await coming[i].value
                 if Task.isCancelled { return }
-                next = i + 1 < pieces.count ? fetch(i + 1) : nil
                 var played = false
                 if let data, let self { played = await self.play(data, volume: volume) }
                 if Task.isCancelled { return }

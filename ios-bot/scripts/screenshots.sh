@@ -5,6 +5,23 @@
 # Used by .github/workflows/ios-bot-screenshots.yml; runs on any Mac with Xcode.
 set -euo pipefail
 
+# When the checks stop early: what the app's crash report says.
+crashed() {
+  sleep 8
+  for f in $(ls -t "$HOME"/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -2); do
+    echo "CRASH REPORT $f"
+    python3 - "$f" <<'PY' || head -c 3000 "$f"
+import json, sys
+d = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
+print(d.get("procName"), d.get("exception"), d.get("termination"), d.get("asi"))
+t = next((t for t in d.get("threads", []) if t.get("triggered")), {})
+images = d.get("usedImages", [])
+for f in t.get("frames", [])[:30]:
+    print("  ", images[f["imageIndex"]].get("name"), f.get("symbol"), f.get("sourceFile", ""), f.get("sourceLine", ""))
+PY
+  done
+}
+
 APP="$1"
 OUT="$2"
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
@@ -74,7 +91,7 @@ phone_tools() {
     mv "$OUT/phone-live-contact-light.png" "$out/phone-denied-$lang.png"
   done
   mv "$OUT"/phone-*.png "$out/"
-  grep -q "SELFTEST PASS" "$out/selftest.txt"
+  grep -q "SELFTEST PASS" "$out/selftest.txt" || { crashed; exit 1; }
 }
 
 # The real things behind those cards, only when asked for (ONLY="phone-live"):
@@ -112,7 +129,7 @@ phone_live() {
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
-      case "$screen" in *selftest|phone-tools|phone-live) ;; *) shot "$theme" "$screen" ;; esac
+      case "$screen" in *selftest|phone-tools|phone-live) ;; *-thai) shot "$theme" "$screen" -AppleLanguages "(th)" -AppleLocale th_TH ;; *) shot "$theme" "$screen" ;; esac
     done
   done
   # and the checks, when they're named too: ONLY="attach task-selftest"
@@ -120,7 +137,7 @@ if [ -n "${ONLY:-}" ]; then
     case "$screen" in phone-tools) phone_tools; continue ;; phone-live) phone_live; continue ;; *selftest) ;; *) continue ;; esac
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/$screen.txt" || true
-    grep -q "SELFTEST PASS" "$OUT/$screen.txt"
+    grep -q "SELFTEST PASS" "$OUT/$screen.txt" || { crashed; exit 1; }
   done
   exit 0
 fi
@@ -146,7 +163,7 @@ mkdir -p "$OUT/between-tasks"
 # so the checks would never run and this would wait forever.
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen task-selftest | tee "$OUT/between-tasks/selftest.txt" || true
-grep -q "SELFTEST PASS" "$OUT/between-tasks/selftest.txt"
+grep -q "SELFTEST PASS" "$OUT/between-tasks/selftest.txt" || { crashed; exit 1; }
 for theme in midnight light; do
   for screen in task-list task-new task-pack task-trip task-edit task-shared; do
     shot "$theme" "$screen"
@@ -162,7 +179,7 @@ phone_tools
 mkdir -p "$OUT/files"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen file-selftest | tee "$OUT/files/selftest.txt" || true
-grep -q "SELFTEST PASS" "$OUT/files/selftest.txt"
+grep -q "SELFTEST PASS" "$OUT/files/selftest.txt" || { crashed; exit 1; }
 for theme in midnight light; do
   for screen in files files-thai files-office file-writing file-open file-open-thai file-open-docx-thai file-open-xlsx file-open-pptx file-open-csv-thai file-open-html; do
     shot "$theme" "$screen"
@@ -174,7 +191,7 @@ done
 mkdir -p "$OUT/work"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen work-selftest | tee "$OUT/work/selftest.txt" || true
-grep -q "SELFTEST PASS" "$OUT/work/selftest.txt"
+grep -q "SELFTEST PASS" "$OUT/work/selftest.txt" || { crashed; exit 1; }
 for theme in midnight light; do
   for screen in work-ask work-delete work-done-thai work-setup; do
     shot "$theme" "$screen"
@@ -187,7 +204,7 @@ done
 mkdir -p "$OUT/small-features"
 xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/small-features/selftest.txt" || true
-grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
+grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt" || { crashed; exit 1; }
 for theme in midnight light; do
   for screen in lock settings-lock settings-look search search-jump message-actions message-actions-mine edit-message; do
     shot "$theme" "$screen"
@@ -218,10 +235,10 @@ for theme in midnight light; do
   shot "$theme" meet-lumi
 done
 
-for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-look settings settings-device settings-bottom signin; do
+for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-shape companion-look companion-colour settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done
-for screen in home chat message-actions emoji-picker group device companion-look attach connectors models call tasks settings settings-device settings-bottom; do
+for screen in home chat message-actions emoji-picker group device companion-shape companion-look companion-colour attach connectors models call tasks settings settings-device settings-bottom; do
   shot light "$screen"
 done
 for screen in chat; do

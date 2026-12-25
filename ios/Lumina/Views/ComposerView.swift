@@ -76,10 +76,18 @@ struct ComposerView: View {
     private var menuHeight: CGFloat {
         switch menuPage {
         case .main:
-            let rows = 1 + (hasCamera ? 3 : 2) + (toolsShown ? 3 : 1)
-            return CGFloat(rows * 48 + 2 * 13 + 16)
-        case .model: return 48 + 13 + 16 + min(CGFloat(menuModels.count + 1) * 48.5, Self.pageMax)
-        case .skills: return 48 + 13 + 16 + min(CGFloat(skillChoices.count + 1) * 48.5, Self.pageMax)
+            let attach: Int = hasCamera ? 3 : 2
+            let tools: Int = toolsShown ? 3 : 1
+            let rows: Int = 1 + attach + tools
+            // 42: two dividers of 13 and 16 of padding.
+            return CGFloat(rows * 48 + 42)
+        // 77: the back row (48), its divider (13) and the padding (16).
+        case .model:
+            let list: CGFloat = CGFloat(menuModels.count + 1) * 48.5
+            return 77 + min(list, Self.pageMax)
+        case .skills:
+            let list: CGFloat = CGFloat(skillChoices.count + 1) * 48.5
+            return 77 + min(list, Self.pageMax)
         }
     }
 

@@ -455,13 +455,21 @@ async function run(el) {
   await p.click('.bmenu-item:has-text("New companion")');
   await p.fill(".bsheet [name=name]", "Mochi");
   await p.fill(".bsheet [name=persona]", "A sleepy cat who gives surprisingly good advice.");
-  await p.click('[data-face="3"]');
-  await p.click('[data-look="15"]');
+  await p.click('[data-body="cat"]');
   await sleep(200);
   await shot("companion-edit");
+  await p.click('[data-tab="face"]');
+  await p.click('[data-face="40"]');
+  await sleep(200);
+  await shot("companion-edit-face");
+  await p.click('[data-tab="look"]');
+  await p.click('[data-look="30"]');
+  await sleep(200);
+  await shot("companion-edit-colour");
   await p.click(".bsheet [type=submit]");
   await sleep(300);
-  check("Your companion opens with its own look", (await p.textContent("#bot-name")) === "Mochi");
+  check("Your companion opens with its own look", (await p.textContent("#bot-name")) === "Mochi" && (await p.$eval("#bot-head-avatar canvas", function (x) { return x.dataset.bav; })).indexOf("30,40,") === 0 &&
+    await p.evaluate(function () { const m = LM.botStore.data.bots.find(function (b) { return b.name === "Mochi"; }); return m.body === "cat" && m.face === 40 && m.look === 30; }));
   await shot("own-companion");
 
   /* ---- on time ---- */

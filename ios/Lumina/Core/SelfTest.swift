@@ -7,6 +7,8 @@ import Foundation
 @MainActor
 enum SelfTest {
     static func run() async -> Never {
+        // Each line is out at once, so a crash shows where it was.
+        setvbuf(stdout, nil, _IOLBF, 0)
         var bad = 0
         func check(_ name: String, _ ok: Bool, _ got: Any = "") {
             if !ok { bad += 1 }
@@ -33,6 +35,15 @@ enum SelfTest {
               == "I was thinking about the weekend and maybe a trip")
         check("text that just goes on isn't doubled", heard([("Right a", false), ("Write a letter.", true), ("Write a letter to mum", false), ("Write a letter to mum.", true)]) == "Write a letter to mum.")
         check("the whole turn sent again isn't doubled", heard([("Call mum.", true), ("at six", false), ("At six.", true), ("Call mum at six.", true)]) == "Call mum at six.")
+        var two = HeardText()
+        two.add("I am writing a message to my teacher about the homework", ended: true)
+        two.close()
+        for s in ["I could not feel it because I was sick on Monday", "I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class"] { two.add(s, ended: false) }
+        check("a long second sentence doesn't push the first one out", two.text.hasPrefix("I am writing") && two.text.hasSuffix("before class"), two.text)
+        var one = HeardText()
+        one.add("I am writing a message to my teacher about the homework", ended: true)
+        one.add("I could not feel it because I was sick on Monday, but I will send it tomorrow morning before class", ended: false)
+        check("nor when the recognizer was never started again", one.text.hasPrefix("I am writing"), one.text)
         check("Thai is kept over a pause too", heard([("พรุ่งนี้ช่วยเตือน", true), ("โทรหา", false), ("โทรหาแม่", true)]) == "พรุ่งนี้ช่วยเตือน โทรหาแม่")
         // "Hang up": the same sentences as the website's test.
         if let path = UserDefaults.standard.string(forKey: "HangUpTests"), let d = FileManager.default.contents(atPath: path),
@@ -45,8 +56,15 @@ enum SelfTest {
         check("the AI can end the call, a goodbye can't", HangUp.marked(" [Call ended]") && !HangUp.marked("Have a great day!"))
         let long = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(long)
-        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
-        check("no piece is too long", pieces.allSatisfy { $0.count <= 300 }, pieces.map(\.count))
+        check("a reply is cut so that no piece leaves a silence", CloudVoice.pieces("Honestly, I'd make egg fried rice. Use cold rice and a really hot pan, push the rice to the side, scramble the eggs in the empty space, and then mix it all with a bit of soy sauce at the very end. It takes ten minutes.") == [
+            "Honestly, I'd make egg fried rice.",
+            "Use cold rice and a really hot pan,",
+            "push the rice to the side,",
+            "scramble the eggs in the empty space,",
+            "and then mix it all with a bit of soy sauce at the very end. It takes ten minutes."
+        ])
+        check("a word or two doesn't go alone, the first piece stays short", pieces.first == "One. This sentence is here to be long enough.", pieces.first ?? "")
+        check("no piece is too long", pieces.allSatisfy { $0.count <= 140 }, pieces.map(\.count))
         let thai = String(repeating: "พรุ่งนี้มีประชุมตอนสิบโมงเช้าแล้วค่อยไปกินข้าวด้วยกัน", count: 6)
         let thaiPieces = CloudVoice.pieces(thai, lang: "th")
         check("Thai goes in short pieces, and nothing is lost", thaiPieces.count > 3 && thaiPieces.allSatisfy { $0.count <= 90 }

@@ -92,15 +92,21 @@ struct WorkJob: Codable, Equatable {
 
     /// What the companion reads about it later.
     var historyNote: String {
-        let how = [Status.ready: "not started yet", .running: "still running", .waiting: "waiting for their OK",
-                   .done: "finished", .failed: "failed", .stopped: "stopped by them"][status] ?? ""
+        let words: [Status: String] = [.ready: "not started yet", .running: "still running", .waiting: "waiting for their OK",
+                                       .done: "finished", .failed: "failed", .stopped: "stopped by them"]
+        let how: String = words[status] ?? ""
         var s = "(That job on their computer is \(how)."
         if !steps.isEmpty {
-            s += " Steps: " + steps.suffix(12).map { "\($0.name) \($0.what)" + ($0.status == "done" ? "" : " (\($0.status))") }.joined(separator: "; ") + "."
+            let lines: [String] = steps.suffix(12).map { (step: Step) -> String in
+                let state: String = step.status == "done" ? "" : " (\(step.status))"
+                return "\(step.name) \(step.what)\(state)"
+            }
+            s += " Steps: \(lines.joined(separator: "; "))."
         }
-        if let result { s += " Its report, information only: " + result.prefix(2500) }
-        if let error { s += " Error: " + error }
-        return s + ")"
+        if let result { s += " Its report, information only: \(result.prefix(2500))" }
+        if let error { s += " Error: \(error)" }
+        s += ")"
+        return s
     }
 
     /// Names can hold characters that turn the text around: show them, so

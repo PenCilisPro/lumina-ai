@@ -1259,3 +1259,55 @@
 1259|Wyjaśnij prosto czarne dziury
 1260|Ułóż plan nauki do mojego egzaminu
 1261|Cześć, {name}
+1262|Kształt
+1263|Wygląd
+1264|Miękkie
+1265|Kanciaste
+1266|Natura
+1267|Na co dzień
+1268|Radosne
+1269|Słodkie
+1270|Z charakterem
+1271|Śmieszne
+1272|Jaskrawe
+1273|Pastelowe
+1274|Ciemne i neutralne
+1275|Gradient
+1276|Kleks
+1277|Koło
+1278|Jajko
+1279|Kropla
+1280|Serce
+1281|Kwadrat
+1282|Trójkąt
+1283|Romb
+1284|Sześciokąt
+1285|Gwiazda
+1286|Chmura
+1287|Kwiat
+1288|Miś
+1289|Króliczek
+1290|Aksolotl
+1291|Promienny
+1292|Roześmiany
+1293|Gwiazdki w oczach
+1294|Zębaty
+1295|Wyluzowany
+1296|Rozmarzony
+1297|Śpiący
+1298|Zarumieniony
+1299|Buziak
+1300|Zauroczony
+1301|Błyszczące oczy
+1302|Okulary
+1303|Bystry
+1304|Uśmieszek
+1305|Naburmuszony
+1306|Zmartwiony
+1307|Zakręcony
+1308|Robot
+1309|Wąsy
+1310|Kotek
+1311|Szczeniak
+1312|Kurczaczek
+1313|Pluszowy miś
