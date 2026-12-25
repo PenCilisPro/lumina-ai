@@ -629,7 +629,7 @@ final class VoiceCall: NSObject {
     /// Picked voices, saved as "companion|language" to voice identifier.
     static let chosenKey = "set.voices"
     static func chosenVoice(for who: String, language lang: String) -> String? {
-        (UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String])?[who + "|" + lang]
+        CloudVoice.current((UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String])?[who + "|" + lang])
     }
     static func choose(_ id: String?, for who: String, language lang: String) {
         var all = (UserDefaults.standard.dictionary(forKey: chosenKey) as? [String: String]) ?? [:]

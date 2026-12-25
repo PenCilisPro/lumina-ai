@@ -31,12 +31,14 @@
     ["th-TH", "nont", "Lumina Nont"], ["th-TH", "som", "Lumina Som"]
   ].map(function (v, i) { return { own: true, rank: i, id: v[1], lang: v[0], name: v[2] + " (Natural)", voiceURI: "lumina:" + v[1], localService: true, default: false }; });
   const CLOUD = [
-    ["F1", "Mia"], ["F2", "Ivy"], ["M1", "Leo"], ["M3", "Theo"], ["F3", "Ruby"],
-    ["M2", "Max"], ["M4", "Finn"], ["M5", "Kai"], ["F5", "Nora"], ["F4", "June"],
+    ["af_heart", "Mia"], ["af_bella", "Ivy"], ["am_michael", "Leo"], ["am_fenrir", "Theo"], ["bf_emma", "Ruby"],
+    ["am_puck", "Max"], ["bm_george", "Finn"], ["af_sarah", "Nora"], ["af_aoede", "June"],
     ["mali", "Mali", "th-TH"], ["fah", "Fah", "th-TH"], ["tawan", "Tawan", "th-TH"], ["nont", "Nont", "th-TH"], ["som", "Som", "th-TH"]
   ].map(function (v, i) { return { cloud: true, rank: i, id: v[0], lang: v[2] || "en-US", name: "Lumina " + v[1] + " (Natural)", voiceURI: "lumina-web:" + v[0], localService: false, default: false }; });
+  /* what a voice picked before Dec 25 2026 is now: the same name, in the newer voices */
+  const RENAMED = { F1: "af_heart", F2: "af_bella", M1: "am_michael", M3: "am_fenrir", F3: "bf_emma", M2: "am_puck", M4: "bm_george", F5: "af_sarah", F4: "af_aoede", M5: "am_puck" };
   const COLD_MS = 25000, WARM_MS = 12000;   /* no sound by then: the system's voice reads the line */
-  const CLOUD_MS = { en: 4500, th: 8000 };   /* the same for the website's voices; Thai takes longer to make */
+  const cloudMs = function (text) { return 6000 + text.length * 70; };   /* the same for the website's voices: a longer line takes longer to make */
   const WARM_EVERY = 240000;                 /* a server that has rested this long may have to load them again */
 
   const two = function (l) { return String(l || "").toLowerCase().slice(0, 2); };
@@ -82,7 +84,9 @@
     return s;
   }
   function best(lang, chosen, from) {
-    const all = from || voices(), mine = chosen && all.find(function (v) { return v.voiceURI === chosen; });
+    const all = from || voices(), old = /^lumina-web:([FM]\d)$/.exec(chosen || "");
+    if (old) chosen = "lumina-web:" + RENAMED[old[1]];
+    const mine = chosen && all.find(function (v) { return v.voiceURI === chosen; });
     if (mine) return mine;
     return all.filter(function (v) { return two(v.lang) === two(lang); }).sort(function (a, b) { return score(b) - score(a); })[0] || null;
   }
@@ -239,7 +243,7 @@
       playing = { start: onStart, end: onEnd };
       if (failed) { failed = false; fail(false); return; }
       if (buffer) { sound(); return; }
-      late = setTimeout(function () { fail(true); }, CLOUD_MS[lang]);
+      late = setTimeout(function () { fail(true); }, cloudMs(text));
     }
     function cancel() {
       if (over) return;
@@ -273,7 +277,7 @@
     const now = Date.now(), want = langs.map(two).filter(function (l) { return !(now - cloudWarm[l] < WARM_EVERY) && cloud.some(function (v) { return two(v.lang) === l; }); });
     if (want.length) {
       want.forEach(function (l) { cloudWarm[l] = now; });
-      fetch("/api/speak?warm=" + want.join(",")).catch(function () { /* the first line waits a little longer */ });
+      fetch("/api/speak?warm=" + want.map(function (l) { return l === "en" ? "en2" : l; }).join(",")).catch(function () { /* the first line waits a little longer */ });
     }
     if (!bridge || !own) return;
     langs.map(two).forEach(function (l, i) { if (own[l] && !broken[l]) { if (ready(l)) bridge.warm(l, i > 0); else bridge.prepare(l); } });

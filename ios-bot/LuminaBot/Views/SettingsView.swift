@@ -433,7 +433,7 @@ struct SettingsView: View {
             } header: {
                 Text("Sound")
             } footer: {
-                Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds play when a call connects and when it ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish is read in one of Lumina's natural voices, made online. Thai is read by your iPhone: for a better one, download an Enhanced Thai voice in iPhone Settings > Accessibility > Spoken Content > Voices. Pick voices under Voice.")
+                Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds play when a call connects and when it ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish and Thai are read in Lumina's natural voices, made online; without a connection your iPhone reads them. Pick voices under Voice.")
             }
         }
     }

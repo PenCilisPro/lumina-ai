@@ -45,8 +45,8 @@ enum SelfTest {
         check("the AI can end the call, a goodbye can't", HangUp.marked(" [Call ended]") && !HangUp.marked("Have a great day!"))
         let long = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(long)
-        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
-        check("no piece is too long", pieces.allSatisfy { $0.count <= 300 }, pieces.map(\.count))
+        check("a word or two doesn't go alone, the first piece stays short", pieces.first == "One. This sentence is here to be long enough.", pieces.first ?? "")
+        check("no piece is too long", pieces.allSatisfy { $0.count <= 140 }, pieces.map(\.count))
         let thai = String(repeating: "พรุ่งนี้มีประชุมตอนสิบโมงเช้าแล้วค่อยไปกินข้าวด้วยกัน", count: 6)
         let thaiPieces = CloudVoice.pieces(thai, lang: "th")
         check("Thai goes in short pieces, and nothing is lost", thaiPieces.count > 3 && thaiPieces.allSatisfy { $0.count <= 90 }

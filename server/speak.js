@@ -1,7 +1,12 @@
 /* Lumina AI — natural voices for the website and the iPhone apps.
    Turns one short stretch of text into speech on the server:
-     - English: Supertonic 3 (Supertone, OpenRAIL-M), int8, from the
-       sherpa-onnx release.
+     - English: Kokoro-82M (hexgrad, Apache-2.0) at full precision, read by
+       the desktop app's own rules (desktop/lib/voice). Picked for how people
+       rated it in blind listening tests, not for a computer's score.
+     - English for iPhone apps built before Dec 25 2026, which ask for F1 to
+       M5: Supertonic 3 (Supertone, OpenRAIL-M), int8, from the sherpa-onnx
+       release. It is quicker, and those apps don't wait long enough for the
+       other one.
      - Thai: Kokoro-82M as AWS Labs trained it for Thai (Apache-2.0), at full
        precision (smaller versions of it sound clearly worse), with the
        desktop app's own reading rules and voices (desktop/lib/voice).
@@ -9,16 +14,21 @@
    the pages keep using the device's own voices for that language.
 
    GET  /api/speak                    -> { voices: [ids] }  ([] when off)
-   GET  /api/speak?warm=en,th         -> the same, once those are ready to talk
+   GET  /api/speak?warm=en2,th        -> the same, once those are ready to talk
+                                         ("en" is the older English one)
    POST /api/speak { text, voice, speed }   (signed in)    -> audio/wav
 
-   One core makes a second of English in about 0.3 s, of Thai in about 0.6. */
+   One core makes a second of English or Thai in 0.6 to 0.8 s, of the older
+   English in about 0.3. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 
 const DIR = process.env.LUMINA_VOICE_DIR || path.join(__dirname, "voice-model");
 const VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
+/* the new voices, best rated first, and the older one that stands in for each
+   when the new model isn't there */
+const ENGLISH = { af_heart: "F1", af_bella: "F2", am_michael: "M1", am_fenrir: "M3", bf_emma: "F3", am_puck: "M2", bm_george: "M4", af_sarah: "F5", af_aoede: "F4" };
 const THAI_VOICES = ["mali", "fah", "tawan", "nont", "som"];     /* desktop/lib/voice/host.js */
 const THAI = /[\u0E00-\u0E7F]/;
 /* more steps and slightly calmer noise: scored higher than 5 and 1 on a
@@ -32,24 +42,43 @@ function available() {
   return PARTS.every(function (p) { return fs.existsSync(path.join(DIR, p + ".int8.onnx")); }) && fs.existsSync(path.join(DIR, "voice.bin"));
 }
 
-const THAI_FILES = { th: path.join(DIR, "kokoro_thai.onnx"), thVoice: path.join(DIR, "thai_som.npy") };
-function thaiAvailable() { return fs.existsSync(THAI_FILES.th) && fs.existsSync(THAI_FILES.thVoice); }
+const KOKORO = { en: path.join(DIR, "kokoro-v1.0.onnx"), th: path.join(DIR, "kokoro_thai.onnx"), thVoice: path.join(DIR, "thai_som.npy") };
+function thaiAvailable() { return fs.existsSync(KOKORO.th) && fs.existsSync(KOKORO.thVoice); }
+function englishAvailable() { return fs.existsSync(KOKORO.en); }
 
 /* the server has one core: a second thread there only gets in the way */
 function cores() { return Math.max(1, Math.min(4, require("os").availableParallelism())); }
 
-let thaiHost = null, thaiLoading = null;
-function loadThai() {
-  if (!thaiLoading) {
-    thaiLoading = (async function () {
-      thaiHost = require("../desktop/lib/voice/host");
-      thaiHost._files(THAI_FILES, { intraOpNumThreads: cores() });
-      thaiHost.plan("th", "สวัสดี OK");       /* reads the word lists */
-      await thaiHost.session("th");
-    })();
-    thaiLoading.catch(function () { thaiLoading = null; });
+/* The server has 2 GB and each model takes a good part of it, so no more than
+   two of the three stay loaded: the one unused for longest makes room. */
+const used = [];
+async function room(name) {
+  const i = used.indexOf(name);
+  if (i >= 0) used.splice(i, 1);
+  used.push(name);
+  while (used.length > 2) {
+    const out = used.shift();
+    if (out === "old") { const m = loading; loading = null; if (m) for (const s of (await m).sessions) await s.release(); }
+    else { kokoroLoading[out] = null; await kokoro.release(out); }
   }
-  return thaiLoading;
+}
+
+let kokoro = null;
+const kokoroLoading = { en: null, th: null };
+async function loadKokoro(lang) {
+  await room(lang);
+  if (!kokoroLoading[lang]) {
+    kokoroLoading[lang] = (async function () {
+      if (!kokoro) {
+        kokoro = require("../desktop/lib/voice/host");
+        kokoro._files(KOKORO, { intraOpNumThreads: cores() });
+      }
+      kokoro.plan(lang, lang === "th" ? "สวัสดี OK" : "Hello.");       /* reads the word lists */
+      await kokoro.session(lang);
+    })();
+    kokoroLoading[lang].catch(function () { kokoroLoading[lang] = null; });
+  }
+  return kokoroLoading[lang];
 }
 
 let loading = null;
@@ -102,6 +131,7 @@ function clean(text) {
 }
 
 async function synth(text, voice, speed) {
+  await room("old");
   const m = await load();
   const ort = m.ort, style = m.styles[Math.max(0, VOICES.indexOf(voice))];
   const [duration, encoder, estimator, vocoder] = m.sessions;
@@ -128,11 +158,11 @@ async function synth(text, voice, speed) {
   return { pcm: wave.subarray(0, samples), rate: rate };
 }
 
-async function synthThai(text, voice, speed) {
-  await loadThai();
+async function synthKokoro(lang, text, voice, speed) {
+  await loadKokoro(lang);
   const parts = [];
-  for (const p of thaiHost.plan("th", text)) {
-    const pcm = await thaiHost.speak("th", p.sounds, voice, speed);
+  for (const p of kokoro.plan(lang, text)) {
+    const pcm = await kokoro.speak(lang, p.sounds, voice, speed);
     if (pcm && pcm.length) parts.push(pcm, new Float32Array(Math.round(p.pause * 24000)));
   }
   const all = new Float32Array(parts.reduce(function (n, p) { return n + p.length; }, 0));
@@ -194,25 +224,35 @@ async function speak(input, who) {
   if (!text) return no(400, "no_text", "There is nothing to say.");
   if (text.length > MAX_CHARS) return no(413, "too_long", "That's too much to say at once.");
   if (thai && !thaiAvailable()) return no(422, "no_thai", "There is no natural Thai voice right now.");
-  if (!thai && !available()) return no(503, "voices_off", "Natural voices aren't available right now.");
+  if (!thai && !available() && !englishAvailable()) return no(503, "voices_off", "Natural voices aren't available right now.");
   if (tooMany(who, Date.now())) return no(429, "slow_down", "Too much at once. Try again in a moment.");
-  const mine = thai ? THAI_VOICES : VOICES, voice = mine.indexOf(input.voice) >= 0 ? input.voice : mine[0];
   const speed = Math.min(1.6, Math.max(0.7, +input.speed || 1));
-  const job = line.then(function () { return thai ? synthThai(text, voice, speed) : synth(text, voice, speed * 1.05); });
+  const job = line.then(function () {
+    if (thai) return synthKokoro("th", text, THAI_VOICES.indexOf(input.voice) >= 0 ? input.voice : THAI_VOICES[0], speed);
+    /* an older app's voice, or the new model isn't here */
+    const old = VOICES.indexOf(input.voice) >= 0 ? input.voice : ENGLISH[input.voice] || VOICES[0];
+    if (available() && (old === input.voice || !englishAvailable())) return synth(text, old, speed * 1.05);
+    return synthKokoro("en", text, ENGLISH[input.voice] ? input.voice : Object.keys(ENGLISH).find(function (v) { return ENGLISH[v] === input.voice; }) || "af_heart", speed);
+  });
   line = job.catch(function () { /* the next one still runs */ });
   const got = await job;
   if (!got.pcm.length) return no(400, "no_text", "There is nothing to say.");
   return { status: 200, audio: wav(got.pcm, got.rate) };
 }
 
-function status() { return { voices: (available() ? VOICES : []).concat(thaiAvailable() ? THAI_VOICES : []) }; }
+function status() { return { voices: (available() || englishAvailable() ? Object.keys(ENGLISH).concat(VOICES) : []).concat(thaiAvailable() ? THAI_VOICES : []) }; }
 /* a talk is starting: load what it will need and say one word to nobody, so
    the first line isn't the one that waits -> { en: ms, th: ms } */
 async function warm(langs) {
   const want = String(langs || "").split(","), took = {};
-  for (const l of ["en", "th"]) {
-    if (want.indexOf(l) < 0 || !(l === "en" ? available() : thaiAvailable())) continue;
-    const from = Date.now(), job = line.then(function () { return l === "en" ? synth("Hi.", VOICES[0], 1) : synthThai("สวัสดี", THAI_VOICES[0], 1); });
+  const wake = {
+    en: available() && function () { return synth("Hi.", VOICES[0], 1); },
+    en2: englishAvailable() && function () { return synthKokoro("en", "Hi.", "af_heart", 1); },
+    th: thaiAvailable() && function () { return synthKokoro("th", "สวัสดี", THAI_VOICES[0], 1); }
+  };
+  for (const l of Object.keys(wake)) {
+    if (want.indexOf(l) < 0 || !wake[l]) continue;
+    const from = Date.now(), job = line.then(wake[l]);
     line = job.catch(function () { /* the next one still runs */ });
     await job;
     took[l] = Date.now() - from;
@@ -235,4 +275,4 @@ async function speakApi(method, raw, authorization, url) {
   return speak(body, who.account.id || "local");
 }
 
-module.exports = { speakApi: speakApi, speak: speak, status: status, synth: synth, wav: wav, clean: clean, cleanThai: cleanThai, synthThai: synthThai, warm: warm, thaiAvailable: thaiAvailable, available: available, load: load, VOICES: VOICES, THAI_VOICES: THAI_VOICES, MAX_CHARS: MAX_CHARS };
+module.exports = { speakApi: speakApi, speak: speak, status: status, synth: synth, wav: wav, clean: clean, cleanThai: cleanThai, synthKokoro: synthKokoro, warm: warm, thaiAvailable: thaiAvailable, englishAvailable: englishAvailable, available: available, load: load, VOICES: VOICES, ENGLISH: ENGLISH, THAI_VOICES: THAI_VOICES, MAX_CHARS: MAX_CHARS };

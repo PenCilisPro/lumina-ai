@@ -1,6 +1,7 @@
 /* Fetches the voice models /api/speak uses (server/speak.js) while Vercel
-   builds: Supertonic 3, int8, as packaged by sherpa-onnx, for English, and
-   the desktop app's Thai one (desktop/lib/voice/index.js). They are too big
+   builds: Kokoro-82M at full precision for English, the desktop app's Thai one
+   (desktop/lib/voice/index.js), and Supertonic 3, int8, as packaged by
+   sherpa-onnx, for iPhone apps built before Dec 25 2026. They are too big
    to keep in the repository. Elsewhere: LUMINA_FETCH_VOICE=1.
    A failed fetch doesn't fail the build: the site still deploys, and the
    pages use the device's own voices until the next one works.          */
@@ -19,11 +20,15 @@ const OUT = path.resolve(__dirname, "..", "server", "voice-model");
 
 async function main() {
   if (!process.env.VERCEL && process.env.LUMINA_FETCH_VOICE !== "1") return;
-  await Promise.all([english(), thai()]);
+  await Promise.all([
+    english(),
+    kokoro("Thai", require("../desktop/lib/voice/index").FILES.th),
+    kokoro("English", [{ url: "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx", size: 325532387, sha: "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5" }])
+  ]);
 }
 
-async function thai() {
-  const files = require("../desktop/lib/voice/index").FILES.th.map((f) => Object.assign({ to: path.join(OUT, f.url.split("/").pop()) }, f));
+async function kokoro(name, list) {
+  const files = list.map((f) => Object.assign({ to: path.join(OUT, f.url.split("/").pop()) }, f));
   if (files.every((f) => fs.existsSync(f.to))) return;
   try {
     fs.mkdirSync(OUT, { recursive: true });
@@ -34,10 +39,10 @@ async function thai() {
       if (crypto.createHash("sha256").update(data).digest("hex") !== f.sha) throw new Error("the download was damaged");
       fs.writeFileSync(f.to, data);
     }
-    console.log("Thai voice ready: " + (files.reduce((n, f) => n + f.size, 0) / 1e6).toFixed(0) + " MB");
+    console.log(name + " voice ready: " + (files.reduce((n, f) => n + f.size, 0) / 1e6).toFixed(0) + " MB");
   } catch (e) {
     files.forEach((f) => fs.rmSync(f.to, { force: true }));
-    console.warn("WARNING: no natural Thai voice in this build: " + e.message);
+    console.warn("WARNING: no natural " + name + " voice in this build: " + e.message);
   }
 }
 

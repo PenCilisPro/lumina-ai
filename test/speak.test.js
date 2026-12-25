@@ -47,6 +47,19 @@ test("the Thai voices are ones the desktop app's own voice process knows", () =>
   voices.THAI_VOICES.forEach((v) => assert.ok(v === "som" || host.THAI.includes(v), v));
 });
 
+test("every app and the server mean the same English voices", () => {
+  const fs = require("node:fs"), path = require("node:path"), read = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+  const ids = Object.keys(voices.ENGLISH).sort();
+  const host = require("../desktop/lib/voice/host");
+  ids.forEach((v) => assert.ok(host._voice(v).length > 256, v));
+  const swift = /static let english: \[Voice\] = \[([\s\S]*?)\n    \]/.exec(read("ios/Lumina/Core/CloudVoice.swift"))[1];
+  assert.deepEqual([...swift.matchAll(/id: "(\w+)"/g)].map((m) => m[1]).sort(), ids);
+  const web = /const CLOUD = \[([\s\S]*?)\]\.map/.exec(read("js/tts.js"))[1];
+  assert.deepEqual([...web.matchAll(/\["([a-z]{2}_\w+)"/g)].map((m) => m[1]).sort(), ids);
+  /* an app built before they came still gets the voice it asks for */
+  assert.deepEqual(Object.values(voices.ENGLISH).sort(), voices.VOICES.filter((v) => v !== "M5"));
+});
+
 test("the website stays within the 12 functions a Hobby deployment may have", () => {
   const fs = require("node:fs"), path = require("node:path");
   const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? count(path.join(dir, f.name)) : /\.js$/.test(f.name) ? 1 : 0), 0);

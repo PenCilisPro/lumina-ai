@@ -295,9 +295,9 @@ final class LumiCall: NSObject {
     }
 
     /// A voice picked in Settings › Chat › Lumi's voice, per language: a
-    /// phone voice's identifier, or "lumina:F1".
+    /// phone voice's identifier, or "lumina:af_heart".
     nonisolated static func chosenKey(_ lang: String) -> String { "set.lumiVoice." + lang }
-    nonisolated static func chosenVoice(_ lang: String) -> String? { UserDefaults.standard.string(forKey: chosenKey(lang)) }
+    nonisolated static func chosenVoice(_ lang: String) -> String? { CloudVoice.current(UserDefaults.standard.string(forKey: chosenKey(lang))) }
     nonisolated static func choose(_ id: String?, lang: String) { UserDefaults.standard.set(id, forKey: chosenKey(lang)) }
 
     /// The natural voice Lumi reads a language in, or nil when the phone reads

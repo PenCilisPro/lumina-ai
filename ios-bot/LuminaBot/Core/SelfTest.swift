@@ -112,8 +112,8 @@ enum SelfTest {
         // Natural voices, in pieces the server takes.
         let spoken = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(spoken)
-        check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")
-        check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 300 }
+        check("a word or two doesn't go alone, the first piece stays short", pieces.first == "One. This sentence is here to be long enough.", pieces.first ?? "")
+        check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 140 }
               && pieces.joined(separator: " ") == spoken.trimmingCharacters(in: .whitespaces), pieces.map(\.count))
         check("each companion has its own Thai voice", Set((0..<4).compactMap { CloudVoice.voice(choice: "lumina:" + CloudVoice.thai[$0].id, index: 0, lang: "th")?.name }).count == 4)
 

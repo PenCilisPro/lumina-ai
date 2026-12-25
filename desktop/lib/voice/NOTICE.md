@@ -1,6 +1,6 @@
 # Lumina's own voice: what it is made of
 
-The desktop app uses all of it. Lumina's website and iPhone apps use the Thai part, on Lumina's server (`server/speak.js`).
+The desktop app uses all of it. Lumina's website and iPhone apps use it too, on Lumina's server (`server/speak.js`), with the English model at full precision (`kokoro-v1.0.onnx`, from the same place).
 
 Everything here is under the Apache License 2.0 (<https://www.apache.org/licenses/LICENSE-2.0>).
 
