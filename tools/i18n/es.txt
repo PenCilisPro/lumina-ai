@@ -1259,55 +1259,88 @@
 1259|Explica los agujeros negros de forma sencilla
 1260|Haz un plan de estudio para mi examen
 1261|Hola, {name}
-1262|Forma
-1263|Aspecto
-1264|Suaves
-1265|Con ángulos
-1266|Naturaleza
-1267|Del día a día
-1268|Felices
-1269|Dulces
-1270|Con actitud
-1271|Graciosas
-1272|Vivos
-1273|Pastel
-1274|Oscuros y neutros
-1275|Degradado
-1276|Burbuja
-1277|Círculo
-1278|Huevo
-1279|Gota
-1280|Corazón
-1281|Cuadrado
-1282|Triángulo
-1283|Rombo
-1284|Hexágono
-1285|Estrella
-1286|Nube
-1287|Flor
-1288|Oso
-1289|Conejito
-1290|Ajolote
-1291|Radiante
-1292|Riendo
-1293|Ojos de estrella
-1294|Con dientes
-1295|Relajado
-1296|Soñador
-1297|Con sueño
-1298|Sonrojado
-1299|Beso
-1300|Enamoradísimo
-1301|Ojos brillantes
-1302|Gafas
-1303|Listo
-1304|Media sonrisa
-1305|Gruñón
-1306|Preocupado
-1307|Mareado
-1308|Robot
-1309|Bigote
-1310|Gatito
-1311|Perrito
-1312|Pollito
-1313|Osito
+1262|Aspecto
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Forma
+1297|Suaves
+1298|Con ángulos
+1299|Naturaleza
+1300|Del día a día
+1301|Felices
+1302|Dulces
+1303|Con actitud
+1304|Graciosas
+1305|Vivos
+1306|Pastel
+1307|Oscuros y neutros
+1308|Degradado
+1309|Burbuja
+1310|Círculo
+1311|Huevo
+1312|Gota
+1313|Corazón
+1314|Cuadrado
+1315|Triángulo
+1316|Rombo
+1317|Hexágono
+1318|Estrella
+1319|Nube
+1320|Flor
+1321|Oso
+1322|Conejito
+1323|Ajolote
+1324|Radiante
+1325|Riendo
+1326|Ojos de estrella
+1327|Con dientes
+1328|Relajado
+1329|Soñador
+1330|Con sueño
+1331|Sonrojado
+1332|Beso
+1333|Enamoradísimo
+1334|Ojos brillantes
+1335|Gafas
+1336|Listo
+1337|Media sonrisa
+1338|Gruñón
+1339|Preocupado
+1340|Mareado
+1341|Robot
+1342|Bigote
+1343|Gatito
+1344|Perrito
+1345|Pollito
+1346|Osito

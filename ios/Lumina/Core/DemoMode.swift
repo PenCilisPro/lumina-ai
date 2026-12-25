@@ -9,7 +9,7 @@ import Foundation
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
 /// chat-waiting (a message waiting for a connection),
 /// chat-activity (searches and commands under way), chat-activity-open (the
-/// rows opened), chat-command (a command waiting for Allow), chat-files (a
+/// rows opened), chat-command (a command waiting for Allow), chat-file-open (that PDF opened), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
 /// call-listening or call-demo (talking with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
 /// code, code-add (the + menu), code-chat (a finished reply), code-talk (talking), code-connectors, code-skills, code-market
@@ -137,7 +137,7 @@ enum DemoMode {
 
     /// Whether the last reply on this screen is still being written.
     static var streamsReply: Bool { ["chat-activity", "chat-command"].contains(screen) }
-    private static var activityTitle: String { screen == "chat-files" ? "Chiang Mai weekend" : screen.hasPrefix("call") ? "Dinner ideas" : "Is my site up?" }
+    private static var activityTitle: String { screen.hasPrefix("chat-file") ? "Chiang Mai weekend" : screen.hasPrefix("call") ? "Dinner ideas" : "Is my site up?" }
 
     /// The chats behind the activity rows, file cards and call screenshots.
     private static var activityMessages: [ChatMessage] {
@@ -167,14 +167,15 @@ enum DemoMode {
                 reply.steps = [search, check]
             }
             return [ChatMessage(role: .user, content: "Is my website up? Check if Vercel has problems too"), reply]
-        case "chat-files":
+        case "chat-files", "chat-file-open":
             var a = ChatMessage(role: .assistant, content: "Here's the plan as a PDF: two days, one easy hike and five coffee stops. The budget is in the CSV.")
             a.steps = [ran(.file, "chiang-mai-weekend.pdf", 14), ran(.file, "budget.csv", 3), ran(.image, "A misty mountain temple at sunrise", 9)]
             var picture = MadeFile(name: "demo-image-0.png", kind: .image, source: "A misty mountain temple at sunrise")
             picture.imageID = "demo-image-0"
             let csv = MadeFile(name: "budget.csv", kind: .text, source: "Item,Baht\nGuesthouse,1800\nFood and coffee,1400\nScooter,500\nTemple entry,100")
-            let pdf = MainActor.assumeIsolated { try? MadeFile.make(name: "chiang-mai-weekend.pdf", content: planAnswer) }
-            a.made = [pdf, csv, picture].compactMap { $0 }
+            var pdf = MadeFile(name: "chiang-mai-weekend.pdf", kind: .pdf, source: DocWriter.settle(planAnswer, name: "chiang-mai-weekend.pdf", said: "", past: []))
+            pdf.pages = 2
+            a.made = [pdf, csv, picture]
             return [ChatMessage(role: .user, content: "Make me a PDF plan for a Chiang Mai weekend, a budget file and a picture for the cover"), a]
         case let s where s.hasPrefix("call"):
             return s == "call-demo" ? [

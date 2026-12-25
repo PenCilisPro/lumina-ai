@@ -37,6 +37,8 @@ share or save it with the button beside its name. It works in a companion's
 chat, a to-do's chat, a group (the first to answer makes it) and on a call,
 in any language. Types: Word, Excel (with working formulas), PowerPoint, PDF,
 CSV, text, Markdown, HTML, JSON and code files. Not pictures or zip files.
+A PDF gets a look of its own (js/docs-style.js): ask for a font or a color, or
+pick them with the palette button on its card.
 Documents are written in Markdown and made by the writer the desktop app and
 the website use (`js/docs*.js`, `js/bot-files.js`): `LuminaBot/Resources/` has
 copies, run by `Core/DocsJS.swift`; after a change copy them again

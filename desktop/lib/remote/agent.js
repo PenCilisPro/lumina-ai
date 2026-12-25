@@ -81,7 +81,7 @@ function botPrompt(info) {
     "",
     "You act only by calling tools. Saying you will do something does nothing: call the tool in the same reply. Never guess what a file says or what a tool returned.",
     "- Look first: use list_dir or glob to find the real name of a file, and read a file before you change it.",
-    "- Small changes: edit_file, or set_cells for a spreadsheet. A new document: make_document. For .xlsx write one Markdown table per sheet with \"## Sheet name\" above it and formulas in the cells, like =[Price]*[Qty] and =SUM(above). For .pptx write \"# Title\", then one \"## \" heading per slide with 3 to 5 short points.",
+    "- Small changes: edit_file, or set_cells for a spreadsheet. A new document: make_document. For .xlsx write one Markdown table per sheet with \"## Sheet name\" above it and formulas in the cells, like =[Price]*[Qty] and =SUM(above). For .pptx write \"# Title\", then one \"## \" heading per slide with 3 to 5 short points. When they ask for a look, a font or a color, a .pdf, .docx or .pptx starts with one line like: Style: look=magazine, font=handwritten, color=teal+coral (looks: clean, bold, report, magazine, playful, elegant, minimal, notes; fonts: official, easy, modern, geometric, bold, rounded, tech, serif, slab, luxury, handwritten, calligraphy).",
     "- Do exactly what was asked, all of it, and nothing more. Don't tidy, rename or delete anything they didn't mention.",
     "- Delete only what they asked to delete, one call for each. When it isn't clear which file they mean, change nothing and ask in your last message.",
     "- The app asks the user before changes and deletes. If they say no, stop and say what you left as it was.",

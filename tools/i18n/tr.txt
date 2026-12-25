@@ -1259,55 +1259,88 @@
 1259|Kara delikleri basitçe açıkla
 1260|Sınavım için çalışma planı yap
 1261|Merhaba {name}
-1262|Şekil
-1263|Görünüm
-1264|Yumuşak
-1265|Köşeli
-1266|Doğa
-1267|Günlük
-1268|Mutlu
-1269|Tatlı
-1270|Havalı
-1271|Komik
-1272|Canlı
-1273|Pastel
-1274|Koyu ve nötr
-1275|Gradyan
-1276|Damla topak
-1277|Daire
-1278|Yumurta
-1279|Damla
-1280|Kalp
-1281|Kare
-1282|Üçgen
-1283|Baklava
-1284|Altıgen
-1285|Yıldız
-1286|Bulut
-1287|Çiçek
-1288|Ayı
-1289|Tavşan
-1290|Aksolotl
-1291|Işıl ışıl
-1292|Gülen
-1293|Yıldız gözlü
-1294|Dişlek
-1295|Rahat
-1296|Hayalperest
-1297|Uykulu
-1298|Yanakları al al
-1299|Öpücük
-1300|Vurulmuş
-1301|Parlak gözler
-1302|Gözlük
-1303|Zeki
-1304|Yan gülüş
-1305|Huysuz
-1306|Endişeli
-1307|Başı dönmüş
-1308|Robot
-1309|Bıyık
-1310|Kedicik
-1311|Köpek yavrusu
-1312|Civciv
-1313|Oyuncak ayı
+1262|Görünüm
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Şekil
+1297|Yumuşak
+1298|Köşeli
+1299|Doğa
+1300|Günlük
+1301|Mutlu
+1302|Tatlı
+1303|Havalı
+1304|Komik
+1305|Canlı
+1306|Pastel
+1307|Koyu ve nötr
+1308|Gradyan
+1309|Damla topak
+1310|Daire
+1311|Yumurta
+1312|Damla
+1313|Kalp
+1314|Kare
+1315|Üçgen
+1316|Baklava
+1317|Altıgen
+1318|Yıldız
+1319|Bulut
+1320|Çiçek
+1321|Ayı
+1322|Tavşan
+1323|Aksolotl
+1324|Işıl ışıl
+1325|Gülen
+1326|Yıldız gözlü
+1327|Dişlek
+1328|Rahat
+1329|Hayalperest
+1330|Uykulu
+1331|Yanakları al al
+1332|Öpücük
+1333|Vurulmuş
+1334|Parlak gözler
+1335|Gözlük
+1336|Zeki
+1337|Yan gülüş
+1338|Huysuz
+1339|Endişeli
+1340|Başı dönmüş
+1341|Robot
+1342|Bıyık
+1343|Kedicik
+1344|Köpek yavrusu
+1345|Civciv
+1346|Oyuncak ayı

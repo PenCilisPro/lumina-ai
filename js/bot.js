@@ -245,7 +245,8 @@
   /* the files in a finished reply -> { text: without them, files } */
   function files(t, m, raw, err, cut, said, mayClaim) {
     const ending = err === "stopped" ? "stopped" : err ? "failed" : cut ? "unsure" : "finished", past = t.messages.slice(0, t.messages.indexOf(m));
-    return F.finish(raw, { ending: ending, thai: F.isThai(said || raw),
+    const made = function (l) { return [].concat.apply([], l.map(function (x) { return x.files || []; })); };
+    return F.finish(raw, { ending: ending, thai: F.isThai(said || raw), said: said, past: made(past), near: mayClaim === false ? [] : made(past.slice(-4)),
       /* "here's your file" about something you sent is no claim */
       asked: mayClaim !== false && F.wanted(said) && !past.slice(-12).some(function (x) { return x.attachments && x.attachments.length; }) });
   }
@@ -846,7 +847,7 @@
     else {
       const row = hit(".bm[data-id]"), m = row && t.messages.find(function (x) { return x.id === row.dataset.id; });
       if (!m) return;
-      if ((b = hit("[data-file]"))) { const f = m.files.find(function (x) { return x.id === b.dataset.file; }); if (hit(".bf-save")) F.save(f); else if (hit(".bf-open")) F.open(f); }
+      if ((b = hit("[data-file]"))) { const f = m.files.find(function (x) { return x.id === b.dataset.file; }); if (hit(".bf-save")) F.save(f); else if (hit(".bf-open")) F.open(f, function () { t.updatedAt = Date.now(); S.save(); }); }
       else if ((b = hit("[data-work]"))) { b.disabled = true; W.press(b.dataset.work, m.work, jobWith(t, m)).finally(function () { b.disabled = false; }); }
       else if ((b = hit("[data-proposal]"))) { if (hit("[data-add]") || hit("[data-skip]")) answerProposal(t, m, b.dataset.proposal, !!hit("[data-add]")); }
       else if ((b = hit("[data-tool]"))) {

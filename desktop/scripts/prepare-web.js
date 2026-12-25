@@ -22,5 +22,5 @@ fs.rmSync(path.join(OUT, "sw.js"), { force: true });
 /* the document writer also runs outside the window (lib/office.js) */
 const DOCS = path.resolve(__dirname, "..", "lib", "docs");
 fs.mkdirSync(DOCS, { recursive: true });
-["docs.js", "docs-sheet.js", "docs-files.js"].forEach(function (f) { fs.copyFileSync(path.join(ROOT, "js", f), path.join(DOCS, f)); });
+["docs.js", "docs-style.js", "docs-sheet.js", "docs-files.js"].forEach(function (f) { fs.copyFileSync(path.join(ROOT, "js", f), path.join(DOCS, f)); });
 console.log("[lumina-desktop] web UI copied to " + path.relative(process.cwd(), OUT));

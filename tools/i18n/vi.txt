@@ -1259,55 +1259,88 @@
 1259|Giải thích lỗ đen thật đơn giản
 1260|Lập kế hoạch ôn thi cho mình
 1261|Chào {name}
-1262|Hình dáng
-1263|Diện mạo
-1264|Mềm mại
-1265|Có góc
-1266|Thiên nhiên
-1267|Hằng ngày
-1268|Vui vẻ
-1269|Ngọt ngào
-1270|Cá tính
-1271|Ngộ nghĩnh
-1272|Rực rỡ
-1273|Phấn nhạt
-1274|Tối và trung tính
-1275|Chuyển màu
-1276|Giọt tròn
-1277|Hình tròn
-1278|Quả trứng
-1279|Giọt nước
-1280|Trái tim
-1281|Hình vuông
-1282|Hình tam giác
-1283|Hình thoi
-1284|Hình lục giác
-1285|Ngôi sao
-1286|Đám mây
-1287|Bông hoa
-1288|Gấu
-1289|Thỏ
-1290|Kỳ giông Mexico
-1291|Rạng rỡ
-1292|Cười lớn
-1293|Mắt sao
-1294|Cười nhe răng
-1295|Thư giãn
-1296|Mơ màng
-1297|Buồn ngủ
-1298|Đỏ mặt
-1299|Hôn gió
-1300|Mê mẩn
-1301|Mắt long lanh
-1302|Đeo kính
-1303|Lanh lợi
-1304|Cười nhếch
-1305|Cáu kỉnh
-1306|Lo lắng
-1307|Chóng mặt
-1308|Rô-bốt
-1309|Ria mép
-1310|Mèo con
-1311|Cún con
-1312|Gà con
-1313|Gấu bông
+1262|Diện mạo
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Hình dáng
+1297|Mềm mại
+1298|Có góc
+1299|Thiên nhiên
+1300|Hằng ngày
+1301|Vui vẻ
+1302|Ngọt ngào
+1303|Cá tính
+1304|Ngộ nghĩnh
+1305|Rực rỡ
+1306|Phấn nhạt
+1307|Tối và trung tính
+1308|Chuyển màu
+1309|Giọt tròn
+1310|Hình tròn
+1311|Quả trứng
+1312|Giọt nước
+1313|Trái tim
+1314|Hình vuông
+1315|Hình tam giác
+1316|Hình thoi
+1317|Hình lục giác
+1318|Ngôi sao
+1319|Đám mây
+1320|Bông hoa
+1321|Gấu
+1322|Thỏ
+1323|Kỳ giông Mexico
+1324|Rạng rỡ
+1325|Cười lớn
+1326|Mắt sao
+1327|Cười nhe răng
+1328|Thư giãn
+1329|Mơ màng
+1330|Buồn ngủ
+1331|Đỏ mặt
+1332|Hôn gió
+1333|Mê mẩn
+1334|Mắt long lanh
+1335|Đeo kính
+1336|Lanh lợi
+1337|Cười nhếch
+1338|Cáu kỉnh
+1339|Lo lắng
+1340|Chóng mặt
+1341|Rô-bốt
+1342|Ria mép
+1343|Mèo con
+1344|Cún con
+1345|Gà con
+1346|Gấu bông
