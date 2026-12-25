@@ -81,7 +81,7 @@ final class Check: XCTestCase {
         press(all[0]); until(chips == 1)
         check("ticking again puts it back", chips == 1, chips)
         library.tap(); rest(5); shot("6-library")
-        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close", "close"])).allElementsBoundByIndex.first { $0.frame.minY < 300 && $0.isHittable }
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close", "close"])).allElementsBoundByIndex.first { $0.frame.minY < 200 && $0.frame.minX < 80 && $0.isHittable }
         cancel?.tap(); rest(3); shot("7-back")
         check("the panel is still there after the library", library.exists)
         check("and so is the photo", chips == 1, chips)
