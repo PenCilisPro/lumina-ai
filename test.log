@@ -1,0 +1,397 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testCallMenu" "-only-testing:Check/Check/testCall"
+
+2026-12-25 22:45:52.696385+0000 Check-Runner[26844:73009] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-12-25 22:46:10.608.
+Test Suite 'Check.xctest' started at 2026-12-25 22:46:10.609.
+Test Suite 'Check' started at 2026-12-25 22:46:10.610.
+Test Case '-[Check.Check testCall]' started.
+    t =     0.01s Start Test at 2026-12-25 22:46:10.617
+    t =     1.18s Set Up
+    t =     1.19s Open com.example.luminabot
+    t =     1.19s     Launch com.example.luminabot
+    t =     1.56s         Setting up automation session
+    t =     5.79s         Wait for com.example.luminabot to idle
+    t =    23.83s Checking existence of `Button (First Match)`
+CHECK ok    the call is on
+    t =    24.25s Get all elements bound by index for: Descendants matching type TextView
+    t =    24.44s Get all elements bound by index for: Descendants matching type TextField
+    t =    24.60s Find the TextField (Element at index 0)
+    t =    25.21s Tap "Type a message" TextField
+    t =    25.21s     Wait for com.example.luminabot to idle
+    t =    25.32s     Find the "Type a message" TextField
+    t =    25.71s     Check for interrupting elements affecting "Type a message" TextField
+    t =    25.98s     Synthesize event
+    t =    26.74s     Wait for com.example.luminabot to idle
+    t =    37.97s Type 'what about dessert' into Application 'com.example.luminabot'
+    t =    37.97s     Wait for com.example.luminabot to idle
+    t =    38.02s     Find the Application 'com.example.luminabot'
+    t =    38.36s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =    38.93s     Synthesize event
+    t =    38.94s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    39.62s     Wait for com.example.luminabot to idle
+    t =    46.04s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =    46.44s Find the Button (Element at index 0)
+    t =    47.67s Tap "arrow.up" Button
+    t =    47.67s     Wait for com.example.luminabot to idle
+    t =    47.74s     Find the "arrow.up" Button
+    t =    48.20s     Check for interrupting elements affecting "arrow.up" Button
+    t =    48.74s     Synthesize event
+    t =    49.26s     Wait for com.example.luminabot to idle
+    t =    54.86s Get number of matches for: Elements matching predicate 'label CONTAINS "what about dessert"'
+    t =    55.13s Get number of matches for: Elements matching predicate 'value CONTAINS "what about dessert"'
+CHECK ok    it's in the chat
+    t =    55.35s Checking existence of `Button (First Match)`
+CHECK ok    the call goes on
+    t =    55.69s Open com.example.luminabot
+    t =    55.69s     Launch com.example.luminabot
+    t =    55.69s         Terminate com.example.luminabot:28083
+    t =    62.08s         Setting up automation session
+    t =    77.32s         Wait for com.example.luminabot to idle
+    t =    95.71s Tap Button (First Match)
+    t =    95.71s     Wait for com.example.luminabot to idle
+    t =    95.73s     Find the Button (First Match)
+    t =   100.02s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   101.51s     Synthesize event
+    t =   102.25s     Wait for com.example.luminabot to idle
+    t =   105.83s Waiting 30.0s for Button (First Match) to exist
+    t =   106.85s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   106.85s         Checking existence of `Button (First Match)`
+    t =   107.05s         Capturing element debug description
+    t =   107.87s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   107.87s         Checking existence of `Button (First Match)`
+    t =   108.04s         Capturing element debug description
+    t =   108.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   108.84s         Checking existence of `Button (First Match)`
+    t =   109.07s         Capturing element debug description
+    t =   109.89s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   109.89s         Checking existence of `Button (First Match)`
+    t =   110.05s         Capturing element debug description
+    t =   110.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   110.86s         Checking existence of `Button (First Match)`
+    t =   111.01s         Capturing element debug description
+    t =   111.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   111.84s         Checking existence of `Button (First Match)`
+    t =   112.02s         Capturing element debug description
+    t =   112.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   112.84s         Checking existence of `Button (First Match)`
+    t =   112.99s         Capturing element debug description
+    t =   113.92s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   113.93s         Checking existence of `Button (First Match)`
+    t =   114.07s         Capturing element debug description
+    t =   114.88s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   114.88s         Checking existence of `Button (First Match)`
+    t =   115.05s         Capturing element debug description
+    t =   115.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   115.86s         Checking existence of `Button (First Match)`
+    t =   116.04s         Capturing element debug description
+    t =   116.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   116.84s         Checking existence of `Button (First Match)`
+    t =   117.01s         Capturing element debug description
+    t =   117.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   117.93s         Checking existence of `Button (First Match)`
+    t =   118.13s         Capturing element debug description
+    t =   118.84s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   118.84s         Checking existence of `Button (First Match)`
+    t =   118.95s         Capturing element debug description
+    t =   119.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   119.86s         Checking existence of `Button (First Match)`
+    t =   119.98s         Capturing element debug description
+    t =   120.91s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   120.91s         Checking existence of `Button (First Match)`
+    t =   121.06s         Capturing element debug description
+    t =   121.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   121.86s         Checking existence of `Button (First Match)`
+    t =   122.05s         Capturing element debug description
+    t =   122.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   122.86s         Checking existence of `Button (First Match)`
+    t =   123.03s         Capturing element debug description
+    t =   123.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   123.86s         Checking existence of `Button (First Match)`
+    t =   124.04s         Capturing element debug description
+    t =   124.87s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   124.87s         Checking existence of `Button (First Match)`
+    t =   125.10s         Capturing element debug description
+    t =   125.88s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   125.89s         Checking existence of `Button (First Match)`
+    t =   126.02s         Capturing element debug description
+    t =   126.85s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   126.85s         Checking existence of `Button (First Match)`
+    t =   127.10s         Capturing element debug description
+    t =   127.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   127.93s         Checking existence of `Button (First Match)`
+    t =   128.10s         Capturing element debug description
+    t =   128.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   128.93s         Checking existence of `Button (First Match)`
+    t =   129.06s         Capturing element debug description
+    t =   129.87s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   129.87s         Checking existence of `Button (First Match)`
+    t =   130.03s         Capturing element debug description
+    t =   130.85s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   130.85s         Checking existence of `Button (First Match)`
+    t =   130.97s         Capturing element debug description
+    t =   131.88s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   131.89s         Checking existence of `Button (First Match)`
+    t =   132.01s         Capturing element debug description
+    t =   132.90s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   132.90s         Checking existence of `Button (First Match)`
+    t =   133.01s         Capturing element debug description
+    t =   133.85s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   133.85s         Checking existence of `Button (First Match)`
+    t =   134.11s         Capturing element debug description
+    t =   134.92s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   134.92s         Checking existence of `Button (First Match)`
+    t =   135.06s         Capturing element debug description
+    t =   135.84s     Checking existence of `Button (First Match)`
+    t =   135.97s Collecting debug information to assist test failure triage
+    t =   135.98s     Requesting snapshot of accessibility hierarchy for app with pid 28886
+    t =   136.17s Tap Button (First Match)
+    t =   136.17s     Wait for com.example.luminabot to idle
+    t =   136.18s     Find the Button (First Match)
+    t =   137.34s         Find the Button (First Match) (retry 1)
+    t =   138.56s         Find the Button (First Match) (retry 2)
+    t =   138.73s Requesting snapshot of accessibility hierarchy for app with pid 28886
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:161: error: -[Check.Check testCall] : Failed to tap Button (First Match): No matches found for first query match sequence: `Descendants matching type Button` -> `Elements matching predicate 'label IN {"Camera"}'`, given input App element pid: 28886
+Possibly caused by runtime issues:
+Automation type mismatch: computed Button from legacy attributes vs PopUpButton from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 14;
+    "XC_kAXXCAttributeElementBaseType" = UIResponder;
+    "XC_kAXXCAttributeElementType" = "SwiftUI.AccessibilityNode";
+    "XC_kAXXCAttributeTraits" = 1108101562369;
+}
+See test report attachments for more detail.
+    t =   153.54s Tear Down
+Test Case '-[Check.Check testCall]' failed (154.952 seconds).
+Test Case '-[Check.Check testCallMenu]' started.
+    t =     0.00s Start Test at 2026-12-25 22:48:45.568
+    t =     0.03s Set Up
+    t =     0.03s Open com.example.luminabot
+    t =     0.04s     Launch com.example.luminabot
+    t =     0.04s         Terminate com.example.luminabot:28886
+    t =     3.66s         Setting up automation session
+    t =     7.31s         Wait for com.example.luminabot to idle
+    t =    21.85s Tap Button (First Match)
+    t =    21.85s     Wait for com.example.luminabot to idle
+    t =    21.89s     Find the Button (First Match)
+    t =    22.19s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    22.41s     Synthesize event
+    t =    22.87s     Wait for com.example.luminabot to idle
+    t =    27.79s Waiting 30.0s for Button (First Match) to exist
+    t =    28.82s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    28.82s         Checking existence of `Button (First Match)`
+CHECK run 0 light: menu true after 7.272174954414368 s
+CHECK ok    the menu opens (0)
+    t =    33.02s Tap Button (First Match)
+    t =    33.02s     Wait for com.example.luminabot to idle
+    t =    33.04s     Find the Button (First Match)
+    t =    33.37s     Check for interrupting elements affecting "photo" Button
+    t =    34.16s     Synthesize event
+    t =    34.62s     Wait for com.example.luminabot to idle
+    t =    37.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    38.41s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.89s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    40.55s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    93.96s Find the Image (Element at index 0)
+    t =    96.56s Find the "PXGGridLayout-Info" Image
+    t =    99.95s Find the Image (Element at index 1)
+    t =   102.64s Find the "PXGGridLayout-Info" Image
+    t =   105.38s Find the Image (Element at index 2)
+    t =   108.10s Find the "PXGGridLayout-Info" Image
+    t =   110.80s Find the Image (Element at index 3)
+    t =   113.05s Find the "PXGGridLayout-Info" Image
+    t =   115.88s Find the Image (Element at index 4)
+    t =   117.96s Find the "PXGGridLayout-Info" Image
+    t =   120.56s Find the Image (Element at index 5)
+    t =   122.46s Find the "PXGGridLayout-Info" Image
+    t =   125.04s Find the Image (Element at index 6)
+    t =   127.97s Find the "PXGGridLayout-Info" Image
+    t =   130.60s Find the Image (Element at index 7)
+    t =   132.73s Find the "PXGGridLayout-Info" Image
+    t =   135.14s Find the Image (Element at index 8)
+    t =   137.80s Find the "PXGGridLayout-Info" Image
+    t =   140.13s Waiting 6.0s for "OK" Button to exist
+    t =   141.14s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   141.15s         Checking existence of `"OK" Button`
+    t =   146.91s Tap "OK" Button[0.50, 0.50]
+    t =   146.91s     Wait for com.example.luminabot to idle
+    t =   146.92s     Find the "OK" Button
+    t =   149.24s     Check for interrupting elements affecting "OK" Button
+    t =   150.70s     Synthesize event
+    t =   150.70s         Find the "OK" Button
+    t =   153.33s         Find the "OK" Button
+    t =   155.70s         Find the "OK" Button
+    t =   158.56s     Wait for com.example.luminabot to idle
+    t =   165.53s Checking existence of `"All photos" Button`
+CHECK ok    photos open on a call (0)
+    t =   165.63s Open com.example.luminabot
+    t =   165.64s     Launch com.example.luminabot
+    t =   165.65s         Terminate com.example.luminabot:32677
+    t =   167.96s         Setting up automation session
+    t =   171.70s         Wait for com.example.luminabot to idle
+    t =   188.36s Tap Button (First Match)
+    t =   188.36s     Wait for com.example.luminabot to idle
+    t =   188.38s     Find the Button (First Match)
+    t =   188.88s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   189.44s     Synthesize event
+    t =   189.96s     Wait for com.example.luminabot to idle
+    t =   196.43s Waiting 30.0s for Button (First Match) to exist
+    t =   197.49s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   197.49s         Checking existence of `Button (First Match)`
+CHECK run 1 midnight: menu true after 9.421051025390625 s
+CHECK ok    the menu opens (1)
+    t =   202.01s Tap Button (First Match)
+    t =   202.02s     Wait for com.example.luminabot to idle
+    t =   202.07s     Find the Button (First Match)
+    t =   202.60s     Check for interrupting elements affecting "photo" Button
+    t =   202.94s     Synthesize event
+    t =   203.65s     Wait for com.example.luminabot to idle
+    t =   205.76s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   206.87s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   207.63s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   208.36s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   209.27s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   209.98s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   210.57s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   211.36s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   212.40s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   213.11s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   213.74s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   214.58s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   216.13s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   216.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   217.85s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   218.58s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   219.34s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   220.03s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   220.65s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   221.54s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   222.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   223.10s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   223.78s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   224.88s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   231.97s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   234.98s Find the Image (Element at index 0)
+    t =   238.12s Find the "PXGGridLayout-Info" Image
+    t =   240.80s Find the Image (Element at index 1)
+    t =   243.66s Find the "PXGGridLayout-Info" Image
+    t =   246.56s Find the Image (Element at index 2)
+    t =   249.40s Find the "PXGGridLayout-Info" Image
+    t =   252.22s Find the Image (Element at index 3)
+    t =   255.13s Find the "PXGGridLayout-Info" Image
+    t =   258.14s Find the Image (Element at index 4)
+    t =   261.25s Find the "PXGGridLayout-Info" Image
+    t =   264.09s Find the Image (Element at index 5)
+    t =   266.88s Find the "PXGGridLayout-Info" Image
+    t =   269.67s Find the Image (Element at index 6)
+    t =   272.36s Find the "PXGGridLayout-Info" Image
+    t =   275.36s Find the Image (Element at index 7)
+    t =   278.36s Find the "PXGGridLayout-Info" Image
+    t =   281.27s Find the Image (Element at index 8)
+    t =   284.30s Find the "PXGGridLayout-Info" Image
+    t =   287.08s Waiting 6.0s for "OK" Button to exist
+    t =   288.14s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   288.15s         Checking existence of `"OK" Button`
+    t =   290.94s         Capturing element debug description
+    t =   291.14s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   291.14s         Checking existence of `"OK" Button`
+    t =   293.42s         Capturing element debug description
+    t =   293.43s     Checking existence of `"OK" Button`
+    t =   297.18s Collecting debug information to assist test failure triage
+    t =   297.18s     Requesting snapshot of accessibility hierarchy for app with pid 33233
+    t =   304.47s Checking existence of `"All photos" Button`
+CHECK ok    photos open on a call (1)
+    t =   304.74s Open com.example.luminabot
+    t =   304.74s     Launch com.example.luminabot
+    t =   304.75s         Terminate com.example.luminabot:33233
+    t =   307.59s         Setting up automation session
+    t =   312.21s         Wait for com.example.luminabot to idle
+    t =   328.61s Tap Button (First Match)
+    t =   328.61s     Wait for com.example.luminabot to idle
+    t =   328.64s     Find the Button (First Match)
+    t =   328.96s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   329.26s     Synthesize event
+    t =   329.78s     Wait for com.example.luminabot to idle
+    t =   336.00s Waiting 30.0s for Button (First Match) to exist
+    t =   337.06s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   337.06s         Checking existence of `Button (First Match)`
+CHECK run 2 light: menu true after 8.636461019515991 s
+CHECK ok    the menu opens (2)
+    t =   341.33s Tap Button (First Match)
+    t =   341.34s     Wait for com.example.luminabot to idle
+    t =   341.36s     Find the Button (First Match)
+    t =   342.04s     Check for interrupting elements affecting "photo" Button
+    t =   343.03s     Synthesize event
+    t =   343.91s     Wait for com.example.luminabot to idle
+    t =   346.32s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   347.10s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   347.70s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   348.36s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   349.15s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   349.83s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   350.48s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   351.24s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   351.96s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   352.60s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   353.28s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   354.08s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   354.95s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   355.71s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   356.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   357.27s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   358.00s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   358.74s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   359.42s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   360.22s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   363.82s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   364.49s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   365.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   371.09s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   373.87s Find the Image (Element at index 0)
+    t =   376.49s Find the "PXGGridLayout-Info" Image
+    t =   378.99s Find the Image (Element at index 1)
+    t =   381.50s Find the "PXGGridLayout-Info" Image
+    t =   383.99s Find the Image (Element at index 2)
+    t =   386.55s Find the "PXGGridLayout-Info" Image
+    t =   389.17s Find the Image (Element at index 3)
+    t =   391.49s Find the "PXGGridLayout-Info" Image
+    t =   394.05s Find the Image (Element at index 4)
+    t =   396.46s Find the "PXGGridLayout-Info" Image
+    t =   399.07s Find the Image (Element at index 5)
+    t =   401.47s Find the "PXGGridLayout-Info" Image
+    t =   403.79s Find the Image (Element at index 6)
+    t =   406.74s Find the "PXGGridLayout-Info" Image
+    t =   409.75s Find the Image (Element at index 7)
+    t =   412.78s Find the "PXGGridLayout-Info" Image
+    t =   415.61s Find the Image (Element at index 8)
+    t =   418.16s Find the "PXGGridLayout-Info" Image
+    t =   420.39s Waiting 6.0s for "OK" Button to exist
+    t =   421.45s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   421.45s         Checking existence of `"OK" Button`
+    t =   424.19s         Capturing element debug description
+    t =   424.39s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   424.41s         Checking existence of `"OK" Button`
+    t =   426.67s         Capturing element debug description
+    t =   426.68s     Checking existence of `"OK" Button`
+    t =   429.99s Collecting debug information to assist test failure triage
+    t =   429.99s     Requesting snapshot of accessibility hierarchy for app with pid 33898
+    t =   436.42s Checking existence of `"All photos" Button`
+CHECK ok    photos open on a call (2)
+    t =   436.64s Tear Down
+Test Case '-[Check.Check testCallMenu]' passed (447.498 seconds).
+Test Suite 'Check' failed at 2026-12-25 22:56:13.066.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 602.450 (602.456) seconds
+Test Suite 'Check.xctest' failed at 2026-12-25 22:56:13.068.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 602.450 (602.458) seconds
+Test Suite 'Selected tests' failed at 2026-12-25 22:56:13.069.
+	 Executed 2 tests, with 1 failure (0 unexpected) in 602.450 (602.462) seconds
+2026-12-25 22:59:34.776 xcodebuild[25692:70094] [MT] IDETestOperationsObserverDebug: 843.773 elapsed -- Testing started completed.
+2026-12-25 22:59:34.776 xcodebuild[25692:70094] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 22:59:34.776 xcodebuild[25692:70094] [MT] IDETestOperationsObserverDebug: 843.773 sec, +843.773 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_22-45-24-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
