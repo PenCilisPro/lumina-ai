@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-15]
+        machine: [macos-26, macos-15-intel]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
     steps:
@@ -45,4 +45,4 @@ jobs:
         run: |
           cd out && git init -q -b o && git config user.name bot && git config user.email bot@users.noreply.github.com
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git add -A && git commit -qm hear
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "o:refs/heads/hear-out/${{ github.ref_name }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "o:refs/heads/hear-out/${{ github.ref_name }}/${{ matrix.machine }}"
