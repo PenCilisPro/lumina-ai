@@ -245,7 +245,7 @@ final class CodeStore {
 
     /// Added when you're talking instead of typing (js/code.js, TALK_PROMPT).
     static let talkPrompt = "The user is talking with you out loud and your reply is read aloud. Say what you did or found in one to four short spoken sentences, with no markdown, lists or tables around them. "
-        + "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question."
+        + "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question. " + HangUp.prompt
 
     /// `skill` is the skill that's on (its instructions go first, as a
     /// system message, like js/code.js); `connectors` lets the server read

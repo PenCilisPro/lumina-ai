@@ -178,3 +178,60 @@ test("the loudness line: a quiet room is flat, talking is halfway, close and lou
   assert.ok(talk > 0.4 && talk < 0.7, String(talk));
   assert.equal(voice._loudness(0.5), 1);
 });
+
+/* a call on this computer's own speech model, fed sound by hand:
+   loud(ms) and quiet(ms); `parts` is what the model writes for each stretch */
+async function talkOnWhisper(parts, sent, extra) {
+  const heard = [], el = () => { const e = { dataset: {}, style: { getPropertyValue: () => "", setProperty() {} }, children: [], hidden: false, offsetParent: {}, textContent: "", classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    setAttribute() {}, removeAttribute() {}, addEventListener() {}, focus() {}, insertBefore() {}, appendChild() {}, append() {}, getContext: () => null, elements: {} };
+    e.querySelector = () => el(); e.querySelectorAll = () => []; e.voice = { innerHTML: "" }; e.speed = {}; e.speedOut = {}; e.engine = {}; e.voiceTh = {}; e.bargeIn = {}; return e; };
+  let proc = null, n = 0;
+  class AC { constructor() { this.sampleRate = 16000; this.destination = {}; }
+    createMediaStreamSource() { return { connect() {} }; } createAnalyser() { return { connect() {}, getFloatTimeDomainData() {} }; }
+    createScriptProcessor() { proc = { connect() {}, disconnect() {} }; return proc; } createGain() { return { gain: {}, connect() {} }; } close() { return Promise.resolve(); } }
+  const seat = el();
+  const ctx = load({ performance, AudioContext: AC, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setInterval: () => 0, clearInterval() {}, luminaDesktop: {},
+    navigator: { language: "en-US", mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } },
+    document: { readyState: "complete", hidden: false, body: el(), activeElement: null, getElementById: () => null, querySelector: () => seat, querySelectorAll: () => [], createElement: el, addEventListener() {}, removeEventListener() {} } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "bot-core.js"), "utf8"), ctx);
+  ctx.LM.whisper = { ready: () => true, use: async () => {}, rest() {}, hear: async (_, pcm) => { heard.push(pcm.length / 16); return { text: parts[Math.min(n++, parts.length - 1)], lang: "en-US", ms: 50 }; } };
+  const spoken = [];
+  ctx.LM.tts = { onChange() {}, news: () => "", warm() {}, unlock() {}, voices: () => [], score: () => 0, best: () => null, line: (s) => { spoken.push(s); return { play() {}, cancel() {} }; } };
+  ctx.LM.ui = { toast() {} };
+  const host = Object.assign({ title: "x", bot: true, mount() {}, seat: () => seat, busy: () => false, stop() {}, voice: () => ({}), hangUp: ctx.LM.botCore.hangUp, onEnd() { host.over = true; },
+    send: async (t, out) => { sent.push(t); if (extra && extra.reply) for (const d of extra.reply) out.delta(d); return {}; } }, extra && extra.host);
+  await ctx.LM.voice.start(host);
+  const feed = async (ms, v) => { for (let t = 0; t < ms; t += 128) { if (!proc.onaudioprocess) return; const d = new Float32Array(2048).fill(v); proc.onaudioprocess({ inputBuffer: { getChannelData: () => d } }); await new Promise((r) => setImmediate(r)); } };
+  return { loud: (ms) => feed(ms, 0.2), quiet: (ms) => feed(ms, 0.0005), heard, spoken, over: () => !!host.over, settle: () => new Promise((r) => setTimeout(r, 30)) };
+}
+
+test("stopping two seconds to think never ends your turn, whatever the words look like", async () => {
+  for (const s of ["I want to tell you something.", "What time is it?", "Thanks.", "yes", "พรุ่งนี้อากาศเป็นยังไงครับ"]) assert.ok(voice.turnPause(s) >= 2500, s);
+  assert.ok(voice.turnPause("remind me to call mum and") >= 4000);
+  const sent = [];
+  /* the speech model ends half a sentence with a full stop of its own */
+  const c = await talkOnWhisper(["I was thinking.", "I was thinking. We could go to the beach."], sent);
+  await c.loud(1500); await c.quiet(2100);
+  assert.deepEqual(sent, []);
+  await c.loud(1500); await c.quiet(3300); await c.settle();
+  assert.deepEqual(sent, ["I was thinking. We could go to the beach."]);
+});
+test("talking for a minute isn't cut off: it's written down in parts", async () => {
+  const sent = [], c = await talkOnWhisper(["one", "two", "three"], sent);
+  await c.loud(60000); assert.deepEqual(sent, []);
+  await c.quiet(3300); await c.settle();
+  assert.deepEqual(sent, ["one two three"]);
+  assert.ok(c.heard.every((ms) => ms < 30000), c.heard);
+});
+test("hanging up ends the talk: your words, or the AI's sign when they were unusual", async () => {
+  let sent = [], c = await talkOnWhisper(["Lumi, hang up."], sent);
+  await c.loud(1200); await c.quiet(1300); await c.settle();
+  assert.deepEqual([sent.length, c.over(), c.spoken.length], [0, true, 0]);
+  sent = []; c = await talkOnWhisper(["Okay I'm off, let me go."], sent, { reply: ["[Call", " ended]"] });
+  await c.loud(1200); await c.quiet(3300); await c.settle();
+  assert.deepEqual([sent.length, c.over(), c.spoken.length], [1, true, 0]);
+  sent = []; c = await talkOnWhisper(["Good night."], sent, { reply: ["Sleep ", "well, talk soon."] });
+  await c.loud(1200); await c.quiet(3300); await c.settle();
+  assert.equal(c.over(), false);
+  assert.match(c.spoken.join(" "), /^Sleep well, talk soon\./);
+});

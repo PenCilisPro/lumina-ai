@@ -86,7 +86,7 @@ if [ -n "${ONLY:-}" ]; then
   # and the checks, when they're named too: ONLY="chat selftest"
   case " $ONLY " in *" selftest "*)
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/selftest.txt" || true
+    xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/selftest.txt" || true
     grep -q "SELFTEST PASS" "$OUT/selftest.txt" ;;
   esac
   exit 0
@@ -106,7 +106,7 @@ done
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
-xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest | tee "$OUT/small-features/selftest.txt" || true
+xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/small-features/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt"
 for theme in lumina-dark light; do
   for screen in lock settings-lock settings-appearance settings-chat read-aloud; do

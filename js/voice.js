@@ -15,7 +15,8 @@
      from the browser service falls back to Whisper for the rest of the call.
      Thai or English is picked by itself; there is nothing to set.
    - A pause ends your turn: a short one when the sentence sounds finished,
-     a long one when it clearly isn't (turnPause).
+     a long one when it clearly isn't (turnPause). Tapping the face sends it
+     at once.
    - Speaking (js/tts.js): Lumina's own voices, the system's otherwise, or
      the one chosen in the settings here. The next sentence is made while
      this one plays.
@@ -29,12 +30,14 @@
 
   const KEY = "lumina.voice.v1";
   const DEFAULTS = { engine: "auto", lang: "", voiceURI: "", voiceURITh: "", speed: 1, bargeIn: false };
-  /* how long a pause ends your turn: see turnPause */
-  const PAUSE_DONE = 900, PAUSE_OPEN = 2300, PAUSE_MORE = 3200, PAUSE_HANG = 700;
+  /* how long a pause ends your turn: see turnPause. Never under two and a half
+     seconds, so stopping for two to think doesn't cut you off. */
+  const PAUSE_DONE = 2500, PAUSE_OPEN = 3000, PAUSE_MORE = 4500, PAUSE_HANG = 700;
   const PAUSE_DICTATE = 1200;     /* dictation writes a stretch down after this */
   const EARLY_MS = 500;           /* after this much of it, writing down what you said starts already... */
   const EARLY_FAST_MS = 1500;     /* ...on a computer that takes no longer than this for a turn */
-  const MAX_TURN_MS = 25000;      /* a turn longer than this is sent anyway */
+  const MAX_TURN_MS = 25000;      /* the speech model takes this much at a time: a longer turn goes in parts */
+  const MAX_TALK_MS = 180000;     /* the browser's own: sent anyway after this */
 
   const LANGS = [
     ["en-US", "English"], ["th-TH", "ไทย (Thai)"], ["ja-JP", "日本語"], ["zh-CN", "中文"],
@@ -172,9 +175,10 @@
     if (/(?:…|\.\.\.|[,;:\-–—])$/.test(t)) return PAUSE_MORE;
     const bare = t.replace(/[.!?。！？"'”’)\]]+$/, "").trim();
     if (MORE_EN.test(bare) || MORE_TH.test(bare)) return PAUSE_MORE;
-    if (/[.!?。！？]["'”’)\]]?$/.test(t)) return PAUSE_DONE;
+    /* a full stop says nothing: the recognizer puts one after half a sentence too */
+    if (/[?？]["'”’)\]]?$/.test(t)) return PAUSE_DONE;
     if (/[ก-๙]$/.test(bare)) return DONE_TH.test(bare) ? PAUSE_DONE : PAUSE_OPEN;
-    return DONE_EN.test(bare) && bare.split(/\s+/).length > 2 ? PAUSE_DONE + 300 : PAUSE_OPEN;
+    return DONE_EN.test(bare) && bare.split(/\s+/).length > 2 ? PAUSE_DONE : PAUSE_OPEN;
   }
 
   /* the same on a talk: "hang up" is finished as soon as it's said */
@@ -238,6 +242,7 @@
   const chatHost = {
     title: "Lumina",
     clean: null,
+    hangUp: function (text) { return !!LM.botCore && LM.botCore.hangUp(text); },
     busy: function () { return LM.chat.generating; },
     stop: function () { LM.chat.stopGeneration(); },
     send: async function (text, out) {
@@ -347,7 +352,14 @@
     }
     if (call.phase !== "listening" || call.engine !== "whisper" || !whisperTurn) return;
     const w = whisperTurn;
-    if (turnFrame(w, d, rms, function () { setHeard("…"); })) { finishWhisperTurn(); return; }
+    if (turnFrame(w, d, rms, function () { setHeard("…"); })) {
+      if (w.quiet >= (w.pause || PAUSE_OPEN)) { finishWhisperTurn(); return; }
+      /* still talking: write this part down and go on listening */
+      const next = whisperTurn = newTurn();
+      next.talking = true;
+      next.before = (w.before || []).concat(transcribe(w, call.lang, call.auto));
+      return;
+    }
     /* a pause has begun: write down what there is, so it's ready if this was
        the end, and so the words can say how long to wait */
     if (!w.talking) return;
@@ -398,8 +410,9 @@
     whisperTurn = null;
     if (w.ms >= 350) setPhase("transcribing");
     try {
-      const got = await (w.early && !w.early.stale ? w.early.got : transcribe(w, call.lang, call.auto));
+      const parts = await Promise.all((w.before || []).concat(w.early && !w.early.stale ? w.early.got : transcribe(w, call.lang, call.auto)));
       if (!call.on) return;
+      const got = Object.assign({}, parts.filter(function (x) { return x.text; }).pop() || parts[0], { text: parts.map(function (x) { return x.text; }).filter(Boolean).join(" ") });
       call.hearMs = got.ms || 0;
       if (!got.text) { setHeard(""); listen(); return; }
       call.lang = got.lang;
@@ -516,7 +529,7 @@
         if (res.isFinal) finalText += res[0].transcript; else interim += res[0].transcript;
       }
       setHeard((finalText + interim).trim());
-      if (!maxTimer) maxTimer = setTimeout(function () { if (rec === r && (finalText + interim).trim()) commit((finalText + interim).trim()); }, MAX_TURN_MS);
+      if (!maxTimer) maxTimer = setTimeout(function () { if (rec === r && (finalText + interim).trim()) commit((finalText + interim).trim()); }, MAX_TALK_MS);
       arm();
     };
     r.onerror = function (e) {
@@ -580,12 +593,27 @@
     const chunker = Chunker(function (s) { spoken += (spoken ? " " : "") + s; say(s); },
       function () { return host.seat ? t("The code is on the screen.", "โค้ดอยู่บนหน้าจอแล้วนะ") : t("I've put the code in the chat.", "ฉันใส่โค้ดไว้ในแชตแล้วนะ"); });
     const live = function () { return call.on && turn === call.turn; };
+    /* "[Call ended]" as the reply: they asked to hang up in words of their
+       own. The start of a reply waits until it can't be that any more. */
+    const ended = function (s) { return !!host.hangUp && !!LM.botCore && LM.botCore.hungUp(s); };
+    let start = "", begun = false;
     const res = await host.send(text, {
       lang: call.lang,
-      delta: function (d) { if (live()) chunker.push(d); },
-      line: function (s, who) { s = speakable(s); if (live() && s) { spoken = s; say(s, who); } }
+      delta: function (d) {
+        if (!live()) return;
+        if (!begun) {
+          start += d;
+          if (ended(start)) { stop(); return; }
+          if (/^\s*(?:\[[^\]]{0,20})?$/.test(start)) return;
+          begun = true;
+          d = start;
+        }
+        chunker.push(d);
+      },
+      line: function (s, who) { if (live() && ended(s)) { stop(); return; } s = speakable(s); if (live() && s) { spoken = s; say(s, who); } }
     }) || {};
     if (!live()) return;
+    if (!begun && start) chunker.push(start);
     chunker.end();
     call.streamDone = true;
     if (res.error) { say(res.error); return; }

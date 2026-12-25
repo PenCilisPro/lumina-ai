@@ -18,7 +18,7 @@ final class LumiCall: NSObject {
 
     /// Added to the system prompt for things said on a call.
     static let voicePrompt = """
-        You're on a voice call: the user is talking to you and your reply is read aloud. Answer in one to three short spoken sentences, in plain words with normal punctuation. No lists, headings, code, links or emoji. If something needs a longer answer, give the short version and offer to write it out in the chat after the call. Use the language they're speaking; if they ask for another one, switch to it completely.
+        You're on a voice call: the user is talking to you and your reply is read aloud. Answer in one to three short spoken sentences, in plain words with normal punctuation. No lists, headings, code, links or emoji. If something needs a longer answer, give the short version and offer to write it out in the chat after the call. Use the language they're speaking; if they ask for another one, switch to it completely. \(HangUp.prompt)
         """
 
     private(set) var phase: Phase = .starting
@@ -37,6 +37,8 @@ final class LumiCall: NSObject {
     }
     /// Sends what you said; set by the chat.
     @ObservationIgnored var onUtterance: (String) -> Void = { _ in }
+    /// You asked Lumi to hang up; set by the chat, which closes the call.
+    @ObservationIgnored var onHangUp: () -> Void = {}
     /// Your sign-in, for the natural voices; without it the phone's voices
     /// do all the reading.
     @ObservationIgnored var token: (() async -> String?)? = nil
@@ -157,16 +159,27 @@ final class LumiCall: NSObject {
 
     private func waitForPause() {
         silence?.cancel()
-        let wait = TurnPause.after(heard)
+        // "Hang up" needs no long wait to see if there's more.
+        let leaving = saysHangUp
+        let wait = leaving ? Duration.milliseconds(700) : TurnPause.after(heard)
         silence = Task { [weak self] in
             try? await Task.sleep(for: wait)
+            // Still talking, and the words are only late: a bit longer.
+            for _ in 0..<8 {
+                guard !Task.isCancelled, !leaving, let q = self?.mic?.quietFor, q < 1 else { break }
+                try? await Task.sleep(for: .milliseconds(600))
+            }
             guard !Task.isCancelled else { return }
             self?.finishTurn()
         }
     }
 
+    /// "Hang up" counts when any of the languages listened for heard it.
+    private var saysHangUp: Bool { HangUp.asked(heard) || (mic?.everything.contains(where: HangUp.asked) ?? false) }
+
     private func finishTurn() {
         guard phase == .listening, let mic else { return }
+        if saysHangUp { hangUp(); return }
         silence?.cancel()
         silence = nil
         phase = .thinking
@@ -177,6 +190,7 @@ final class LumiCall: NSObject {
             language = mic.language
             guard !text.isEmpty else { listen(); return }
             heard = text
+            if HangUp.asked(text) { hangUp(); return }
             onUtterance(text)
         }
     }
@@ -204,7 +218,16 @@ final class LumiCall: NSObject {
         say(text)
     }
 
+    /// You asked to end it: the same as the red button, with nothing sent
+    /// and nothing said.
+    private func hangUp() {
+        onHangUp()
+        end()
+    }
+
     private func say(_ text: String) {
+        // The AI saw that you want to go.
+        if HangUp.marked(text) { hangUp(); return }
         let spoken = Self.speakable(text)
         guard !spoken.isEmpty else { listen(); return }
         saying = spoken
@@ -235,8 +258,10 @@ final class LumiCall: NSObject {
         }
     }
 
-    /// Tap Lumi while it talks: stop and listen.
+    /// Tap Lumi while it talks: stop and listen. Tap once you've said
+    /// something: that's all, answer now.
     func interrupt() {
+        if phase == .listening, !heard.isEmpty { finishTurn(); return }
         guard phase == .speaking else { return }
         synth.stopSpeaking(at: .immediate)
         cloud.stop()

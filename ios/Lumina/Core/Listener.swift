@@ -39,7 +39,9 @@ final class Listener {
     /// The language you spoke last; it wins a close call.
     private(set) var language: String
 
-    private let engine = AVAudioEngine()
+    /// A new one each turn: one kept while the sound setup changed (a call,
+    /// AirPods) still has the old format, and then hears nothing.
+    private var engine = AVAudioEngine()
     private var recognizers: [(locale: String, recognizer: SFSpeechRecognizer)] = []
     private var ears: SpeechEars?
     private var tapInstalled = false
@@ -72,8 +74,11 @@ final class Listener {
         stop()
         let turn = SpeechEars(recognizers)
         ears = turn
+        engine = AVAudioEngine()
         let input = engine.inputNode
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0), block: turn.tapBlock())
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { stop(); throw NoMicrophone() }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: turn.tapBlock())
         tapInstalled = true
         engine.prepare()
         do { try engine.start() } catch { stop(); throw error }
@@ -90,12 +95,13 @@ final class Listener {
 
     /// Ends the turn. With several languages each recognizer gets a moment
     /// to finish (that's when it says how sure it is), then the surest one's
-    /// words are used.
-    func finish() async -> String {
+    /// words are used. `most` is how long that moment may be, in tenths of a second.
+    func finish(within most: Int? = nil) async -> String {
         guard let turn = ears, !finishing else { return "" }
         finishing = true
         closeMic()
-        for _ in 0..<9 where turn.count > 1 && !turn.allDone {
+        let most = most ?? (turn.count > 1 ? 9 : 0)
+        for _ in 0..<most where !turn.allDone {
             try? await Task.sleep(for: .milliseconds(100))
         }
         finishing = false
@@ -106,6 +112,17 @@ final class Listener {
         if let best { language = best.locale }
         return (best?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// Seconds since there was a voice in the microphone.
+    var quietFor: Double? { ears?.quietFor }
+    /// What every recognizer heard in this turn, not only the likeliest.
+    var everything: [String] { ears?.everything ?? [] }
+    /// Talking for seconds, and not one word came back.
+    var deaf: Bool { ears?.deaf ?? false }
+    var hasSound: Bool { ears?.hasSound ?? false }
+    /// Seconds of voice heard in this turn.
+    var voice: Double { ears?.voice ?? 0 }
+    private struct NoMicrophone: Error {}
 
     func stop() {
         closeMic()

@@ -228,10 +228,10 @@
      me", "don't hang up" or "hang up the washing" are something to answer.
      The iPhone app has the same rule (ios-bot, Core/HangUp.swift), and
      test/hang-up.json holds the sentences both are checked with. */
-  const HANG_WHO = "(?:lumina ?bot|lumina|lumi|lumie|bot|you|buddy|dude|bro)";
+  const HANG_WHO = "(?:lumina ?bot|lumina|illumina|lumi|lumie|lumy|loomi|loomie|loomy|louie|lou me|room ie|bot|you|buddy|dude|bro)";
   const HANG_EN = new RegExp("^(?:(?:hey|hi|ok|okay|alright|all right|right|well|so|um+|uh+|oh|yeah|yes|yep|no|now|then|and|actually|please|just|anyway|cool|great|perfect|good|nice|thanks|thank you(?: so much| very much)?|bye|bye bye|goodbye|good night|goodnight|see you(?: later| tomorrow)?|talk (?:to you )?later|that's all|that's it|that is all|i'm done|we're done|i am done|i(?:'ve| have)? (?:got to|gotta|have to|need to) (?:go|sleep)|i'm (?:going|gonna go|going to go)(?: to (?:sleep|bed))?|i'm (?:gonna|going to) (?:sleep|get some rest|go to (?:sleep|bed))|" +
     "(?:the )?" + HANG_WHO + "|can you|could you|will you|would you|you can|you may|go ahead and|go and|i want you to|i need you to|i'd like you to|i want (?:the )?" + HANG_WHO + " to|let's|let us|time to|i want to|i'd like to|i'm gonna|i'm going to|i'll|i will|gonna|for me) )*" +
-    "(?:hang up|hang it up|hang up (?:the phone|the call|this call|on me|now)|(?:end|stop|finish|close|cut|quit|leave) (?:the |this |our )?(?:call|phone call|voice chat|voice call|voice talk|talk|conversation)|disconnect(?: (?:the |this )?call)?|drop the call)" +
+    "(?:hang ?up|hang it up|hang ?up (?:on )?(?:(?:the|this|our|my) )?(?:phone call|phone|call)|hang ?up on me|(?:end|stop|finish|close|cut|quit|leave) (?:the |this |our )?(?:call|phone call|voice chat|voice call|voice talk|talk|conversation)|disconnect(?: (?:the |this )?call)?|drop the call)" +
     "(?: (?:now|right now|please|for me|for now|then|already|thanks|thank you|bye|goodbye|ok|okay|and|do nothing|don't (?:say|do) anything|just|as well|too|" + HANG_WHO + "|good night|goodnight|will you|can you|would you|could you))*$");
   const HANG_TH = new RegExp("^(?:โอเค|โอเคร|เค|เอ่อ|อืม|เฮ้|นี่|งั้น|ถ้างั้น|ก็|เอาล่ะ|เอาละ|ลูมินาบอท|ลูมิน่าบอท|ลูมินา|ลูมิน่า|ลูมิ|ลูมี่|บอท|บอต|เธอ|นาย|แก|ขอบคุณ|ขอบใจ|มาก|นะ|ครับ|ค่ะ|คะ|คับ|จ้า|จ้ะ|บาย|บายบาย|ลาก่อน|ฝันดี|แค่นี้|แค่นี้แหละ|พอแล้ว|เสร็จแล้ว|จะไปนอนแล้ว|ไปนอนแล้ว|ไปนอนละ|ไปก่อน|ต้องไปแล้ว|ช่วย|ขอ|อยากให้|ให้|ผม|ฉัน|หนู|เรา|จะ|แล้ว|กด|ๆ)*" +
     "(?:วางสาย|ตัดสาย|วางหู|ปิดสาย|จบสาย|เลิกสาย|จบการโทร|จบการสนทนา|จบการคุย|วางโทรศัพท์|เลิกโทร|หยุดโทร|ปิดการโทร|ปิดการสนทนา)" +
@@ -248,6 +248,12 @@
     /* a question about it ("should we…") never gets this far: its words aren't in the list */
     return HANG_EN.test(en);
   }
+
+  /* what a reply on a talk says when the words above missed it but the AI saw
+     that you want to go: the talk ends then too, with nothing said. The same
+     words as ios-bot, Core/HangUp.swift. */
+  const HANG_PROMPT = "You can end the call yourself. When the user asks you to hang up or end the call, however they put it, reply with exactly [Call ended] and nothing else: no goodbye. Never say goodbye as if the call were over without it, because the call stays open.";
+  function hungUp(reply) { return /\[call ended\]/i.test(String(reply || "")); }
 
   function noPolite(text) {
     return String(text || "").split(QUOTED).map(function (part, i) {
@@ -545,7 +551,7 @@
   }
   function voiceNote(lang) {
     return "You're on a voice call right now: the user is talking to you and your reply is read aloud by the computer. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. " + SPOKEN +
-      " Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply. Proposals wait in the chat after the call with an Add button, so say it's in the chat for them to add." +
+      " Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply. Proposals wait in the chat after the call with an Add button, so say it's in the chat for them to add. " + HANG_PROMPT +
       spokenLanguageNote(lang);
   }
 
@@ -645,7 +651,7 @@
         (o.canReact === false ? " Someone already reacted to one of " + you + "'s last few messages, so don't react this time." : "") + " It's " + stamp(o.now || Date.now()) + "."
     ].filter(Boolean).join("\n") +
       (o.tagged ? "\n\n" + you + " tagged you (@" + c.name + ") in their latest message, so only you answer this time: answer them directly." : "") +
-      (o.voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + SPOKEN + " Don't use the react marker on a call." + spokenLanguageNote(o.language) : "");
+      (o.voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + SPOKEN + " Don't use the react marker on a call. " + HANG_PROMPT + spokenLanguageNote(o.language) : "");
     const turns = [];
     const past = o.history.filter(usable).slice(-HISTORY_CAP), ids = LM.botFiles && o.makesFiles !== false ? LM.botFiles.shown(past) : {};
     past.forEach(function (m) {
@@ -741,7 +747,7 @@
     COLORS: COLORS, MOON_FACE: MOON_FACE, PRESETS: PRESETS, DEFAULT_VIBE: DEFAULT_VIBE,
     HISTORY_CAP: HISTORY_CAP, STORE_CAP: STORE_CAP, MAX_MEMBERS: MAX_MEMBERS, FOLLOW_UP: FOLLOW_UP, IN_A_ROW: IN_A_ROW, BRIEFS: BRIEFS, CHECKIN: CHECKIN, DAY: DAY,
     tr: tr, uid: uid, locale: locale, caption: caption, greeting: greeting, personaOf: personaOf, migrate: migrate, settle: settle, nearestColor: nearestColor,
-    tidy: tidy, noPolite: noPolite, hangUp: hangUp, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
+    tidy: tidy, noPolite: noPolite, hangUp: hangUp, hungUp: hungUp, HANG_PROMPT: HANG_PROMPT, visible: visible, parseActions: parseActions, parseDate: parseDate, isOneEmoji: isOneEmoji,
     todo: todo, clock: clock, dayText: dayText, startOfDay: startOfDay, ymd: ymd, hm: hm, stamp: stamp, proposalWhen: proposalWhen, ics: ics,
     forModel: forModel, usable: usable, canReact: canReact, systemPrompt: systemPrompt, voiceNote: voiceNote, joinLines: joinLines,
     unanswered: unanswered, joinTurns: joinTurns, pauseLeft: pauseLeft,

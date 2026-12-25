@@ -15,9 +15,34 @@ enum SelfTest {
 
         // Talking to Lumi: the pause before your turn ends, natural voices
         // for English and Thai, and the voice flag on what was said.
-        check("unfinished waits longest", TurnPause.after("remind me to call mum and") == .milliseconds(3200)
-              && TurnPause.after("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
-        check("finished answers quickly", TurnPause.after("What time is it?") == .milliseconds(900))
+        check("unfinished waits longest", TurnPause.after("remind me to call mum and") == .milliseconds(4500)
+              && TurnPause.after("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(4500))
+        check("two seconds to think never ends a turn", ["What time is it?", "I want to tell you something.", "เตือนหกโมงหน่อย", "yes", "", "Thanks."].allSatisfy { TurnPause.after($0) >= .milliseconds(2500) })
+        check("a question is answered sooner than a full stop", TurnPause.after("What time is it?") == .milliseconds(2500)
+              && TurnPause.after("I want to tell you something.") == .milliseconds(3000))
+        // What Apple's recognizer sends around a pause: its text starts over
+        // with the new words, or goes on, and nothing you said is lost.
+        func heard(_ steps: [(String, Bool)]) -> String {
+            var h = HeardText()
+            for s in steps { h.add(s.0, ended: s.1) }
+            return h.text
+        }
+        check("words from before a pause are kept", heard([("Can you", false), ("Can you remind me", false), ("Can you remind me.", true), ("to", false), ("to call mum", false), ("To call mum at six.", true)])
+              == "Can you remind me. To call mum at six.")
+        check("also when the pause wasn't marked", heard([("I was thinking about the weekend", false), ("and", false), ("and maybe a trip", false)])
+              == "I was thinking about the weekend and maybe a trip")
+        check("text that just goes on isn't doubled", heard([("Right a", false), ("Write a letter.", true), ("Write a letter to mum", false), ("Write a letter to mum.", true)]) == "Write a letter to mum.")
+        check("the whole turn sent again isn't doubled", heard([("Call mum.", true), ("at six", false), ("At six.", true), ("Call mum at six.", true)]) == "Call mum at six.")
+        check("Thai is kept over a pause too", heard([("พรุ่งนี้ช่วยเตือน", true), ("โทรหา", false), ("โทรหาแม่", true)]) == "พรุ่งนี้ช่วยเตือน โทรหาแม่")
+        // "Hang up": the same sentences as the website's test.
+        if let path = UserDefaults.standard.string(forKey: "HangUpTests"), let d = FileManager.default.contents(atPath: path),
+           let said = (try? JSONSerialization.jsonObject(with: d)) as? [String: [String]], let ends = said["ends"], let stays = said["stays"] {
+            check("asking to hang up ends the call (\(ends.count) ways)", ends.allSatisfy(HangUp.asked), ends.filter { !HangUp.asked($0) })
+            check("talking about it doesn't (\(stays.count) ways)", !stays.contains(where: HangUp.asked), stays.filter(HangUp.asked))
+        } else {
+            check("the hang-up sentences were found", false, UserDefaults.standard.string(forKey: "HangUpTests") ?? "no path")
+        }
+        check("the AI can end the call, a goodbye can't", HangUp.marked(" [Call ended]") && !HangUp.marked("Have a great day!"))
         let long = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(long)
         check("the first sentence goes alone", pieces.first == "One.", pieces.first ?? "")

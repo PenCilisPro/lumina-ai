@@ -97,6 +97,8 @@ final class VoiceCall: NSObject {
     /// This turn's recognizers, all fed the same audio (SpeechLanguages.swift).
     private var ears: SpeechEars?
     private var silence: Task<Void, Never>?
+    /// Times in a row every recognizer stopped without a word.
+    private var gaveUp = 0
     /// The pause ended your turn: the recognizers finish what they heard,
     /// then this picks one.
     private var deciding: Task<Void, Never>?
@@ -112,11 +114,13 @@ final class VoiceCall: NSObject {
     private nonisolated static let finishedThai = "(?:ครับ|ค่ะ|คะ|คับ|นะ|จ้า|จ้ะ|ไหม|มั้ย|หรือเปล่า|รึเปล่า|หรือยัง|รึยัง|หน่อย|ด้วย|ที|เลย|แล้ว|ล่ะ|อ่ะ|อะไร|ยังไง|เท่าไหร่|กี่โมง|ที่ไหน|เมื่อไหร่|ได้|ดี)$"
     private nonisolated static let finishedEnglish = #"(?:^|\s)(?:please|thanks|thank you|today|tonight|tomorrow|yesterday|now|right|okay|ok|yet|too|me|it|list|done)$"#
 
-    /// How long a pause ends your turn after `text` (the same rule as the
-    /// website, js/voice.js): short when it sounds finished, long when it
-    /// clearly isn't, so thinking for a second or two doesn't cut you off.
+    /// How long a pause ends your turn after `text`, counted from your last
+    /// new word (the same rule as the website, js/voice.js). Never under two
+    /// and a half seconds: the full stop at the end is the recognizer's own
+    /// guess and it puts one after half a sentence too, so stopping for two
+    /// seconds to think must not cut you off. Tapping the face sends at once.
     nonisolated static func turnPause(_ text: String) -> Duration {
-        let open = Duration.milliseconds(2300), more = Duration.milliseconds(3200), done = Duration.milliseconds(900)
+        let open = Duration.milliseconds(3000), more = Duration.milliseconds(4500), done = Duration.milliseconds(2500)
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         func has(_ s: String, _ pattern: String) -> Bool {
             s.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
@@ -126,10 +130,10 @@ final class VoiceCall: NSObject {
         let bare = t.replacingOccurrences(of: #"[.!?。！？"'”’)\]]+$"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if has(bare, unfinishedEnglish) || has(bare, unfinishedThai) { return more }
-        if has(t, #"[.!?。！？]["'”’)\]]?$"#) { return done }
+        if has(t, #"[?？]["'”’)\]]?$"#) { return done }
         if has(bare, "[ก-๙]$") { return has(bare, finishedThai) ? done : open }
         let words = bare.split(whereSeparator: { $0.isWhitespace }).count
-        return has(bare, finishedEnglish) && words > 2 ? .milliseconds(1200) : open
+        return has(bare, finishedEnglish) && words > 2 ? done : open
     }
 
     init(companionID: String, language: String, auto: Bool = false, autoLanguages: [String] = []) {
@@ -313,8 +317,8 @@ final class VoiceCall: NSObject {
             }
             if self.deciding != nil {
                 if turn.allDone { self.decide() }
-            } else if self.phase == .listening, turn.allDone, !self.heard.isEmpty {
-                self.finishTurn()
+            } else if self.phase == .listening, turn.allDone {
+                if self.heard.isEmpty { self.listenAgain() } else { self.finishTurn() }
             }
         }
     }
@@ -328,11 +332,37 @@ final class VoiceCall: NSObject {
     private func waitForPause() {
         silence?.cancel()
         // "Hang up" needs no long wait to see if there's more.
-        let wait = HangUp.asked(heard) ? Duration.milliseconds(700) : Self.turnPause(heard)
+        let leaving = saysHangUp
+        let wait = leaving ? Duration.milliseconds(700) : Self.turnPause(heard)
         silence = Task { [weak self] in
             try? await Task.sleep(for: wait)
+            // Still talking, and the words are only late: a bit longer.
+            for _ in 0..<8 {
+                guard !Task.isCancelled, !leaving, let q = self?.ears?.quietFor, q < 1 else { break }
+                try? await Task.sleep(for: .milliseconds(600))
+            }
             guard !Task.isCancelled else { return }
             self?.finishTurn()
+        }
+    }
+
+    /// "Hang up" counts when any of the languages listened for heard it, not
+    /// only the one that looks likeliest.
+    private var saysHangUp: Bool { HangUp.asked(heard) || (ears?.everything.contains(where: HangUp.asked) ?? false) }
+
+    /// Every recognizer gave up before a word came: start them again, a few
+    /// times at most, rather than sit there not hearing you.
+    private func listenAgain() {
+        stopListening()
+        gaveUp += 1
+        guard gaveUp < 5 else {
+            phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
+            return
+        }
+        silence = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self, self.phase == .listening else { return }
+            self.listen()
         }
     }
 
@@ -360,11 +390,13 @@ final class VoiceCall: NSObject {
     private func decide() {
         guard let ears, !ears.isEmpty, phase == .listening || phase == .thinking else { return }
         let best = ears.best(preferred: language)
+        let leaving = saysHangUp
         stopListening()
+        if leaving { onHangUp(); return }
         let text = (best?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { listen(); return }
         heard = text
-        if HangUp.asked(text) { onHangUp(); return }
+        gaveUp = 0
         if let l = best?.locale { language = l }
         if let asked = Self.requestedLanguage(in: text) { switchLanguage(to: asked) }
         phase = .thinking
@@ -406,6 +438,8 @@ final class VoiceCall: NSObject {
     /// and `moreComing` is off.
     func say(_ text: String, as who: String) {
         guard phase != .ended else { return }
+        // The AI saw that you want to go: nothing is read out.
+        if HangUp.marked(text) { onHangUp(); return }
         let spoken = Self.speakable(text)
         if spoken.isEmpty {
             if phase == .thinking, queue.isEmpty, !moreComing { listen() }
@@ -445,8 +479,10 @@ final class VoiceCall: NSObject {
     }
 
     /// Tap while it talks: stop everyone and listen. The call screen also
-    /// stops a group round that's still being written.
+    /// stops a group round that's still being written. Tap once you've said
+    /// something: that's all, answer now.
     func interrupt() {
+        if phase == .listening, !heard.isEmpty { finishTurn(); return }
         guard phase == .speaking || phase == .thinking else { return }
         queue = []
         moreComing = false

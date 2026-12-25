@@ -87,10 +87,25 @@ enum SelfTest {
         check("words left in the box don't hold it up", left(6, typed: 2.9, drafting: true) == 0)
 
         // A pause after an unfinished sentence doesn't end your turn.
-        check("unfinished waits longest", VoiceCall.turnPause("remind me to call mum and") == .milliseconds(3200)
-              && VoiceCall.turnPause("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(3200))
-        check("finished answers quickly", VoiceCall.turnPause("What time is it?") == .milliseconds(900)
-              && VoiceCall.turnPause("เตือนหกโมงหน่อย") == .milliseconds(900))
+        check("unfinished waits longest", VoiceCall.turnPause("remind me to call mum and") == .milliseconds(4500)
+              && VoiceCall.turnPause("พรุ่งนี้อยากให้เตือนเพราะ") == .milliseconds(4500))
+        check("two seconds to think never ends a turn", ["What time is it?", "I want to tell you something.", "เตือนหกโมงหน่อย", "yes", "", "Thanks."].allSatisfy { VoiceCall.turnPause($0) >= .milliseconds(2500) })
+        check("a question is answered sooner than a full stop", VoiceCall.turnPause("What time is it?") == .milliseconds(2500)
+              && VoiceCall.turnPause("I want to tell you something.") == .milliseconds(3000))
+        // What Apple's recognizer sends around a pause: its text starts over
+        // with the new words, or goes on, and nothing you said is lost.
+        func heard(_ steps: [(String, Bool)]) -> String {
+            var h = HeardText()
+            for s in steps { h.add(s.0, ended: s.1) }
+            return h.text
+        }
+        check("words from before a pause are kept", heard([("Can you", false), ("Can you remind me", false), ("Can you remind me.", true), ("to", false), ("to call mum", false), ("To call mum at six.", true)])
+              == "Can you remind me. To call mum at six.")
+        check("also when the pause wasn't marked", heard([("I was thinking about the weekend", false), ("and", false), ("and maybe a trip", false)])
+              == "I was thinking about the weekend and maybe a trip")
+        check("text that just goes on isn't doubled", heard([("Right a", false), ("Write a letter.", true), ("Write a letter to mum", false), ("Write a letter to mum.", true)]) == "Write a letter to mum.")
+        check("the whole turn sent again isn't doubled", heard([("Call mum.", true), ("at six", false), ("At six.", true), ("Call mum at six.", true)]) == "Call mum at six.")
+        check("Thai is kept over a pause too", heard([("พรุ่งนี้ช่วยเตือน", true), ("โทรหา", false), ("โทรหาแม่", true)]) == "พรุ่งนี้ช่วยเตือน โทรหาแม่")
         check("no polite endings", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ") == "ได้เลย พรุ่งนี้เจอกัน", Natural.noPolite("ได้เลยครับ พรุ่งนี้เจอกันค่ะ"))
         check("words and quotes are kept", Natural.noPolite("คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"") == "คะแนนดีมาก ค่าใช้จ่าย \"ขอบคุณครับ\"")
 
@@ -110,6 +125,7 @@ enum SelfTest {
         } else {
             check("the hang-up sentences were found", false, UserDefaults.standard.string(forKey: "HangUpTests") ?? "no path")
         }
+        check("the AI can end the call, a goodbye can't", HangUp.marked(" [Call ended]") && !HangUp.marked("Have a great day!"))
 
         // The line that shows how loud you are: flat for a quiet room.
         func loud(_ peak: Float) -> Float {
