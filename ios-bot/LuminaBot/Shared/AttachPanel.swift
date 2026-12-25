@@ -280,7 +280,7 @@ private struct CameraPane: View {
         case .starting: ProgressView().tint(.white)
         case .on:
             if DemoMode.isOn {
-                Image(uiImage: PanelCamera.sample).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: PanelCamera.sample).resizable().scaledToFill() }.clipped()
             } else {
                 CameraScreen(camera: camera)
             }
