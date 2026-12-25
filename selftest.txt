@@ -1,0 +1,36 @@
+ok    unfinished waits longest
+ok    two seconds to think never ends a turn
+ok    a question is answered sooner than a full stop
+ok    words from before a pause are kept
+ok    also when the pause wasn't marked
+ok    text that just goes on isn't doubled
+ok    the whole turn sent again isn't doubled
+ok    Thai is kept over a pause too
+ok    asking to hang up ends the call (46 ways)
+ok    talking about it doesn't (46 ways)
+ok    the AI can end the call, a goodbye can't
+ok    the first sentence goes alone
+ok    no piece is too long
+ok    Thai goes in short pieces, and nothing is lost
+ok    Thai has natural voices, German doesn't
+ok    a mixed line keeps each voice
+ok    after a miss the phone reads for a while
+ok    code isn't read out in Lumina Code
+ok    said aloud is remembered
+VOICES th: 1: Kanya th-TH q1
+VOICES en: 10: Samantha en-US q1, Fred en-US q1, Junior en-US q1, Kathy en-US q1, Ralph en-US q1, Daniel en-GB q1, Karen en-AU q1, Moira en-IE q1, Rishi en-IN q1, Tessa en-ZA q1
+ok    markdown
+ok    only code reads nothing
+ok    english
+ok    thai
+ok    english words stay in a thai sentence
+ok    thai then an english sentence
+ok    only the last stretch ends the line
+ok    german
+ok    japanese
+ok    a short line follows the reply
+ok    the button shows it's reading
+note  read aloud finished by itself after 8.5 s
+ok    stop clears it
+SELFTEST PASS
+com.example.lumina: 10314
