@@ -20,11 +20,13 @@ final class Check: XCTestCase {
     }
     func rest(_ s: Double) { Thread.sleep(forTimeInterval: s * slow) }
 
+    var extra: [String] = []
     func start(_ screen: String, theme: String, thai: Bool = false) {
         continueAfterFailure = true
         app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
         app.launchArguments = ["-LuminaDemo", "YES", bot ? "-BotScreen" : "-LuminaScreen", screen, "-set.theme", theme]
         if thai { app.launchArguments += ["-AppleLanguages", "(th)", "-AppleLocale", "th_TH"] }
+        app.launchArguments += extra
         app.launch()
         rest(4)
     }
@@ -226,6 +228,34 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         again("c-typed", keyboard: true, sends: false, second: "light")
         again("d-quiet", keyboard: false, sends: false, second: "light")
         done("again")
+    }
+
+    /// The clock and battery stay while the photos are open: is anything drawn in that strip?
+    var clock: Bool {
+        guard let im = XCUIScreen.main.screenshot().image.cgImage,
+              let strip = im.cropping(to: CGRect(x: im.width / 12, y: im.height / 45, width: im.width / 5, height: im.height / 45)) else { return false }
+        var px = [UInt8](repeating: 0, count: strip.width * strip.height)
+        let c = CGContext(data: &px, width: strip.width, height: strip.height, bitsPerComponent: 8, bytesPerRow: strip.width,
+                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        c?.draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
+        return Int(px.max() ?? 0) - Int(px.min() ?? 0) > 120
+    }
+    func testBar() {
+        for v in ["b", "a", "none"] {
+            for theme in ["midnight", "light"] {
+                extra = ["-try.bar", v]
+                start("chat", theme: theme)
+                let before = clock
+                plus.tap(); rest(1.5); row("Photos").tap(); see(); rest(1)
+                let open = clock
+                shot("bar-\(v)-\(theme)")
+                say("\(v) \(theme): clock before \(before), with photos \(open), chips \(chips)")
+                photos.first?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); until(chips == 1)
+                say("\(v) \(theme): a photo joins \(chips)"); shot("bar-\(v)-\(theme)-ticked")
+            }
+        }
+        extra = []
+        done("bar")
     }
 
     /// Lumina Code, main app only.
