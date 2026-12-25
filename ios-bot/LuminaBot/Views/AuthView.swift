@@ -10,7 +10,7 @@ struct AuthView: View {
                       subtitle: "Your companion that keeps your day on track.",
                       signInTitle: "Sign in with your Lumina account") {
             GeometryReader { geo in
-                AvatarView(companion: Companion.presets[0], mood: mood, size: min(geo.size.width * 0.86, 380))
+                AvatarView(companion: Companion.presets[0], mood: mood, size: min(geo.size.width * 0.86, 380), onNight: true)
                     .position(x: geo.size.width / 2, y: geo.size.height * 0.31)
             }
         }

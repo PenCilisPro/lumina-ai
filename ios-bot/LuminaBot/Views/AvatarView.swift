@@ -9,6 +9,8 @@ struct AvatarView: View {
     var size: CGFloat = 200
     /// Off for small, static avatars in lists.
     var animate = true
+    /// On a picture that is night in every theme (the signed-out screen).
+    var onNight = false
 
     var body: some View {
         Group {
@@ -33,7 +35,7 @@ struct AvatarView: View {
         let animate = self.animate
         let face = FaceStyle.at(companion.face)
         // Lumi's moon has no backdrop: its face is black on Light, white on dark themes.
-        let onLight = !Theme.isDark
+        let onLight = !Theme.isDark && !onNight
         return Canvas { ctx, sz in
             AvatarPainter(t: t, mood: mood, a: a, b: b, animate: animate, face: face, onLight: onLight).draw(&ctx, sz)
         }

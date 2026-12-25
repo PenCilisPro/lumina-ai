@@ -321,6 +321,7 @@ struct EmailSignIn: View {
         Button(action: action) {
             Text(label)
                 .font(.system(size: 16, weight: .semibold))
+                .fixedSize()
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 6)
                 .frame(minHeight: 44)
