@@ -1259,3 +1259,55 @@
 1259|Explica los agujeros negros de forma sencilla
 1260|Haz un plan de estudio para mi examen
 1261|Hola, {name}
+1262|Forma
+1263|Aspecto
+1264|Suaves
+1265|Con ángulos
+1266|Naturaleza
+1267|Del día a día
+1268|Felices
+1269|Dulces
+1270|Con actitud
+1271|Graciosas
+1272|Vivos
+1273|Pastel
+1274|Oscuros y neutros
+1275|Degradado
+1276|Burbuja
+1277|Círculo
+1278|Huevo
+1279|Gota
+1280|Corazón
+1281|Cuadrado
+1282|Triángulo
+1283|Rombo
+1284|Hexágono
+1285|Estrella
+1286|Nube
+1287|Flor
+1288|Oso
+1289|Conejito
+1290|Ajolote
+1291|Radiante
+1292|Riendo
+1293|Ojos de estrella
+1294|Con dientes
+1295|Relajado
+1296|Soñador
+1297|Con sueño
+1298|Sonrojado
+1299|Beso
+1300|Enamoradísimo
+1301|Ojos brillantes
+1302|Gafas
+1303|Listo
+1304|Media sonrisa
+1305|Gruñón
+1306|Preocupado
+1307|Mareado
+1308|Robot
+1309|Bigote
+1310|Gatito
+1311|Perrito
+1312|Pollito
+1313|Osito

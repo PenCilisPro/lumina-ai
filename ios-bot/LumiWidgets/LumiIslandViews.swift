@@ -19,7 +19,7 @@ struct LumiIslandMascot: View {
 
     var body: some View {
         MascotView(colorA: attributes.colorA, colorB: attributes.colorB, face: attributes.face,
-                   mood: state.muted ? .idle : state.status.mood)
+                   shape: attributes.shape, mood: state.muted ? .idle : state.status.mood)
             .frame(width: size, height: size)
             .accessibilityLabel(Text(verbatim: attributes.name))
     }
@@ -50,7 +50,7 @@ struct LumiSoundWave: View {
         HStack(alignment: .center, spacing: barWidth * 0.8) {
             ForEach(0..<bars.count, id: \.self) { i in
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(hex: attributes.colorA), Color(hex: attributes.colorB)],
+                    .fill(LinearGradient(colors: [Color(hex: BodyColors.onBlack(attributes.colorA)), Color(hex: BodyColors.onBlack(attributes.colorB))],
                                          startPoint: .top, endPoint: .bottom))
                     .frame(width: barWidth, height: max(barWidth, height * bars[i]))
             }

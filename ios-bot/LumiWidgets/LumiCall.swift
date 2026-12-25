@@ -26,6 +26,8 @@ struct LumiCallAttributes: ActivityAttributes {
     var colorB: UInt32
     /// The companion's face style (index into `FaceStyle.all`).
     var face: Int
+    /// The companion's body (`BodyShape.id`); nil is the blob, or Lumi's moon.
+    var shape: String? = nil
 }
 
 enum LumiCallStatus: String, Codable, Hashable {

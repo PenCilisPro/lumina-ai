@@ -1259,3 +1259,55 @@
 1259|Explique buracos negros de forma simples
 1260|Faça um plano de estudos para minha prova
 1261|Oi, {name}
+1262|Forma
+1263|Aparência
+1264|Suaves
+1265|Com ângulos
+1266|Natureza
+1267|Do dia a dia
+1268|Felizes
+1269|Fofas
+1270|Com atitude
+1271|Engraçadas
+1272|Vivas
+1273|Pastel
+1274|Escuras e neutras
+1275|Degradê
+1276|Bolha
+1277|Círculo
+1278|Ovo
+1279|Gota
+1280|Coração
+1281|Quadrado
+1282|Triângulo
+1283|Losango
+1284|Hexágono
+1285|Estrela
+1286|Nuvem
+1287|Flor
+1288|Urso
+1289|Coelhinho
+1290|Axolote
+1291|Radiante
+1292|Rindo
+1293|Olhos de estrela
+1294|Dentuço
+1295|Relaxado
+1296|Sonhador
+1297|Sonolento
+1298|Corado
+1299|Beijo
+1300|Encantado
+1301|Olhos brilhantes
+1302|Óculos
+1303|Esperto
+1304|Sorriso de canto
+1305|Rabugento
+1306|Preocupado
+1307|Tonto
+1308|Robô
+1309|Bigode
+1310|Gatinho
+1311|Cachorrinho
+1312|Pintinho
+1313|Ursinho

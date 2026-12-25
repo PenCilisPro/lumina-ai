@@ -45,7 +45,7 @@ struct LumiCallLiveActivity: Widget {
             } minimal: {
                 LumiIslandMascot(attributes: context.attributes, state: context.state, size: 28)
             }
-            .keylineTint(Color(hex: context.attributes.colorB))
+            .keylineTint(Color(hex: BodyColors.onBlack(context.attributes.colorB)))
         }
     }
 }
