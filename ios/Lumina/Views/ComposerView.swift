@@ -231,6 +231,7 @@ struct ComposerView: View {
         .onChange(of: editing) { _, on in if on { focused = true } }
         .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(menuAnimation) { menuOpen = false } } }
         .task {
+            if DemoMode.screen == "welcome-typing" { focused = true }
             if DemoMode.screen == "mic" { dictation.demo("Plan a weekend in Chiang Mai with good coffee and one easy hike") }
             await playDemo()
         }

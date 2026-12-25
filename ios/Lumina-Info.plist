@@ -6,6 +6,13 @@
 	     The launch screen has no INFOPLIST_KEY_ build setting for its image,
 	     so it lives here: the frosted glass moon (Assets LaunchMoon, 200 pt),
 	     centred on black. Views/LaunchSplash.swift picks up from it. -->
+	<!-- The greeting's typeface (Views/DisplayFont.swift). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>LuminaDisplay.ttf</string>
+		<string>LuminaDisplayExt.ttf</string>
+		<string>LuminaDisplayThai.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

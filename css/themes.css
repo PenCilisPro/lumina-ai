@@ -65,6 +65,8 @@
   --composer-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02);
   color-scheme: dark;
 }
+/* Figtree lacks half of Vietnamese: one font is better than two in a word */
+html:lang(vi) { --font-display: var(--font-sans); }
 
 /* ---------------- theme palettes ---------------- */
 
