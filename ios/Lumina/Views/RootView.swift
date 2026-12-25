@@ -110,9 +110,8 @@ final class AppRouter {
 
 /// Signed-in shell: the four spaces side by side, each a NavigationStack
 /// with a toolbar (☰, the space switcher, ✎). Picking a space in Lumina's
-/// glass tab bar (LiquidTabBar) slides the screens across, the new one
-/// pushing the old one out. Lumina's sidebar slides in from the left (tap
-/// ☰ or swipe right).
+/// tab bar (LiquidTabBar) shows it at once, as in Lumina Bot. Lumina's
+/// sidebar slides in from the left (tap ☰ or swipe right).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
@@ -258,8 +257,8 @@ struct RootView: View {
 
     /// The spaces side by side. Only the one showing takes touches and is
     /// read by VoiceOver; the others wait off screen, keeping their place,
-    /// as the system tab view did. Switching slides the row across: the
-    /// new space comes in from the side it sits on in the tab bar.
+    /// as the system tab view did. Switching is instant, like Lumina Bot's:
+    /// sliding four whole screens across made the bar feel heavy.
     private var pager: some View {
         GeometryReader { geo in
             let w = geo.size.width
@@ -285,10 +284,8 @@ struct RootView: View {
                 }
             }
             .frame(width: w, alignment: .leading)
-            // Only the slide animates here, not whatever else changes with the tab.
-            .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0)) {
-                $0.offset(x: -index * w)
-            }
+            // Never slides, whatever animation the change came in with.
+            .animation(nil) { $0.offset(x: -index * w) }
         }
         .background { AmbientBackground() }
         .overlay(alignment: .bottom) {
@@ -325,7 +322,7 @@ struct RootView: View {
         guard DemoMode.screen == "anim-tabs" else { return }
         try? await Task.sleep(for: .seconds(2.5))
         for t in [AppTab.code, .creations, .tasks, .creations, .code, .chat] {
-            withAnimation(.spring(duration: 0.32, bounce: 0.2)) { router.tab = t }
+            router.tab = t   // as a tap does: the bar animates its own lens
             try? await Task.sleep(for: .seconds(1.1))
         }
     }
