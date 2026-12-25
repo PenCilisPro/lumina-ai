@@ -237,9 +237,14 @@ struct ClosedWebPage: UIViewRepresentable {
 
     /// One rule for each: WebKit's block rules have no "or" (a|b), and a list
     /// it can't read is no list at all.
-    private static let rules = "[" + ["^https?://", "^wss?://", "^ftp://", "^file://"].map {
-        #"{"trigger":{"url-filter":""# + $0 + #""},"action":{"type":"block"}}"#
-    }.joined(separator: ",") + "]"
+    private static let rules: String = {
+        let schemes: [String] = ["^https?://", "^wss?://", "^ftp://", "^file://"]
+        let blocks: [String] = schemes.map { (scheme: String) -> String in
+            #"{"trigger":{"url-filter":"\#(scheme)"},"action":{"type":"block"}}"#
+        }
+        let list: String = blocks.joined(separator: ",")
+        return "[\(list)]"
+    }()
     /// A page that doesn't say how wide it is would be shown tiny.
     private static let fit = """
         if (!document.querySelector('meta[name=viewport]')) {
