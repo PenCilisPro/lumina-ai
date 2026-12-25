@@ -91,7 +91,8 @@
   function measure() {
     if (!LIVE.matches) {
       hero.classList.remove("is-short", "is-open");
-      [sky, moon, nav].concat(all(".hero-say, .beat, .beat-say, .beat-pic")).forEach(function (el) { el.removeAttribute("style"); el.classList.remove("is-now", "is-night"); });
+      night(false);
+      [sky, moon, nav].concat(all(".hero-say, .beat, .beat-say, .beat-pic")).forEach(function (el) { el.removeAttribute("style"); el.classList.remove("is-now"); });
       now = -1;
       return;
     }
@@ -108,10 +109,18 @@
     scrolled();
   }
 
+  /* the bar, and the phone's own strip above it, go dark with the page */
+  var strip = document.querySelector('meta[name="theme-color"]'), day = strip && strip.content;
+  function night(on) {
+    if (on === nav.classList.contains("is-night")) return;
+    nav.classList.toggle("is-night", on);
+    if (strip) strip.content = on ? "#070916" : day;
+  }
+
   function draw(t) {
     var open = lead ? ease(t / lead) : 1, b = beatOf(t), w = sky.clientWidth, h = sky.clientHeight;
     hero.style.setProperty("--open", open.toFixed(4));
-    nav.classList.toggle("is-night", t > lead * 0.9 && run.getBoundingClientRect().bottom > pin() + 40 && t >= 0);
+    night(t >= lead * 0.9 && read() >= 0 && run.getBoundingClientRect().bottom > pin() + 40);
     hero.classList.toggle("is-open", open > 0.5);
 
     beats.forEach(function (x, i) {
@@ -147,8 +156,7 @@
   function scrolled() {
     if (!LIVE.matches) return;
     var t = read(), end = lead + beats.length - 1 + HOLD;
-    if (t < -2 || t > end + 2) nav.classList.remove("is-night");
-    want = clamp(t, 0, end + 0.2);
+    want = clamp(t, 0, end);
     wake();
   }
   function goTo(i, smooth) { window.scrollTo({ top: place(lead + i + (i ? 0.12 : 0.2)), behavior: smooth ? "smooth" : "auto" }); }
