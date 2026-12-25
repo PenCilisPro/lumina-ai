@@ -140,7 +140,7 @@ struct ComposerView: View {
                             .background(Circle().fill(Theme.surface))
                     }
 
-                    TextField("Ask Lumina", text: $draft, prompt: .hint("Ask Lumina"), axis: .vertical)
+                    TextField("Ask anything", text: $draft, prompt: .hint("Ask anything"), axis: .vertical)
                         .font(.system(size: 17 * AppSettings.shared.textScale))
                         .foregroundStyle(Theme.text)
                         .tint(Theme.accent)

@@ -30,3 +30,11 @@ test("both iPhone apps tell spoken languages apart the same way", function (t) {
   if (!fs.existsSync(path.join(__dirname, "..", bot))) return t.skip("Lumina Bot gets its copy with PR #61");
   assert.equal(read("ios/Lumina/Core/SpeechLanguages.swift"), read(bot));
 });
+
+test("the message box in both iPhone apps is translated", function () {
+  const strings = (p) => JSON.parse(read(p)).strings;
+  const box = /TextField\("([^"]+)", text: \$draft, prompt: \.hint\("([^"]+)"\)/.exec(read("ios/Lumina/Views/ComposerView.swift"));
+  assert.equal(box[1], box[2]);
+  assert.equal(Object.keys(strings("ios/Lumina/Localizable.xcstrings")[box[1]].localizations).length, 16);
+  assert.ok(strings("ios-bot/LuminaBot/Localizable.xcstrings")["Message %@"].localizations.th);
+});

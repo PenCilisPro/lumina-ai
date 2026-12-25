@@ -67,6 +67,17 @@
         }
       }
     },
+    "Message %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งข้อความถึง %@"
+          }
+        }
+      }
+    },
     "Get directions" : {
       "extractionState" : "manual",
       "localizations" : {

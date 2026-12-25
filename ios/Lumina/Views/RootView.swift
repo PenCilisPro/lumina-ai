@@ -148,6 +148,15 @@ struct RootView: View {
                     .allowsHitTesting(router.drawerOpen)
                     .onTapGesture { setDrawer(false) }
 
+                // the drawer's shadow, gone once it's closed: at the edge of
+                // the screen it would show as a grey strip
+                Theme.app
+                    .frame(width: width)
+                    .shadow(color: .black.opacity((Theme.isDark ? 0.35 : 0.1) * progress), radius: 18, x: 6)
+                    .offset(x: offset)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+
                 DrawerView(onClose: { setDrawer(false) })
                     .frame(width: width)
                     .offset(x: offset)
