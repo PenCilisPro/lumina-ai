@@ -1,6 +1,6 @@
 /* Lumina AI — natural voices for the website and the iPhone apps.
    Turns one short stretch of text into speech on the server:
-     - English: Kokoro-82M (hexgrad, Apache-2.0) at full precision, read by
+     - English: Kokoro-82M (hexgrad, Apache-2.0) at half precision, read by
        the desktop app's own rules (desktop/lib/voice). Picked for how people
        rated it in blind listening tests, not for a computer's score.
      - English for iPhone apps built before Dec 25 2026, which ask for F1 to
@@ -18,11 +18,13 @@
                                          ("en" is the older English one)
    POST /api/speak { text, voice, speed }   (signed in)    -> audio/wav
 
-   One core makes a second of English or Thai in 0.6 to 0.8 s, of the older
-   English in about 0.3. */
+   One core makes a second of English in about 0.75 s, of Thai in 0.95, of the
+   older English in 0.3. How much of that a person and the whole site get is in
+   server/speech-limit.js; past it the answer is 429 "voice_limit". */
 "use strict";
 const fs = require("fs");
 const path = require("path");
+const limit = require("./speech-limit");
 
 const DIR = process.env.LUMINA_VOICE_DIR || path.join(__dirname, "voice-model");
 const VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"];
@@ -36,6 +38,10 @@ const THAI = /[\u0E00-\u0E7F]/;
 const STEPS = 6, NOISE = 0.85;
 const MAX_CHARS = 320;          /* the pages send a sentence at a time */
 const PER_MINUTE = 60;          /* stretches per person, per server instance */
+/* letters said in a second, and processor seconds for a second of speech */
+const PACE = { en: [17, 0.75], th: [12.5, 0.95], old: [15, 0.3] };
+const LOAD_S = 3;               /* the same for loading a voice; a guess too high is made up for at the next line */
+const loaded = function (l) { return !!(l === "old" ? loading : kokoroLoading[l]); };
 const PARTS = ["duration_predictor", "text_encoder", "vector_estimator", "vocoder"];
 
 function available() {
@@ -227,19 +233,35 @@ async function speak(input, who) {
   if (!thai && !available() && !englishAvailable()) return no(503, "voices_off", "Natural voices aren't available right now.");
   if (tooMany(who, Date.now())) return no(429, "slow_down", "Too much at once. Try again in a moment.");
   const speed = Math.min(1.6, Math.max(0.7, +input.speed || 1));
-  const job = line.then(function () {
+  /* an older app's voice, or the new model isn't here */
+  const old = VOICES.indexOf(input.voice) >= 0 ? input.voice : ENGLISH[input.voice] || VOICES[0];
+  const older = !thai && available() && (old === input.voice || !englishAvailable());
+  const kind = thai ? "th" : older ? "old" : "en", pace = PACE[kind], seconds = text.length / pace[0] / speed;
+  const meter = limit.get(), sure = meter.plenty(who);
+  const count = meter.take(who, seconds, seconds * pace[1] + (loaded(kind) ? 0 : LOAD_S));
+  count.catch(function () { /* looked at below */ });
+  const job = line.then(async function () {
+    if (!sure && !(await count).ok) return null;
     if (thai) return synthKokoro("th", text, THAI_VOICES.indexOf(input.voice) >= 0 ? input.voice : THAI_VOICES[0], speed);
-    /* an older app's voice, or the new model isn't here */
-    const old = VOICES.indexOf(input.voice) >= 0 ? input.voice : ENGLISH[input.voice] || VOICES[0];
-    if (available() && (old === input.voice || !englishAvailable())) return synth(text, old, speed * 1.05);
+    if (older) return synth(text, old, speed * 1.05);
     return synthKokoro("en", text, ENGLISH[input.voice] ? input.voice : Object.keys(ENGLISH).find(function (v) { return ENGLISH[v] === input.voice; }) || "af_heart", speed);
   });
   line = job.catch(function () { /* the next one still runs */ });
-  const got = await job;
+  let got, may;
+  try { may = await count; got = await job; }
+  finally { job.catch(function () { /* told already */ }).then(function () { if (may && may.ok) may.done(); }); }
+  if (!may.ok) {
+    const r = no(429, "voice_limit", may.scope === "person" ? "That's all of today's natural voice. Your device's own voice reads until tomorrow." : "Lumina's natural voices are resting. Your device's own voice reads for now.");
+    r.body.error.scope = may.scope;
+    r.body.error.resetsAt = may.until;
+    return r;
+  }
   if (!got.pcm.length) return no(400, "no_text", "There is nothing to say.");
   return { status: 200, audio: wav(got.pcm, got.rate) };
 }
 
+const warmed = {};
+const WARM_EVERY = 240000;      /* asked again sooner, they're still loaded (js/tts.js asks as often) */
 function status() { return { voices: (available() || englishAvailable() ? Object.keys(ENGLISH).concat(VOICES) : []).concat(thaiAvailable() ? THAI_VOICES : []) }; }
 /* a talk is starting: load what it will need and say one word to nobody, so
    the first line isn't the one that waits -> { en: ms, th: ms } */
@@ -251,10 +273,13 @@ async function warm(langs) {
     th: thaiAvailable() && function () { return synthKokoro("th", "สวัสดี", THAI_VOICES[0], 1); }
   };
   for (const l of Object.keys(wake)) {
-    if (want.indexOf(l) < 0 || !wake[l]) continue;
-    const from = Date.now(), job = line.then(wake[l]);
+    if (want.indexOf(l) < 0 || !wake[l] || Date.now() - warmed[l] < WARM_EVERY) continue;
+    const from = Date.now(), may = await limit.get().take(null, 0, loaded({ en: "old", en2: "en" }[l] || l) ? 0.5 : LOAD_S);
+    if (!may.ok) break;         /* there is no speech left to get ready for */
+    warmed[l] = from;
+    const job = line.then(wake[l]);
     line = job.catch(function () { /* the next one still runs */ });
-    await job;
+    try { await job; } finally { may.done(); }
     took[l] = Date.now() - from;
   }
   return took;

@@ -96,18 +96,38 @@
     stopped: ["You stopped me before it was finished.", "หยุดไว้ก่อนเขียนเสร็จ"]
   };
 
-  /* one block -> { file } or { why } */
-  function make(name, content) {
+  /* one block -> { file } or { why }
+     o: { said, past } what they asked, and the chat's files so far, oldest
+     first: a document keeps the look it had, and gets the one they ask for */
+  function make(name, content, o) {
     name = clean(name);
     let ext = extOf(name);
     if (BINARY.indexOf(ext) >= 0) return { why: [("I can't make .{e} files. Word, Excel, PowerPoint and PDF all work.").replace("{e}", ext), ("ยังทำไฟล์ .{e} ไม่ได้ แต่ Word, Excel, PowerPoint กับ PDF ได้หมดเลย").replace("{e}", ext)] };
     if (!content.trim()) return { why: WHY.empty };
     if (content.length > MAX_SOURCE) return { why: WHY.long };
     if (DOCS.indexOf(ext) < 0 && TEXT.indexOf(ext) < 0) { name += ".txt"; ext = "txt"; }
+    if (DOCS.indexOf(ext) >= 0 && LM.docs.style) {
+      const past = (o && o.past || []).filter(function (f) { return f && f.source; }), same = past.filter(function (f) { return f.name === name; }).pop();
+      content = LM.docs.style.settle(content, { name: name, kind: ext, said: o && o.said, before: same && same.source,
+        others: past.filter(function (f) { return f !== same && /\.pdf$/i.test(f.name); }).slice(-3).map(function (f) { return f.source; }) });
+    }
     const file = { id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: name, kind: ext, source: content };
     try { file.info = facts(file); }
     catch (e) { return { why: WHY.drawing }; }
     return { file: file };
+  }
+
+  /* "make it green" needs no model: the newest document, in its new look.
+     Used when the reply came back without the file. `near`: the files of the
+     last few messages. -> { file } or null */
+  function restyled(said, near) {
+    const S = LM.docs.style, want = S ? S.asked(said) : {}, f = (near || []).filter(function (x) { return x && x.source && DOCS.indexOf(extOf(x.name)) >= 0; }).pop();
+    if (!f || !S.any(want) || String(said).length > 160 || /\babout\b|\bnew (?:file|pdf|document|one)\b|เกี่ยวกับ|เพิ่ม|\badd\b/i.test(said)) return null;
+    const kind = extOf(f.name);
+    /* what Word, PowerPoint and Excel take from it */
+    if (kind !== "pdf" && !want.color && !(want.font && kind !== "xlsx")) return null;
+    const got = make(f.name, f.source, { said: said, past: [f] });
+    return got.file && got.file.source !== f.source ? got : null;
   }
 
   /* what the card says about it; an Office file is really built once here, so
@@ -139,19 +159,23 @@
   /* The files of a finished reply. What the message says always matches what
      came of it: a file that couldn't be made is named, with why, and "here's
      your PDF" with no file in the reply is put right.
-     o: { ending: finished · unsure · stopped · failed, thai, asked } -> { text, files } */
+     o: { ending: finished · unsure · stopped · failed, thai, asked, said,
+          past: the chat's files, near: those of the last few messages }
+     -> { text, files } */
   function finish(raw, o) {
     const s = split(raw), L = o.thai ? 1 : 0, cut = s.rest.indexOf("[[") < 0 ? s.rest.length : s.rest.indexOf("[[");
     let words = s.rest.slice(0, cut).trim();
     const markers = s.rest.slice(cut).trim(), all = function (l) { return l.filter(Boolean).join("\n"); };
     if (!s.blocks.length) {
+      const got = o.ending === "finished" || o.ending === "unsure" ? restyled(o.said, o.near) : null;
+      if (got) return { text: all([claims(words) ? words : o.thai ? "ได้แล้ว " + got.file.name + " แบบใหม่" : "Here's " + got.file.name + " with its new look.", markers]), files: [got.file] };
       if (!o.asked || (o.ending !== "finished" && o.ending !== "unsure") || !claims(words)) return { text: raw, files: [] };
       return { text: all([words, o.thai ? "เดี๋ยวนะ ไฟล์ยังไม่ได้ถูกสร้างจริง บอกอีกทีเดี๋ยวทำให้เลย" : "Hold on, no file actually came through. Ask me once more and I'll make it.", markers]), files: [] };
     }
     const files = [];
     let missed = [];
     s.blocks.slice(0, MAX_FILES).forEach(function (b) {
-      const got = !b.closed && o.ending !== "finished" ? { why: o.ending === "stopped" ? WHY.stopped : WHY.cut } : make(b.name, b.content);
+      const got = !b.closed && o.ending !== "finished" ? { why: o.ending === "stopped" ? WHY.stopped : WHY.cut } : make(b.name, b.content, { said: o.said, past: (o.past || []).concat(files) });
       if (got.file) files.push(got.file);
       else missed.push(o.thai ? "ทำไฟล์ " + clean(b.name) + " ไม่สำเร็จ " + got.why[1] : "I couldn't make " + clean(b.name) + ". " + got.why[0]);
     });
@@ -177,6 +201,9 @@ The app turns that into a real file under your message, which they can open, sav
 .pptx for slides: "# Title" with a short subtitle line under it, then one "## " heading per slide with 3 to 5 short points under each. Points that have a name go like "- **Name:** one short sentence". What to say out loud goes on a line that starts with "Notes:".
 .xlsx for a spreadsheet: one Markdown table for each sheet, with "## Sheet name" above it and plain numbers in the cells. Never work totals out yourself, write formulas: =[Price]*[Qty] uses those columns in the same row, =SUM(above) adds up everything above it.
 .csv, .txt, .md, .html, .json or a code file: just what goes in it.
+A document can say how it looks on its first line, before the title:
+Style: look=magazine, font=handwritten, color=teal+coral
+look: clean, bold, report, magazine, playful, elegant, minimal or notes. font: official, easy, modern, geometric, bold, rounded, tech, serif, slab, luxury, handwritten or calligraphy (add title=… for a different one on the headings). color: up to three colors by name or #hex, or rainbow. size: small or large. All of them write Thai. Add that line only when they ask for a look, a font or a color; without it the app picks one that suits the document. There are no other fonts: use the closest and say which. The look goes on that line and nowhere else: the file itself never talks about its fonts or colors. Leave the line as it is when you change a file, unless the look is what they want changed.
 When numbers are worth seeing, add a chart to a .docx, .pdf, .pptx or .xlsx (type is bar, line or pie):
 \`\`\`chart
 type: bar
@@ -243,6 +270,7 @@ You can't make pictures, videos or zip files: say so. Never say you made, sent, 
   /* the file's own bytes. A CSV or text file starts with the mark that says
      UTF-8: without it Excel can show Thai as nonsense. */
   async function bytes(f) {
+    if (f.kind === "pdf") await LM.docs.loadFonts(f.source);
     if (LM.docs.kinds.indexOf(f.kind) >= 0) return LM.docs.make(f.kind, f.source, { name: f.name }).data;
     if (f.kind === "pdf") return new Uint8Array(await window.luminaDesktop.files.pdf(LM.docs.html("pdf", f.source, { name: f.name })));
     const text = f.kind === "csv" || f.kind === "tsv" ? LM.docs.safeCsv(f.source) : f.source;
@@ -252,7 +280,7 @@ You can't make pictures, videos or zip files: say so. Never say you made, sent, 
 
   async function save(f) {
     /* a browser makes a PDF by printing; the desktop app writes one itself */
-    if (f.kind === "pdf" && !canPdf()) { print(f); return; }
+    if (f.kind === "pdf" && !canPdf()) { await LM.docs.loadFonts(f.source); print(f); return; }
     try {
       const url = URL.createObjectURL(new Blob([await bytes(f)], { type: MIME[f.kind] || "text/plain;charset=utf-8" })), a = document.createElement("a");
       a.href = url;
@@ -286,7 +314,8 @@ You can't make pictures, videos or zip files: say so. Never say you made, sent, 
       /* the name of the PDF the browser suggests comes from the page on screen */
       const was = document.title;
       document.title = f.name.replace(/\.[a-z0-9]+$/i, "");
-      setTimeout(function () { frame.contentWindow.focus(); frame.contentWindow.print(); document.title = was; }, 60);
+      const d = frame.contentDocument, fonts = d && d.fonts ? d.fonts.ready : Promise.resolve();
+      Promise.race([fonts, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () { setTimeout(function () { frame.contentWindow.focus(); frame.contentWindow.print(); document.title = was; }, 60); });
     };
     frame.srcdoc = html;
     document.body.appendChild(frame);
@@ -295,23 +324,59 @@ You can't make pictures, videos or zip files: say so. Never say you made, sent, 
   /* a page a model wrote may move and style itself, and reach nothing */
   const SHUT = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data:">';
 
-  function open(f) {
+  /* A PDF's look, by hand: every font and color is one tap away, whatever
+     the model made of the request. */
+  const LOOK_NAMES = { clean: "Clean", bold: "Bold", report: "Formal", magazine: "Magazine", playful: "Playful", elegant: "Elegant", minimal: "Minimal", notes: "Study notes" };
+  const FONT_NAMES = { official: "Official", easy: "Easy to read", modern: "Modern", geometric: "Geometric", bold: "Bold", rounded: "Rounded", tech: "Tech", serif: "Serif", slab: "Storybook", luxury: "Fashion", handwritten: "Handwritten", calligraphy: "Calligraphy" };
+  function menu() {
+    const S = LM.docs.style, rows = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }); };
+    return { looks: rows(LOOK_NAMES), fonts: rows(FONT_NAMES), colors: S.MENU.colors.map(function (c) { return [c, c[0].toUpperCase() + c.slice(1), S.colorsOf(c)[0]]; }) };
+  }
+  function dress(f) { return LM.docs.style.split(f.source).spec || { look: "clean", font: "modern", color: "blue" }; }
+  function styleBar(f) {
+    const S = LM.docs.style, esc = LM.ui.escapeHtml, now = dress(f);
+    const pick = function (key, label, names) { return '<label class="bf-pick"><span>' + esc(tr(label)) + '</span><select data-style="' + key + '">' + Object.keys(names).map(function (k) { return '<option value="' + k + '"' + ((key === "font" ? now.font : now.look) === k ? " selected" : "") + ">" + esc(tr(names[k])) + "</option>"; }).join("") + "</select></label>"; };
+    return '<div class="bf-style">' + pick("look", "Look", LOOK_NAMES) + pick("font", "Font", FONT_NAMES) + '<div class="bf-dots" role="group" aria-label="' + esc(tr("Color")) + '">' + S.MENU.colors.map(function (c) {
+      const l = S.colorsOf(c), bg = l.length > 1 ? "conic-gradient(" + l.concat(l[0]).map(function (h) { return "#" + h; }).join(",") + ")" : "#" + l[0];
+      return '<button type="button" data-color="' + c + '" aria-pressed="' + (now.color === c) + '" aria-label="' + esc(tr(c[0].toUpperCase() + c.slice(1))) + '" title="' + esc(tr(c[0].toUpperCase() + c.slice(1))) + '" style="background:' + bg + '"></button>';
+    }).join("") + "</div></div>";
+  }
+  function restyle(f, key, value) {
+    const S = LM.docs.style, s = S.split(f.source), now = Object.assign({}, dress(f));
+    now[key] = value;
+    if (key === "font") now.title = value;
+    f.source = S.line(now) + "\n\n" + s.rest;
+  }
+
+  /* changed: called after the look was changed here, to keep it */
+  function open(f, changed) {
     const U = LM.botUI, esc = LM.ui.escapeHtml, drawn = DOCS.indexOf(f.kind) >= 0 || f.kind === "csv", web = f.kind === "html" || f.kind === "htm";
     const bad = f.info && f.info.problems;
     const p = U.panel({ title: f.name, cls: "bf-view", label: f.name, html:
       '<div class="bf-bar"><button type="button" class="bot-primary" data-save>' + DOWN + esc(tr("Download")) + "</button>" + (drawn && f.kind !== "pdf" || (f.kind === "pdf" && canPdf()) ? '<button type="button" class="bot-ghost" data-print>' + esc(tr("Print")) + "</button>" : "") + (drawn || web ? "" : '<button type="button" class="bot-ghost" data-copy>' + esc(tr("Copy")) + "</button>") + "</div>" +
+      (f.kind === "pdf" && changed ? styleBar(f) : "") +
       (bad ? '<ul class="bf-problems">' + bad.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul>" : "") +
       (drawn || web ? '<iframe class="bf-frame" title="' + esc(f.name) + '" sandbox="' + (web ? "allow-scripts" : "allow-popups allow-popups-to-escape-sandbox") + '"></iframe>' : '<pre class="bf-code"></pre>') });
-    if (drawn) p.body.querySelector("iframe").srcdoc = LM.docs.html(f.kind, f.source, { name: f.name });
+    const show = function () { const frame = p.body.querySelector("iframe"), was = f.source; LM.docs.loadFonts(f.kind === "pdf" ? was : "").then(function () { if (was === f.source) frame.srcdoc = LM.docs.html(f.kind, was, { name: f.name }); }); };
+    if (drawn) show();
     else if (web) p.body.querySelector("iframe").srcdoc = SHUT + f.source;
     else p.body.querySelector("pre").textContent = f.source;
+    p.body.addEventListener("change", function (e) {
+      const k = e.target.dataset.style;
+      if (k) { restyle(f, k, e.target.value); show(); changed(); }
+    });
     p.body.addEventListener("click", function (e) {
-      if (e.target.closest("[data-save]")) save(f);
+      const dot = e.target.closest("[data-color]");
+      if (dot) {
+        restyle(f, "color", dot.dataset.color);
+        p.body.querySelectorAll("[data-color]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === dot)); });
+        show(); changed();
+      } else if (e.target.closest("[data-save]")) save(f);
       else if (e.target.closest("[data-print]")) print(f);
       else if (e.target.closest("[data-copy]")) LM.ui.copyText(f.source).then(function (ok) { LM.ui.toast(tr(ok ? "Copied" : "Couldn't copy"), ok ? "ok" : "error"); });
     });
   }
 
-  LM.botFiles = { split: split, clean: clean, writing: writing, make: make, finish: finish, claims: claims, wanted: wanted, isThai: isThai, PROMPT: PROMPT, shown: shown, history: history,
+  LM.botFiles = { split: split, clean: clean, writing: writing, make: make, finish: finish, restyled: restyled, restyle: restyle, menu: menu, dress: dress, claims: claims, wanted: wanted, isThai: isThai, PROMPT: PROMPT, shown: shown, history: history,
     meta: meta, card: card, bytes: bytes, save: save, print: print, open: open, icon: sheetIcon, color: function (f) { return COLOR[f.kind] || "#64748b"; } };
 })();

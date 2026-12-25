@@ -1259,55 +1259,88 @@
 1259|Wyjaśnij prosto czarne dziury
 1260|Ułóż plan nauki do mojego egzaminu
 1261|Cześć, {name}
-1262|Kształt
-1263|Wygląd
-1264|Miękkie
-1265|Kanciaste
-1266|Natura
-1267|Na co dzień
-1268|Radosne
-1269|Słodkie
-1270|Z charakterem
-1271|Śmieszne
-1272|Jaskrawe
-1273|Pastelowe
-1274|Ciemne i neutralne
-1275|Gradient
-1276|Kleks
-1277|Koło
-1278|Jajko
-1279|Kropla
-1280|Serce
-1281|Kwadrat
-1282|Trójkąt
-1283|Romb
-1284|Sześciokąt
-1285|Gwiazda
-1286|Chmura
-1287|Kwiat
-1288|Miś
-1289|Króliczek
-1290|Aksolotl
-1291|Promienny
-1292|Roześmiany
-1293|Gwiazdki w oczach
-1294|Zębaty
-1295|Wyluzowany
-1296|Rozmarzony
-1297|Śpiący
-1298|Zarumieniony
-1299|Buziak
-1300|Zauroczony
-1301|Błyszczące oczy
-1302|Okulary
-1303|Bystry
-1304|Uśmieszek
-1305|Naburmuszony
-1306|Zmartwiony
-1307|Zakręcony
-1308|Robot
-1309|Wąsy
-1310|Kotek
-1311|Szczeniak
-1312|Kurczaczek
-1313|Pluszowy miś
+1262|Wygląd
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Kształt
+1297|Miękkie
+1298|Kanciaste
+1299|Natura
+1300|Na co dzień
+1301|Radosne
+1302|Słodkie
+1303|Z charakterem
+1304|Śmieszne
+1305|Jaskrawe
+1306|Pastelowe
+1307|Ciemne i neutralne
+1308|Gradient
+1309|Kleks
+1310|Koło
+1311|Jajko
+1312|Kropla
+1313|Serce
+1314|Kwadrat
+1315|Trójkąt
+1316|Romb
+1317|Sześciokąt
+1318|Gwiazda
+1319|Chmura
+1320|Kwiat
+1321|Miś
+1322|Króliczek
+1323|Aksolotl
+1324|Promienny
+1325|Roześmiany
+1326|Gwiazdki w oczach
+1327|Zębaty
+1328|Wyluzowany
+1329|Rozmarzony
+1330|Śpiący
+1331|Zarumieniony
+1332|Buziak
+1333|Zauroczony
+1334|Błyszczące oczy
+1335|Okulary
+1336|Bystry
+1337|Uśmieszek
+1338|Naburmuszony
+1339|Zmartwiony
+1340|Zakręcony
+1341|Robot
+1342|Wąsy
+1343|Kotek
+1344|Szczeniak
+1345|Kurczaczek
+1346|Pluszowy miś

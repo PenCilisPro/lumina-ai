@@ -14,7 +14,7 @@ function load() {
   const window = { addEventListener: function () { /* none */ } };
   const ctx = vm.createContext({ window: window, navigator: {}, console: console, Intl: Intl, Date: Date });
   window.LM = ctx.LM = {};
-  ["docs.js", "docs-sheet.js", "docs-files.js", "bot-files.js", "bot-core.js"].forEach(function (f) { vm.runInContext(read("js/" + f), ctx, { filename: f }); });
+  ["docs.js", "docs-style.js", "docs-sheet.js", "docs-files.js", "bot-files.js", "bot-core.js"].forEach(function (f) { vm.runInContext(read("js/" + f), ctx, { filename: f }); });
   return ctx.LM;
 }
 const LM = load(), F = LM.botFiles, C = LM.botCore;
@@ -78,4 +78,26 @@ test("every companion is told how, in the same words as on the iPhone", function
   assert.ok(!C.groupRequest(c, Object.assign({ makesFiles: false }, g)).system.includes(F.PROMPT), "one of them makes it, not all");
   /* the iPhone app reads it from its copy of this file (test/docs.test.js keeps them equal) */
   assert.match(read("ios-bot/LuminaBot/Core/FileBlocks.swift"), /static var prompt: String \{ DocsJS\.prompt \}/);
+});
+
+test("“make it green” works even when the model forgets the file", function () {
+  const pdf = F.finish("Here.\n[[file: trip.pdf]]\n# Trip\nSea\n[[/file]]", { ending: "finished", asked: true, said: "make a pdf of the trip", past: [], near: [] }).files[0];
+  assert.match(pdf.source, /^Style: look=\w+.*color=/);
+  const go = function (said, raw, near) { return F.finish(raw, { ending: "finished", thai: F.isThai(said), asked: F.wanted(said), said: said, past: [pdf], near: near || [pdf] }); };
+  let r = go("make it green", "Sure, green it is!");
+  assert.match(r.files[0].source, /color=green\b/); assert.strictEqual(r.files[0].name, "trip.pdf"); assert.strictEqual(r.text, "Here's trip.pdf with its new look.");
+  r = go("ใช้ฟอนต์อ่านง่าย", "ได้เลย");
+  assert.match(r.files[0].source, /font=easy/); assert.strictEqual(r.text, "ได้แล้ว trip.pdf แบบใหม่");
+  assert.strictEqual(go("make it shorter", "Okay.").files.length, 0);
+  assert.strictEqual(go("make a green one about dogs", "Okay.").files.length, 0);
+  assert.strictEqual(go("make it green", "Sure.", []).files.length, 0, "only a file from just now");
+  r = go("make it green", "Done.\n[[file: trip.pdf]]\n" + pdf.source + "\n[[/file]]");
+  assert.ok(r.files.length === 1 && /color=green\b/.test(r.files[0].source), "the model left the old line in");
+});
+
+test("a look picked by hand", function () {
+  const f = { source: "# Old\ntext" };
+  F.restyle(f, "color", "teal"); F.restyle(f, "font", "serif");
+  assert.strictEqual(f.source, "Style: look=clean, font=serif, color=teal\n\n# Old\ntext");
+  assert.ok(F.menu().looks.length === 8 && F.menu().fonts.length === 12 && F.menu().colors.length === 16);
 });

@@ -103,7 +103,7 @@ enum ChatAgent {
         }
         func str(_ d: String) -> [String: Any] { ["type": "string", "description": d] }
         var out = [
-            fn("make_file", "Make a file and give it to the user in the chat. For a PDF or a document, write the content in Markdown (headings, lists, tables). Other files are saved exactly as written.",
+            fn("make_file", "Make a file and give it to the user in the chat. For a PDF or a document, write the content in Markdown (headings, lists, tables). Other files are saved exactly as written. \(DocWriter.styles)",
                ["name": str("File name with its extension: .pdf, .md, .txt, .csv, .html, .json, or a code file"),
                 "content": str("The whole content of the file")], ["name", "content"])
         ]
@@ -123,6 +123,7 @@ enum ChatAgent {
 
     /// `messages` already holds the system prompt, this prompt included.
     static func run(messages: [[String: Any]], model: String, effort: Effort, webSearch: Bool, deepThink: Bool,
+                    said: String, past: [MadeFile],
                     can: Abilities, auth: AuthService, hooks: Hooks,
                     onStatus: @escaping (String) -> Void,
                     onActivity: @escaping (String, [String: Any]) -> Void,
@@ -212,7 +213,7 @@ enum ChatAgent {
                             show(step)
                         }
                     } else {
-                        result = await perform(call, step: step, can: can, auth: auth, hooks: hooks, show: show)
+                        result = await perform(call, step: step, said: said, past: past, can: can, auth: auth, hooks: hooks, show: show)
                     }
                     try Task.checkCancellation()
                     wire.append(["role": "tool", "tool_call_id": call.id, "content": result])
@@ -239,15 +240,15 @@ enum ChatAgent {
     }
 
     /// Does one tool call and returns what the model reads about it.
-    private static func perform(_ call: RunnerCall, step first: ActivityStep, can: Abilities, auth: AuthService,
+    private static func perform(_ call: RunnerCall, step first: ActivityStep, said: String, past: [MadeFile], can: Abilities, auth: AuthService,
                                 hooks: Hooks, show: (ActivityStep) -> Void) async -> String {
         var step = first
         switch call.name {
         case "make_file":
             step.kind = .file
             do {
-                let file = try MadeFile.make(name: call.args["name"] as? String ?? "",
-                                             content: call.args["content"] as? String ?? "")
+                let file = try await MadeFile.make(name: call.args["name"] as? String ?? "",
+                                                   content: call.args["content"] as? String ?? "", said: said, past: past)
                 step.subject = file.name
                 step.finish(.done)
                 show(step)

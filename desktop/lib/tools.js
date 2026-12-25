@@ -257,10 +257,10 @@ async function trash(full) {
 
 const DOC = /\.(docx|xlsx|pptx|pdf)$/i;
 async function makeDocument(full, a) {
-  const kind = path.extname(full).slice(1).toLowerCase(), source = String(a.content || "");
+  const kind = path.extname(full).slice(1).toLowerCase(), text = String(a.content || "");
   if (!DOC.test(full)) return { ok: false, output: "make_document makes .docx, .xlsx, .pptx and .pdf files. For other files use write_file." };
-  if (!source.trim()) return { ok: false, output: "content is empty." };
-  const D = office().docs();
+  if (!text.trim()) return { ok: false, output: "content is empty." };
+  const D = office().docs(), source = D.style.settle(text, { name: path.basename(full), kind: kind, said: a.said });
   let data, note = "";
   if (kind === "pdf") {
     if (!host.pdf) return { ok: false, output: "PDFs can only be made by the Lumina desktop app. Make a .docx instead." };

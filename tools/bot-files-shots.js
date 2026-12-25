@@ -23,6 +23,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
 const PLAN = "# แผนเที่ยวเชียงใหม่ 3 วัน\nเดินทาง 14 ถึง 16 กุมภาพันธ์ สองคน\n\n## ภาพรวม\nทริปนี้เน้นร้านกาแฟ วัด และธรรมชาติใกล้เมือง เดินทางด้วยรถเช่าเพื่อให้แวะได้ตามใจ\n\n| วัน | เช้า | บ่าย | ค่ำ |\n|---|---|---|---|\n| 1 | ถึงสนามบิน รับรถ | วัดเจดีย์หลวง | ถนนคนเดิน |\n| 2 | ดอยสุเทพ | คาเฟ่แม่ริม | ร้านข้าวซอย |\n| 3 | ตลาดวโรรส | ซื้อของฝาก | บินกลับ |\n\n## งบประมาณ\n\n```chart\ntype: bar\ntitle: งบต่อหมวด (บาท)\n| หมวด | บาท |\n|---|---|\n| ที่พัก | 3200 |\n| อาหาร | 2400 |\n| รถเช่า | 1800 |\n```\n\n## ก่อนออกเดินทาง\n- [ ] จองที่พัก\n- [ ] เช็กสภาพอากาศ\n- [ ] เตรียมเสื้อกันหนาว";
 const SHEET = "# Trip budget\n\n## Costs\n| Item | Price | Qty | Total |\n|---|---|---|---|\n| Hotel | 1600 | 2 | =[Price]*[Qty] |\n| Car | 900 | 2 | =[Price]*[Qty] |\n| Food | 400 | 6 | =[Price]*[Qty] |\n| Total |  |  | =SUM(above) |";
 const SLIDES = "# Moving to one calendar\nWhat changes for the team in March\n\n## Why now\n- **Double bookings:** eleven in January alone\n- **Lost time:** about two hours a week each\n- **Cost:** we pay for two tools\n\n## What happens when\n| Week | Step |\n|---|---|\n| 1 | Import old events |\n| 2 | Everyone switches |\n| 3 | Old calendar closes |\n\n## What we need from you\n- Check your shared events by Friday\n- Tell Mai about anything missing";
+const BIO = "# สรุปชีวะ: ระบบย่อยอาหาร\nอ่านจบใน 10 นาทีก่อนเข้าห้องสอบ\n\nอาหารเดินทางผ่านร่างกายราว **24 ถึง 72 ชั่วโมง** ตั้งแต่ปากจนถึงลำไส้ใหญ่\n\n## ปากและกระเพาะ\n- น้ำลายมี **อะไมเลส** ย่อยแป้งเป็นน้ำตาล\n- กระเพาะมีกรดเกลือ ช่วยกระตุ้น **เพปซิน**\n\n> โปรตีนเริ่มย่อยที่กระเพาะอาหาร ไม่ใช่ปาก\n\n## ลำไส้เล็ก\n| เอนไซม์ | ย่อยอะไร | ได้อะไร |\n|---|---|---|\n| ไลเพส | ไขมัน | กรดไขมันและกลีเซอรอล |\n| ทริปซิน | โปรตีน | เพปไทด์สั้น ๆ |\n\n## ก่อนสอบ\n1. วาดแผนภาพเองหนึ่งรอบ\n2. ทำข้อสอบเก่าอย่างน้อย 2 ปี";
 const block = function (name, body) { return "[[file: " + name + "]]\n" + body + "\n[[/file]]"; };
 
 let job = [];           /* what the job's model does next */
@@ -32,6 +33,8 @@ function replyTo(said) {
   if (/shorter/.test(said)) return "Trimmed it to the essentials.\n\n" + block("แผนเที่ยวเชียงใหม่.docx", PLAN.split("## ก่อน")[0]);
   if (/budget/.test(said)) return "Here's the budget. The totals work themselves out.\n\n" + block("trip-budget.xlsx", SHEET);
   if (/slides/.test(said)) return "Three slides, short and clear.\n\n" + block("one-calendar.pptx", SLIDES);
+  if (/สรุปชีวะ/.test(said)) return "ได้แล้ว อ่านสิบนาทีก็จบ\n\n" + block("สรุปชีวะ.pdf", BIO);
+  if (/make it green/.test(said)) return "Sure, green it is!";      /* and forgets the file */
   if (/pdf/i.test(said)) return "Ready to print.\n\n" + block("trip-plan.pdf", PLAN);
   if (/article/.test(said)) return "It says the night train is back from 1 March, with new sleeper cars. Book early, the first month is nearly full.";
   if (/tidy/.test(said)) return "On it. I'll ask before I change anything.\n[[work: Read notes.txt, make summary.docx from it, then delete old draft.txt]]";
@@ -136,6 +139,27 @@ async function run(el, docs, tmp) {
   });
   Object.keys(made).forEach(function (n) { fs.writeFileSync(path.join(OUT, n), Buffer.from(made[n], "base64")); });
   check("The PDF is a real one", Buffer.from(made["trip-plan.pdf"] || "", "base64").subarray(0, 5).toString() === "%PDF-", Object.keys(made));
+
+  /* ---- how a PDF looks: in words, then by hand ---- */
+  await fresh();
+  const styles = function () { return p.evaluate(function () { return [].concat.apply([], LM.botStore.active().messages.map(function (m) { return (m.files || []).map(function (f) { return f.source.split("\n")[0]; }); })); }); };
+  await say("ทำสรุปชีวะเป็น PDF สีชมพูกับม่วง ฟอนต์ลายมือ");
+  check("A look asked for in Thai", /font=handwritten.*color=pink\+purple/.test((await styles())[0]), await styles());
+  await say("make it green");
+  check("Green, though the model sent no file", (await cards()).length === 2 && /font=handwritten.*color=green/.test((await styles())[1]) && /new look/.test(await p.textContent(".bm-them:last-of-type .bm-text")), await styles());
+  await (await p.$$(".bf-card .bf-open")).pop().click(); await p.waitForSelector(".bf-frame"); await sleep(900);
+  const drawnIn = async function () { const f = await (await p.$(".bf-frame")).contentFrame(); await f.waitForSelector("h1"); return f.evaluate(async function () { await document.fonts.ready; return getComputedStyle(document.querySelector("h1")).fontFamily.split(",")[0] + " " + Array.from(document.fonts).filter(function (x) { return x.status === "loaded"; }).length; }).catch(function (e) { return String(e); }); };
+  check("The preview has the font inside it", /<style>@font-face/.test(await p.getAttribute(".bf-frame", "srcdoc")) || await drawnIn());
+  await shot("pdf-look");
+  await p.selectOption('[data-style="look"]', "bold"); await p.selectOption('[data-style="font"]', "rounded"); await p.click('[data-color="orange"]'); await sleep(900);
+  check("Picked by hand", (await styles())[1] === "Style: look=bold, font=rounded, color=orange", await styles());
+  await shot("pdf-look-picked");
+  const drawn = await p.evaluate(async function () { const f = LM.botStore.active().messages.filter(function (m) { return m.files; }).pop().files[0], b = await LM.botFiles.bytes(f); return Array.from(b); });
+  fs.writeFileSync(path.join(OUT, "looks.pdf"), Buffer.from(drawn));
+  await p.keyboard.press("Escape"); await sleep(1200);
+  await p.reload(); await p.waitForFunction(function () { return window.LM && LM.bot && LM.app; });
+  await p.evaluate(function () { LM.app.switchView("bot"); }); await signedIn(); await sleep(300);
+  check("The look is kept after a restart", (await styles())[1] === "Style: look=bold, font=rounded, color=orange", await styles());
 
   /* ---- web pages ---- */
   await fresh();

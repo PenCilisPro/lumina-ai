@@ -1259,55 +1259,88 @@
 1259|Spiega i buchi neri in modo semplice
 1260|Fai un piano di studio per il mio esame
 1261|Ciao {name}
-1262|Forma
-1263|Aspetto
-1264|Morbide
-1265|Con angoli
-1266|Natura
-1267|Di tutti i giorni
-1268|Felici
-1269|Dolci
-1270|Con carattere
-1271|Buffe
-1272|Vivaci
-1273|Pastello
-1274|Scuri e neutri
-1275|Sfumatura
-1276|Goccia morbida
-1277|Cerchio
-1278|Uovo
-1279|Goccia
-1280|Cuore
-1281|Quadrato
-1282|Triangolo
-1283|Rombo
-1284|Esagono
-1285|Stella
-1286|Nuvola
-1287|Fiore
-1288|Orso
-1289|Coniglietto
-1290|Axolotl
-1291|Raggiante
-1292|Ridente
-1293|Occhi a stella
-1294|Tutto denti
-1295|Rilassato
-1296|Sognante
-1297|Assonnato
-1298|Arrossito
-1299|Bacio
-1300|Cotto
-1301|Occhi lucidi
-1302|Occhiali
-1303|Sveglio
-1304|Sorrisetto
-1305|Imbronciato
-1306|Preoccupato
-1307|Frastornato
-1308|Robot
-1309|Baffi
-1310|Gattino
-1311|Cagnolino
-1312|Pulcino
-1313|Orsetto
+1262|Aspetto
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Forma
+1297|Morbide
+1298|Con angoli
+1299|Natura
+1300|Di tutti i giorni
+1301|Felici
+1302|Dolci
+1303|Con carattere
+1304|Buffe
+1305|Vivaci
+1306|Pastello
+1307|Scuri e neutri
+1308|Sfumatura
+1309|Goccia morbida
+1310|Cerchio
+1311|Uovo
+1312|Goccia
+1313|Cuore
+1314|Quadrato
+1315|Triangolo
+1316|Rombo
+1317|Esagono
+1318|Stella
+1319|Nuvola
+1320|Fiore
+1321|Orso
+1322|Coniglietto
+1323|Axolotl
+1324|Raggiante
+1325|Ridente
+1326|Occhi a stella
+1327|Tutto denti
+1328|Rilassato
+1329|Sognante
+1330|Assonnato
+1331|Arrossito
+1332|Bacio
+1333|Cotto
+1334|Occhi lucidi
+1335|Occhiali
+1336|Sveglio
+1337|Sorrisetto
+1338|Imbronciato
+1339|Preoccupato
+1340|Frastornato
+1341|Robot
+1342|Baffi
+1343|Gattino
+1344|Cagnolino
+1345|Pulcino
+1346|Orsetto

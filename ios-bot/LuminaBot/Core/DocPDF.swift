@@ -12,7 +12,8 @@ final class DocPDF: NSObject, WKNavigationDelegate {
     static func draw(_ page: String) async -> Data? {
         // iOS's own font keeps Thai readable for search and copying in the
         // PDF; with others its letters look right but come out as nonsense.
-        let html = page.replacingOccurrences(of: "</head>", with: "<style>body{font-family:-apple-system,'Helvetica Neue',sans-serif}</style></head>")
+        // A page with a look of its own brings its fonts along, and those read back fine.
+        let html = page.contains("@font-face{font-family:\"Lumina ") ? page : page.replacingOccurrences(of: "</head>", with: "<style>body{font-family:-apple-system,'Helvetica Neue',sans-serif}</style></head>")
         let wide = html.contains("@page{size:A4 landscape")
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
@@ -30,6 +31,8 @@ final class DocPDF: NSObject, WKNavigationDelegate {
             }
         }
         guard ok else { return nil }
+        // Ours to run, though the page itself may not: its fonts are ready.
+        _ = try? await view.callAsyncJavaScript("await document.fonts.ready; return 1", contentWorld: .defaultClient)
         r.addPrintFormatter(view.viewPrintFormatter(), startingAtPageAt: 0)
         r.count = min(r.numberOfPages, PDFMaker.maxPages)
         guard r.count > 0 else { return nil }

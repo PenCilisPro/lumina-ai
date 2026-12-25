@@ -56,13 +56,32 @@ struct MadeFile: Codable, Identifiable, Equatable {
 
     /// Checks what the model wrote and makes the file. The types it can make,
     /// and what a made-up one becomes, are decided in js/bot-files.js.
-    static func make(name raw: String, content: String) throws -> MadeFile {
-        guard let made = DocsJS.make(name: raw, content: content) else { throw Problem.drawing }
+    static func make(name raw: String, content: String, said: String = "", past: [MadeFile] = []) throws -> MadeFile {
+        guard let made = DocsJS.make(name: raw, content: content, said: said, past: past) else { throw Problem.drawing }
         guard let f = made.file else {
             throw made.why.flatMap { $0.count == 2 ? Problem.said($0[0], $0[1]) : nil } ?? Problem.drawing
         }
-        return MadeFile(name: f.name, kind: f.kind == "pdf" ? .pdf : ["docx", "xlsx", "pptx"].contains(f.kind) ? .office : .text,
-                        source: content, info: f.info)
+        return MadeFile(f, source: content)
+    }
+
+    private init(_ f: DocsJS.Made.File, source: String) {
+        self.init(name: f.name, kind: f.kind == "pdf" ? .pdf : ["docx", "xlsx", "pptx"].contains(f.kind) ? .office : .text,
+                  source: f.source ?? source, info: f.info)
+    }
+
+    /// "Make it green" when the reply brought no file: the newest document
+    /// of the last few messages, in the look they asked for.
+    static func restyled(said: String, near: [MadeFile]) -> MadeFile? {
+        DocsJS.restyled(said: said, near: near).map { MadeFile($0, source: "") }
+    }
+
+    /// The same PDF with another look, font or color. A new id, so nothing
+    /// shows the copy drawn before.
+    func dressed(_ key: String, _ value: String) -> MadeFile {
+        var f = self
+        f.source = DocsJS.restyle(source, key, value)
+        f.id = newID()
+        return f
     }
 
     /// A plain file name: no folders, nothing hidden or invisible, always an extension.

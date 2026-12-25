@@ -106,14 +106,19 @@ enum FileBlocks {
     /// Makes the files of a finished reply. What the message says always
     /// matches what came of it: a file that couldn't be made is named, with
     /// why, and "here's your PDF" with no file in the reply is put right.
-    /// `asked`: the person wanted a file made.
+    /// `asked`: the person wanted a file made. `said`: their words, for the
+    /// look they want. `past`: the chat's files; `near`: the latest ones.
     @MainActor
-    static func finish(_ raw: String, ending: Ending, thai: Bool, asked: Bool) -> Outcome {
+    static func finish(_ raw: String, ending: Ending, thai: Bool, asked: Bool, said: String = "", past: [MadeFile] = [], near: [MadeFile] = []) -> Outcome {
         let (rest, blocks) = split(raw)
         let cut = rest.range(of: "[[")?.lowerBound ?? rest.endIndex
         var words = rest[..<cut].trimmingCharacters(in: .whitespacesAndNewlines)
         let markers = String(rest[cut...]).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !blocks.isEmpty else {
+            if ending == .finished || ending == .unsure, let file = MadeFile.restyled(said: said, near: near) {
+                words = claims(words) ? words : thai ? "ได้แล้ว \(file.name) แบบใหม่" : "Here's \(file.name) with its new look."
+                return Outcome(text: [words, markers].filter { !$0.isEmpty }.joined(separator: "\n"), made: [file])
+            }
             guard asked, ending == .finished || ending == .unsure, claims(words) else { return Outcome(text: raw) }
             words += "\n" + (thai ? "เดี๋ยวนะ ไฟล์ยังไม่ได้ถูกสร้างจริง บอกอีกทีเดี๋ยวทำให้เลย"
                                   : "Hold on, no file actually came through. Ask me once more and I'll make it.")
@@ -123,7 +128,7 @@ enum FileBlocks {
         for b in blocks.prefix(maxFiles) {
             do {
                 if !b.closed, ending != .finished { throw ending == .stopped ? MadeFile.Problem.stopped : .cutOff }
-                made.append(try MadeFile.make(name: b.name, content: b.content))
+                made.append(try MadeFile.make(name: b.name, content: b.content, said: said, past: past + made))
             } catch {
                 let name = DocsJS.clean(b.name), why = ((error as? MadeFile.Problem) ?? .drawing).words(thai: thai)
                 missed.append(thai ? "ทำไฟล์ \(name) ไม่สำเร็จ \(why)" : "I couldn't make \(name). \(why)")
