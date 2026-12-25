@@ -1,0 +1,215 @@
+HEAR auth 3
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+HEAR auth now 3 (3 is allowed)
+HEAR en-US available true onDevice true
+2026-12-25 09:50:53.155 LuminaBot[15902:48726] No Assistant asset for language th-TH
+HEAR th-TH available true onDevice false
+CLIP acc-mali-cook.wav th-TH+en-US 5.8s
+   8.51 END
+  HEARD th-TH c=0.08 done=true | ว่าชื่อเธอน่าจะ with เอ็กซ์ and ไร
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ว่าชื่อเธอน่าจะ with เอ็กซ์ and ไร
+  BEST(en-US) th-TH | ว่าชื่อเธอน่าจะ with เอ็กซ์ and ไร
+CLIP acc-mali-dictation.wav th-TH+en-US 19.5s
+HEAR waited 15 s for permission
+  22.11 END
+  HEARD en-US c=0.61 done=true | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(th-TH) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+CLIP acc-mali-exam.wav th-TH+en-US 5.0s
+   7.60 END
+  HEARD en-US c=0.57 done=true | How do I pan the slope up a life for my math because I am
+  BEST(th-TH) en-US | How do I pan the slope up a life for my math because I am
+  BEST(en-US) en-US | How do I pan the slope up a life for my math because I am
+CLIP acc-mali-hang.wav th-TH+en-US 1.3s
+   3.90 END
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-mali-hang2.wav th-TH+en-US 2.6s
+   5.31 END
+  HEARD en-US c=0.80 done=true | Romeo, can you hang up for me, please?
+  BEST(th-TH) en-US | Romeo, can you hang up for me, please?
+  BEST(en-US) en-US | Romeo, can you hang up for me, please?
+CLIP acc-mali-remind.wav th-TH+en-US 3.7s
+   6.31 END
+  HEARD en-US c=0.71 done=true | Can you remind me to call my mom tomorrow and see?
+  BEST(th-TH) en-US | Can you remind me to call my mom tomorrow and see?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow and see?
+CLIP acc-mali-weekend.wav th-TH+en-US 8.0s
+  10.71 END
+  HEARD en-US c=0.70 done=true | I was thinking about the weekend maybe we could go to the bed
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the bed
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the bed
+CLIP acc-mali-yes.wav th-TH+en-US 1.1s
+   3.70 END
+  HEARD en-US c=0.76 done=true | Yeah
+  BEST(th-TH) en-US | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP acc-nont-cook.wav th-TH+en-US 5.6s
+   8.22 END
+  HEARD en-US c=0.04 done=true | What should I call with egg and rice?
+  BEST(th-TH) en-US | What should I call with egg and rice?
+  BEST(en-US) en-US | What should I call with egg and rice?
+CLIP acc-nont-exam.wav th-TH+en-US 4.8s
+   7.50 END
+  HEARD en-US c=0.49 done=true | How do I pan a diesel up a life on my Mac exam?
+  BEST(th-TH) en-US | How do I pan a diesel up a life on my Mac exam?
+  BEST(en-US) en-US | How do I pan a diesel up a life on my Mac exam?
+CLIP acc-nont-hang.wav th-TH+en-US 1.3s
+   4.01 END
+  HEARD en-US c=0.70 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-nont-hang2.wav th-TH+en-US 2.6s
+   5.31 END
+  HEARD en-US c=0.73 done=true | Show me can you hang up for me, please?
+  BEST(th-TH) en-US | Show me can you hang up for me, please?
+  BEST(en-US) en-US | Show me can you hang up for me, please?
+CLIP acc-nont-remind.wav th-TH+en-US 3.8s
+   6.50 END
+  HEARD en-US c=0.69 done=true | Can you remind me to call my mum tomorrow acid?
+  BEST(th-TH) en-US | Can you remind me to call my mum tomorrow acid?
+  BEST(en-US) en-US | Can you remind me to call my mum tomorrow acid?
+CLIP acc-nont-weekend.wav th-TH+en-US 7.8s
+  10.41 END
+  HEARD en-US c=0.71 done=true | I was thinking about the weekend maybe we could go to the beer
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the beer
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beer
+CLIP acc-nont-yes.wav th-TH+en-US 1.0s
+   3.61 END
+  HEARD en-US c=0.94 done=true | Yeah
+  BEST(th-TH) en-US | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP en-af_heart-cook.wav th-TH+en-US 5.1s
+   7.70 END
+  HEARD en-US c=0.95 done=true | What should I cook tonight with eggs and rice?
+  BEST(th-TH) en-US | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-af_heart-dictation.wav th-TH+en-US 16.0s
+  18.60 END
+  HEARD en-US c=0.94 done=true | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(th-TH) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav th-TH+en-US 3.5s
+   6.20 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.98 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(th-TH) en-US | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-af_heart-hang.wav th-TH+en-US 1.1s
+   3.81 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-af_heart-hang2.wav th-TH+en-US 2.3s
+   4.91 END
+  HEARD th-TH c=0.04 done=true | รู้มั้ยแค่นี้กับ from Please
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | รู้มั้ยแค่นี้กับ from Please
+  BEST(en-US) th-TH | รู้มั้ยแค่นี้กับ from Please
+CLIP en-af_heart-remind.wav th-TH+en-US 3.1s
+   5.71 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(th-TH) en-US | Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-af_heart-weekend.wav th-TH+en-US 6.7s
+   9.31 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=1.00 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-yes.wav th-TH+en-US 1.0s
+   3.70 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(th-TH) en-US | Yes
+  BEST(en-US) en-US | Yes
+CLIP en-am_michael-cook.wav th-TH+en-US 5.3s
+   7.91 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | What should I cook tonight with eggs and rice?
+  BEST(th-TH) en-US | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-am_michael-exam.wav th-TH+en-US 3.8s
+   6.50 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(th-TH) en-US | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-am_michael-hang.wav th-TH+en-US 1.2s
+   3.91 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.97 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-am_michael-hang2.wav th-TH+en-US 2.5s
+   5.21 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.94 done=true | Lumi, can you hang up for me please?
+  BEST(th-TH) en-US | Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-am_michael-remind.wav th-TH+en-US 3.3s
+   6.00 END
+  HEARD th-TH c=0.19 done=true | กินอยู่มีแต่ Call My Mom Tomorrow
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | กินอยู่มีแต่ Call My Mom Tomorrow
+  BEST(en-US) th-TH | กินอยู่มีแต่ Call My Mom Tomorrow
+CLIP en-am_michael-weekend.wav th-TH+en-US 7.0s
+   9.60 END
+  HEARD th-TH c=0.08 done=true | เอา Thinking About Weeknd Maybe when Go Speak
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | เอา Thinking About Weeknd Maybe when Go Speak
+  BEST(en-US) th-TH | เอา Thinking About Weeknd Maybe when Go Speak
+CLIP en-am_michael-yes.wav th-TH+en-US 1.1s
+   3.71 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(th-TH) en-US | Yes
+  BEST(en-US) en-US | Yes
+CLIP hu-0.wav th-TH+en-US 6.6s
+   9.31 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.88 done=true | After early nightfall, the yellow lamps would light up here and there the squalled quarter of the Braunfels
+  BEST(th-TH) en-US | After early nightfall, the yellow lamps would light up here and there the squalled quarter of the Braunfels
+  BEST(en-US) en-US | After early nightfall, the yellow lamps would light up here and there the squalled quarter of the Braunfels
+CLIP hu-8k.wav th-TH+en-US 4.8s
+   7.52 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.75 done=true | Yet these thoughts affected Hester print less with hope than apprehension
+  BEST(th-TH) en-US | Yet these thoughts affected Hester print less with hope than apprehension
+  BEST(en-US) en-US | Yet these thoughts affected Hester print less with hope than apprehension
+CLIP mix-nont-meeting.wav th-TH+en-US 3.0s
+   5.61 END
+  HEARD th-TH c=0.44 done=true | พรุ่งนี้มีมีตีนกับใครแอนตอน 10 โมงอ่ะ
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | พรุ่งนี้มีมีตีนกับใครแอนตอน 10 โมงอ่ะ
+  BEST(en-US) th-TH | พรุ่งนี้มีมีตีนกับใครแอนตอน 10 โมงอ่ะ
+CLIP mix-nont-send.wav th-TH+en-US 2.4s
+   5.01 END
+  HEARD th-TH c=0.27 done=true | ว่าแชร์ไม่ค่อยหน่อย
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | ว่าแชร์ไม่ค่อยหน่อย
+  BEST(en-US) th-TH | ว่าแชร์ไม่ค่อยหน่อย
+CLIP th-mali-alarm.wav th-TH+en-US 3.2s
+   5.91 END
+  HEARD th-TH c=- done=true | 
+  HEARD en-US c=0.00 done=true | To her on moon night
+  BEST(th-TH) en-US | To her on moon night
+  BEST(en-US) en-US | To her on moon night
+CLIP th-mali-hang.wav th-TH+en-US 1.7s
+   4.40 END
+  HEARD th-TH c=0.99 done=true | วางสายได้เลย
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | วางสายได้เลย
+  BEST(en-US) th-TH | วางสายได้เลย
+CLIP th-mali-think.wav th-TH+en-US 6.0s
+   8.61 END
+  HEARD th-TH c=0.85 done=true | วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) th-TH | วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+  BEST(en-US) th-TH | วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+HEAR DONE
+com.example.luminabot: 15902
