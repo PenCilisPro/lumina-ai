@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: photo-panel-check-2
+  group: photo-panel-check-3
   cancel-in-progress: true
 jobs:
   check:
@@ -14,7 +14,7 @@ jobs:
       matrix:
         machine: [macos-15-intel]
         which: [main, bot]
-        part: [photos, rest]
+        part: [photos]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env:
@@ -74,4 +74,4 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A; git commit -qm "Photo panel check ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.part }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.part }}-3"
