@@ -19,7 +19,7 @@ it again after every reply and whenever you come back to the app.
 | --- | --- |
 | Bot | The companion (large when the chat is new, smaller while you talk), today's card, the chat, quick chips (Plan my day, What's on my list?, Remind me to…, How was today?), and the + sheet: recent photos, Camera and Add files, then Connectors (your Lumina connectors, each with its logo; connect, disconnect and turn them on for the chat), Skills (Writing Assistant, Study Coach and the rest) and the model. The phone button calls the companion: you talk, it answers out loud (Apple speech recognition and the phone's voices, on the device), and every turn lands in the chat. Hold a message for reactions, Reply, Copy and Report. Tap empty space or scroll to hide the keyboard |
 | Tasks | Overdue, Today, Upcoming, Anytime and Done. Swipe to finish or delete, tap to edit. A sparkle marks what the companion added |
-| You | Pick or make a companion, the model, check-in times, iPhone access (Calendar, Reminders, Alarms, and the alarms Lumina Bot set, with Cancel), theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
+| You | Pick or make a companion, the model, check-in times, iPhone access (Calendar, Reminders, Contacts, Alarms, and the alarms Lumina Bot set, with Cancel), theme (Midnight pure black, Dark, Light) and accent, account (sign out, delete account) |
 | Companions | Lumi, Nova, Sage and Volt built in; make your own with a name, a vibe and a colour. Group chats: pick two to four companions who answer you and each other |
 
 
@@ -76,6 +76,19 @@ before iOS 26 they're a plain notification. iOS gives apps no access to
 the Clock app's own alarms, so the companion only sees the ones it set,
 and a timer has no live countdown on the Lock Screen (that needs a widget
 extension).
+
+Contacts, texts and Maps (`Core/PhoneBook.swift`, `Views/PhoneCards.swift`):
+the companion writes `[[contact: Mai]]`, `[[text: Mai | Running late]]` or
+`[[directions: Siam Paragon, Bangkok | transit]]`, and the app shows a card
+with Find, Open in Messages or Open in Maps, and Not now. Contacts are read
+on the phone after the tap and looked up again each time the card is shown:
+what's found isn't saved in the chat and never goes to the server. The model
+only gets a line that the search was run, the text sent or Maps opened. A text
+goes to a name only when one contact fits it word for word with one number (or
+one mobile); otherwise you choose on the card, or in Messages when nobody fits
+or contacts aren't allowed. Messages is iOS's own sheet, so only you can press
+Send. Maps is a map link: Maps fills in where you are, and the app never asks
+for your location. SMS and iMessage only, and Apple Maps only.
 
 Messages (`Views/MessageActions.swift`): hold a message for a reaction
 (kept on the phone; the companion doesn't see it). The row shows your six
@@ -174,6 +187,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.10 (build 12):** finding a contact, a text filled in for you to send, and directions in Maps, each after a tap. These cards, and iOS's question about contacts, are in Thai too.
 - **1.9 (build 11):** natural Thai voices, a line on the talk bar that shows how loud you are, and "hang up" or "วางสาย" ends the call.
 - **1.8 (build 10):** Word, Excel and PowerPoint files, better looking PDFs with charts, changing a file you already have, reading web pages, and jobs with files on your computer that ask before each change.
 - **1.7 (build 9):** companions make files: ask for a PDF, a spreadsheet (CSV), a text or web page, and open, save or share it from the chat.
@@ -250,6 +264,7 @@ the Dynamic Island and the Control Center button live in one.
 Screenshots: `.github/workflows/ios-bot-screenshots.yml` builds the app
 for the Simulator and runs `scripts/screenshots.sh`, which launches it
 with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
+Its "only" box takes `phone-tools` for the contact, text and Maps cards.
 
 ## Daily check-in
 
@@ -284,5 +299,6 @@ morning brief and evening check-in notifications; "Plan my day" and
   deleted. Syncing needs a Supabase table and a migration.
 - Signing in here doesn't sign you in to the main Lumina app (separate
   Keychain). Sharing needs an App Group and a paid Apple developer team.
-- No translations yet (English only).
+- English only, apart from the contact, text and Maps cards, which are in
+  Thai too (`Localizable.xcstrings`).
 - Only tested in the Simulator.

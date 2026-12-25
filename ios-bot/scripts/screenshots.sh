@@ -38,15 +38,55 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifi
   --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl install "$UDID" "$APP"
 
-shot() { # theme screen
+shot() { # theme screen [more launch arguments]
   local theme="$1" screen="$2"
+  shift 2
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
   xcrun simctl ui "$UDID" appearance "$([ "$theme" = light ] && echo light || echo dark)" || true
-  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -set.theme "$theme" "$@" >/dev/null
   # let sheets slide up and the avatar settle (SETTLE: longer on a slow Mac)
   sleep "${SETTLE:-6}"
   xcrun simctl io "$UDID" screenshot --type=png "$OUT/${screen}-${theme}.png"
   echo "captured ${screen}-${theme}"
+}
+
+# Contacts, texts and directions (Dec 25): the checks, the cards in English
+# and Thai, then the real things behind them: iOS's question, its contact
+# card, the Messages sheet and Maps. The people added here are made up.
+phone_tools() {
+  local out="$OUT/phone-tools" theme screen lang
+  mkdir -p "$out"
+  printf 'BEGIN:VCARD\nVERSION:3.0\nN:;พี่ใหม่;;;\nFN:พี่ใหม่\nTEL;TYPE=CELL:(212) 555-0155\nEND:VCARD\n' > "$out/one.vcf"
+  xcrun simctl addmedia "$UDID" "$out/one.vcf" && sleep 5
+  rm "$out/one.vcf"
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+  xcrun simctl privacy "$UDID" grant contacts "$BUNDLE_ID"
+  xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen phone-selftest | tee "$out/selftest.txt" || true
+  for theme in midnight light; do
+    for screen in phone-ask phone-contact phone-text phone-text-choose phone-directions; do
+      shot "$theme" "$screen"
+      shot "$theme" "$screen-thai" -AppleLanguages "(th)" -AppleLocale th_TH
+    done
+    for screen in phone-live-card phone-live-text settings-device; do shot "$theme" "$screen"; done
+  done
+  # Maps, in front of the app.
+  shot light phone-live-directions
+  xcrun simctl terminate "$UDID" com.apple.Maps 2>/dev/null || true
+  # iOS's own question, in both languages, then what the card says after a no.
+  for lang in en th; do
+    xcrun simctl privacy "$UDID" reset contacts "$BUNDLE_ID"
+    shot light phone-live-contact -AppleLanguages "($lang)"
+    mv "$OUT/phone-live-contact-light.png" "$out/phone-permission-$lang.png"
+  done
+  for lang in en th; do
+    xcrun simctl privacy "$UDID" revoke contacts "$BUNDLE_ID"
+    shot light phone-live-contact -AppleLanguages "($lang)"
+    mv "$OUT/phone-live-contact-light.png" "$out/phone-denied-$lang.png"
+  done
+  xcrun simctl privacy "$UDID" grant contacts-limited "$BUNDLE_ID" && shot light phone-live-contact \
+    && mv "$OUT/phone-live-contact-light.png" "$out/phone-limited-en.png" || true
+  mv "$OUT"/phone-*.png "$OUT"/settings-device-*.png "$out/"
+  grep -q "SELFTEST PASS" "$out/selftest.txt"
 }
 
 # Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
@@ -54,12 +94,12 @@ shot() { # theme screen
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
-      case "$screen" in *selftest) ;; *) shot "$theme" "$screen" ;; esac
+      case "$screen" in *selftest|phone-tools) ;; *) shot "$theme" "$screen" ;; esac
     done
   done
   # and the checks, when they're named too: ONLY="attach task-selftest"
   for screen in $ONLY; do
-    case "$screen" in *selftest) ;; *) continue ;; esac
+    case "$screen" in phone-tools) phone_tools; continue ;; *selftest) ;; *) continue ;; esac
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/$screen.txt" || true
     grep -q "SELFTEST PASS" "$OUT/$screen.txt"
@@ -97,6 +137,8 @@ for theme in midnight light; do
   record "$theme" task-demo 19 || true
   mv "$OUT/task-demo-${theme}.mp4" "$OUT/between-tasks/" 2>/dev/null || true
 done
+
+phone_tools
 
 # Files a companion made (Dec 24): the checks, the cards, and files opened.
 mkdir -p "$OUT/files"

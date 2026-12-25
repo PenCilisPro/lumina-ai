@@ -1418,7 +1418,7 @@ struct ProposalCard: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                         .textCase(.uppercase)
-                    Text(verbatim: proposal.title)
+                    Text(verbatim: proposal.headline)
                         .font(proposal.kind == .vm ? .system(size: 14, weight: .medium, design: .monospaced)
                                                    : .system(size: 16, weight: .semibold))
                     Text(verbatim: proposal.when)
@@ -1426,6 +1426,16 @@ struct ProposalCard: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: 0)
+            }
+            if proposal.kind == .text, let words = proposal.input {
+                // All of it: this is what Messages gets.
+                Text(verbatim: words)
+                    .font(.system(size: 15))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.accent.opacity(0.08)))
             }
             if let output = proposal.output, !output.isEmpty {
                 let text = Text(verbatim: output)
@@ -1446,10 +1456,11 @@ struct ProposalCard: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.06)))
             }
             switch proposal.status {
+            case .pending where proposal.kind == .text:
+                TextStart(proposal: proposal, onAnswer: onAnswer)
             case .pending:
                 HStack(spacing: 8) {
-                    Button(proposal.kind == .screen ? String(localized: "Start")
-                           : proposal.isRun ? String(localized: "Run") : String(localized: "Add")) { onAnswer(true) }
+                    Button(proposal.action) { onAnswer(true) }
                         .buttonStyle(PrimaryButtonStyle())
                     Button(String(localized: "Not now")) { onAnswer(false) }
                         .buttonStyle(GhostButtonStyle())
@@ -1482,12 +1493,14 @@ struct ProposalCard: View {
                 } else {
                     ProgressView().frame(height: 42)
                 }
+            case .added where proposal.kind == .contact:
+                ContactMatches(name: proposal.title)
             case .added:
                 Label(addedText, systemImage: "checkmark.circle.fill")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.accent)
             case .declined:
-                Text(verbatim: proposal.isRun ? String(localized: "Not run") : String(localized: "Not added"))
+                Text(verbatim: proposal.isPhoneTool ? String(localized: "Skipped") : proposal.isRun ? String(localized: "Not run") : String(localized: "Not added"))
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.muted)
             case .failed:
@@ -1498,7 +1511,7 @@ struct ProposalCard: View {
                     HStack(spacing: 8) {
                         Button(String(localized: "Try again")) { onAnswer(true) }
                             .buttonStyle(GhostButtonStyle())
-                        if proposal.detail?.contains(String(localized: "Settings app")) == true {
+                        if proposal.kind == .contact || proposal.detail?.contains(String(localized: "Settings app")) == true {
                             Button(String(localized: "Open Settings")) {
                                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                             }
@@ -1522,6 +1535,9 @@ struct ProposalCard: View {
         case .vm: proposal.detail.map { String(localized: "Done · ") + $0 } ?? String(localized: "Done")
         case .shortcut: String(localized: "Shortcut finished")
         case .screen: String(localized: "Done on Lumina's computer")
+        case .contact: String(localized: "Done")
+        case .text: String(localized: "Sent from Messages")
+        case .directions: String(localized: "Opened in Maps")
         }
     }
 }
