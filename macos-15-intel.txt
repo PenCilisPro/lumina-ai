@@ -1,0 +1,219 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+HEAR auth 3
+HEAR auth now 3 (3 is allowed)
+HEAR en-US available true onDevice true
+2026-12-25 23:46:21.943 LuminaBot[14396:46958] No Assistant asset for language th-TH
+HEAR th-TH available true onDevice false
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+HEAR waited 15 s for permission
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.31 DONE true
+  HEARD en-US c=0.70 done=true | I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I wouldn't send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.70|I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I wouldn't send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about homework ## I could not find it but I was sick on Monday but I wouldn't send it tomorrow morning before he said OK with you ## I could not feel it but I was sick on Monday but I wouldn't send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I wouldn't send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  11.00 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.61 DONE true
+  HEARD en-US c=0.65 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-nont-weekend|0.65|I was thinking about the weekend maybe we could go to the beach ## I was thinking about it weekend maybe we could go to the beach ## I was thinking about this weekend maybe we could go to the beach ## I was thinking about the weekend maybe maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.81 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.51 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.30 DONE true
+  HEARD en-US c=0.67 done=true | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.67|I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not feel it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not finish it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  10.91 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.60 DONE true
+  HEARD en-US c=0.65 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-nont-weekend|0.65|I was thinking about the weekend maybe we could go to the beach ## I was thinking about it weekend maybe we could go to the beach ## I was thinking about this weekend maybe we could go to the beach ## I was thinking about the weekend maybe maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.81 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.51 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.31 DONE true
+  HEARD en-US c=0.67 done=true | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.67|I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not feel it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not finish it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  10.90 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.41 END rescued=false voice=3.4 quiet=3.0
+  13.48 DONE true
+  HEARD en-US c=- done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=true | 
+R|long|acc-nont-weekend|0|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.81 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.50 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.31 DONE true
+  HEARD en-US c=0.67 done=true | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.67|I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not feel it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not finish it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.71 END rescued=false voice=3.9 quiet=3.1
+  10.91 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.61 DONE true
+  HEARD en-US c=0.65 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-nont-weekend|0.65|I was thinking about the weekend maybe we could go to the beach ## I was thinking about it weekend maybe we could go to the beach ## I was thinking about this weekend maybe we could go to the beach ## I was thinking about the weekend maybe maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.61 END rescued=false voice=8.5 quiet=2.8
+  18.81 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.51 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.31 DONE true
+  HEARD en-US c=0.67 done=true | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.67|I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not feel it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not finish it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  10.91 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.60 DONE true
+  HEARD en-US c=0.65 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-nont-weekend|0.65|I was thinking about the weekend maybe we could go to the beach ## I was thinking about it weekend maybe we could go to the beach ## I was thinking about this weekend maybe we could go to the beach ## I was thinking about the weekend maybe maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.80 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.52 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-mali-dictation.wav long:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.30 DONE true
+  HEARD en-US c=0.67 done=true | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-dictation|0.67|I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not eat it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not feel it but I was sick on Monday but I will send it tomorrow morning before he said OK with you ## I am writing a message to my teacher about the homework I could not finish it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework I could not find it but I was sick on Monday but I will send it tomorrow morning before he said OK with you
+CLIP acc-mali-weekend.wav long:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  10.91 DONE true
+  HEARD en-US c=0.69 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-mali-weekend|0.69|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend and maybe we could go to the beach ## I was thinking about the weekend maybe we could go to beach ## I was thinking about the weekend maybe we could go to your beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP acc-nont-weekend.wav long:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.61 DONE true
+  HEARD en-US c=0.65 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|acc-nont-weekend|0.65|I was thinking about the weekend maybe we could go to the beach ## I was thinking about it weekend maybe we could go to the beach ## I was thinking about this weekend maybe we could go to the beach ## I was thinking about the weekend maybe maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-dictation.wav long:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.82 DONE true
+  HEARD en-US c=0.93 done=true | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-dictation|0.93|I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class is that OK with you
+CLIP en-af_heart-weekend.wav long:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.50 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|long|en-af_heart-weekend|0.99|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+HEAR DONE
+com.example.luminabot: 14396
