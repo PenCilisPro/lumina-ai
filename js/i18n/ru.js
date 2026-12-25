@@ -495,5 +495,6 @@ LM.i18n.register("ru", {
  "Hide password": "Скрыть пароль",
  "Quiz me on photosynthesis": "Проверь меня по фотосинтезу",
  "Explain black holes simply": "Объясни чёрные дыры просто",
- "Make a study plan for my exam": "Составь план подготовки к экзамену"
+ "Make a study plan for my exam": "Составь план подготовки к экзамену",
+ "Hi {name}": "Привет, {name}"
 });

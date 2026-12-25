@@ -486,5 +486,6 @@ LM.i18n.register("id", {
  "Hide password": "Sembunyikan kata sandi",
  "Quiz me on photosynthesis": "Beri aku kuis tentang fotosintesis",
  "Explain black holes simply": "Jelaskan lubang hitam dengan sederhana",
- "Make a study plan for my exam": "Buat rencana belajar untuk ujianku"
+ "Make a study plan for my exam": "Buat rencana belajar untuk ujianku",
+ "Hi {name}": "Halo, {name}"
 });

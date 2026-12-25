@@ -494,5 +494,6 @@ LM.i18n.register("ko", {
  "Hide password": "비밀번호 숨기기",
  "Quiz me on photosynthesis": "광합성 퀴즈 내 줘",
  "Explain black holes simply": "블랙홀을 쉽게 설명해 줘",
- "Make a study plan for my exam": "시험 공부 계획을 세워 줘"
+ "Make a study plan for my exam": "시험 공부 계획을 세워 줘",
+ "Hi {name}": "{name}님, 안녕하세요"
 });

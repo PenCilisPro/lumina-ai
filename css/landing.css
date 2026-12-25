@@ -6,6 +6,9 @@
    The night panel is css/stage.css.
    ========================================================================== */
 
+/* what the keyboard lands on stops below the bar, not under it */
+html:has(body.landing-body) { scroll-padding-top: 88px; }
+
 body.landing-body {
   height: auto;                       /* the app's body is one window tall, and the bar sticks only inside it */
   min-height: 100%;
@@ -44,39 +47,51 @@ body.landing-body {
 /* ---------------- first screen ---------------- */
 
 .hero { position: relative; }
-.hero-say { min-width: 0; padding: clamp(40px, 9vh, 104px) 0 56px; }
-
+/* the same page as the app's own home (css/main.css, .welcome-head): the moon,
+   one big line, one box. The night shows its top edge under it. */
+.hero-say {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: min(calc(100vh - 68px - 112px), 780px);
+  padding: 24px 0 40px;
+  text-align: center;
+}
+@supports (height: 1svh) { .hero-say { min-height: min(calc(100svh - 68px - 112px), 780px); } }
+.hero-moon { display: block; width: 76px; height: auto; margin-bottom: 26px; }
 .hero-title {
   margin: 0;
-  font-size: clamp(40px, 5.2vw, 72px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 450;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
   text-wrap: balance;
 }
-.hero-title span { display: block; }
 .hero-sub {
-  max-width: 34em;
-  margin: 22px 0 0;
+  max-width: 33em;
+  margin: 16px 0 0;
   font-size: 18px;
   line-height: 1.55;
   color: var(--text-secondary);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* the message box, the same one as in the app */
-.ask { margin-top: 32px; max-width: 580px; }
-.ask-box { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border-radius: 28px; background: var(--composer-bg);
+.ask { width: 100%; max-width: 720px; margin-top: 34px; }
+.ask-box { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-radius: 34px; background: var(--composer-bg); text-align: left;
   border: 1px solid var(--composer-border); box-shadow: var(--composer-shadow); transition: border-color 0.18s ease; }
 .ask-box:focus-within { border-color: var(--border-strong); }
 .ask-input {
-  flex: 1; min-width: 0; height: 44px; max-height: 200px; padding: 10px 4px 10px 14px; border: 0; background: transparent; resize: none;
+  flex: 1; min-width: 0; height: 44px; max-height: 200px; padding: 10px 4px 10px 16px; border: 0; background: transparent; resize: none;
   color: var(--text-primary); font: 400 17px/1.45 var(--font-sans);
 }
 .ask-input:focus { outline: none; }
 .ask-input::placeholder { color: var(--text-muted); }
 .ask .send-btn { width: 44px; height: 44px; }
-.ask-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ask-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
 .ask-note { margin: 18px 0 0; font-size: 14px; color: var(--text-muted); }
 
 /* ---------------- the night, played by scrolling ----------------
@@ -116,7 +131,7 @@ body.landing-body {
   margin: 0 auto;
   padding: 56px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left));
 }
-.beat-say h2 { margin: 0; max-width: 9em; font-size: clamp(32px, 4.4vw, 60px); font-weight: 600; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
+.beat-say h2 { margin: 0; max-width: 9em; font-family: var(--font-display); font-size: clamp(34px, 4.6vw, 62px); font-weight: 500; line-height: 1.06; letter-spacing: -0.032em; text-wrap: balance; }
 .beat-say p { margin: 18px 0 0; max-width: 25em; font-size: 18px; line-height: 1.55; color: #b9bfdc; text-wrap: pretty; }
 .beat-pic { display: flex; flex-direction: column; gap: 10px; width: min(100%, 460px); margin: 0 auto; }
 .beat-pic .stage-reply { margin-top: 4px; }
@@ -166,7 +181,12 @@ body.landing-body {
   .hero { --nav: calc(68px + env(safe-area-inset-top)); --sky: calc(100vh - var(--nav)); --open: 0; }
   @supports (height: 1lvh) { .hero { --sky: calc(100lvh - var(--nav)); } }
   .run { height: calc(var(--sky) + 310vh); }
-  .sky { position: sticky; top: var(--nav); height: var(--sky); perspective: 1400px; }
+  /* a card at the foot of the first screen, the whole window once it's pinned */
+  .sky {
+    position: sticky; top: var(--nav); height: var(--sky); perspective: 1400px;
+    --side: max(24px, calc((100vw - 1360px) / 2 + 24px));
+    clip-path: inset(0 calc(var(--side) * (1 - var(--open))) 0 calc(var(--side) * (1 - var(--open))) round calc(32px * (1 - var(--open))));
+  }
   .sky-moon { top: 0; right: auto; left: 0; will-change: transform; }
   .beat { position: absolute; inset: 0; pointer-events: none; }
   .beat.is-now { pointer-events: auto; }
@@ -175,30 +195,14 @@ body.landing-body {
   .phases { position: absolute; display: flex; bottom: 28px; left: max(14px, calc((100vw - 1360px) / 2 + 14px)); }
 }
 
-@media (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 961px) {
-  /* the headline and the night share the first screen; scrolling opens the night over it */
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(32px, 5vw, 80px); }
-  .hero-say {
-    grid-area: 1 / 1; position: sticky; z-index: 2; top: var(--nav); align-self: start;
-    display: flex; flex-direction: column; justify-content: center; height: var(--sky); padding: 0 0 24px;
-    opacity: calc(1 - 2.4 * var(--open)); transform: translateY(calc(-48px * var(--open)));
-  }
-  .hero.is-open .hero-say { pointer-events: none; }
-  .run { grid-area: 1 / 1 / 2 / 3; min-width: 0; }
-  .sky {
-    --side: max(24px, calc((100vw - 1360px) / 2 + 24px));
-    clip-path: inset(0 calc(var(--side) * (1 - var(--open))) calc(24px * (1 - var(--open))) calc((50% + clamp(16px, 2.5vw, 40px)) * (1 - var(--open))) round calc(28px * (1 - var(--open))));
-  }
-  #beat-0 .beat-say { opacity: 0; }
-}
-
 /* ---------------- what's free ---------------- */
 
 .section-title {
   margin: 0;
   max-width: 17em;
-  font-size: clamp(30px, 3.8vw, 48px);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -236,7 +240,8 @@ body.landing-body {
 /* ---------------- Thai ----------------
    Vowels and tone marks sit above and below the line: no tight tracking, and
    more room between lines. */
-.landing-body:lang(th) .hero-title { font-size: clamp(34px, 4.3vw, 58px); line-height: 1.32; letter-spacing: -0.005em; }
+.landing-body:lang(th) .hero-title { font-size: clamp(36px, 4.6vw, 58px); font-weight: 500; line-height: 1.32; letter-spacing: 0; }
+.landing-body:lang(th) .hero-title span { display: inline-block; }
 .landing-body:lang(th) .section-title { font-size: clamp(27px, 3.2vw, 40px); line-height: 1.4; letter-spacing: 0; }
 .landing-body:lang(th) :is(.hero-sub, .beat-say p, .free dd, .src p) { line-height: 1.75; }
 .landing-body:lang(th) .beat-say h2 { font-size: clamp(29px, 3.7vw, 50px); line-height: 1.32; letter-spacing: 0; }
@@ -246,7 +251,6 @@ body.landing-body {
 /* ---------------- small screens ---------------- */
 
 @media (max-width: 960px) {
-  .hero-say { padding: clamp(28px, 8vw, 64px) 0 40px; }
   .free { grid-template-columns: minmax(0, 1fr); }
   .sky-moon { top: -230px; right: -200px; }
   /* the picture above, the words under it, like the iPhone app's first screen */
@@ -270,7 +274,11 @@ body.landing-body {
   .hero { --nav: calc(60px + env(safe-area-inset-top)); }
   .landing-nav-actions .btn { padding: 0 12px; }
   .landing-nav .brand { font-size: 17px; }
-  .hero-sub { font-size: 17px; }
+  .sky { --side: 12px; }
+  .hero-moon { width: 64px; margin-bottom: 20px; }
+  .hero-sub { margin-top: 12px; font-size: 16.5px; }
+  .ask { margin-top: 28px; }
+  .ask-box { padding: 8px; border-radius: 30px; }
   .beat { padding-left: 16px; padding-right: 16px; }
   .beat-pic { gap: 8px; }
   .beat-pic .stage-reply { padding: 14px; }

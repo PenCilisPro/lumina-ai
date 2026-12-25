@@ -1258,3 +1258,4 @@
 1258|Fotosentez hakkında bana soru sor
 1259|Kara delikleri basitçe açıkla
 1260|Sınavım için çalışma planı yap
+1261|Merhaba {name}

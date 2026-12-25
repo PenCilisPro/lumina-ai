@@ -1257,5 +1257,6 @@ LM.i18n.register("th", {
  "Hide password": "ซ่อนรหัสผ่าน",
  "Quiz me on photosynthesis": "ทำควิซเรื่องการสังเคราะห์แสง",
  "Explain black holes simply": "อธิบายหลุมดำแบบง่าย ๆ",
- "Make a study plan for my exam": "วางแผนอ่านหนังสือสอบให้หน่อย"
+ "Make a study plan for my exam": "วางแผนอ่านหนังสือสอบให้หน่อย",
+ "Hi {name}": "สวัสดี {name}"
 });

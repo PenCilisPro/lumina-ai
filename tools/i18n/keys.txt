@@ -1258,3 +1258,4 @@ Hide password
 Quiz me on photosynthesis
 Explain black holes simply
 Make a study plan for my exam
+Hi {name}

@@ -1258,3 +1258,4 @@
 1258|Frag mich zur Fotosynthese ab
 1259|Erklär schwarze Löcher einfach
 1260|Mach mir einen Lernplan für meine Prüfung
+1261|Hallo {name}

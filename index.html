@@ -18,6 +18,7 @@
   <meta name="apple-mobile-web-app-title" content="Lumina">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="js/i18n.js"></script>
+  <link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/chat.css">
@@ -187,25 +188,23 @@
 
       <!-- welcome screen -->
       <section id="welcome" aria-label="Welcome">
-        <h1 class="welcome-title">What can I help with?</h1>
+        <div class="welcome-head">
+          <img class="welcome-moon" src="assets/glass-moon.webp" width="240" height="251" alt="">
+          <p class="welcome-hi" id="welcome-hi" data-no-i18n></p>
+          <h1 class="welcome-title">What can I help with?</h1>
+        </div>
         <div class="suggestions">
           <button type="button" class="suggestion" data-attach-prompt="What's in this photo?">
             <svg class="icon"><use href="#i-image"/></svg>Ask about a photo
           </button>
-          <button type="button" class="suggestion" data-attach-prompt="Summarize this PDF in five bullet points.">
-            <svg class="icon"><use href="#i-file"/></svg>Summarize a PDF
-          </button>
-          <button type="button" class="suggestion" data-prompt="Explain quantum computing simply">
-            <svg class="icon"><use href="#i-bulb"/></svg>Explain something simply
-          </button>
-          <button type="button" class="suggestion" data-prompt="Make flashcards about" data-prompt-open>
-            <svg class="icon"><use href="#i-cards"/></svg>Make flashcards
-          </button>
           <button type="button" class="suggestion" data-prompt="Quiz me on" data-prompt-open>
             <svg class="icon"><use href="#i-quiz"/></svg>Quiz me
           </button>
-          <button type="button" class="suggestion" data-prompt="Create a study plan">
-            <svg class="icon"><use href="#i-book"/></svg>Make a study plan
+          <button type="button" class="suggestion" data-attach-prompt="Summarize this PDF in five bullet points.">
+            <svg class="icon"><use href="#i-file"/></svg>Summarize a PDF
+          </button>
+          <button type="button" class="suggestion" data-prompt="Make flashcards about" data-prompt-open>
+            <svg class="icon"><use href="#i-cards"/></svg>Make flashcards
           </button>
         </div>
       </section>

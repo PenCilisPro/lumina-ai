@@ -485,5 +485,6 @@ LM.i18n.register("de", {
  "Hide password": "Passwort verbergen",
  "Quiz me on photosynthesis": "Frag mich zur Fotosynthese ab",
  "Explain black holes simply": "Erklär schwarze Löcher einfach",
- "Make a study plan for my exam": "Mach mir einen Lernplan für meine Prüfung"
+ "Make a study plan for my exam": "Mach mir einen Lernplan für meine Prüfung",
+ "Hi {name}": "Hallo {name}"
 });
