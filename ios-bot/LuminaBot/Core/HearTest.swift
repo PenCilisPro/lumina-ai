@@ -2,77 +2,95 @@
 import AVFoundation
 import Speech
 
-/// Plays recorded speech into the call's recognizers at the pace of a real
-/// microphone and prints every step. -HearDir <folder of wav files>
+/// Runs recorded speech through Apple's recognizers with different settings
+/// and prints what each one wrote. -HearDir <folder of wav files>
 @MainActor
 enum HearTest {
     static func run() async -> Never {
         setvbuf(stdout, nil, _IOLBF, 0)
         let dir = URL(fileURLWithPath: UserDefaults.standard.string(forKey: "HearDir") ?? "/")
-        print("HEAR auth \(SFSpeechRecognizer.authorizationStatus().rawValue)")
-        let st = await withCheckedContinuation { c in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { print("HEAR waited 15 s for permission") }
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0.rawValue) }
-        }
-        print("HEAR auth now \(st) (3 is allowed)")
-        for id in ["en-US", "th-TH"] {
-            let r = SFSpeechRecognizer(locale: Locale(identifier: id))
-            print("HEAR \(id) available \(r?.isAvailable ?? false) onDevice \(r?.supportsOnDeviceRecognition ?? false)")
-        }
+        let st = await withCheckedContinuation { c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0.rawValue) } }
+        print("HEAR auth \(st) (3 is allowed)")
+        print("HEAR locales \(SFSpeechRecognizer.supportedLocales().map(\.identifier).filter { $0.hasPrefix("en") }.sorted())")
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".wav") }.sorted()
-        // The first turn of a call that starts in the wrong language.
-        for f in files { SpeechEars.forget(); await one(dir.appendingPathComponent(f), ["th-TH", "en-US"], first: f.hasPrefix("th") || f.hasPrefix("mix") ? "en-US" : "th-TH", "cold") }
-        // A call that goes on: starts with what was heard last.
-        SpeechEars.forget()
-        var last = "th-TH"
-        for f in files { last = await one(dir.appendingPathComponent(f), ["th-TH", "en-US"], first: last, "going") ?? last }
-        // Each language alone, to see how sure it is.
-        for f in files where f.hasPrefix("th") || f.hasPrefix("mix") {
-            await one(dir.appendingPathComponent(f), ["en-US"], first: "en-US", "alone")
-            await one(dir.appendingPathComponent(f), ["th-TH"], first: "th-TH", "alone")
+        await newer(files.map { dir.appendingPathComponent($0) })
+        let words = ["Lumi", "Lumina", "Lumina Bot", "hang up", "Bangkok"]
+        let runs: [(String, String, [String], SFSpeechRecognitionTaskHint)] = [
+            ("en-US", "en-US", [], .dictation), ("en-GB", "en-GB", [], .dictation), ("en-SG", "en-SG", [], .dictation),
+            ("en-IN", "en-IN", [], .dictation), ("en-PH", "en-PH", [], .dictation), ("en-ID", "en-ID", [], .dictation),
+            ("en-US+words", "en-US", words, .dictation), ("en-US+none", "en-US", [], .unspecified), ("en-US+search", "en-US", [], .search),
+        ]
+        for (name, id, hints, task) in runs {
+            guard let r = SFSpeechRecognizer(locale: Locale(identifier: id)) else { print("HEAR no \(id)"); continue }
+            print("HEAR \(name) available \(r.isAvailable) onDevice \(r.supportsOnDeviceRecognition)")
+            guard r.isAvailable else { continue }
+            for f in files { await one(dir.appendingPathComponent(f), r, name, hints, task) }
         }
         print("HEAR DONE")
         exit(0)
     }
 
-    @discardableResult
-    static func one(_ url: URL, _ langs: [String], first: String, _ kind: String) async -> String? {
-        guard let file = try? AVAudioFile(forReading: url),
-              let all = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: all)) != nil, let data = all.floatChannelData?[0] else { print("HEAR cannot read \(url.path)"); return nil }
-        let t0 = Date()
-        func at() -> String { String(format: "%5.2f", -t0.timeIntervalSinceNow) }
-        print("CLIP \(url.lastPathComponent) \(kind):\(langs.joined(separator: "+")):\(first) \(String(format: "%.1f", Double(file.length) / file.processingFormat.sampleRate))s")
-        SpeechEars.log = { print("  \(at()) \($0)") }
-        let ears = SpeechEars(SpeechEars.recognizers(langs), first: first)
-        if ears.isEmpty { print("  no recognizer available"); return nil }
-        ears.start {}
-        let tap = ears.tapBlock()
-        let n = 2400
-        let rate = file.processingFormat.sampleRate
-        let total = Int(all.frameLength) + Int(rate * 2.6)
-        var i = 0
-        let when = AVAudioTime(hostTime: mach_absolute_time())
-        while i < total {
-            let b = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(n))!
-            b.frameLength = AVAudioFrameCount(n)
-            for k in 0..<n { b.floatChannelData![0][k] = i + k < Int(all.frameLength) ? data[i + k] : Float.random(in: -0.001...0.001) }
-            tap(b, when)
-            i += n
-            let due = Double(i) / rate + t0.timeIntervalSinceReferenceDate - Date().timeIntervalSinceReferenceDate
-            if due > 0 { try? await Task.sleep(for: .seconds(due)) }
+    final class Once { var done = false }
+
+    static func one(_ url: URL, _ r: SFSpeechRecognizer, _ name: String, _ hints: [String], _ hint: SFSpeechRecognitionTaskHint) async {
+        let q = SFSpeechURLRecognitionRequest(url: url)
+        q.shouldReportPartialResults = false
+        q.taskHint = hint
+        q.addsPunctuation = true
+        q.contextualStrings = hints
+        let once = Once()
+        let line: String = await withCheckedContinuation { c in
+            let end: @Sendable (String) -> Void = { s in
+                DispatchQueue.main.async { if !once.done { once.done = true; c.resume(returning: s) } }
+            }
+            let t = r.recognitionTask(with: q, resultHandler: handler(end))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12) { end("ERR timeout"); t.cancel() }
         }
-        print("  \(at()) END rescued=\(ears.rescued) voice=\(String(format: "%.1f", ears.voice)) quiet=\(ears.quietFor.map { String(format: "%.1f", $0) } ?? "-")")
-        ears.endAudio()
-        for _ in 0..<35 where !ears.allDone { try? await Task.sleep(for: .milliseconds(100)) }
-        print("  \(at()) DONE \(ears.allDone)")
-        for e in ears.ears { print("  HEARD \(e.locale) c=\(e.confidence.map { String(format: "%.2f", $0) } ?? "-") done=\(e.tried) | \(e.text)") }
-        let b = ears.best(preferred: first)
-        print("  BEST(\(first)) \(b?.locale ?? "-") | \(b?.text ?? "")")
-        ears.cancel()
-        SpeechEars.log = nil
-        try? await Task.sleep(for: .milliseconds(400))
-        return b?.locale
+        print("R|\(name)|\(url.deletingPathExtension().lastPathComponent)|\(line)")
+    }
+
+    nonisolated static func handler(_ end: @escaping @Sendable (String) -> Void) -> (SFSpeechRecognitionResult?, Error?) -> Void {
+        { result, error in
+            if let result, result.isFinal {
+                let c = result.bestTranscription.segments.map(\.confidence)
+                let mean = c.isEmpty ? 0 : c.reduce(0, +) / Float(c.count)
+                let all = result.transcriptions.map(\.formattedString)
+                end(String(format: "%.2f", mean) + "|" + all.joined(separator: " ## "))
+            } else if let error { end("ERR \((error as NSError).domain) \((error as NSError).code)") }
+        }
+    }
+
+    /// Apple's newer recognizers, iOS 26.
+    static func newer(_ urls: [URL]) async {
+        guard #available(iOS 26.0, *) else { return }
+        print("HEAR SpeechTranscriber \(SpeechTranscriber.isAvailable) \(await SpeechTranscriber.supportedLocales.map(\.identifier).sorted())")
+        print("HEAR DictationTranscriber \(await DictationTranscriber.supportedLocales.map(\.identifier).sorted())")
+        for kind in ["speech", "dictation"] {
+            for u in urls {
+                do {
+                    let locale = Locale(identifier: "en-US")
+                    var text = ""
+                    let file = try AVAudioFile(forReading: u)
+                    if kind == "speech" {
+                        guard SpeechTranscriber.isAvailable else { break }
+                        let m = SpeechTranscriber(locale: locale, preset: .transcription)
+                        if let ask = try await AssetInventory.assetInstallationRequest(supporting: [m]) { try await ask.downloadAndInstall() }
+                        let a = SpeechAnalyzer(modules: [m])
+                        async let got: String = { var s = ""; for try await x in m.results { s += String(x.text.characters) }; return s }()
+                        if let end = try await a.analyzeSequence(from: file) { try await a.finalizeAndFinish(through: end) }
+                        text = try await got
+                    } else {
+                        let m = DictationTranscriber(locale: locale, preset: .shortDictation)
+                        if let ask = try await AssetInventory.assetInstallationRequest(supporting: [m]) { try await ask.downloadAndInstall() }
+                        let a = SpeechAnalyzer(modules: [m])
+                        async let got: String = { var s = ""; for try await x in m.results { s += String(x.text.characters) }; return s }()
+                        if let end = try await a.analyzeSequence(from: file) { try await a.finalizeAndFinish(through: end) }
+                        text = try await got
+                    }
+                    print("R|new-\(kind)|\(u.deletingPathExtension().lastPathComponent)|1|\(text)")
+                } catch { print("HEAR new-\(kind) \(error)"); break }
+            }
+        }
     }
 }
 #endif

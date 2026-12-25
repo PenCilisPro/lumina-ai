@@ -1,7 +1,7 @@
 name: Hear test
 on:
   push:
-    branches: [claude/hear-old, claude/hear-new]
+    branches: [claude/hear-accent]
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,15 @@ jobs:
       - name: Build
         run: |
           xcodebuild -project ios-bot/LuminaBot.xcodeproj -target LuminaBot -configuration Debug -sdk iphonesimulator -arch "$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO SYMROOT="$PWD/build" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -n 80; exit 1; }
+      - name: Apple's Thai voice reading English
+        run: |
+          say -v '?' | grep -iE "th_TH|kanya" || true
+          python3 - <<'P'
+          import json,subprocess
+          for i,t in enumerate(json.load(open('hear-test/sents.json'))):
+              subprocess.run(['say','-v','Kanya','-r','165','-o',f'hear-test/kan-{i:02d}.wav','--data-format=LEI16@22050',t],check=False)
+          P
+          ls -la hear-test | grep kan | head -3; mkdir -p out/kan; cp hear-test/kan-*.wav out/kan/ || true
       - name: Listen
         run: |
           APP=build/Debug-iphonesimulator/LuminaBot.app

@@ -1,142 +1,294 @@
 {
- "en-af_heart-cook": {
+ "acc-mali-00": {
+  "lang": "th",
+  "text": "What's the weather like in Bangkok this afternoon?"
+ },
+ "acc-mali-01": {
+  "lang": "th",
+  "text": "I have a chemistry test on Friday and I haven't started studying."
+ },
+ "acc-mali-02": {
+  "lang": "th",
+  "text": "Can you help me write an email to my teacher?"
+ },
+ "acc-mali-03": {
+  "lang": "th",
+  "text": "Set an alarm for seven thirty tomorrow morning."
+ },
+ "acc-mali-04": {
+  "lang": "th",
+  "text": "I don't really like my new school schedule."
+ },
+ "acc-mali-05": {
+  "lang": "th",
+  "text": "Tell me three things I should do before I go to sleep."
+ },
+ "acc-mali-06": {
+  "lang": "th",
+  "text": "How long does it take to fly from Bangkok to Tokyo?"
+ },
+ "acc-mali-07": {
+  "lang": "th",
+  "text": "My friend said something that made me angry today."
+ },
+ "acc-mali-08": {
+  "lang": "th",
+  "text": "What is the difference between a virus and bacteria?"
+ },
+ "acc-mali-09": {
+  "lang": "th",
+  "text": "I want to learn how to play the guitar but I'm too lazy."
+ },
+ "acc-mali-10": {
+  "lang": "th",
+  "text": "Remind me to buy milk and bread after school."
+ },
+ "acc-mali-11": {
+  "lang": "th",
+  "text": "Which football team do you think will win the league?"
+ },
+ "acc-mali-12": {
+  "lang": "th",
+  "text": "Can we talk about something else please?"
+ },
+ "acc-mali-13": {
+  "lang": "th",
+  "text": "I think the answer is twenty four but I'm not sure."
+ },
+ "acc-mali-14": {
+  "lang": "th",
+  "text": "Explain it again but make it shorter."
+ },
+ "acc-mali-15": {
+  "lang": "th",
+  "text": "Who was the first person to walk on the moon?"
+ },
+ "acc-mali-16": {
+  "lang": "th",
+  "text": "I feel really tired and I can't focus on anything."
+ },
+ "acc-mali-17": {
+  "lang": "th",
+  "text": "Let's make a plan for the weekend with my family."
+ },
+ "acc-mali-18": {
+  "lang": "th",
+  "text": "How do you say thank you very much in Japanese?"
+ },
+ "acc-mali-19": {
+  "lang": "th",
+  "text": "Could you check if this sentence is correct?"
+ },
+ "acc-mali-20": {
+  "lang": "th",
+  "text": "I'm building an app and nobody is using it yet."
+ },
+ "acc-mali-21": {
+  "lang": "th",
+  "text": "What should I say if they ask me about the price?"
+ },
+ "acc-mali-22": {
+  "lang": "th",
+  "text": "Stop talking and listen to me for a second."
+ },
+ "acc-mali-23": {
+  "lang": "th",
+  "text": "That's a good idea, let's start with the first one."
+ },
+ "acc-nont-00": {
+  "lang": "th",
+  "text": "What's the weather like in Bangkok this afternoon?"
+ },
+ "acc-nont-01": {
+  "lang": "th",
+  "text": "I have a chemistry test on Friday and I haven't started studying."
+ },
+ "acc-nont-02": {
+  "lang": "th",
+  "text": "Can you help me write an email to my teacher?"
+ },
+ "acc-nont-03": {
+  "lang": "th",
+  "text": "Set an alarm for seven thirty tomorrow morning."
+ },
+ "acc-nont-04": {
+  "lang": "th",
+  "text": "I don't really like my new school schedule."
+ },
+ "acc-nont-05": {
+  "lang": "th",
+  "text": "Tell me three things I should do before I go to sleep."
+ },
+ "acc-nont-06": {
+  "lang": "th",
+  "text": "How long does it take to fly from Bangkok to Tokyo?"
+ },
+ "acc-nont-07": {
+  "lang": "th",
+  "text": "My friend said something that made me angry today."
+ },
+ "acc-nont-08": {
+  "lang": "th",
+  "text": "What is the difference between a virus and bacteria?"
+ },
+ "acc-nont-09": {
+  "lang": "th",
+  "text": "I want to learn how to play the guitar but I'm too lazy."
+ },
+ "acc-nont-10": {
+  "lang": "th",
+  "text": "Remind me to buy milk and bread after school."
+ },
+ "acc-nont-11": {
+  "lang": "th",
+  "text": "Which football team do you think will win the league?"
+ },
+ "acc-nont-12": {
+  "lang": "th",
+  "text": "Can we talk about something else please?"
+ },
+ "acc-nont-13": {
+  "lang": "th",
+  "text": "I think the answer is twenty four but I'm not sure."
+ },
+ "acc-nont-14": {
+  "lang": "th",
+  "text": "Explain it again but make it shorter."
+ },
+ "acc-nont-15": {
+  "lang": "th",
+  "text": "Who was the first person to walk on the moon?"
+ },
+ "acc-nont-16": {
+  "lang": "th",
+  "text": "I feel really tired and I can't focus on anything."
+ },
+ "acc-nont-17": {
+  "lang": "th",
+  "text": "Let's make a plan for the weekend with my family."
+ },
+ "acc-nont-18": {
+  "lang": "th",
+  "text": "How do you say thank you very much in Japanese?"
+ },
+ "acc-nont-19": {
+  "lang": "th",
+  "text": "Could you check if this sentence is correct?"
+ },
+ "acc-nont-20": {
+  "lang": "th",
+  "text": "I'm building an app and nobody is using it yet."
+ },
+ "acc-nont-21": {
+  "lang": "th",
+  "text": "What should I say if they ask me about the price?"
+ },
+ "acc-nont-22": {
+  "lang": "th",
+  "text": "Stop talking and listen to me for a second."
+ },
+ "acc-nont-23": {
+  "lang": "th",
+  "text": "That's a good idea, let's start with the first one."
+ },
+ "acc-tawan-00": {
+  "lang": "th",
+  "text": "What's the weather like in Bangkok this afternoon?"
+ },
+ "acc-tawan-01": {
+  "lang": "th",
+  "text": "I have a chemistry test on Friday and I haven't started studying."
+ },
+ "acc-tawan-02": {
+  "lang": "th",
+  "text": "Can you help me write an email to my teacher?"
+ },
+ "acc-tawan-03": {
+  "lang": "th",
+  "text": "Set an alarm for seven thirty tomorrow morning."
+ },
+ "acc-tawan-04": {
+  "lang": "th",
+  "text": "I don't really like my new school schedule."
+ },
+ "acc-tawan-05": {
+  "lang": "th",
+  "text": "Tell me three things I should do before I go to sleep."
+ },
+ "acc-tawan-06": {
+  "lang": "th",
+  "text": "How long does it take to fly from Bangkok to Tokyo?"
+ },
+ "acc-tawan-07": {
+  "lang": "th",
+  "text": "My friend said something that made me angry today."
+ },
+ "acc-tawan-08": {
+  "lang": "th",
+  "text": "What is the difference between a virus and bacteria?"
+ },
+ "acc-tawan-09": {
+  "lang": "th",
+  "text": "I want to learn how to play the guitar but I'm too lazy."
+ },
+ "acc-tawan-10": {
+  "lang": "th",
+  "text": "Remind me to buy milk and bread after school."
+ },
+ "acc-tawan-11": {
+  "lang": "th",
+  "text": "Which football team do you think will win the league?"
+ },
+ "acc-tawan-12": {
+  "lang": "th",
+  "text": "Can we talk about something else please?"
+ },
+ "acc-tawan-13": {
+  "lang": "th",
+  "text": "I think the answer is twenty four but I'm not sure."
+ },
+ "acc-tawan-14": {
+  "lang": "th",
+  "text": "Explain it again but make it shorter."
+ },
+ "acc-tawan-15": {
+  "lang": "th",
+  "text": "Who was the first person to walk on the moon?"
+ },
+ "acc-tawan-16": {
+  "lang": "th",
+  "text": "I feel really tired and I can't focus on anything."
+ },
+ "acc-tawan-17": {
+  "lang": "th",
+  "text": "Let's make a plan for the weekend with my family."
+ },
+ "acc-tawan-18": {
+  "lang": "th",
+  "text": "How do you say thank you very much in Japanese?"
+ },
+ "acc-tawan-19": {
+  "lang": "th",
+  "text": "Could you check if this sentence is correct?"
+ },
+ "acc-tawan-20": {
+  "lang": "th",
+  "text": "I'm building an app and nobody is using it yet."
+ },
+ "acc-tawan-21": {
+  "lang": "th",
+  "text": "What should I say if they ask me about the price?"
+ },
+ "acc-tawan-22": {
+  "lang": "th",
+  "text": "Stop talking and listen to me for a second."
+ },
+ "acc-tawan-23": {
+  "lang": "th",
+  "text": "That's a good idea, let's start with the first one."
+ },
+ "en-af_heart-00": {
   "lang": "en",
-  "text": "What should I cook tonight with eggs and rice?"
- },
- "en-af_heart-remind": {
-  "lang": "en",
-  "text": "Can you remind me to call my mum tomorrow at six?"
- },
- "en-af_heart-hang": {
-  "lang": "en",
-  "text": "Hang up."
- },
- "en-af_heart-hang2": {
-  "lang": "en",
-  "text": "Lumi, can you hang up for me please?"
- },
- "en-af_heart-yes": {
-  "lang": "en",
-  "text": "Yes."
- },
- "en-af_heart-weekend": {
-  "lang": "en",
-  "text": "I was thinking about the weekend. Maybe we could go to the beach."
- },
- "en-af_heart-exam": {
-  "lang": "en",
-  "text": "How do I calculate the slope of a line for my math exam?"
- },
- "en-am_michael-cook": {
-  "lang": "en",
-  "text": "What should I cook tonight with eggs and rice?"
- },
- "en-am_michael-remind": {
-  "lang": "en",
-  "text": "Can you remind me to call my mum tomorrow at six?"
- },
- "en-am_michael-hang": {
-  "lang": "en",
-  "text": "Hang up."
- },
- "en-am_michael-hang2": {
-  "lang": "en",
-  "text": "Lumi, can you hang up for me please?"
- },
- "en-am_michael-yes": {
-  "lang": "en",
-  "text": "Yes."
- },
- "en-am_michael-weekend": {
-  "lang": "en",
-  "text": "I was thinking about the weekend. Maybe we could go to the beach."
- },
- "en-am_michael-exam": {
-  "lang": "en",
-  "text": "How do I calculate the slope of a line for my math exam?"
- },
- "acc-mali-cook": {
-  "lang": "th",
-  "text": "What should I cook tonight with eggs and rice?"
- },
- "acc-mali-remind": {
-  "lang": "th",
-  "text": "Can you remind me to call my mum tomorrow at six?"
- },
- "acc-mali-hang": {
-  "lang": "th",
-  "text": "Hang up."
- },
- "acc-mali-hang2": {
-  "lang": "th",
-  "text": "Lumi, can you hang up for me please?"
- },
- "acc-mali-yes": {
-  "lang": "th",
-  "text": "Yes."
- },
- "acc-mali-weekend": {
-  "lang": "th",
-  "text": "I was thinking about the weekend. Maybe we could go to the beach."
- },
- "acc-mali-exam": {
-  "lang": "th",
-  "text": "How do I calculate the slope of a line for my math exam?"
- },
- "acc-nont-cook": {
-  "lang": "th",
-  "text": "What should I cook tonight with eggs and rice?"
- },
- "acc-nont-remind": {
-  "lang": "th",
-  "text": "Can you remind me to call my mum tomorrow at six?"
- },
- "acc-nont-hang": {
-  "lang": "th",
-  "text": "Hang up."
- },
- "acc-nont-hang2": {
-  "lang": "th",
-  "text": "Lumi, can you hang up for me please?"
- },
- "acc-nont-yes": {
-  "lang": "th",
-  "text": "Yes."
- },
- "acc-nont-weekend": {
-  "lang": "th",
-  "text": "I was thinking about the weekend. Maybe we could go to the beach."
- },
- "acc-nont-exam": {
-  "lang": "th",
-  "text": "How do I calculate the slope of a line for my math exam?"
- },
- "th-mali-alarm": {
-  "lang": "th",
-  "text": "พรุ่งนี้ช่วยเตือนให้โทรหาแม่ตอนหกโมงหน่อย"
- },
- "th-mali-think": {
-  "lang": "th",
-  "text": "วันนี้กินอะไรดี มีไข่กับข้าวอยู่ที่บ้าน"
- },
- "th-mali-hang": {
-  "lang": "th",
-  "text": "วางสายได้เลย"
- },
- "mix-nont-meeting": {
-  "lang": "th",
-  "text": "พรุ่งนี้มี meeting กับ client ตอนสิบโมง"
- },
- "mix-nont-send": {
-  "lang": "th",
-  "text": "ช่วย check email ให้หน่อย"
- },
- "en-af_heart-dictation": {
-  "lang": "en",
-  "text": "I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that okay with you?"
- },
- "acc-mali-dictation": {
-  "lang": "th",
-  "text": "I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that okay with you?"
+  "text": "What's the weather like in Bangkok this afternoon?"
  }
 }
