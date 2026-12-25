@@ -181,8 +181,11 @@ enum SpeechLanguages {
         guard let first = options.first else { return nil }
         guard options.count > 1 else { return (first.locale, first.text) }
         let latinCodes = options.map(\.locale).filter { script(forLanguage: $0) == .latin }.map { String($0.prefix(2)) }
+        let finished = options.contains { $0.confidence != nil }
         func score(_ o: (locale: String, text: String, confidence: Float?)) -> Float {
-            var s = o.confidence ?? 0.5
+            // One that was cut off before it finished isn't worth as much as
+            // one that did: it beat what was right, heard with an accent.
+            var s = o.confidence ?? (finished && !SpeechEars.was ? 0.25 : 0.5)
             let own = share(o.text, in: script(forLanguage: o.locale))
             if own >= 0.3 { s += 0.08 } else { s -= 0.15 }
             if script(forLanguage: o.locale) == .latin, latinCodes.count > 1 {
@@ -512,6 +515,7 @@ final class SpeechEars {
     /// without. In the message box they matter, so that starts with
     /// dictation, and what isn't clear is heard once more as a search.
     private let talk: Bool
+    nonisolated(unsafe) static var was = false
     private var secondLook = false
 
     /// `first` is the language to listen in to begin with; `talk`: a call,
@@ -607,7 +611,12 @@ final class SpeechEars {
     /// surer ("yeah" is แย่อ่ะ to the Thai recognizer, at 0.67).
     private func isSure(_ ear: Ear) -> Bool {
         let letters = ear.text.filter(\.isLetter).count
-        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : Self.sureEnough)
+        // Thai heard as English is 0.2 at most, and English with a Thai
+        // accent mostly 0.35 or more, so that's English already: asking the
+        // Thai recognizer too only takes time. Languages in the same letters
+        // are closer than that.
+        let apart = ear.locale.hasPrefix("en") && ears.allSatisfy { $0 === ear || SpeechLanguages.script(forLanguage: $0.locale) != .latin }
+        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : apart && !Self.was ? 0.35 : Self.sureEnough)
     }
 
     /// Hands the turn, from its start, to another language.
@@ -723,7 +732,7 @@ final class SpeechEars {
     /// For the message box: the recognizer whose words aren't clear enough,
     /// once a turn and only for something short, since the full stops go.
     private var lookAgain: Int? {
-        guard !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
+        guard !Self.was, !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
               SpeechLanguages.script(forLanguage: ears[i].locale) == .latin,
               ears[i].text.split(separator: " ").count <= Self.short else { return nil }
         return i

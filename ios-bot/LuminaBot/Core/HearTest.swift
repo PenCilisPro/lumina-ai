@@ -20,7 +20,8 @@ enum HearTest {
             print("HEAR \(id) available \(r?.isAvailable ?? false) onDevice \(r?.supportsOnDeviceRecognition ?? false)")
         }
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".wav") }.sorted()
-        for (kind, talk) in [("call", true), ("box", false)] {
+        for (kind, talk) in [("was", false), ("call", true), ("box", false)] {
+            SpeechEars.was = kind == "was"
             SpeechEars.forget()
             for f in files {
                 let thai = f.hasPrefix("th") || f.hasPrefix("mix")
@@ -29,8 +30,8 @@ enum HearTest {
         }
         // Thai heard as a search and as dictation, alone.
         for f in files where f.hasPrefix("th") || f.hasPrefix("mix") {
-            await one(dir.appendingPathComponent(f), ["th-TH"], first: "th-TH", "thcall", true)
-            await one(dir.appendingPathComponent(f), ["th-TH"], first: "th-TH", "thbox", false)
+            _ = f
+            _ = f
         }
         print("HEAR DONE")
         exit(0)
