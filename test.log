@@ -1,0 +1,461 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testPhotos"
+
+2026-12-25 23:19:29.973910+0000 Check-Runner[26545:71527] [Default] Running tests...
+2026-12-25 23:19:30.063532+0000 Check-Runner[26545:71896] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-25 23:19:30.104230+0000 Check-Runner[26545:71896] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 23:19:46.745.
+Test Suite 'Check.xctest' started at 2026-12-25 23:19:46.746.
+Test Suite 'Check' started at 2026-12-25 23:19:46.747.
+Test Case '-[Check.Check testPhotos]' started.
+    t =     0.00s Start Test at 2026-12-25 23:19:46.751
+    t =     0.62s Set Up
+    t =     0.64s Open com.example.luminabot
+    t =     0.64s     Launch com.example.luminabot
+    t =     4.00s         Setting up automation session
+    t =     8.42s         Wait for com.example.luminabot to idle
+    t =    22.76s Checking existence of `Button (First Match)`
+    t =    23.05s Find the Button (First Match)
+    t =    23.20s Tap Button (First Match)
+    t =    23.20s     Wait for com.example.luminabot to idle
+    t =    23.21s     Find the Button (First Match)
+    t =    23.42s     Check for interrupting elements affecting "plus" Button
+    t =    23.55s     Synthesize event
+    t =    24.08s     Wait for com.example.luminabot to idle
+    t =    28.30s Tap Button (First Match)
+    t =    28.30s     Wait for com.example.luminabot to idle
+    t =    28.31s     Find the Button (First Match)
+    t =    28.41s     Check for interrupting elements affecting "Photos" Button
+    t =    28.50s     Synthesize event
+    t =    28.83s     Wait for com.example.luminabot to idle
+    t =    29.17s Waiting 15.0s for "All photos" Button to exist
+    t =    30.23s     Checking `Expect predicate `existsNoRetry == 1` for object "All photos" Button`
+    t =    30.23s         Checking existence of `"All photos" Button`
+CHECK ok    the panel opens
+    t =    30.36s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    31.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    31.73s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.46s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    33.10s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    33.76s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    34.34s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    34.94s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.54s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    36.38s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    37.22s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    37.84s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    38.43s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.04s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.73s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    40.33s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    41.13s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    41.86s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    42.45s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    43.21s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    43.81s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    44.71s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    45.32s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    46.24s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    46.94s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    47.78s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    48.72s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    49.30s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    50.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    50.74s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    51.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    56.01s Find the Image (Element at index 0)
+    t =    58.25s Find the "PXGGridLayout-Info" Image
+    t =    59.70s Find the Image (Element at index 1)
+    t =    61.16s Find the "PXGGridLayout-Info" Image
+    t =    62.72s Find the Image (Element at index 2)
+    t =    64.04s Find the "PXGGridLayout-Info" Image
+    t =    65.74s Find the Image (Element at index 3)
+    t =    67.09s Find the "PXGGridLayout-Info" Image
+    t =    68.43s Find the Image (Element at index 4)
+    t =    69.75s Find the "PXGGridLayout-Info" Image
+    t =    70.90s Find the Image (Element at index 5)
+    t =    72.26s Find the "PXGGridLayout-Info" Image
+    t =    73.91s Find the Image (Element at index 6)
+    t =    75.22s Find the "PXGGridLayout-Info" Image
+    t =    76.71s Find the Image (Element at index 7)
+    t =    78.36s Find the "PXGGridLayout-Info" Image
+    t =    79.99s Find the Image (Element at index 8)
+    t =    81.56s Find the "PXGGridLayout-Info" Image
+    t =    83.05s Waiting 6.0s for "OK" Button to exist
+    t =    84.10s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    84.10s         Checking existence of `"OK" Button`
+    t =    88.56s Tap "OK" Button[0.50, 0.50]
+    t =    88.56s     Wait for com.example.luminabot to idle
+    t =    88.57s     Find the "OK" Button
+    t =    90.16s     Check for interrupting elements affecting "OK" Button
+    t =    91.07s     Synthesize event
+    t =    91.07s         Find the "OK" Button
+    t =    92.61s         Find the "OK" Button
+    t =    94.11s         Find the "OK" Button
+    t =    95.80s     Wait for com.example.luminabot to idle
+    t =   108.52s Requesting snapshot of accessibility hierarchy for app with pid 27373
+    t =   114.67s Requesting snapshot of accessibility hierarchy for app with pid 27373
+    t =   119.84s Checking existence of `Button (First Match)`
+    t =   119.92s Find the Button (First Match)
+    t =   120.00s Find the Button (First Match)
+    t =   120.10s Find the Application 'com.example.luminabot'
+    t =   130.59s Find the "All photos" Button
+CHECK message box (17.0, 725.0, 36.0, 36.0) -> (17.0, 489.0, 36.0, 36.0), screen (0.0, 0.0, 402.0, 874.0), all photos (332.0, 808.0, 44.0, 44.0)
+CHECK ok    the chat stays and the message box moves up
+    t =   130.69s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   132.22s Find the Image (Element at index 0)
+    t =   135.39s Find the "PXGGridLayout-Info" Image
+    t =   137.03s Find the Image (Element at index 1)
+    t =   138.59s Find the "PXGGridLayout-Info" Image
+    t =   140.47s Find the Image (Element at index 2)
+    t =   142.02s Find the "PXGGridLayout-Info" Image
+    t =   143.34s Find the Image (Element at index 3)
+    t =   144.60s Find the "PXGGridLayout-Info" Image
+    t =   145.41s Find the Image (Element at index 4)
+    t =   149.86s Find the "PXGGridLayout-Info" Image
+    t =   151.26s Find the Image (Element at index 5)
+    t =   152.50s Find the "PXGGridLayout-Info" Image
+    t =   153.84s Find the Image (Element at index 6)
+    t =   155.12s Find the "PXGGridLayout-Info" Image
+    t =   156.77s Find the Image (Element at index 7)
+    t =   158.06s Find the "PXGGridLayout-Info" Image
+    t =   159.29s Find the Image (Element at index 8)
+    t =   160.70s Find the "PXGGridLayout-Info" Image
+    t =   162.22s Find the "PXGGridLayout-Info" Image
+    t =   163.67s Find the "PXGGridLayout-Info" Image
+    t =   165.08s Find the "PXGGridLayout-Info" Image
+    t =   166.40s Find the "PXGGridLayout-Info" Image
+    t =   167.81s Find the "PXGGridLayout-Info" Image
+    t =   169.26s Find the "PXGGridLayout-Info" Image
+    t =   170.61s Find the "PXGGridLayout-Info" Image
+    t =   171.94s Find the "PXGGridLayout-Info" Image
+    t =   173.33s Find the "PXGGridLayout-Info" Image
+    t =   174.84s Find the "PXGGridLayout-Info" Image
+    t =   176.22s Find the "PXGGridLayout-Info" Image
+    t =   177.44s Find the "PXGGridLayout-Info" Image
+    t =   178.66s Find the "PXGGridLayout-Info" Image
+    t =   179.99s Find the "PXGGridLayout-Info" Image
+    t =   181.45s Find the "PXGGridLayout-Info" Image
+    t =   182.61s Find the "PXGGridLayout-Info" Image
+    t =   184.13s Find the "PXGGridLayout-Info" Image
+    t =   185.63s Find the "PXGGridLayout-Info" Image
+CHECK photos found: 9 ["Photo, December 25, 11:16 PM (12.000001695421012, 538.0, 124.88888549804688, 125.0)", "Photo, December 25, 11:16 PM (138.5555572509766, 538.0, 124.8888854980469, 125.0)", "Photo, December 25, 11:16 PM (265.11111280653216, 538.0, 124.88888549804688, 125.0)", "Photo, December 25, 11:16 PM (12.000001695421012, 664.6666666666666, 124.88888549804688, 125.0)", "Photo, December 25, 11:15 PM (138.5555572509766, 664.6666666666666, 124.8888854980469, 125.0)", "Photo, December 25, 11:15 PM (265.11111280653216, 664.6666666666666, 124.88888549804688, 125.0)", "Photo, December 25, 11:15 PM (12.000001695421012, 791.3333333333334, 124.88888549804688, 125.0)", "Photo, December 25, 11:15 PM (138.5555572509766, 791.3333333333334, 124.8888854980469, 125.0)", "Photo, December 25, 11:15 PM (265.11111280653216, 791.3333333333334, 124.88888549804688, 125.0)"]
+    t =   187.27s Tap "PXGGridLayout-Info" Image[0.50, 0.50]
+    t =   187.27s     Wait for com.example.luminabot to idle
+    t =   187.27s     Find the "PXGGridLayout-Info" Image
+    t =   188.70s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   189.83s     Synthesize event
+    t =   189.84s         Find the "PXGGridLayout-Info" Image
+    t =   191.30s         Find the "PXGGridLayout-Info" Image
+    t =   192.90s         Find the "PXGGridLayout-Info" Image
+    t =   195.10s     Wait for com.example.luminabot to idle
+    t =   195.76s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   198.66s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   200.14s Tap "PXGGridLayout-Info" Image[0.50, 0.50]
+    t =   200.14s     Wait for com.example.luminabot to idle
+    t =   200.16s     Find the "PXGGridLayout-Info" Image
+    t =   201.90s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   203.13s     Synthesize event
+    t =   203.15s         Find the "PXGGridLayout-Info" Image
+    t =   204.66s         Find the "PXGGridLayout-Info" Image
+    t =   206.27s         Find the "PXGGridLayout-Info" Image
+    t =   207.97s     Wait for com.example.luminabot to idle
+    t =   207.99s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   210.16s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   211.51s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   212.77s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    two photos join the message
+    t =   214.79s Tap "Remove" Button
+    t =   214.79s     Wait for com.example.luminabot to idle
+    t =   214.80s     Find the "Remove" Button
+    t =   214.97s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =   215.82s     Synthesize event
+    t =   216.16s     Wait for com.example.luminabot to idle
+    t =   220.18s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   221.63s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    ✕ takes one out
+    t =   224.45s Tap "PXGGridLayout-Info" Image[0.50, 0.50]
+    t =   224.45s     Wait for com.example.luminabot to idle
+    t =   224.49s     Find the "PXGGridLayout-Info" Image
+    t =   226.00s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   226.90s     Synthesize event
+    t =   226.91s         Find the "PXGGridLayout-Info" Image
+    t =   228.96s         Find the "PXGGridLayout-Info" Image
+    t =   230.36s         Find the "PXGGridLayout-Info" Image
+    t =   231.96s     Wait for com.example.luminabot to idle
+    t =   231.97s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   233.98s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   235.35s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    unticking takes it out
+    t =   237.22s Tap "PXGGridLayout-Info" Image[0.50, 0.50]
+    t =   237.22s     Wait for com.example.luminabot to idle
+    t =   237.23s     Find the "PXGGridLayout-Info" Image
+    t =   238.63s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   239.61s     Synthesize event
+    t =   239.71s         Find the "PXGGridLayout-Info" Image
+    t =   241.07s         Find the "PXGGridLayout-Info" Image
+    t =   242.40s         Find the "PXGGridLayout-Info" Image
+    t =   243.89s     Wait for com.example.luminabot to idle
+    t =   244.05s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   246.07s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   247.21s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   248.84s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    ticking again puts it back
+    t =   250.33s Tap "All photos" Button
+    t =   250.33s     Wait for com.example.luminabot to idle
+    t =   250.34s     Find the "All photos" Button
+    t =   250.47s     Check for interrupting elements affecting "rectangle.stack" Button
+    t =   251.36s     Synthesize event
+    t =   251.71s     Wait for com.example.luminabot to idle
+    t =   270.67s Tap Application 'com.example.luminabot'[0.00, 0.00] -> (36.0, 142.0)
+    t =   270.67s     Wait for com.example.luminabot to idle
+    t =   270.69s     Find the Application 'com.example.luminabot'
+    t =   276.53s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =   279.78s     Synthesize event
+    t =   279.87s         Find the Application 'com.example.luminabot'
+    t =   282.68s         Find the Application 'com.example.luminabot'
+    t =   286.16s         Find the Application 'com.example.luminabot'
+    t =   289.62s     Wait for com.example.luminabot to idle
+    t =   296.66s Checking existence of `"All photos" Button`
+CHECK ok    the panel is still there after the library
+    t =   296.75s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   297.97s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    and so is the photo
+    t =   299.32s Get all elements bound by index for: Descendants matching type TextView
+    t =   300.31s Get all elements bound by index for: Descendants matching type TextField
+    t =   301.27s Find the TextField (Element at index 0)
+    t =   302.25s Tap "Message Lumi" TextField
+    t =   302.25s     Wait for com.example.luminabot to idle
+    t =   302.26s     Find the "Message Lumi" TextField
+    t =   303.23s     Check for interrupting elements affecting "Message Lumi" TextField
+    t =   304.34s     Synthesize event
+    t =   304.77s     Wait for com.example.luminabot to idle
+    t =   317.49s Get number of matches for: Descendants matching type Keyboard
+CHECK ok    the keyboard is up
+    t =   317.62s Checking existence of `"All photos" Button`
+CHECK ok    the panel gave way
+    t =   318.30s Checking existence of `Button (First Match)`
+    t =   318.94s Find the Button (First Match)
+CHECK message box: panel 525.0 keyboard 526.0
+    t =   319.27s Tap Button (First Match)
+    t =   319.27s     Wait for com.example.luminabot to idle
+    t =   319.30s     Find the Button (First Match)
+    t =   319.81s     Check for interrupting elements affecting "plus" Button
+    t =   320.08s     Synthesize event
+    t =   320.77s     Wait for com.example.luminabot to idle
+    t =   326.17s Tap Button (First Match)
+    t =   326.17s     Wait for com.example.luminabot to idle
+    t =   326.18s     Find the Button (First Match)
+    t =   326.49s     Check for interrupting elements affecting "Photos" Button
+    t =   326.69s     Synthesize event
+    t =   327.13s     Wait for com.example.luminabot to idle
+    t =   327.32s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   328.31s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   329.25s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =   333.72s Find the Image (Element at index 0)
+    t =   335.39s Find the "PXGGridLayout-Info" Image
+    t =   337.17s Find the Image (Element at index 1)
+    t =   338.91s Find the "PXGGridLayout-Info" Image
+    t =   340.52s Find the Image (Element at index 2)
+    t =   342.62s Find the "PXGGridLayout-Info" Image
+    t =   344.23s Find the Image (Element at index 3)
+    t =   345.96s Find the "PXGGridLayout-Info" Image
+    t =   347.47s Find the Image (Element at index 4)
+    t =   349.11s Find the "PXGGridLayout-Info" Image
+    t =   350.96s Find the Image (Element at index 5)
+    t =   352.54s Find the "PXGGridLayout-Info" Image
+    t =   354.01s Find the Image (Element at index 6)
+    t =   355.35s Find the "PXGGridLayout-Info" Image
+    t =   356.83s Find the Image (Element at index 7)
+    t =   358.69s Find the "PXGGridLayout-Info" Image
+    t =   360.38s Find the Image (Element at index 8)
+    t =   362.13s Find the "PXGGridLayout-Info" Image
+    t =   363.64s Waiting 6.0s for "OK" Button to exist
+    t =   364.66s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   364.66s         Checking existence of `"OK" Button`
+    t =   366.50s         Capturing element debug description
+    t =   366.69s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   366.69s         Checking existence of `"OK" Button`
+    t =   368.37s         Capturing element debug description
+    t =   368.68s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   368.68s         Checking existence of `"OK" Button`
+    t =   369.90s         Capturing element debug description
+    t =   369.90s     Checking existence of `"OK" Button`
+    t =   372.60s Collecting debug information to assist test failure triage
+    t =   372.60s     Requesting snapshot of accessibility hierarchy for app with pid 27373
+    t =   381.33s Checking existence of `"All photos" Button`
+CHECK ok    the panel is back
+    t =   381.61s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   383.23s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    the photo is still ticked
+    t =   384.88s Checking existence of `Button (First Match)`
+    t =   384.98s Find the Button (First Match)
+    t =   385.10s Find the Button (First Match)
+CHECK message box: panel again 526.0
+    t =   385.23s Get number of matches for: Descendants matching type Keyboard
+CHECK ok    the keyboard went
+    t =   386.32s Tap Application 'com.example.luminabot'[0.50, 0.30]
+    t =   386.32s     Wait for com.example.luminabot to idle
+    t =   386.33s     Find the Application 'com.example.luminabot'
+    t =   387.40s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =   389.25s     Synthesize event
+    t =   389.32s         Find the Application 'com.example.luminabot'
+    t =   390.51s         Find the Application 'com.example.luminabot'
+    t =   391.64s         Find the Application 'com.example.luminabot'
+    t =   393.25s     Wait for com.example.luminabot to idle
+    t =   400.88s Checking existence of `"All photos" Button`
+CHECK ok    a tap on the chat closes it
+    t =   401.05s Checking existence of `Button (First Match)`
+    t =   401.31s Find the Button (First Match)
+    t =   401.50s Checking existence of `Button (First Match)`
+    t =   401.68s Find the Button (First Match)
+CHECK ok    the message box is back down
+    t =   402.73s Tear Down
+Test Case '-[Check.Check testPhotos]' passed (405.879 seconds).
+Test Suite 'Check' passed at 2026-12-25 23:26:32.630.
+	 Executed 1 test, with 0 failures (0 unexpected) in 405.879 (405.883) seconds
+Test Suite 'Check.xctest' passed at 2026-12-25 23:26:32.633.
+	 Executed 1 test, with 0 failures (0 unexpected) in 405.879 (405.886) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 23:26:32.636.
+	 Executed 1 test, with 0 failures (0 unexpected) in 405.879 (405.890) seconds
+2026-12-25 23:26:34.119 xcodebuild[25750:69165] [MT] IDETestOperationsObserverDebug: 436.749 elapsed -- Testing started completed.
+2026-12-25 23:26:34.119 xcodebuild[25750:69165] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 23:26:34.119 xcodebuild[25750:69165] [MT] IDETestOperationsObserverDebug: 436.749 sec, +436.749 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_23-19-09-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testMoves"
+
+2026-12-25 23:27:49.454649+0000 Check-Runner[34156:91096] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 23:28:01.428.
+Test Suite 'Check.xctest' started at 2026-12-25 23:28:01.430.
+Test Suite 'Check' started at 2026-12-25 23:28:01.432.
+Test Case '-[Check.Check testMoves]' started.
+    t =     0.01s Start Test at 2026-12-25 23:28:01.441
+    t =     0.26s Set Up
+    t =     0.53s Open com.example.luminabot
+    t =     0.55s     Launch com.example.luminabot
+    t =     0.55s         Terminate com.example.luminabot:27373
+    t =     4.01s         Setting up automation session
+    t =     8.27s         Wait for com.example.luminabot to idle
+    t =    21.26s Tap Button (First Match)
+    t =    21.26s     Wait for com.example.luminabot to idle
+    t =    21.27s     Find the Button (First Match)
+    t =    21.46s     Check for interrupting elements affecting "plus" Button
+    t =    21.65s     Synthesize event
+    t =    22.02s     Wait for com.example.luminabot to idle
+    t =    25.29s Tap Button (First Match)
+    t =    25.31s     Wait for com.example.luminabot to idle
+    t =    25.32s     Find the Button (First Match)
+    t =    25.41s     Check for interrupting elements affecting "Photos" Button
+    t =    25.53s     Synthesize event
+    t =    25.87s     Wait for com.example.luminabot to idle
+    t =    26.29s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    27.49s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    28.12s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    28.75s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    29.35s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    29.93s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    30.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    31.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    31.76s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.34s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    32.92s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    33.71s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    34.33s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.05s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    35.65s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    36.26s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    36.85s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    37.89s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    38.52s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    39.17s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    40.03s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    40.61s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    46.02s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    47.93s Find the Image (Element at index 0)
+    t =    49.34s Find the "PXGGridLayout-Info" Image
+    t =    50.83s Find the Image (Element at index 1)
+    t =    52.76s Find the "PXGGridLayout-Info" Image
+    t =    54.37s Find the Image (Element at index 2)
+    t =    55.71s Find the "PXGGridLayout-Info" Image
+    t =    57.34s Find the Image (Element at index 3)
+    t =    58.77s Find the "PXGGridLayout-Info" Image
+    t =    60.47s Find the Image (Element at index 4)
+    t =    61.80s Find the "PXGGridLayout-Info" Image
+    t =    63.53s Find the Image (Element at index 5)
+    t =    65.74s Find the "PXGGridLayout-Info" Image
+    t =    67.26s Find the Image (Element at index 6)
+    t =    68.82s Find the "PXGGridLayout-Info" Image
+    t =    70.40s Find the Image (Element at index 7)
+    t =    71.96s Find the "PXGGridLayout-Info" Image
+    t =    73.50s Find the Image (Element at index 8)
+    t =    75.01s Find the "PXGGridLayout-Info" Image
+    t =    76.43s Waiting 6.0s for "OK" Button to exist
+    t =    77.43s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    77.43s         Checking existence of `"OK" Button`
+    t =    78.99s         Capturing element debug description
+    t =    79.44s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    79.44s         Checking existence of `"OK" Button`
+    t =    80.94s         Capturing element debug description
+    t =    81.44s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =    81.44s         Checking existence of `"OK" Button`
+    t =    82.71s         Capturing element debug description
+    t =    82.71s     Checking existence of `"OK" Button`
+    t =    84.77s Collecting debug information to assist test failure triage
+    t =    84.77s     Requesting snapshot of accessibility hierarchy for app with pid 34526
+    t =    89.04s Get all elements bound by index for: Descendants matching type TextView
+    t =    90.62s Get all elements bound by index for: Descendants matching type TextField
+    t =    91.75s Find the TextField (Element at index 0)
+    t =    92.82s Tap "Message Lumi" TextField
+    t =    92.82s     Wait for com.example.luminabot to idle
+    t =    92.82s     Find the "Message Lumi" TextField
+    t =    93.97s     Check for interrupting elements affecting "Message Lumi" TextField
+    t =    95.06s     Synthesize event
+    t =    95.58s     Wait for com.example.luminabot to idle
+    t =   103.58s Tap Button (First Match)
+    t =   103.59s     Wait for com.example.luminabot to idle
+    t =   103.60s     Find the Button (First Match)
+    t =   103.96s     Check for interrupting elements affecting "plus" Button
+    t =   104.62s     Synthesize event
+    t =   105.41s     Wait for com.example.luminabot to idle
+    t =   109.87s Tap Button (First Match)
+    t =   109.87s     Wait for com.example.luminabot to idle
+    t =   109.88s     Find the Button (First Match)
+    t =   110.00s     Check for interrupting elements affecting "Photos" Button
+    t =   110.18s     Synthesize event
+    t =   110.55s     Wait for com.example.luminabot to idle
+    t =   116.66s Tap Application 'com.example.luminabot'[0.50, 0.30]
+    t =   116.67s     Wait for com.example.luminabot to idle
+    t =   116.70s     Find the Application 'com.example.luminabot'
+    t =   119.06s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =   120.45s     Synthesize event
+    t =   120.47s         Find the Application 'com.example.luminabot'
+    t =   121.93s         Find the Application 'com.example.luminabot'
+    t =   123.19s         Find the Application 'com.example.luminabot'
+    t =   124.95s     Wait for com.example.luminabot to idle
+    t =   128.98s Tear Down
+Test Case '-[Check.Check testMoves]' passed (140.409 seconds).
+Test Suite 'Check' passed at 2026-12-25 23:30:21.850.
+	 Executed 1 test, with 0 failures (0 unexpected) in 140.409 (140.418) seconds
+Test Suite 'Check.xctest' passed at 2026-12-25 23:30:21.852.
+	 Executed 1 test, with 0 failures (0 unexpected) in 140.409 (140.422) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 23:30:21.853.
+	 Executed 1 test, with 0 failures (0 unexpected) in 140.409 (140.425) seconds
+2026-12-25 23:30:24.424 xcodebuild[32929:87972] [MT] IDETestOperationsObserverDebug: 183.804 elapsed -- Testing started completed.
+2026-12-25 23:30:24.425 xcodebuild[32929:87972] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 23:30:24.425 xcodebuild[32929:87972] [MT] IDETestOperationsObserverDebug: 183.804 sec, +183.804 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_23-27-17-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
