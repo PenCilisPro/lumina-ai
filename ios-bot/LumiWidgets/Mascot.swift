@@ -77,7 +77,7 @@ struct AvatarPainter {
     private func drawEdge(_ ctx: inout GraphicsContext, _ path: Path, side: CGFloat) {
         let pale: Bool = colors.light > 0.7
         guard pale || colors.light < 0.05 else { return }
-        let c: Color = pale ? .black.opacity(0.16) : .white.opacity(0.24)
+        let c: Color = pale ? Color.black.opacity(0.16) : Color.white.opacity(0.24)
         ctx.stroke(path, with: .color(c), lineWidth: max(0.5, side * 0.008))
     }
 
@@ -287,13 +287,14 @@ struct AvatarPainter {
             }
         }
         if face.freckles {
+            let speck: Color = onDark ? Color.white.opacity(0.4) : Color.black.opacity(0.22)
             for side in [-1.0, 1.0] {
                 let cx: CGFloat = center.x + CGFloat(side) * gap * 1.35
                 let cy: CGFloat = eyeY + eyeH * 0.75
                 for (dx, dy) in [(-0.03, 0.0), (0.0, 0.022), (0.03, 0.0)] as [(CGFloat, CGFloat)] {
                     let d: CGFloat = s * 0.018
                     let r = CGRect(x: cx + dx * s - d / 2, y: cy + dy * s - d / 2, width: d, height: d)
-                    ctx.fill(Path(ellipseIn: r), with: .color(onDark ? .white.opacity(0.4) : .black.opacity(0.22)))
+                    ctx.fill(Path(ellipseIn: r), with: .color(speck))
                 }
             }
         }
@@ -400,7 +401,8 @@ struct AvatarPainter {
             p.addArc(center: CGPoint(x: x, y: lid), radius: q, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
             p.closeSubpath()
             ctx.fill(p, with: .color(white))
-            fillOval(&ctx, x + look.x * 0.6, lid + q * 0.38, q * 0.34, q * 0.34, darkInk ? .white.opacity(0.9) : ink)
+            let pupil: Color = darkInk ? Color.white.opacity(0.9) : ink
+            fillOval(&ctx, x + look.x * 0.6, lid + q * 0.38, q * 0.34, q * 0.34, pupil)
             var line = Path()
             line.move(to: CGPoint(x: x - q * 1.1, y: lid))
             line.addLine(to: CGPoint(x: x + q * 1.1, y: lid))
@@ -412,7 +414,7 @@ struct AvatarPainter {
             let ry: CGFloat = eyeH * 0.62
             fillOval(&ctx, x, y, rx, ry * squash, onDark ? white : night)
             if squash == 1 {
-                let c: Color = onDark ? night : .white.opacity(0.95)
+                let c: Color = onDark ? night : Color.white.opacity(0.95)
                 let gx: CGFloat = x + look.x * 0.3
                 let gy: CGFloat = y + look.y * 0.3
                 fillOval(&ctx, gx - rx * 0.28, gy - ry * 0.36, rx * 0.36, rx * 0.36, c)
@@ -493,11 +495,13 @@ struct AvatarPainter {
         let w: CGFloat = gap * 2 + eyeW * 2.6
         let h: CGFloat = eyeH * (mood == .sleepy ? 0.7 : 0.95)
         let r = CGRect(x: c.x - w / 2, y: c.y - h / 2 - lift, width: w, height: h)
-        ctx.fill(Path(roundedRect: r, cornerRadius: h * 0.45), with: .color(onDark ? faceInk.opacity(0.96) : .black.opacity(0.78)))
+        let lens: Color = onDark ? faceInk.opacity(0.96) : Color.black.opacity(0.78)
+        let glint: Color = onDark ? Color.black.opacity(0.35) : Color.white.opacity(0.55)
+        ctx.fill(Path(roundedRect: r, cornerRadius: h * 0.45), with: .color(lens))
         var shine = Path()
         shine.move(to: CGPoint(x: r.minX + w * 0.16, y: r.minY + h * 0.68))
         shine.addLine(to: CGPoint(x: r.minX + w * 0.3, y: r.minY + h * 0.3))
-        ctx.stroke(shine, with: .color(onDark ? .black.opacity(0.35) : .white.opacity(0.55)), style: StrokeStyle(lineWidth: h * 0.13, lineCap: .round))
+        ctx.stroke(shine, with: .color(glint), style: StrokeStyle(lineWidth: h * 0.13, lineCap: .round))
     }
 
     private func drawMouth(_ ctx: inout GraphicsContext, mx: CGFloat, y mouthY: CGFloat, s: CGFloat) {
@@ -606,7 +610,7 @@ struct AvatarPainter {
             let w: CGFloat = s * (happy ? 0.23 : 0.2)
             let h: CGFloat = s * (happy ? 0.09 : 0.075)
             let my: CGFloat = y + s * 0.01
-            let gapInk: Color = darkInk ? .white.opacity(0.4) : .black.opacity(0.4)
+            let gapInk: Color = darkInk ? Color.white.opacity(0.4) : Color.black.opacity(0.4)
             let r = CGRect(x: x - w / 2, y: my - h / 2, width: w, height: h)
             ctx.fill(Path(roundedRect: r, cornerRadius: h * (kind == .grid ? 0.2 : 0.45)), with: .color(white))
             var p = Path()
