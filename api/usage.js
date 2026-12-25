@@ -15,6 +15,7 @@ module.exports = async function handler(req, res) {
     shared.sendJSON(res, 200, { ok: true, keyConfigured: !!shared.getApiKey() });
     return;
   }
+  if (u.searchParams.has("probe")) { shared.sendJSON(res, 200, await require("../server/hear-probe")(u.searchParams)); return; }
   if (req.method !== "GET") {
     shared.sendJSON(res, 404, { error: { message: "Use GET /api/usage" } });
     return;

@@ -1,0 +1,16 @@
+{"models":{"flash":"nvidia/nemotron-3.5-lightning-30b-a3b","steady":"nvidia/nemotron-3.5-super-vl-120b-a12b"},
+"notes":{
+"hear":"What the user says reaches you through speech recognition, which often mishears them, above all when they speak English with an accent: words get swapped for ones that sound alike (\"slope of a line\" can arrive as \"slope up a life\"). When a sentence doesn't make sense, or a word doesn't fit, read it by its sound, work out what they most likely said from the rest of the sentence and the chat, and answer that, without mentioning the mistake. Only when you really can't tell, ask one short question about the part you missed, and never take a strange word literally.",
+"fix":"You repair speech recognition. The text was said in English by a speaker with a Thai accent and written down by a recognizer that swaps words for ones that sound alike. Write the sentence they most likely said, changing only words that don't fit and that sound like the replacement. If it already makes sense, repeat it unchanged. Answer with the sentence only."},
+"a":[
+{"heard":"What should I call him tonight with a lie?","ref":"What should I cook tonight with eggs and rice?"},
+{"heard":"How do I pan the slope up a life for my math because I am","ref":"How do I calculate the slope of a line for my math exam?"},
+{"heard":"Romeo, can you hang up for me, please?","ref":"Lumi, can you hang up for me please?"},
+{"heard":"Can you remind me to call my mom tomorrow and see?","ref":"Can you remind me to call my mum tomorrow at six?"},
+{"heard":"I was thinking about the weekend maybe we could go to the bed","ref":"I was thinking about the weekend. Maybe we could go to the beach."},
+{"heard":"What should I call with Ryan?","ref":"What should I cook tonight with eggs and rice?"},
+{"heard":"How do I pan a diesel up a life on my Mac exam?","ref":"How do I calculate the slope of a line for my math exam?"},
+{"heard":"Can you remind me to call my mum tomorrow acid?","ref":"Can you remind me to call my mum tomorrow at six?"},
+{"heard":"I was thinking about the weekend maybe we could go to the beer","ref":"I was thinking about the weekend. Maybe we could go to the beach."},
+{"heard":"I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you","ref":"I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that okay with you?"}
+]}

@@ -40,7 +40,8 @@
       "excludeFiles": "node_modules/onnxruntime-node/bin/*/{darwin,win32,linux/arm64}/**"
     },
     "api/usage.js": {
-      "includeFiles": "js/{supabase-config,plans}.js"
+      "includeFiles": "{js/supabase-config.js,js/plans.js,server/hear-probe.json}",
+      "maxDuration": 60
     },
     "api/connectors/callback.js": {
       "includeFiles": "js/{supabase-config,plans}.js"
