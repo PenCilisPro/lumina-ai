@@ -20,13 +20,12 @@ enum HearTest {
             print("HEAR \(id) available \(r?.isAvailable ?? false) onDevice \(r?.supportsOnDeviceRecognition ?? false)")
         }
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".wav") }.sorted()
-        for (kind, talk) in [("was", false), ("call", true), ("box", false)] where kind == UserDefaults.standard.string(forKey: "HearKind") {
-            SpeechEars.was = kind == "was"
-            SpeechEars.forget()
-            for f in files {
-                let thai = f.hasPrefix("th") || f.hasPrefix("mix")
-                await one(dir.appendingPathComponent(f), ["th-TH", "en-US"], first: thai ? "th-TH" : "en-US", kind, talk)
-            }
+        let kind = UserDefaults.standard.string(forKey: "HearKind") ?? "call"
+        // long: the long recordings over and over, to catch one that stops.
+        let long = files.filter { $0.contains("dictation") || $0.contains("weekend") }
+        for f in kind == "long" ? (0..<6).flatMap({ _ in long }) : files {
+            let thai = f.hasPrefix("th") || f.hasPrefix("mix")
+            await one(dir.appendingPathComponent(f), ["th-TH", "en-US"], first: thai ? "th-TH" : "en-US", kind, kind != "box")
         }
         // Thai heard as a search and as dictation, alone.
         for f in files where f.hasPrefix("th") || f.hasPrefix("mix") {

@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [macos-15-intel]
-        kind: [was, call, box]
+        kind: [call, long, box]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 80
     steps:

@@ -185,7 +185,7 @@ enum SpeechLanguages {
         func score(_ o: (locale: String, text: String, confidence: Float?)) -> Float {
             // One that was cut off before it finished isn't worth as much as
             // one that did: it beat what was right, heard with an accent.
-            var s = o.confidence ?? (finished && !SpeechEars.was ? 0.35 : 0.5)
+            var s = o.confidence ?? (finished ? 0.35 : 0.5)
             let own = share(o.text, in: script(forLanguage: o.locale))
             if own >= 0.3 { s += 0.08 } else { s -= 0.15 }
             if script(forLanguage: o.locale) == .latin, latinCodes.count > 1 {
@@ -207,7 +207,7 @@ enum SpeechLanguages {
     /// Dec 26 2026). Only next to languages with letters of their own, and not
     /// for a word or two, which sound like something in any language.
     static func isEnglish(_ text: String, locale: String, confidence: Float, among locales: [String]) -> Bool {
-        !SpeechEars.was && locale.hasPrefix("en") && confidence >= 0.35 && text.filter(\.isLetter).count >= 14
+        locale.hasPrefix("en") && confidence >= 0.35 && text.filter(\.isLetter).count >= 14
             && locales.allSatisfy { $0 == locale || script(forLanguage: $0) != .latin }
     }
 
@@ -458,13 +458,16 @@ final class SpeechEars {
         var request: SFSpeechAudioBufferRecognitionRequest?
         var heard = HeardText()
         /// What it wrote the first time, while it hears the turn once more.
-        var firstLook: (heard: HeardText, sure: [Float])?
+        var firstLook: (heard: HeardText, sure: [Float], others: [String])?
         var text: String { heard.text.isEmpty ? firstLook?.heard.text ?? "" : heard.text }
         /// How sure it was, 0 to 1, from its final results.
         var sure: [Float] = []
         /// What else it may have been, from its final results.
         var others: [String] = []
         var confidence: Float? { sure.isEmpty ? nil : sure.reduce(0, +) / Float(sure.count) }
+        /// How much voice there had been when it last wrote something new.
+        var voiceAt = 0.0
+        var latest = ""
         /// It had its go at this turn.
         var tried = false
         /// Failures in a row, right after starting.
@@ -525,7 +528,6 @@ final class SpeechEars {
     /// without. In the message box they matter, so that starts with
     /// dictation, and what isn't clear is heard once more as a search.
     private let talk: Bool
-    nonisolated(unsafe) static var was = false
     private var secondLook = false
 
     /// `first` is the language to listen in to begin with; `talk`: a call,
@@ -596,7 +598,10 @@ final class SpeechEars {
         guard ears.indices.contains(live), !asking else { return }
         let ear = ears[live], quiet = feed.quietFor ?? 0
         if quiet < 0.4 { catchingUp = false }
-        if ear.text.isEmpty {
+        if !ear.text.isEmpty, !stalled, feed.whole, feed.voice - ear.voiceAt > 2.5 {
+            stalled = true
+            startOver(ear, at: live)
+        } else if ear.text.isEmpty {
             // You said something and it wrote nothing.
             guard feed.voice > 0.3, quiet > 1.5 || feed.voice > 3, -ear.startedAt.timeIntervalSinceNow > 1.5 else { return }
             if let next = untried { move(to: next) } else if !rescued { rescue() }
@@ -653,6 +658,7 @@ final class SpeechEars {
         ear.wrote = false
         ear.from = mark
         ear.voiceBefore = mark == 0 ? 0 : feed.voice
+        ear.voiceAt = feed.voice
         ear.task = ear.recognizer.recognitionTask(with: r, resultHandler: Self.handler { [weak self, weak ear] got in
             guard let self, let ear, ear.go == go, self.ears.contains(where: { $0 === ear }) else { return }
             self.took(got, by: ear, at: i)
@@ -662,6 +668,7 @@ final class SpeechEars {
 
     private func took(_ got: Got, by ear: Ear, at i: Int) {
         if let t = got.text, !t.isEmpty {
+            if t != ear.latest { ear.latest = t; ear.voiceAt = feed.voice }
             ear.heard.add(t, ended: got.ended || got.final)
             ear.misses = 0
             ear.wrote = true
@@ -716,6 +723,12 @@ final class SpeechEars {
     /// sure, or else another language hears it too.
     private func settle() {
         guard !allDone, ears.indices.contains(live) else { return }
+        // Hearing it once more was cut off: what it wrote the first time is
+        // whole, and what it had now may not be.
+        let ear = ears[live]
+        if let first = ear.firstLook, ear.confidence == nil, secondLook || ear.text.count < first.heard.text.count {
+            (ear.heard, ear.sure, ear.others) = first
+        }
         if !secondLook, !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
             move(to: next)
             giveUp(after: 1800)
@@ -738,7 +751,7 @@ final class SpeechEars {
     /// For the message box: the recognizer whose words aren't clear enough,
     /// once a turn and only for something short, since the full stops go.
     private var lookAgain: Int? {
-        guard !Self.was, !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
+        guard !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
               SpeechLanguages.script(forLanguage: ears[i].locale) == .latin,
               ears[i].text.split(separator: " ").count <= Self.short else { return nil }
         return i
@@ -748,7 +761,7 @@ final class SpeechEars {
     private func hearAgain(_ i: Int) {
         secondLook = true
         let ear = ears[i]
-        ear.firstLook = (ear.heard, ear.sure)
+        ear.firstLook = (ear.heard, ear.sure, ear.others)
         ear.heard = HeardText()
         ear.sure = []
         ear.others = []
@@ -783,6 +796,22 @@ final class SpeechEars {
             self.onChange()
         }
     }
+
+    /// It wrote some words and then no more while you went on talking (seen
+    /// once in 110 recordings): it hears the turn again from the start. What
+    /// it wrote stays until there's more.
+    private func startOver(_ ear: Ear, at i: Int) {
+        print("  STALLED voice=\(feed.voice) at=\(ear.voiceAt) | \(ear.text)")
+        ear.task?.cancel()
+        ear.firstLook = (ear.heard, ear.sure, ear.others)
+        ear.heard = HeardText()
+        ear.sure = []
+        ear.others = []
+        catchingUp = true
+        begin(i, from: 0)
+    }
+    /// Only once a turn.
+    private var stalled = false
 
     private func rescue() {
         rescued = true
