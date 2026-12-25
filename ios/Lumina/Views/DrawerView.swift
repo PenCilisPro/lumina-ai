@@ -46,10 +46,10 @@ struct DrawerView: View {
         .foregroundStyle(Theme.text)
         .frame(maxHeight: .infinity, alignment: .top)
         // A flat sidebar, a step darker than the chat, with a hairline edge.
+        // Its shadow is RootView's: it has to go when the drawer closes.
         .background {
             Theme.app
                 .overlay(alignment: .trailing) { Rectangle().fill(Theme.edge).frame(width: 1) }
-                .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 18, x: 6)
                 .ignoresSafeArea()
         }
         .alert(LocalizedStringKey(isCode ? "Rename session" : "Rename chat"),
