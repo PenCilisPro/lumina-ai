@@ -181,8 +181,11 @@ enum SpeechLanguages {
         guard let first = options.first else { return nil }
         guard options.count > 1 else { return (first.locale, first.text) }
         let latinCodes = options.map(\.locale).filter { script(forLanguage: $0) == .latin }.map { String($0.prefix(2)) }
+        let finished = options.contains { $0.confidence != nil }
         func score(_ o: (locale: String, text: String, confidence: Float?)) -> Float {
-            var s = o.confidence ?? 0.5
+            // One that was cut off before it finished isn't worth as much as
+            // one that did: it beat what was right, heard with an accent.
+            var s = o.confidence ?? (finished ? 0.25 : 0.5)
             let own = share(o.text, in: script(forLanguage: o.locale))
             if own >= 0.3 { s += 0.08 } else { s -= 0.15 }
             if script(forLanguage: o.locale) == .latin, latinCodes.count > 1 {
@@ -607,7 +610,12 @@ final class SpeechEars {
     /// surer ("yeah" is แย่อ่ะ to the Thai recognizer, at 0.67).
     private func isSure(_ ear: Ear) -> Bool {
         let letters = ear.text.filter(\.isLetter).count
-        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : Self.sureEnough)
+        // Thai heard as English is 0.2 at most, and English with a Thai
+        // accent mostly 0.35 or more, so that's English already: asking the
+        // Thai recognizer too only takes time. Languages in the same letters
+        // are closer than that.
+        let apart = ear.locale.hasPrefix("en") && ears.allSatisfy { $0 === ear || SpeechLanguages.script(forLanguage: $0.locale) != .latin }
+        return letters > 0 && (ear.confidence ?? 0) >= (letters < 14 ? 0.8 : apart ? 0.35 : Self.sureEnough)
     }
 
     /// Hands the turn, from its start, to another language.
