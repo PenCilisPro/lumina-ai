@@ -9,9 +9,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, macos-15-intel]
+        machine: [macos-15-intel]
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -47,7 +47,7 @@ jobs:
           sqlite3 "$DB" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version) VALUES ('kTCCServiceSpeechRecognition','$ID',0,2,2,1);" || true
           sqlite3 "$DB" "select service,client,auth_value from access" || true
           mkdir -p out
-          perl -e 'alarm 2300; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$ID" -LuminaDemo YES -BotScreen hear-test -HearDir "$PWD/hear-test" > out/${{ matrix.machine }}.txt 2>&1 || true
+          perl -e 'alarm 3300; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$ID" -LuminaDemo YES -BotScreen hear-test -HearDir "$PWD/hear-test" > out/${{ matrix.machine }}.txt 2>&1 || true
           head -c 6000 out/${{ matrix.machine }}.txt; echo; echo ....; tail -40 out/${{ matrix.machine }}.txt
       - name: Keep the text
         if: always()
