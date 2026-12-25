@@ -1,0 +1,34 @@
+name: Slow type-check list
+
+# Temporary, on fix/typecheck-measure only: builds both iPhone apps and lists
+# every expression or function the compiler took long to type-check.
+on:
+  push:
+    branches: [fix/typecheck-measure]
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build both apps with the timing warnings on
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+          fail=0
+          for p in ios/Lumina:Lumina ios-bot/LuminaBot:LuminaBot; do
+            xcodebuild -project "${p%:*}.xcodeproj" -target "${p#*:}" -configuration Debug \
+              -sdk iphonesimulator -arch "$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+              SYMROOT="$PWD/build/${p#*:}" \
+              OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=150 -Xfrontend -warn-long-function-bodies=400' \
+              build > build.log 2>&1 || fail=1
+            echo "== ${p#*:}"
+            grep -E "error:|took [0-9]+ms to type-check" build.log | sed "s|$PWD/||" | sort -u | head -n 80
+            tail -n 2 build.log
+          done
+          exit $fail
