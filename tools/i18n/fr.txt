@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|Politique de confidentialité
+693|Conditions d’utilisation
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Se connecter à Lumina
+1221|Saisissez votre mot de passe
+1222|Choisissez un mot de passe
+1223|Créez votre compte
+1224|Réinitialisez votre mot de passe
+1225|Choisissez un nouveau mot de passe
+1226|Consultez votre boîte mail
+1227|Nous avons envoyé un lien de confirmation à {email}. Ouvrez-le pour finir de créer votre compte.
+1228|Si {email} a un compte, un lien de réinitialisation est en route.
+1229|Continuer
+1230|ou
+1231|Nouveau sur Lumina ?
+1232|Vous avez déjà un compte ?
+1233|Renvoyer
+1234|Retour à la connexion
+1235|Envoyé. L’e-mail peut mettre une minute à arriver.
+1236|Saisissez une adresse e-mail valide.
+1237|Saisissez votre mot de passe.
+1238|Utilisez au moins 8 caractères pour votre mot de passe.
+1239|Connecté. Ouverture de Lumina…
+1240|Connexion…
+1241|Création du compte…
+1242|Envoi…
+1243|Vous avez déjà un compte avec cet e-mail. Connectez-vous avec son mot de passe.
+1244|Votre premier message
+1245|En continuant, vous acceptez :
+1246|E-mail ou mot de passe incorrect.
+1247|Confirmez d’abord votre e-mail. Consultez votre boîte de réception.
+1248|Trop d’e-mails envoyés. Patientez une minute et réessayez.
+1249|Trop de tentatives. Patientez un instant et réessayez.
+1250|Terminez dans votre navigateur. Cliquez pour annuler.
+1251|Ouverture de Google…
+1252|Continuer avec Google
+1253|Continuer avec un e-mail
+1254|Ce lien n’est pas valide ou a expiré. Demandez-en un nouveau ci-dessous.
+1255|Résous ça, puis interroge-moi dessus.
+1256|Cherche deux nombres dont le produit est 6 et la somme −5 : −2 et −3.
+1257|Masquer le mot de passe
+1258|Interroge-moi sur la photosynthèse
+1259|Explique simplement les trous noirs
+1260|Fais un plan de révision pour mon examen

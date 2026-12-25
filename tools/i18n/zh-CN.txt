@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|隐私政策
+693|服务条款
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|登录 Lumina
+1221|输入密码
+1222|设置密码
+1223|创建你的账户
+1224|重置密码
+1225|设置新密码
+1226|查看你的邮箱
+1227|我们已向 {email} 发送确认链接。打开链接即可完成账户创建。
+1228|如果 {email} 已有账户，重置链接正在发送。
+1229|继续
+1230|或
+1231|第一次使用 Lumina？
+1232|已有账户？
+1233|重新发送
+1234|返回登录
+1235|已发送，可能需要一分钟才能收到。
+1236|请输入有效的邮箱地址。
+1237|请输入密码。
+1238|密码至少需要 8 个字符。
+1239|已登录，正在打开 Lumina…
+1240|正在登录…
+1241|正在创建账户…
+1242|正在发送…
+1243|这个邮箱已有账户。请用它的密码登录。
+1244|你的第一条消息
+1245|继续即表示你同意：
+1246|邮箱或密码不正确。
+1247|请先确认你的邮箱，查看收件箱。
+1248|发送的邮件太多，请等一分钟再试。
+1249|尝试次数过多，请稍后再试。
+1250|请在浏览器中完成。点击可取消。
+1251|正在打开 Google…
+1252|使用 Google 继续
+1253|使用邮箱继续
+1254|此重置链接无效或已过期。请在下方重新获取。
+1255|解出这道题，然后考考我。
+1256|找出两个相乘得 6、相加得 −5 的数：−2 和 −3。
+1257|隐藏密码
+1258|考考我光合作用
+1259|简单解释黑洞
+1260|为我的考试制定学习计划

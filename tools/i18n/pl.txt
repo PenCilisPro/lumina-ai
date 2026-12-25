@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|Polityka prywatności
+693|Warunki korzystania
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Zaloguj się do Lumina
+1221|Wpisz hasło
+1222|Wybierz hasło
+1223|Utwórz konto
+1224|Zresetuj hasło
+1225|Wybierz nowe hasło
+1226|Sprawdź skrzynkę
+1227|Wysłaliśmy link potwierdzający na {email}. Otwórz go, aby dokończyć tworzenie konta.
+1228|Jeśli {email} ma konto, link do zmiany hasła jest już w drodze.
+1229|Dalej
+1230|lub
+1231|Pierwszy raz w Lumina?
+1232|Masz już konto?
+1233|Wyślij ponownie
+1234|Wróć do logowania
+1235|Wysłano. Wiadomość może dotrzeć za minutę.
+1236|Wpisz poprawny adres e-mail.
+1237|Wpisz hasło.
+1238|Hasło musi mieć co najmniej 8 znaków.
+1239|Zalogowano. Otwieranie Lumina…
+1240|Logowanie…
+1241|Tworzenie konta…
+1242|Wysyłanie…
+1243|Masz już konto z tym adresem. Zaloguj się jego hasłem.
+1244|Twoja pierwsza wiadomość
+1245|Kontynuując, akceptujesz:
+1246|Nieprawidłowy e-mail lub hasło.
+1247|Najpierw potwierdź e-mail. Sprawdź skrzynkę odbiorczą.
+1248|Wysłano zbyt wiele e-maili. Odczekaj minutę i spróbuj ponownie.
+1249|Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.
+1250|Dokończ w przeglądarce. Kliknij, aby anulować.
+1251|Otwieranie Google…
+1252|Kontynuuj z Google
+1253|Kontynuuj z e-mailem
+1254|Ten link jest nieprawidłowy lub wygasł. Poproś poniżej o nowy.
+1255|Rozwiąż to, a potem mnie przepytaj.
+1256|Znajdź dwie liczby, których iloczyn to 6, a suma −5: −2 i −3.
+1257|Ukryj hasło
+1258|Przepytaj mnie z fotosyntezy
+1259|Wyjaśnij prosto czarne dziury
+1260|Ułóż plan nauki do mojego egzaminu

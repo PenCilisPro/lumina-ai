@@ -33,7 +33,7 @@ Unconfirmed. Today's differentiators in code are: no API keys on the client, key
 - Plans: Free ($0, about 40 Flash messages/day, Flash only, Chat only), Pro ($19), Max ($100), Ultra ($250); Pro and up include every model and space. Defined in js/plans.js and enforced server-side.
 - Attachments (confirmed): images, PDFs, Word (.docx), code and text. Messages with images are routed automatically to a vision-capable model; text-only messages keep the picked model. PDF and Word text is extracted in the browser. A scanned PDF goes as pictures of its pages, at most four pictures a message in all; the person picks which pages, and the reply says which were looked at. Pictures inside a Word file or a normal PDF are not read, and the file's chip says so.
 - Study: ```cards and ```quiz blocks in a reply become flashcards to flip and a quiz to tap (js/study.js), on every plan. The iPhone apps show the same block as plain text. Formulas are drawn with KaTeX (js/math.js, js/vendor/katex).
-- Front page: landing.html (English) and th.html (Thai, chosen for Thai browsers). Change both together.
+- Front page: landing.html (English) and th.html (Thai, chosen for Thai browsers). Change both together. A message typed there is kept in the browser and sent after signing in; nothing is answered without an account. The desktop app skips the front page.
 - Vercel serverless request bodies cap at about 4.5 MB, so images must be downscaled client-side before upload.
 - Eclipse is described as "Thinks before it answers", not as the most capable model: it runs on GLM 5.3 Flash, with the 30B Nemotron reasoning model as its fallback.
 - Tools: web search (server-side, by itself for recent things), Deep Think, skills (prompt presets), thinking-level selector.

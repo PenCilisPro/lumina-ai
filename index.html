@@ -505,7 +505,7 @@
         }
       } catch (e) { /* storage blocked */ }
       LM.account.init(session);
-      Promise.resolve(session).then(function (s) { LM.sync.start(); if (s || !LM.auth.isConfigured()) { LM.chat.start(); LM.bot.start(); } });
+      Promise.resolve(session).then(function (s) { LM.sync.start(); if (s || !LM.auth.isConfigured()) { LM.chat.start(); LM.bot.start(); } if (s) LM.chat.firstMessage(); });
     })();
   </script>
 </body>

@@ -1,0 +1,62 @@
+/* The front page and signing in: what a visitor types is kept for them, and
+   the pages have every piece js/landing.js and js/login.js reach for. */
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const read = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+
+function auth(desktop) {
+  const kept = new Map();
+  const store = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  const window = { LM: {}, luminaDesktop: desktop ? {} : undefined };
+  const box = { window: window, LM: window.LM, localStorage: store, sessionStorage: store, document: {}, location: {}, console: console, Date: Date, JSON: JSON, URLSearchParams: URLSearchParams };
+  vm.runInNewContext(read("js/auth.js"), box);
+  return { first: window.LM.auth.firstMessage, kept: kept };
+}
+
+test("the first message is kept, shown, and given out once", function () {
+  const a = auth();
+  assert.equal(a.first.peek(), null);
+  a.first.save("Quiz me on cells");
+  assert.equal(a.first.peek().text, "Quiz me on cells");
+  const got = a.first.take();
+  assert.equal(got.text, "Quiz me on cells");
+  assert.equal(got.fresh, true);
+  assert.equal(a.first.take(), null);
+});
+
+test("an older first message isn't sent by itself, and a day-old one is dropped", function () {
+  const a = auth();
+  const put = (ago) => a.kept.set("lumina.firstMessage", JSON.stringify({ text: "hi", at: Date.now() - ago }));
+  put(2 * 3600e3);
+  assert.equal(a.first.take().fresh, false);
+  put(25 * 3600e3);
+  assert.equal(a.first.take(), null);
+  put(-3600e3);
+  assert.equal(a.first.take(), null, "a time in the future");
+  a.kept.set("lumina.firstMessage", "{broken");
+  assert.equal(a.first.take(), null);
+});
+
+test("the pages have every piece their scripts use", function () {
+  const ids = (js) => new Set(Array.from(read(js).matchAll(/\$\("([a-z-]+)"\)/g)).map((m) => m[1]));
+  const has = (page, js) => ids(js).forEach((id) => assert.match(read(page), new RegExp('id="' + id + '"'), page + " has no #" + id));
+  has("landing.html", "js/landing.js");
+  has("th.html", "js/landing.js");
+  has("login.html", "js/login.js");
+});
+
+test("signing in speaks every language: each of its words is a key with a Thai text", function () {
+  let dict = {};
+  vm.runInNewContext(read("js/i18n/th.js"), { LM: { i18n: { register: (l, d) => { dict = d; } } } });
+  const js = read("js/login.js");
+  const words = new Set(Array.from(js.matchAll(/\bt\("([^"]+)"/g)).map((m) => m[1]));
+  Array.from(js.matchAll(/: "([A-Z][^"]+)"|\? "([A-Z][^"]+)"|return "([A-Z][^"]+)"/g)).forEach((m) => words.add(m[1] || m[2] || m[3]));
+  assert.ok(words.size > 25, String(words.size));
+  words.forEach((w) => assert.ok(dict[w], "no Thai for: " + w));
+});

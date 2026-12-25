@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|Política de privacidad
+693|Condiciones del servicio
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Inicia sesión en Lumina
+1221|Escribe tu contraseña
+1222|Elige una contraseña
+1223|Crea tu cuenta
+1224|Restablece tu contraseña
+1225|Elige una contraseña nueva
+1226|Revisa tu correo
+1227|Enviamos un enlace de confirmación a {email}. Ábrelo para terminar de crear tu cuenta.
+1228|Si {email} tiene una cuenta, el enlace para restablecer la contraseña va en camino.
+1229|Continuar
+1230|o
+1231|¿Es tu primera vez en Lumina?
+1232|¿Ya tienes una cuenta?
+1233|Enviar de nuevo
+1234|Volver a iniciar sesión
+1235|Enviado. Puede tardar un minuto en llegar.
+1236|Escribe un correo electrónico válido.
+1237|Escribe tu contraseña.
+1238|Usa al menos 8 caracteres en tu contraseña.
+1239|Sesión iniciada. Abriendo Lumina…
+1240|Iniciando sesión…
+1241|Creando la cuenta…
+1242|Enviando…
+1243|Ya tienes una cuenta con este correo. Inicia sesión con su contraseña.
+1244|Tu primer mensaje
+1245|Al continuar, aceptas:
+1246|El correo o la contraseña no son correctos.
+1247|Primero confirma tu correo. Revisa tu bandeja de entrada.
+1248|Se enviaron demasiados correos. Espera un minuto e inténtalo de nuevo.
+1249|Demasiados intentos. Espera un momento e inténtalo de nuevo.
+1250|Termina en tu navegador. Haz clic para cancelar.
+1251|Abriendo Google…
+1252|Continuar con Google
+1253|Continuar con correo electrónico
+1254|Este enlace no es válido o ha caducado. Pide uno nuevo abajo.
+1255|Resuelve esto y luego hazme preguntas.
+1256|Busca dos números que multiplicados den 6 y sumados den −5: −2 y −3.
+1257|Ocultar contraseña
+1258|Hazme preguntas sobre la fotosíntesis
+1259|Explica los agujeros negros de forma sencilla
+1260|Haz un plan de estudio para mi examen

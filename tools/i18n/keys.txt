@@ -1217,3 +1217,44 @@ Didn't finish
 File moved to the Recycle Bin
 Folder moved to the Recycle Bin
 You said no.
+Sign in to Lumina
+Enter your password
+Choose a password
+Create your account
+Reset your password
+Choose a new password
+Check your inbox
+We sent a confirmation link to {email}. Open it to finish creating your account.
+If {email} has an account, a reset link is on its way.
+Continue
+or
+New to Lumina?
+Already have an account?
+Send it again
+Back to sign in
+Sent. It can take a minute to arrive.
+Please enter a valid email address.
+Please enter your password.
+Use at least 8 characters for your password.
+Signed in. Opening Lumina…
+Signing in…
+Creating account…
+Sending…
+You already have an account with this email. Sign in with its password.
+Your first message
+By continuing, you agree to:
+Wrong email or password.
+Please confirm your email first. Check your inbox.
+Too many emails sent. Please wait a minute and try again.
+Too many attempts. Please wait a moment and try again.
+Finish in your browser. Click to cancel.
+Opening Google…
+Continue with Google
+Continue with email
+This reset link is invalid or has expired. Request a new one below.
+Solve this, then quiz me on it.
+Find two numbers that multiply to 6 and add to −5: −2 and −3.
+Hide password
+Quiz me on photosynthesis
+Explain black holes simply
+Make a study plan for my exam

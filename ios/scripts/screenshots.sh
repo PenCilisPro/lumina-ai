@@ -76,6 +76,15 @@ if [ -n "${ONLY:-}" ]; then
   exit 0
 fi
 
+# Signed out: the welcome screen, and each step of signing in with email.
+mkdir -p "$OUT/signin"
+for theme in lumina-dark light; do
+  for screen in signin signin-email signin-password signin-new signin-sent; do
+    shot "$theme" "$screen"
+    mv "$OUT/${screen}-${theme}.png" "$OUT/signin/${screen}-${theme}.png"
+  done
+done
+
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"

@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|Gizlilik Politikası
+693|Hizmet Şartları
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
@@ -1217,3 +1217,44 @@
 1217|File moved to the Recycle Bin
 1218|Folder moved to the Recycle Bin
 1219|You said no.
+1220|Lumina'da oturum aç
+1221|Şifreni gir
+1222|Bir şifre seç
+1223|Hesabını oluştur
+1224|Şifreni sıfırla
+1225|Yeni bir şifre seç
+1226|Gelen kutunu kontrol et
+1227|{email} adresine bir onay bağlantısı gönderdik. Hesabını tamamlamak için bağlantıyı aç.
+1228|{email} için bir hesap varsa sıfırlama bağlantısı yolda.
+1229|Devam et
+1230|veya
+1231|Lumina'da yeni misin?
+1232|Zaten hesabın var mı?
+1233|Yeniden gönder
+1234|Oturum açmaya dön
+1235|Gönderildi. Gelmesi bir dakika sürebilir.
+1236|Geçerli bir e-posta adresi gir.
+1237|Şifreni gir.
+1238|Şifren en az 8 karakter olmalı.
+1239|Oturum açıldı. Lumina açılıyor…
+1240|Oturum açılıyor…
+1241|Hesap oluşturuluyor…
+1242|Gönderiliyor…
+1243|Bu e-postayla zaten bir hesabın var. O hesabın şifresiyle oturum aç.
+1244|İlk mesajın
+1245|Devam edersen şunları kabul edersin:
+1246|E-posta veya şifre yanlış.
+1247|Önce e-postanı onayla. Gelen kutunu kontrol et.
+1248|Çok fazla e-posta gönderildi. Bir dakika bekleyip yeniden dene.
+1249|Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.
+1250|Tarayıcında tamamla. İptal etmek için tıkla.
+1251|Google açılıyor…
+1252|Google ile devam et
+1253|E-posta ile devam et
+1254|Bu bağlantı geçersiz veya süresi dolmuş. Aşağıdan yenisini iste.
+1255|Bunu çöz, sonra bana soru sor.
+1256|Çarpımı 6, toplamı −5 olan iki sayı bul: −2 ve −3.
+1257|Şifreyi gizle
+1258|Fotosentez hakkında bana soru sor
+1259|Kara delikleri basitçe açıkla
+1260|Sınavım için çalışma planı yap

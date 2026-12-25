@@ -26,13 +26,13 @@
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/study.css">
+  <link rel="stylesheet" href="css/stage.css">
   <link rel="stylesheet" href="css/landing.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/phone.css">
 </head>
 <body class="landing-body">
 
-  
   <header class="landing-nav">
     <a class="brand" href="th.html">
       <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -44,10 +44,9 @@
         <mask id="lumina-m-l1"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
         <circle cx="24" cy="26" r="16" fill="url(#lumina-g-l1)" mask="url(#lumina-m-l1)"/>
       </svg>
-      <span>Lumina AI</span>
+      <span>Lumina</span>
     </a>
     <nav class="landing-nav-actions" aria-label="บัญชี">
-      <button type="button" class="btn btn-ghost" data-install-app hidden>ติดตั้งแอป</button>
       <a class="btn btn-ghost lang-link" href="landing.html" hreflang="en" lang="en" data-lang="en" aria-label="Read this page in English">EN</a>
       <a class="btn btn-ghost" href="login.html" data-cta-auth>เข้าสู่ระบบ</a>
       <a class="btn btn-primary" href="login.html?mode=signup" data-cta-auth>สมัครฟรี</a>
@@ -57,112 +56,101 @@
   <main class="landing-main">
 
     <section class="hero">
-      <h1 class="hero-title"><span>ถ่ายรูปชีต</span> <span>แล้วให้ Lumina ช่วยติว</span></h1>
-      <p class="hero-sub">
-        ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วให้ทำแฟลชการ์ดกับควิซจากชีตของคุณเอง
-        เปิดใช้ในเบราว์เซอร์ได้เลย ทั้งในมือถือและคอม
-      </p>
-      <div class="hero-ctas">
-        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
-        <a class="btn btn-lg btn-quiet" href="login.html" data-cta-auth>มีบัญชีอยู่แล้ว</a>
-      </div>
-      <p class="hero-note">ใช้ฟรี ไม่ต้องผูกบัตร · ต้องสมัครบัญชีก่อน</p>
-    </section>
-
-    <!-- a static picture of the real chat screen, in the app's own styles -->
-    <figure class="hero-demo" aria-label="ตัวอย่างการคุยกับ Lumina">
-      <div class="demo-window">
-        <div class="demo-body">
-          <div class="demo-user">
-            <span class="demo-chip">
-              <span class="demo-chip-doc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>
-              <span><b>ชีตเคมี บทที่ 3.pdf</b><small>หน้า 1–4 จาก 12</small></span>
-            </span>
-            <p class="demo-bubble">ทำควิซจากชีตนี้ให้หน่อย</p>
+      <div class="hero-say">
+        <h1 class="hero-title"><span>ถ่ายรูปชีต</span> <span>แล้วให้ Lumina ช่วยติว</span></h1>
+        <p class="hero-sub">ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วทำควิซจากชีตของคุณเองต่อได้เลย</p>
+        <!-- what's typed here is kept in this browser and sent once they're in (js/auth.js firstMessage) -->
+        <form class="ask" id="ask">
+          <div class="ask-box">
+            <textarea class="ask-input" id="ask-input" rows="1" maxlength="4000" placeholder="ถามอะไรก็ได้" aria-label="ข้อความแรกถึง Lumina" enterkeyhint="send"></textarea>
+            <button class="send-btn" type="submit" aria-label="ส่ง"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
           </div>
-          <div class="demo-ai">
-            <div class="study is-quiz" aria-hidden="true">
-              <div class="study-head"><span class="study-title">ควิซ</span><span class="study-count">4 / 10</span></div>
-              <div class="study-bar"><i style="width:40%"></i></div>
-              <div class="study-q">ธาตุใดมีเวเลนซ์อิเล็กตรอน 1 ตัว</div>
-              <div class="study-opts">
-              <div class="study-opt is-off"><span class="study-letter">ก</span><span>คลอรีน (Cl)</span></div>
-              <div class="study-opt is-right"><span class="study-letter"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span>โซเดียม (Na)</span></div>
-              <div class="study-opt is-off"><span class="study-letter">ค</span><span>อาร์กอน (Ar)</span></div>
-              <div class="study-opt is-off"><span class="study-letter">ง</span><span>แมกนีเซียม (Mg)</span></div>
+          <div class="ask-ideas" role="group" aria-label="ตัวอย่างคำถาม">
+            <button type="button" class="suggestion" data-idea="อธิบายเรื่องหลุมดำแบบง่าย ๆ"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>อธิบายให้ง่าย</button>
+            <button type="button" class="suggestion" data-idea="ทำควิซเรื่อง "><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3.5 6 1 1 2-2"/><path d="m3.5 12 1 1 2-2"/><path d="m3.5 18 1 1 2-2"/></svg>ทำควิซ</button>
+            <button type="button" class="suggestion" data-idea="วางแผนอ่านหนังสือสอบใน 2 สัปดาห์"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H5.5a1.5 1.5 0 0 1 0-3H20"/></svg>วางแผนอ่านหนังสือ</button>
+          </div>
+          <p class="ask-note">สมัครบัญชีแล้วใช้ฟรี ไม่ต้องผูกบัตร</p>
+        </form>
+      </div>
+
+      <figure class="stage stage-try" aria-label="ตัวอย่าง: รูปถ่ายสมการ วิธีทำ และข้อสอบให้ลองตอบเอง">
+          <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
+          <div class="stage-scene">
+            <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
+            <p class="stage-bubble">แก้ข้อนี้ให้หน่อย แล้วออกข้อสอบให้ลองทำ</p>
+            <div class="stage-reply">
+              <p>หาเลขสองตัวที่คูณกันได้ 6 และบวกกันได้ −5 คือ −2 กับ −3 ดังนั้น <span class="eq"><i>x</i> = 2</span> หรือ <span class="eq"><i>x</i> = 3</span></p>
+              <div class="study is-quiz" role="group" aria-label="ควิซ">
+                <div class="study-head"><span class="study-title">ตาคุณแล้ว</span></div>
+                <div class="study-q">แล้ว <span class="eq"><i>x</i>² − 7<i>x</i> + 12 = 0</span> ล่ะ</div>
+                <div class="study-opts">
+                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">ก</span><span><span class="eq"><i>x</i> = 2</span> หรือ <span class="eq"><i>x</i> = 6</span></span></button>
+                  <button type="button" class="study-opt" data-try="right"><span class="study-letter">ข</span><span><span class="eq"><i>x</i> = 3</span> หรือ <span class="eq"><i>x</i> = 4</span></span></button>
+                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">ค</span><span><span class="eq"><i>x</i> = −3</span> หรือ <span class="eq"><i>x</i> = −4</span></span></button>
+                </div>
+                <div class="study-why" role="status" data-ok="ถูกต้อง" data-no="ยังไม่ถูก" data-why="−3 กับ −4 คูณกันได้ 12 และบวกกันได้ −7">แตะคำตอบได้เลย</div>
               </div>
-              <div class="study-why"><strong>ถูกต้อง</strong> โซเดียมอยู่หมู่ 1 จึงมีอิเล็กตรอนวงนอกสุด 1 ตัว</div>
             </div>
           </div>
-        </div>
+      </figure>
+    </section>
+
+    <section class="shows" aria-labelledby="shows-title">
+      <h2 id="shows-title" class="section-title"><span>เอาเรื่องที่ไม่เข้าใจมา</span> <span>แล้วกลับไปแบบเข้าใจ</span></h2>
+      <div class="shows-grid">
+        <article class="show">
+          <div class="show-say"><h3>แฟลชการ์ดจากชีตของคุณเอง</h3><p>บอกหัวข้อหรือแนบไฟล์ แล้วพลิกการ์ดทบทวนได้เลย ใบที่ตอบไม่ได้จะวนกลับมาให้ทำซ้ำ</p></div>
+          <div class="show-pic">
+            <div class="study is-cards" id="cards" role="group" aria-label="แฟลชการ์ด" data-show="ดูคำตอบ" data-next="ใบต่อไป">
+              <div class="study-head"><span class="study-title">แฟลชการ์ด</span><span class="study-count">1 / 3</span></div>
+              <div class="flip"><div class="flip-in"><div class="flip-face"><div>ไมโทคอนเดรียทำหน้าที่อะไร</div></div><div class="flip-face flip-back" aria-hidden="true"><div>เปลี่ยนสารอาหารเป็นพลังงานที่เซลล์ใช้ได้ เรียกว่า ATP</div></div></div></div>
+              <div class="study-actions"><button type="button" class="study-btn is-main">ดูคำตอบ</button></div>
+                  <template data-card><b>ไมโทคอนเดรียทำหน้าที่อะไร</b><i>เปลี่ยนสารอาหารเป็นพลังงานที่เซลล์ใช้ได้ เรียกว่า ATP</i></template>
+                  <template data-card><b>ไรโบโซมทำหน้าที่อะไร</b><i>สร้างโปรตีนตามคำสั่งใน RNA</i></template>
+                  <template data-card><b>เยื่อหุ้มเซลล์ทำหน้าที่อะไร</b><i>ควบคุมสารที่เข้าและออกจากเซลล์</i></template>
+            </div>
+          </div>
+        </article>
+        <article class="show">
+          <div class="show-say"><h3>คำตอบพร้อมที่มา</h3><p>เรื่องที่เพิ่งเกิดขึ้น Lumina จะค้นเว็บและแนบลิงก์ที่อ่านให้กดดู</p></div>
+          <div class="show-pic src"><p>กล้องเจมส์ เวบบ์ โคจรรอบจุดที่ห่างจากโลกประมาณ 1.5 ล้านกิโลเมตร ในด้านที่หันออกจากดวงอาทิตย์</p><div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div></div>
+        </article>
+        <article class="show">
+          <div class="show-say"><h3>รูปถ่าย PDF และไฟล์ Word</h3><p>ชีตที่สแกนมาก็อ่านได้ ครั้งละไม่เกิน 4 หน้า</p></div>
+          <div class="show-pic files">
+              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><span><b>ชีวะ บทที่ 4.pdf</b><small>PDF · 12 หน้า</small></span></div>
+              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span><span><b>กระดานหน้าห้อง.jpg</b><small>รูปถ่าย</small></span></div>
+          </div>
+        </article>
       </div>
-      <figcaption>ตัวอย่างหน้าจอ ชื่อไฟล์และคำถามแต่งขึ้น</figcaption>
-    </figure>
+    </section>
 
-    <section class="features reveal" aria-labelledby="features-title">
-      <h2 id="features-title" class="section-title">ใช้ทำอะไรได้บ้าง</h2>
-      <dl class="feature-list">
-        <div class="feature-row">
-          <dt>ถามจากรูปและไฟล์</dt>
-          <dd>แนบรูปถ่าย PDF หรือไฟล์ Word แล้วถามได้เลย ชีตที่สแกนมาก็อ่านได้ ครั้งละไม่เกิน 4 หน้า</dd>
-        </div>
-        <div class="feature-row">
-          <dt>ทำแฟลชการ์ดและควิซ</dt>
-          <dd>บอกหัวข้อ หรือแนบชีตของคุณ แล้วพลิกการ์ด กดตอบ ดูเฉลยพร้อมเหตุผล ข้อที่ผิดกดทำซ้ำได้</dd>
-        </div>
-        <div class="feature-row">
-          <dt>โจทย์เลขอ่านง่าย</dt>
-          <dd>เศษส่วน ราก และสมการแสดงเหมือนในหนังสือเรียน ไม่ใช่โค้ดยาว ๆ</dd>
-        </div>
-        <div class="feature-row">
-          <dt>ค้นเว็บพร้อมที่มา</dt>
-          <dd>ถามเรื่องที่เพิ่งเกิดขึ้น Lumina จะค้นเว็บและแนบลิงก์แหล่งข้อมูลให้กดดู</dd>
-        </div>
-        <div class="feature-row">
-          <dt>คุยเป็นภาษาไทย</dt>
-          <dd>ถามไทยตอบไทย เมนูและปุ่มก็เป็นภาษาไทย</dd>
-        </div>
-        <div class="feature-row">
-          <dt>เขียนโค้ดและคุยกับบอต</dt>
-          <dd>Lumina Code ช่วยเขียนและแก้โค้ด ส่วน Lumina Bot เป็นเพื่อนคุยที่คุณตั้งนิสัยเองได้ สองอย่างนี้อยู่ในแพ็กเกจ Pro</dd>
-        </div>
+    <section class="free" aria-labelledby="free-title">
+      <h2 id="free-title" class="section-title"><span>อะไรฟรี</span> <span>อะไรไม่ฟรี</span></h2>
+      <dl>
+        <div><dt>ฟรีได้อะไรบ้าง</dt><dd>ส่งได้ประมาณ 40 ข้อความต่อวันด้วยรุ่น Lumina Flash ใช้ค้นเว็บ ถามจากรูปและ PDF ทำการ์ดและควิซได้ทั้งหมด</dd></div>
+        <div><dt>ข้อที่ควรรู้</dt><dd>Flash เป็นรุ่นเล็กที่เน้นตอบเร็ว โจทย์ยาก ๆ อาจตอบผิดได้ คำตอบสำคัญควรเทียบกับหนังสือหรือถามครูอีกครั้ง</dd></div>
+        <div><dt>Pro มีอะไรเพิ่ม</dt><dd>Lumina ทุกรุ่น Lumina Code ที่ช่วยเขียนและแก้โปรแกรม และ Lumina Bot เพื่อนคุยที่คุณตั้งนิสัยเองได้</dd></div>
       </dl>
     </section>
 
-    <section class="features reveal" aria-labelledby="why-title">
-      <h2 id="why-title" class="section-title">ทำไมนักเรียนถึงควรลอง</h2>
-      <dl class="feature-list">
-        <div class="feature-row">
-          <dt>ได้ฝึกจริง ไม่ใช่แค่อ่านเฉลย</dt>
-          <dd>ให้อธิบายชีตหนึ่งหน้า แล้วออกข้อสอบจากหน้านั้นต่อในแชตเดียวกัน จะได้รู้ว่ายังไม่แม่นตรงไหนก่อนเข้าห้องสอบ</dd>
+    <section class="enter" aria-labelledby="enter-title">
+      <div class="stage">
+        <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" loading="lazy" decoding="async">
+        <h2 id="enter-title" class="section-title"><span>วันนี้</span><span>ติดเรื่องไหนอยู่</span></h2>
+        <div class="enter-ways">
+          <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
+          <button type="button" class="btn btn-lg" data-install-app hidden>ติดตั้งแอป</button>
         </div>
-        <div class="feature-row">
-          <dt>ฟรีแค่ไหน</dt>
-          <dd>ส่งได้ประมาณ 40 ข้อความต่อวันด้วยรุ่น Lumina Flash ใช้ค้นเว็บ ถามจากรูปและ PDF ทำการ์ดและควิซได้ทั้งหมด</dd>
-        </div>
-        <div class="feature-row">
-          <dt>ข้อที่ควรรู้</dt>
-          <dd>Flash เป็นรุ่นเล็กที่เน้นตอบเร็ว โจทย์ยาก ๆ อาจตอบผิดได้ คำตอบสำคัญควรเทียบกับหนังสือหรือถามครูอีกครั้ง</dd>
-        </div>
-      </dl>
-    </section>
-
-    <section class="steps reveal" aria-labelledby="steps-title">
-      <h2 id="steps-title" class="section-title">เริ่มใช้ใน 3 ขั้น</h2>
-      <ol class="steps-list">
-        <li><h3>สมัครบัญชี</h3><p>ใช้อีเมลหรือบัญชี Google ก็ได้</p></li>
-        <li><h3>แนบชีตหรือพิมพ์คำถาม</h3><p>กดปุ่ม + เพื่อถ่ายรูปหรือเลือกไฟล์</p></li>
-        <li><h3>ลองทำควิซ</h3><p>พิมพ์ว่า “ทำควิซจากชีตนี้” แล้วกดตอบได้เลย</p></li>
-      </ol>
-      <div class="steps-cta">
-        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
       </div>
     </section>
 
   </main>
 
   <footer class="landing-footer">
-    <p>Lumina AI · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a> · <a href="terms.html">ข้อกำหนดการใช้งาน</a> · <a href="changelog.html">มีอะไรใหม่</a> · <a href="landing.html" hreflang="en" lang="en" data-lang="en">English</a></p>
+    <span>Lumina</span>
+    <nav aria-label="Lumina"><a href="privacy.html">นโยบายความเป็นส่วนตัว</a><a href="terms.html">ข้อกำหนดการใช้งาน</a><a href="changelog.html">มีอะไรใหม่</a><a href="landing.html" hreflang="en" lang="en" data-lang="en">English</a></nav>
   </footer>
 
   <noscript>

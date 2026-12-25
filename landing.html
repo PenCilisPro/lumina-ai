@@ -29,13 +29,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/study.css">
+  <link rel="stylesheet" href="css/stage.css">
   <link rel="stylesheet" href="css/landing.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/phone.css">
 </head>
 <body class="landing-body">
 
-  
   <header class="landing-nav">
     <a class="brand" href="landing.html">
       <svg class="lumina-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -47,10 +48,9 @@
         <mask id="lumina-m-l1"><rect width="48" height="48" fill="#fff"/><circle cx="34" cy="14" r="18" fill="#000"/></mask>
         <circle cx="24" cy="26" r="16" fill="url(#lumina-g-l1)" mask="url(#lumina-m-l1)"/>
       </svg>
-      <span>Lumina AI</span>
+      <span>Lumina</span>
     </a>
     <nav class="landing-nav-actions" aria-label="Account">
-      <button type="button" class="btn btn-ghost" data-install-app hidden>Install app</button>
       <a class="btn btn-ghost lang-link" href="th.html" hreflang="th" lang="th" data-lang="th" aria-label="ดูหน้านี้เป็นภาษาไทย">ไทย</a>
       <a class="btn btn-ghost" href="login.html" data-cta-auth>Sign in</a>
       <a class="btn btn-primary" href="login.html?mode=signup" data-cta-auth>Get started</a>
@@ -60,132 +60,101 @@
   <main class="landing-main">
 
     <section class="hero">
-      <h1 class="hero-title">Think, create, and explore with Lumina</h1>
-      <p class="hero-sub">
-        Ask about a photo or a PDF, search the web, and turn your notes into
-        flashcards and quizzes, on any device. Create a free account to start chatting in seconds.
-      </p>
-      <div class="hero-ctas">
-        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>Create free account</a>
-        <a class="btn btn-lg btn-quiet" href="login.html" data-cta-auth>I already have an account</a>
+      <div class="hero-say">
+        <h1 class="hero-title"><span>Ask anything.</span> <span>Then test yourself.</span></h1>
+        <p class="hero-sub">Type a question, or bring a photo of your notes. Lumina explains it step by step, then turns it into a quiz you can tap.</p>
+        <!-- what's typed here is kept in this browser and sent once they're in (js/auth.js firstMessage) -->
+        <form class="ask" id="ask">
+          <div class="ask-box">
+            <textarea class="ask-input" id="ask-input" rows="1" maxlength="4000" placeholder="Ask anything" aria-label="Your first message to Lumina" enterkeyhint="send"></textarea>
+            <button class="send-btn" type="submit" aria-label="Send"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+          </div>
+          <div class="ask-ideas" role="group" aria-label="Ideas">
+            <button type="button" class="suggestion" data-idea="Explain black holes simply"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Explain something simply</button>
+            <button type="button" class="suggestion" data-idea="Quiz me on "><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3.5 6 1 1 2-2"/><path d="m3.5 12 1 1 2-2"/><path d="m3.5 18 1 1 2-2"/></svg>Quiz me</button>
+            <button type="button" class="suggestion" data-idea="Make a study plan for an exam in two weeks"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H5.5a1.5 1.5 0 0 1 0-3H20"/></svg>Make a study plan</button>
+          </div>
+          <p class="ask-note">Free with an account. No card needed.</p>
+        </form>
       </div>
-      <p class="hero-note">Free · Sign in required · Your conversations save to your account</p>
-    </section>
 
-    <!-- a static picture of the real chat screen, in the app's own styles -->
-    <figure class="hero-demo" aria-label="Example conversation in Lumina">
-      <div class="demo-window">
-        <div class="demo-top">
-          <span class="demo-model">Lumina Aurora 1.0 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-        </div>
-        <div class="demo-body">
-          <div class="demo-user">
-            <div class="demo-photo" aria-hidden="true">
-              <svg viewBox="0 0 160 120"><rect width="160" height="120" fill="#55606b"/><g transform="rotate(-5 80 60)"><rect x="46" y="8" width="70" height="108" fill="#f4f2ec"/><g fill="#a29d92"><rect x="58" y="20" width="36" height="5"/><rect x="56" y="34" width="50" height="3"/><rect x="56" y="42" width="44" height="3"/><rect x="56" y="50" width="48" height="3"/><rect x="56" y="58" width="38" height="3"/><rect x="56" y="74" width="50" height="5" fill="#3d3a34"/><rect x="56" y="88" width="28" height="3"/></g></g></svg>
+      <figure class="stage stage-try" aria-label="An example: a photo of an equation, solved, then a question to try yourself">
+          <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
+          <div class="stage-scene">
+            <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
+            <p class="stage-bubble">Solve this, then quiz me on it.</p>
+            <div class="stage-reply">
+              <p>Find two numbers that multiply to 6 and add to −5. They’re −2 and −3, so <span class="eq"><i>x</i> = 2</span> or <span class="eq"><i>x</i> = 3</span>.</p>
+              <div class="study is-quiz" role="group" aria-label="Quiz">
+                <div class="study-head"><span class="study-title">Your turn</span></div>
+                <div class="study-q">What about <span class="eq"><i>x</i>² − 7<i>x</i> + 12 = 0</span>?</div>
+                <div class="study-opts">
+                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">A</span><span><span class="eq"><i>x</i> = 2</span> or <span class="eq"><i>x</i> = 6</span></span></button>
+                  <button type="button" class="study-opt" data-try="right"><span class="study-letter">B</span><span><span class="eq"><i>x</i> = 3</span> or <span class="eq"><i>x</i> = 4</span></span></button>
+                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">C</span><span><span class="eq"><i>x</i> = −3</span> or <span class="eq"><i>x</i> = −4</span></span></button>
+                </div>
+                <div class="study-why" role="status" data-ok="Correct" data-no="Not quite" data-why="−3 and −4 multiply to 12 and add to −7.">Tap an answer.</div>
+              </div>
             </div>
-            <p class="demo-bubble">Split this four ways. Dana didn't drink, so leave the wine off her share.</p>
           </div>
-          <div class="demo-ai">
-            <p class="demo-via">Read 1 image with Lumina Vision</p>
-            <p>The receipt totals <b>$184.60</b> with tip. Wine was <b>$46.00</b>, shared by three.</p>
-            <table>
-              <tr><td>Dana</td><td>$34.65</td></tr>
-              <tr><td>Sam, Ari, Jo</td><td>$49.98 each</td></tr>
-            </table>
+      </figure>
+    </section>
+
+    <section class="shows" aria-labelledby="shows-title">
+      <h2 id="shows-title" class="section-title">Bring what you’re stuck on. Leave knowing it.</h2>
+      <div class="shows-grid">
+        <article class="show">
+          <div class="show-say"><h3>Flashcards from your own notes</h3><p>Name a topic or attach a file, and flip through the cards. The ones you miss come back.</p></div>
+          <div class="show-pic">
+            <div class="study is-cards" id="cards" role="group" aria-label="Flashcards" data-show="Show answer" data-next="Next card">
+              <div class="study-head"><span class="study-title">Flashcards</span><span class="study-count">1 / 3</span></div>
+              <div class="flip"><div class="flip-in"><div class="flip-face"><div>What does the mitochondrion do?</div></div><div class="flip-face flip-back" aria-hidden="true"><div>It turns food into energy the cell can use, called ATP.</div></div></div></div>
+              <div class="study-actions"><button type="button" class="study-btn is-main">Show answer</button></div>
+                  <template data-card><b>What does the mitochondrion do?</b><i>It turns food into energy the cell can use, called ATP.</i></template>
+                  <template data-card><b>What does the ribosome do?</b><i>It builds proteins from the instructions in RNA.</i></template>
+                  <template data-card><b>What does the cell membrane do?</b><i>It controls what goes in and out of the cell.</i></template>
+            </div>
           </div>
-        </div>
-        <div class="demo-composer">
-          <div class="demo-tray">
-            <span class="demo-chip">
-              <span class="demo-chip-doc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>
-              <span><b>lease.pdf</b><small>PDF · 12 pages</small></span>
-            </span>
-            <span class="demo-budget"><i></i>184 KB of 3.6 MB</span>
+        </article>
+        <article class="show">
+          <div class="show-say"><h3>Answers with sources</h3><p>For anything recent, Lumina searches the web and links what it read.</p></div>
+          <div class="show-pic src"><p>The James Webb telescope orbits a point about 1.5 million km from Earth, on the side facing away from the Sun.</p><div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div></div>
+        </article>
+        <article class="show">
+          <div class="show-say"><h3>Photos, PDFs and Word files</h3><p>Scanned pages work too, up to four in a message.</p></div>
+          <div class="show-pic files">
+              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><span><b>Biology chapter 4.pdf</b><small>PDF · 12 pages</small></span></div>
+              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span><span><b>Whiteboard.jpg</b><small>Photo</small></span></div>
           </div>
-          <span class="demo-placeholder">What does clause 7 mean in plain English?</span>
-          <span class="demo-tools" aria-hidden="true">
-            <span class="demo-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
-            <span class="demo-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg></span>
-            <span class="demo-btn"><svg viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
-            <span class="demo-send"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
-          </span>
-        </div>
+        </article>
       </div>
-      <figcaption>Example conversation. The receipt, lease and amounts are made up.</figcaption>
-    </figure>
+    </section>
 
-    <section class="features reveal" aria-labelledby="features-title">
-      <h2 id="features-title" class="section-title">What you can do</h2>
-      <dl class="feature-list">
-        <div class="feature-row">
-          <dt>Photos, PDFs and Word</dt>
-          <dd>Attach a picture, a PDF or a Word file and ask about it. Scanned pages work too, up to four in a message.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Flashcards and quizzes</dt>
-          <dd>Ask for them on any topic or from your own file. Flip the cards, tap the answers, and go again on the ones you missed.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Maths you can read</dt>
-          <dd>Fractions, roots and equations are drawn the way they look in a textbook.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Live web search</dt>
-          <dd>Ask about anything current. Lumina searches the web and answers with cited sources.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Deep thinking</dt>
-          <dd>Dial reasoning from Light to Extra High and watch the model think step by step before it answers.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Lumina Code</dt>
-          <dd>A terminal-style agentic coding assistant that builds, debugs, and explains code, right inside Lumina. Included with Pro.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Lumina Bot</dt>
-          <dd>Create a bot, tell it who it is, and talk to it like you would with a person. Included with Pro.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>Phone, tablet, or desktop</dt>
-          <dd>The same workspace on every screen. Snap a photo on your phone and ask about it in one tap.</dd>
-        </div>
+    <section class="free" aria-labelledby="free-title">
+      <h2 id="free-title" class="section-title">What’s free, and what isn’t</h2>
+      <dl>
+        <div><dt>What you get for free</dt><dd>About 40 messages a day with Lumina Flash. Web search, photos, PDFs, flashcards and quizzes are all included.</dd></div>
+        <div><dt>What to watch for</dt><dd>Flash is a small, fast model. It can get hard problems wrong, so check important answers against your book.</dd></div>
+        <div><dt>What Pro adds</dt><dd>Every Lumina model, Lumina Code for building and fixing software, and Lumina Bot, characters you text like people.</dd></div>
       </dl>
     </section>
 
-    <section class="features reveal" aria-labelledby="why-title">
-      <h2 id="why-title" class="section-title">Studying? Here's what you get</h2>
-      <dl class="feature-list">
-        <div class="feature-row">
-          <dt>Practice, not only answers</dt>
-          <dd>Lumina can explain a page of your notes and then test you on it in the same chat, so you find out what you don't know before the exam does.</dd>
+    <section class="enter" aria-labelledby="enter-title">
+      <div class="stage">
+        <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" loading="lazy" decoding="async">
+        <h2 id="enter-title" class="section-title">What are you working on?</h2>
+        <div class="enter-ways">
+          <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>Create free account</a>
+          <button type="button" class="btn btn-lg" data-install-app hidden>Install app</button>
         </div>
-        <div class="feature-row">
-          <dt>What's free</dt>
-          <dd>About 40 messages a day with Lumina Flash, with web search, photos, PDFs, flashcards and quizzes. No card needed.</dd>
-        </div>
-        <div class="feature-row">
-          <dt>What to watch for</dt>
-          <dd>Flash is a small, fast model. It can get hard problems wrong, so check important answers against your book.</dd>
-        </div>
-      </dl>
-    </section>
-
-    <section class="steps reveal" aria-labelledby="steps-title">
-      <h2 id="steps-title" class="section-title">Up and running in three steps</h2>
-      <ol class="steps-list">
-        <li><h3>Create your account</h3><p>Sign up with your email. A confirmation link keeps your account yours.</p></li>
-        <li><h3>Sign in</h3><p>Your session keeps you signed in across visits on this device.</p></li>
-        <li><h3>Start exploring</h3><p>Chat, attach files, search the web, think deeply, and code with Lumina, all in one place.</p></li>
-      </ol>
-      <div class="steps-cta">
-        <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>Get started, it's free</a>
       </div>
     </section>
 
   </main>
 
   <footer class="landing-footer">
-    <p>Lumina AI · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="changelog.html">Changelog</a> · <a href="th.html" hreflang="th" lang="th" data-lang="th">ภาษาไทย</a></p>
+    <span>Lumina</span>
+    <nav aria-label="Lumina"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a><a href="changelog.html">Changelog</a><a href="th.html" hreflang="th" lang="th" data-lang="th">ภาษาไทย</a></nav>
   </footer>
 
   <noscript>
