@@ -45,6 +45,13 @@ final class Check: XCTestCase {
         app.images.matching(NSPredicate(format: "label CONTAINS[c] 'Photo' OR label CONTAINS '20'")).allElementsBoundByIndex.filter { $0.frame.minY > 400 && $0.frame.height > 60 }
     }
 
+    /// Waits for the photos, past Apple's one-time note about private access.
+    func see() {
+        until(photos.count > 2, 60)
+        let ok = app.buttons["OK"].firstMatch
+        if ok.waitForExistence(timeout: 6) { rest(1); shot("apple-note"); press(ok); rest(3) }
+    }
+
     func done(_ name: String) { try? log.joined(separator: "\n").write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8) }
 
     func testPhotos() {
@@ -54,7 +61,7 @@ final class Check: XCTestCase {
         plus.tap(); rest(1.5); shot("2-menu")
         row("Photos", "รูปภาพ").tap()
         check("the panel opens", library.waitForExistence(timeout: 15))
-        until(photos.count > 2, 60); rest(3); shot("3-photos")
+        see(); rest(3); shot("3-photos")
         try? app.debugDescription.write(toFile: "\(out)/tree.txt", atomically: true, encoding: .utf8)
         let up = box
         say("message box \(bar) -> \(up), screen \(app.frame), all photos \(library.frame)")
@@ -85,7 +92,7 @@ final class Check: XCTestCase {
         let typing = box
         say("message box: panel \(up.maxY) keyboard \(typing.maxY)")
         plus.tap(); rest(2); shot("9-menu-again")
-        row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("10-photos-again")
+        row("Photos").tap(); see(); rest(2); shot("10-photos-again")
         check("the panel is back", library.exists)
         check("the photo is still ticked", chips == 1, chips)
         say("message box: panel again \(box.maxY)")
@@ -118,11 +125,11 @@ final class Check: XCTestCase {
 
     func testLooks() {
         start("chat", theme: "light")
-        plus.tap(); rest(1.5); row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("photos-light")
+        plus.tap(); rest(1.5); row("Photos").tap(); see(); rest(2); shot("photos-light")
         shut.tap(); rest(1.5); plus.tap(); rest(1.5); row("Camera").tap(); rest(3); shot("camera-light")
         start("chat", theme: "midnight", thai: true)
         plus.tap(); rest(1.5); shot("menu-thai")
-        row("รูปภาพ").tap(); until(photos.count > 2, 60); rest(2); shot("photos-thai")
+        row("รูปภาพ").tap(); see(); rest(2); shot("photos-thai")
         start("attach-camera-off", theme: "midnight")
         plus.tap(); rest(1.5); row("Camera").tap(); rest(3); shot("camera-off")
         start("attach-camera-off", theme: "light", thai: true)
@@ -133,7 +140,7 @@ final class Check: XCTestCase {
     /// Slow enough to watch: recorded, to see that nothing jumps.
     func testMoves() {
         start("chat", theme: "midnight")
-        plus.tap(); rest(1.5); row("Photos").tap(); rest(4)
+        plus.tap(); rest(1.5); row("Photos").tap(); see()
         field.tap(); rest(2.5)
         plus.tap(); rest(1.5); row("Photos").tap(); rest(3)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); rest(2)
@@ -159,7 +166,7 @@ final class Check: XCTestCase {
         shot("call-6-camera")
         shut.tap(); rest(2); shot("call-7-photo-waiting")
         check("closing the panel keeps the photo and the call", chips == 1 && end.exists)
-        plus.tap(); rest(1.5); row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("call-8-photos")
+        plus.tap(); rest(1.5); row("Photos").tap(); see(); rest(2); shot("call-8-photos")
         check("photos open on a call", library.exists)
         app.buttons.matching(NSPredicate(format: "label == 'Send'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(2); shot("call-9-photo-sent")
         check("the photo went", chips == 0, chips)

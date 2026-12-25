@@ -54,6 +54,7 @@ jobs:
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl status_bar $U override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install $U "$APP"
+          python3 check/pictures.py /tmp/pics && xcrun simctl addmedia $U /tmp/pics/*.png
           S=$([ "$WHICH" = bot ] && echo -BotScreen || echo -LuminaScreen)
           [ "$PART" = rest ] || perl -e 'alarm 240; exec @ARGV' xcrun simctl launch --console-pty $U $BUNDLE -LuminaDemo YES $S selftest -HangUpTests "$PWD/test/hang-up.json" > shots/selftest.txt || true
           grep -E "FAIL|PASS|panel" shots/selftest.txt || true
