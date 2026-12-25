@@ -1,0 +1,9 @@
+run 0 light: menu true after 10.56681501865387 s
+ok    the menu opens (0)
+ok    photos open on a call (0)
+run 1 midnight: menu true after 12.541308045387268 s
+ok    the menu opens (1)
+ok    photos open on a call (1)
+run 2 light: menu true after 9.909029960632324 s
+ok    the menu opens (2)
+ok    photos open on a call (2)
