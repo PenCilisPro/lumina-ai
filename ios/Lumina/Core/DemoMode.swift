@@ -39,8 +39,9 @@ enum DemoMode {
     static let chatID = "demo-debounce"
 
     /// Not a real token: every network call with it fails quietly.
-    static var session: AuthSession {
-        AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture,
+    static var session: AuthSession? {
+        if screen == "signin" { return nil }
+        return AuthSession(accessToken: "demo", refreshToken: "demo", expiresAt: .distantFuture,
                     email: "alex@example.com", name: "Alex")
     }
 
