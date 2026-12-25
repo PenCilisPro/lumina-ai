@@ -1,0 +1,39 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    the marker is hidden and becomes a card
+ok    nothing happens before the tap
+ok    the companion is told how
+ok    Find shows who was found
+ok    both Mais, and not Maisie
+ok    the server hears that it was tapped, and nothing that was found
+ok    nothing that was found is saved in the chat
+ok    the whole message is on the card
+ok    a text you sent is marked sent
+ok    directions with how to travel
+ok    the server hears the text was sent, without the number
+ok    Not now leaves it
+ok    and the companion knows
+ok    one person, two numbers: the mobile
+ok    a nickname
+ok    two people: you choose
+ok    a part of a name never picks by itself
+ok    accents don't matter, and no number means you pick
+ok    nobody: you pick
+ok    a number you gave is used as it is
+ok    a name with a number in it isn't a number
+ok    a Thai name
+ok    a Thai name inside another is yours to confirm
+ok    a different tone is a different name
+ok    a map link
+ok    a place can't add to the link
+ok    a Thai place
+ok    a text without words isn't one
+ok    a made-up way to travel is dropped
+ok    hidden characters in a name are shown
+ok    a text over more lines
+ok    in a file it's only text
+ok    the cards are in Thai too
+ok    and so is iOS's question
+ok    reads the iPhone's contacts
+ok    and a Thai one
+SELFTEST PASS
+com.example.luminabot: 14537

@@ -1,0 +1,42 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    newest message can be edited
+ok    newest reply can be redone
+ok    older ones can't
+ok    a reply isn't editable, your message isn't redoable
+ok    both messages of a pair can be edited
+ok    a later check-in is kept
+ok    calls are left alone
+ok    not while a command runs
+ok    the to-do it added is gone
+ok    the to-do it ticked is open again
+ok    its reaction is gone
+ok    your message stays
+ok    a to-do you finished stays
+ok    any reply of the round
+ok    the one before it stays
+ok    a short pause after a message
+ok    a second message starts it again
+ok    longer while you're typing, not for ever
+ok    words left in the box don't hold it up
+ok    unfinished waits longest
+ok    finished answers quickly
+ok    no polite endings
+ok    words and quotes are kept
+ok    the first sentence goes alone
+ok    no piece is too long, nothing is lost
+ok    each companion has its own Thai voice
+ok    asking to hang up ends the call (38 ways)
+ok    talking about it doesn't (44 ways)
+ok    the line is flat when it's quiet and full when you're loud
+ok    a picked phone voice stays picked
+ok    said aloud is remembered
+VOICES th: 1: Kanya th-TH q1
+VOICES en: 10: Daniel en-GB q1, Karen en-AU q1, Moira en-IE q1, Rishi en-IN q1, Samantha en-US q1, Tessa en-ZA q1, Fred en-US q1, Junior en-US q1, Kathy en-US q1, Ralph en-US q1
+ok    search looks in every chat
+ok    search needs every word
+ok    search in Thai
+ok    search ignores accents
+ok    blank finds nothing
+ok    excerpt shows the match
+SELFTEST PASS
+com.example.luminabot: 39422
