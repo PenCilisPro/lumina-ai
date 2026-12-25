@@ -1,0 +1,361 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testPhotos" "-only-testing:Check/Check/testCamera" "-only-testing:Check/Check/testCode" "-only-testing:Check/Check/testLooks"
+
+2026-12-25 20:05:17.133870+0000 Check-Runner[30817:83170] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 20:05:37.889.
+Test Suite 'Check.xctest' started at 2026-12-25 20:05:37.891.
+Test Suite 'Check' started at 2026-12-25 20:05:37.891.
+Test Case '-[Check.Check testCamera]' started.
+    t =     0.01s Start Test at 2026-12-25 20:05:37.897
+    t =     1.70s Set Up
+    t =     1.72s Open com.example.luminabot
+    t =     1.72s     Launch com.example.luminabot
+    t =     2.76s         Setting up automation session
+    t =    10.81s         Wait for com.example.luminabot to idle
+    t =    30.35s Tap Button (First Match)
+    t =    30.35s     Wait for com.example.luminabot to idle
+    t =    30.55s     Find the Button (First Match)
+    t =    31.38s     Check for interrupting elements affecting "plus" Button
+    t =    32.21s     Synthesize event
+    t =    32.83s     Wait for com.example.luminabot to idle
+    t =    36.91s Tap Button (First Match)
+    t =    36.91s     Wait for com.example.luminabot to idle
+    t =    36.94s     Find the Button (First Match)
+    t =    37.39s     Check for interrupting elements affecting "Camera" Button
+    t =    37.67s     Synthesize event
+    t =    38.07s     Wait for com.example.luminabot to idle
+    t =    47.93s Checking existence of `"Take photo" Button`
+CHECK ok    the camera opens in the panel
+    t =    48.14s Tap "Take photo" Button
+    t =    48.14s     Wait for com.example.luminabot to idle
+    t =    48.14s     Find the "Take photo" Button
+    t =    48.32s     Check for interrupting elements affecting "Take photo" Button
+    t =    48.55s     Synthesize event
+    t =    49.06s     Wait for com.example.luminabot to idle
+    t =    53.60s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    53.76s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK FAIL  a photo joins the message  got: 0
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:15: error: -[Check.Check testCamera] : failed - a photo joins the message
+    t =    59.69s Tap "Take photo" Button
+    t =    59.70s     Wait for com.example.luminabot to idle
+    t =    59.70s     Find the "Take photo" Button
+    t =    59.89s     Check for interrupting elements affecting "Take photo" Button
+    t =    60.03s     Synthesize event
+    t =    60.39s     Wait for com.example.luminabot to idle
+    t =    65.45s Tap "Take photo" Button
+    t =    65.46s     Wait for com.example.luminabot to idle
+    t =    65.47s     Find the "Take photo" Button
+    t =    65.57s     Check for interrupting elements affecting "Take photo" Button
+    t =    65.65s     Synthesize event
+    t =    66.11s     Wait for com.example.luminabot to idle
+    t =    88.53s Tap "Take photo" Button
+    t =    88.56s     Wait for com.example.luminabot to idle
+    t =    88.58s     Find the "Take photo" Button
+    t =    88.79s     Check for interrupting elements affecting "Take photo" Button
+    t =    88.89s     Synthesize event
+    t =    89.22s     Wait for com.example.luminabot to idle
+    t =    93.36s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =    96.09s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    up to four
+    t =    96.26s Find the "Take photo" Button
+CHECK ok    then the button rests
+    t =    97.67s Tap "Remove" Button
+    t =    97.67s     Wait for com.example.luminabot to idle
+    t =    97.69s     Find the "Remove" Button
+    t =    98.13s     Check for interrupting elements affecting "xmark.circle.fill" Button
+    t =    98.85s     Synthesize event
+    t =    99.38s     Wait for com.example.luminabot to idle
+    t =   102.63s Find the "Take photo" Button
+    t =   102.88s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+    t =   103.14s Get number of matches for: Elements matching predicate '"Remove" IN identifiers'
+CHECK ok    removing one frees it
+    t =   103.87s Tap Button (First Match)
+    t =   103.87s     Wait for com.example.luminabot to idle
+    t =   104.16s     Find the Button (First Match)
+    t =   104.33s     Check for interrupting elements affecting "plus" Button
+    t =   104.52s     Synthesize event
+    t =   104.98s     Wait for com.example.luminabot to idle
+    t =   110.86s Checking existence of `"Take photo" Button`
+CHECK ok    + closes the panel
+    t =   111.12s Tear Down
+Test Case '-[Check.Check testCamera]' failed (114.141 seconds).
+Test Case '-[Check.Check testCode]' started.
+    t =     0.00s Start Test at 2026-12-25 20:07:32.039
+    t =     0.05s Set Up
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:140: -[Check.Check testCode] : Test skipped
+    t =     0.11s Tear Down
+Test Case '-[Check.Check testCode]' skipped (9.073 seconds).
+Test Case '-[Check.Check testLooks]' started.
+    t =     0.00s Start Test at 2026-12-25 20:07:41.114
+    t =     0.04s Set Up
+    t =     0.07s Open com.example.luminabot
+    t =     0.08s     Launch com.example.luminabot
+    t =     0.08s         Terminate com.example.luminabot:31590
+    t =     7.27s         Setting up automation session
+    t =    12.43s         Wait for com.example.luminabot to idle
+    t =    26.68s Tap Button (First Match)
+    t =    26.68s     Wait for com.example.luminabot to idle
+    t =    26.73s     Find the Button (First Match)
+    t =    27.21s     Check for interrupting elements affecting "plus" Button
+    t =    27.64s     Synthesize event
+    t =    28.06s     Wait for com.example.luminabot to idle
+    t =    31.70s Tap Button (First Match)
+    t =    31.70s     Wait for com.example.luminabot to idle
+    t =    31.73s     Find the Button (First Match)
+    t =    32.00s     Check for interrupting elements affecting "Photos" Button
+    t =    32.73s     Synthesize event
+    t =    33.34s     Wait for com.example.luminabot to idle
+    t =    47.45s Tap Button (First Match)
+    t =    47.45s     Wait for com.example.luminabot to idle
+    t =    47.46s     Find the Button (First Match)
+    t =    47.52s     Check for interrupting elements affecting "plus" Button
+    t =    47.97s     Synthesize event
+    t =    48.31s     Wait for com.example.luminabot to idle
+    t =    51.59s Tap Button (First Match)
+    t =    51.59s     Wait for com.example.luminabot to idle
+    t =    51.59s     Find the Button (First Match)
+    t =    51.67s     Check for interrupting elements affecting "plus" Button
+    t =    51.75s     Synthesize event
+    t =    52.66s     Wait for com.example.luminabot to idle
+    t =    55.82s Tap Button (First Match)
+    t =    55.82s     Wait for com.example.luminabot to idle
+    t =    55.82s     Find the Button (First Match)
+    t =    55.92s     Check for interrupting elements affecting "Camera" Button
+    t =    56.18s     Synthesize event
+    t =    56.52s     Wait for com.example.luminabot to idle
+    t =    64.68s Open com.example.luminabot
+    t =    64.68s     Launch com.example.luminabot
+    t =    64.68s         Terminate com.example.luminabot:33119
+    t =    66.82s         Setting up automation session
+    t =    69.47s         Wait for com.example.luminabot to idle
+    t =    81.66s Tap Button (First Match)
+    t =    81.66s     Wait for com.example.luminabot to idle
+    t =    81.67s     Find the Button (First Match)
+    t =    81.86s     Check for interrupting elements affecting "plus" Button
+    t =    82.13s     Synthesize event
+    t =    82.47s     Wait for com.example.luminabot to idle
+    t =    86.24s Tap Button (First Match)
+    t =    86.24s     Wait for com.example.luminabot to idle
+    t =    86.25s     Find the Button (First Match)
+    t =    86.34s     Check for interrupting elements affecting "รูปภาพ" Button
+    t =    86.44s     Synthesize event
+    t =    86.83s     Wait for com.example.luminabot to idle
+    t =   100.24s Open com.example.luminabot
+    t =   100.25s     Launch com.example.luminabot
+    t =   100.25s         Terminate com.example.luminabot:33388
+    t =   102.64s         Setting up automation session
+    t =   105.09s         Wait for com.example.luminabot to idle
+    t =   117.20s Tap Button (First Match)
+    t =   117.20s     Wait for com.example.luminabot to idle
+    t =   117.21s     Find the Button (First Match)
+    t =   117.36s     Check for interrupting elements affecting "plus" Button
+    t =   117.55s     Synthesize event
+    t =   118.01s     Wait for com.example.luminabot to idle
+    t =   121.16s Tap Button (First Match)
+    t =   121.16s     Wait for com.example.luminabot to idle
+    t =   121.17s     Find the Button (First Match)
+    t =   121.31s     Check for interrupting elements affecting "Camera" Button
+    t =   121.45s     Synthesize event
+    t =   121.83s     Wait for com.example.luminabot to idle
+    t =   128.62s Open com.example.luminabot
+    t =   128.62s     Launch com.example.luminabot
+    t =   128.63s         Terminate com.example.luminabot:34221
+    t =   130.31s         Setting up automation session
+    t =   133.04s         Wait for com.example.luminabot to idle
+    t =   145.05s Tap Button (First Match)
+    t =   145.05s     Wait for com.example.luminabot to idle
+    t =   145.07s     Find the Button (First Match)
+    t =   145.57s     Check for interrupting elements affecting "plus" Button
+    t =   145.73s     Synthesize event
+    t =   146.07s     Wait for com.example.luminabot to idle
+    t =   149.20s Tap Button (First Match)
+    t =   149.20s     Wait for com.example.luminabot to idle
+    t =   149.21s     Find the Button (First Match)
+    t =   149.38s     Check for interrupting elements affecting "กล้อง" Button
+    t =   149.50s     Synthesize event
+    t =   149.87s     Wait for com.example.luminabot to idle
+    t =   172.88s Tear Down
+Test Case '-[Check.Check testLooks]' passed (174.950 seconds).
+Test Case '-[Check.Check testPhotos]' started.
+    t =     0.00s Start Test at 2026-12-25 20:10:36.065
+    t =     0.08s Set Up
+    t =     0.09s Open com.example.luminabot
+    t =     0.09s     Launch com.example.luminabot
+    t =     0.09s         Terminate com.example.luminabot:34839
+    t =     4.43s         Setting up automation session
+    t =     9.73s         Wait for com.example.luminabot to idle
+    t =    22.64s Checking existence of `TextView (First Match)`
+    t =    22.86s Find the TextField (First Match)
+    t =    22.91s Tap Button (First Match)
+    t =    22.91s     Wait for com.example.luminabot to idle
+    t =    22.94s     Find the Button (First Match)
+    t =    23.09s     Check for interrupting elements affecting "plus" Button
+    t =    23.19s     Synthesize event
+    t =    23.56s     Wait for com.example.luminabot to idle
+    t =    27.60s Tap Button (First Match)
+    t =    27.60s     Wait for com.example.luminabot to idle
+    t =    27.61s     Find the Button (First Match)
+    t =    27.93s     Check for interrupting elements affecting "Photos" Button
+    t =    28.09s     Synthesize event
+    t =    28.42s     Wait for com.example.luminabot to idle
+    t =    28.83s Waiting 15.0s for "All photos" Button to exist
+    t =    29.93s     Checking `Expect predicate `existsNoRetry == 1` for object "All photos" Button`
+    t =    29.93s         Checking existence of `"All photos" Button`
+CHECK ok    the panel opens
+    t =    39.49s Requesting snapshot of accessibility hierarchy for app with pid 36269
+    t =    42.73s Requesting snapshot of accessibility hierarchy for app with pid 36269
+    t =    47.09s Checking existence of `TextView (First Match)`
+    t =    48.32s Find the TextView (First Match)
+    t =    49.38s Find the Application 'com.example.luminabot'
+    t =    50.36s Find the "All photos" Button
+CHECK message box (63.0, 736.0, 231.0, 20.0) -> (52.0, 658.0, 298.0, 62.33333333333337), screen (0.0, 0.0, 402.0, 874.0), all photos (332.0, 808.0, 44.0, 44.0)
+CHECK FAIL  the chat stays and the message box moves up  got: (52.0, 658.0, 298.0, 62.33333333333337)
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:15: error: -[Check.Check testPhotos] : failed - the chat stays and the message box moves up
+    t =    50.53s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    52.39s Find the Image (Element at index 0)
+    t =    53.83s Find the "PXGGridLayout-Info" Image
+    t =    55.41s Find the Image (Element at index 1)
+    t =    56.96s Find the "PXGGridLayout-Info" Image
+    t =    58.49s Find the Image (Element at index 2)
+    t =    59.86s Find the "PXGGridLayout-Info" Image
+    t =    61.33s Find the Image (Element at index 3)
+    t =    62.93s Find the "PXGGridLayout-Info" Image
+    t =    64.21s Find the Image (Element at index 4)
+    t =    65.46s Find the "PXGGridLayout-Info" Image
+    t =    66.90s Find the Image (Element at index 5)
+    t =    68.27s Find the "PXGGridLayout-Info" Image
+    t =    69.61s Find the "PXGGridLayout-Info" Image
+    t =    70.94s Find the "PXGGridLayout-Info" Image
+    t =    72.47s Find the "PXGGridLayout-Info" Image
+    t =    73.79s Find the "PXGGridLayout-Info" Image
+    t =    75.16s Find the "PXGGridLayout-Info" Image
+    t =    76.66s Find the "PXGGridLayout-Info" Image
+    t =    78.10s Find the "PXGGridLayout-Info" Image
+    t =    79.47s Find the "PXGGridLayout-Info" Image
+    t =    80.89s Find the "PXGGridLayout-Info" Image
+    t =    82.33s Find the "PXGGridLayout-Info" Image
+    t =    83.63s Find the "PXGGridLayout-Info" Image
+    t =    85.45s Find the "PXGGridLayout-Info" Image
+CHECK photos found: 6 ["Photo, March 30, 2018, 7:14 PM (12.000001695421012, 548.0, 124.88888549804688, 125.0)", "Photo, August 08, 2012, 9:55 PM (138.5555572509766, 548.0, 124.8888854980469, 125.0)", "Photo, August 08, 2012, 9:29 PM (265.11111280653216, 548.0, 124.88888549804688, 125.0)", "Photo, August 08, 2012, 6:52 PM (12.000001695421012, 674.6666666666666, 124.88888549804688, 125.0)", "Photo, March 13, 2011, 12:17 AM (138.5555572509766, 674.6666666666666, 124.8888854980469, 125.0)", "Photo, October 09, 2009, 9:09 PM (265.11111280653216, 674.6666666666666, 124.88888549804688, 125.0)"]
+    t =    87.13s Tap "PXGGridLayout-Info" Image
+    t =    87.13s     Wait for com.example.luminabot to idle
+    t =    87.16s     Find the "PXGGridLayout-Info" Image
+    t =    88.97s     Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =    90.19s     Synthesize event
+    t =    90.33s         Scroll element to visible
+    t =    90.34s         Find the "PXGGridLayout-Info" Image
+    t =    92.61s         Computed hit point {-1, -1} after scrolling to visible
+    t =    92.61s         Failed: Not hittable: Image, {{12.0, 548.0}, {124.9, 125.0}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =    93.62s     Retrying `Tap "PXGGridLayout-Info" Image` (attempt #2)
+    t =    93.62s         Wait for com.example.luminabot to idle
+    t =    93.63s         Find the "PXGGridLayout-Info" Image
+    t =    94.97s         Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =    95.89s         Synthesize event
+    t =    95.98s             Scroll element to visible
+    t =    95.99s             Find the "PXGGridLayout-Info" Image
+    t =    97.53s             Computed hit point {-1, -1} after scrolling to visible
+    t =    97.53s             Failed: Not hittable: Image, {{12.0, 548.0}, {124.9, 125.0}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =    98.54s     Retrying `Tap "PXGGridLayout-Info" Image` (attempt #3)
+    t =    98.54s         Wait for com.example.luminabot to idle
+    t =    98.55s         Find the "PXGGridLayout-Info" Image
+    t =    99.93s         Check for interrupting elements affecting "PXGGridLayout-Info" Image
+    t =   100.98s         Synthesize event
+    t =   101.14s             Scroll element to visible
+    t =   101.14s             Find the "PXGGridLayout-Info" Image
+    t =   102.86s             Computed hit point {-1, -1} after scrolling to visible
+    t =   102.86s             Failed: Not hittable: Image, {{12.0, 548.0}, {124.9, 125.0}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   102.87s Requesting snapshot of accessibility hierarchy for app with pid 36269
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:61: error: -[Check.Check testPhotos] : Failed to not hittable: Image, {{12.0, 548.0}, {124.9, 125.0}}, label: 'Photo, March 30, 2018, 7:14 PM'
+    t =   105.53s Tear Down
+Test Case '-[Check.Check testPhotos]' failed (116.930 seconds).
+Test Suite 'Check' failed at 2026-12-25 20:12:32.995.
+	 Executed 4 tests, with 1 test skipped and 3 failures (0 unexpected) in 415.094 (415.103) seconds
+Test Suite 'Check.xctest' failed at 2026-12-25 20:12:32.996.
+	 Executed 4 tests, with 1 test skipped and 3 failures (0 unexpected) in 415.094 (415.106) seconds
+Test Suite 'Selected tests' failed at 2026-12-25 20:12:32.998.
+	 Executed 4 tests, with 1 test skipped and 3 failures (0 unexpected) in 415.094 (415.109) seconds
+2026-12-25 20:14:48.913 xcodebuild[27853:74762] [MT] IDETestOperationsObserverDebug: 624.000 elapsed -- Testing started completed.
+2026-12-25 20:14:48.913 xcodebuild[27853:74762] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 20:14:48.913 xcodebuild[27853:74762] [MT] IDETestOperationsObserverDebug: 624.000 sec, +624.000 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_20-04-08-+0000.xcresult
+
+** TEST EXECUTE FAILED **
+
+Testing started
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testMoves"
+
+2026-12-25 20:17:30.417588+0000 Check-Runner[46898:123560] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 20:17:39.275.
+Test Suite 'Check.xctest' started at 2026-12-25 20:17:39.276.
+Test Suite 'Check' started at 2026-12-25 20:17:39.277.
+Test Case '-[Check.Check testMoves]' started.
+    t =     0.03s Start Test at 2026-12-25 20:17:39.309
+    t =     0.07s Set Up
+    t =     0.09s Open com.example.luminabot
+    t =     0.09s     Launch com.example.luminabot
+    t =     0.10s         Terminate com.example.luminabot:36269
+    t =     3.85s         Setting up automation session
+    t =    10.25s         Wait for com.example.luminabot to idle
+    t =    32.91s Tap Button (First Match)
+    t =    32.91s     Wait for com.example.luminabot to idle
+    t =    32.92s     Find the Button (First Match)
+    t =    33.27s     Check for interrupting elements affecting "plus" Button
+    t =    33.79s     Synthesize event
+    t =    34.30s     Wait for com.example.luminabot to idle
+    t =    37.62s Tap Button (First Match)
+    t =    37.62s     Wait for com.example.luminabot to idle
+    t =    37.64s     Find the Button (First Match)
+    t =    37.77s     Check for interrupting elements affecting "Photos" Button
+    t =    37.90s     Synthesize event
+    t =    38.22s     Wait for com.example.luminabot to idle
+    t =    46.87s Checking existence of `TextView (First Match)`
+    t =    47.01s Tap TextField (First Match)
+    t =    47.01s     Wait for com.example.luminabot to idle
+    t =    47.02s     Find the TextField (First Match)
+    t =    47.20s     Check for interrupting elements affecting "Message Lumi" TextField
+    t =    47.77s     Synthesize event
+    t =    48.21s     Wait for com.example.luminabot to idle
+    t =    59.72s Tap Button (First Match)
+    t =    59.73s     Wait for com.example.luminabot to idle
+    t =    60.87s     Find the Button (First Match)
+    t =    62.33s     Check for interrupting elements affecting "plus" Button
+    t =    62.76s     Synthesize event
+    t =    63.16s     Wait for com.example.luminabot to idle
+    t =    67.28s Tap Button (First Match)
+    t =    67.28s     Wait for com.example.luminabot to idle
+    t =    67.31s     Find the Button (First Match)
+    t =    67.45s     Check for interrupting elements affecting "Photos" Button
+    t =    67.71s     Synthesize event
+    t =    68.11s     Wait for com.example.luminabot to idle
+    t =    74.30s Tap Application 'com.example.luminabot'[0.50, 0.30]
+    t =    74.30s     Wait for com.example.luminabot to idle
+    t =    74.31s     Find the Application 'com.example.luminabot'
+    t =    77.72s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =    79.02s     Synthesize event
+    t =    79.05s         Find the Application 'com.example.luminabot'
+    t =    80.11s         Find the Application 'com.example.luminabot'
+    t =    81.50s         Find the Application 'com.example.luminabot'
+    t =    82.76s     Wait for com.example.luminabot to idle
+    t =    86.97s Tear Down
+Test Case '-[Check.Check testMoves]' passed (98.127 seconds).
+Test Suite 'Check' passed at 2026-12-25 20:19:17.436.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.127 (98.159) seconds
+Test Suite 'Check.xctest' passed at 2026-12-25 20:19:17.441.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.127 (98.165) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 20:19:17.443.
+	 Executed 1 test, with 0 failures (0 unexpected) in 98.127 (98.168) seconds
+2026-12-25 20:19:19.721 xcodebuild[44468:117795] [MT] IDETestOperationsObserverDebug: 158.660 elapsed -- Testing started completed.
+2026-12-25 20:19:19.721 xcodebuild[44468:117795] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 20:19:19.721 xcodebuild[44468:117795] [MT] IDETestOperationsObserverDebug: 158.660 sec, +158.660 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_20-16-18-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

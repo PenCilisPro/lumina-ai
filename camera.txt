@@ -1,0 +1,6 @@
+ok    the camera opens in the panel
+FAIL  a photo joins the message  got: 0
+ok    up to four
+ok    then the button rests
+ok    removing one frees it
+ok    + closes the panel
