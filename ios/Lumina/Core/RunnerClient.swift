@@ -245,14 +245,28 @@ struct RunnerCall {
     /// "bash: npm test", "read_file: src/app.js"
     var label: String {
         if name == "computer" {
-            let a = (args["action"] as? String) ?? "screenshot"
-            let at = (args["x"] as? Int).flatMap { x in (args["y"] as? Int).map { " \(x),\($0)" } } ?? ""
-            let t = (args["text"] as? String).map { " “\($0.prefix(40))”" } ?? (args["keys"] as? String).map { " \($0)" } ?? ""
-            return "screen: \(a)\(at)\(t)"
+            let action: String = (args["action"] as? String) ?? "screenshot"
+            var at: String = ""
+            if let x = args["x"] as? Int, let y = args["y"] as? Int { at = " \(x),\(y)" }
+            var typed: String = ""
+            if let text = args["text"] as? String {
+                typed = " “\(text.prefix(40))”"
+            } else if let keys = args["keys"] as? String {
+                typed = " \(keys)"
+            }
+            return "screen: \(action)\(at)\(typed)"
         }
-        let key = name == "bash" ? "command" : name == "web_fetch" ? "url" : name == "glob" || name == "grep" ? "pattern" : "path"
-        let v = (args[key] as? String) ?? ""
-        return v.isEmpty ? name : "\(name): \(v.count > 80 ? String(v.prefix(80)) + "…" : v)"
+        let key: String
+        switch name {
+        case "bash": key = "command"
+        case "web_fetch": key = "url"
+        case "glob", "grep": key = "pattern"
+        default: key = "path"
+        }
+        let v: String = (args[key] as? String) ?? ""
+        if v.isEmpty { return name }
+        let shown: String = v.count > 80 ? String(v.prefix(80)) + "…" : v
+        return "\(name): \(shown)"
     }
 }
 
