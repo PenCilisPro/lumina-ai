@@ -1,0 +1,22 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    no computer: it's told how to connect one
+ok    only a computer that's on and new enough counts
+ok    the marker is hidden and becomes a job
+ok    the companion is told about the folder
+ok    it starts by itself and is sent as a bot's job that asks
+ok    the question is there, with each step once
+ok    characters that turn a name around are shown
+ok    a tap as the question appears doesn't count
+ok    one answer is sent, and “every” never covers a delete
+ok    the last words are the result
+ok    it survives saving
+ok    the companion reads the report
+ok    a follow-up goes on from the last job
+ok    Stop is sent
+ok    a job after a web page waits for Start
+ok    the computer went off: no folder to start in
+ok    says which page it's reading
+ok    and names it afterwards
+ok    a page that didn't open says so
+SELFTEST PASS
+com.example.luminabot: 32766
