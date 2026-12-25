@@ -60,3 +60,30 @@ test("signing in speaks every language: each of its words is a key with a Thai t
   assert.ok(words.size > 25, String(words.size));
   words.forEach((w) => assert.ok(dict[w], "no Thai for: " + w));
 });
+
+test("the front page's quiz and flashcards read as the app would read them, in both languages", function () {
+  const window = { LM: {} };
+  vm.runInNewContext(read("js/study.js"), { window: window, LM: window.LM });
+  ["landing.html", "th.html"].forEach(function (page) {
+    const got = Array.from(read(page).matchAll(/data-study-src="(\w+)">\s*<template>([\s\S]*?)<\/template>/g));
+    assert.deepEqual(got.map((m) => m[1]), ["quiz", "cards"], page);
+    got.forEach(function (m) {
+      const items = window.LM.study._read(m[1], m[2]);
+      assert.equal(items.items.length, 3, page + " " + m[1]);
+      assert.equal(items.rest.trim(), "", page + " " + m[1]);
+    });
+  });
+});
+
+test("the Thai front page has every word the quiz and flashcards say, the same as the app's", function () {
+  let dict = {};
+  vm.runInNewContext(read("js/i18n/th.js"), { LM: { i18n: { register: (l, d) => { dict = d; } } } });
+  const words = JSON.parse(read("th.html").match(/words: (\{.*?\}),\n/)[1]);
+  Object.keys(words).forEach((k) => assert.equal(words[k], dict[k], k));
+  ["Quiz", "Next question", "See your score", "Correct", "Not quite", "Show answer", "Again", "Got it", "Start over", "Show all"].forEach((k) => assert.ok(words[k], k));
+});
+
+test("the scrolling part and its still version switch on the same test", function () {
+  const live = read("js/landing.js").match(/LIVE = matchMedia\("([^"]+)"\)/)[1];
+  assert.ok(read("css/landing.css").includes("@media " + live + " {"));
+});
