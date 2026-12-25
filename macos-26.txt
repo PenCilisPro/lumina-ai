@@ -1,0 +1,1581 @@
+HEAR auth 3
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+HEAR auth now 3 (3 is allowed)
+HEAR en-US available true onDevice true
+2026-12-25 11:59:05.241 LuminaBot[13230:42161] No Assistant asset for language th-TH
+HEAR th-TH available true onDevice false
+CLIP acc-mali-cook.wav cold:th-TH+en-US:th-TH 5.8s
+   1.37 en-US go1 part c=-  | What
+   1.47 en-US go1 part c=-  | What should
+   1.57 en-US go1 part c=-  | What should I
+   1.67 en-US go1 part c=-  | What should I?
+   1.76 en-US go1 part c=-  | What should I call
+   2.07 en-US go1 part c=-  | What should I call him
+   2.56 en-US go1 part c=-  | What should I call him?
+   2.66 en-US go1 part c=-  | What should I call him tonight?
+   3.54 en-US go1 part c=-  | What should I call him tonight?
+   3.64 en-US go1 part c=-  | What should I call him tonight?
+   5.40 en-US go1 part c=-  | What should I call him tonight with
+   5.83 en-US go1 part c=-  | What should I call him tonight with a
+   6.00 en-US go1 part c=-  | What should I call him tonight with a and
+   6.10 en-US go1 part c=-  | What should I call him tonight with egg and
+   6.51 en-US go1 part c=-  | What should I call him tonight with a lie
+   6.61 en-US go1 part c=-  | What should I call him tonight with a lie?
+   7.20 en-US go1 part c=-  | What should I call him tonight with a lie?
+   7.31 en-US go1 part c=-  | What should I call him tonight with a lie?
+   8.51 END rescued=false voice=2.6 quiet=3.0
+   8.62 en-US go1 part c=-  | What should I call him tonight with a lie?
+   8.64 en-US go1 FINAL c=0.40  | What should I call him tonight with a lie?
+   8.72 DONE true
+  HEARD en-US c=0.40 done=true | What should I call him tonight with a lie?
+  BEST(th-TH) en-US | What should I call him tonight with a lie?
+CLIP acc-mali-dictation.wav cold:th-TH+en-US:th-TH 19.5s
+   1.08 en-US go1 part c=-  | I
+   1.37 en-US go1 part c=-  | I am
+   1.56 en-US go1 part c=-  | I am writing
+   2.07 en-US go1 part c=-  | I am writing a
+   2.16 en-US go1 part c=-  | I am writing a message
+   2.57 en-US go1 part c=-  | I am writing a message to
+   2.77 en-US go1 part c=-  | I am writing a message to my
+HEAR waited 15 s for permission
+   3.34 en-US go1 part c=-  | I am writing a message to my teacher
+   3.78 en-US go1 part c=-  | I am writing a message to my teacher about
+   4.18 en-US go1 part c=-  | I am writing a message to my teacher about the
+   4.69 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.68 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.78 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   6.91 en-US go1 part c=-  | I am writing a message to my teacher about the homework I
+   7.10 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could
+   7.41 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not
+   7.66 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not finish
+   8.14 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it
+   8.62 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but
+   9.17 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but I
+   9.27 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was
+   9.37 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick
+   9.48 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on
+   9.57 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday
+   9.77 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday.
+  10.92 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  11.02 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  12.88 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday how about
+  13.08 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday. How about I
+  13.43 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will
+  13.59 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send
+  13.69 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send.
+  13.78 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it
+  14.27 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow
+  14.77 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning
+  15.26 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before
+  15.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before.
+  17.05 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  17.15 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  18.22 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he
+  18.37 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he.
+  18.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died
+  19.11 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK
+  19.40 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK with
+  19.59 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.38 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.48 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.11 END rescued=false voice=11.0 quiet=2.9
+  22.25 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.30 en-US go1 FINAL c=0.60  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.32 DONE true
+  HEARD en-US c=0.60 done=true | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(th-TH) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+CLIP acc-mali-exam.wav cold:th-TH+en-US:th-TH 5.0s
+   1.06 en-US go1 part c=-  | How
+   1.36 en-US go1 part c=-  | How do
+   1.76 en-US go1 part c=-  | How do I
+   2.28 en-US go1 part c=-  | How do I pan
+   2.61 en-US go1 part c=-  | How do I thank you
+   3.19 en-US go1 part c=-  | How do I thank you your legs
+   3.29 en-US go1 part c=-  | How do I thank you lo legs
+   3.33 en-US go1 part c=-  | How do I thank you the slope
+   3.42 en-US go1 part c=-  | How do I pan the slope
+   3.46 en-US go1 part c=-  | How do I pan the slope up
+   3.53 en-US go1 part c=-  | How do I pan the slope up a
+   3.81 en-US go1 part c=-  | How do I pan the slope up a line
+   4.03 en-US go1 part c=-  | How do I pan the slope up a line for
+   4.12 en-US go1 part c=-  | How do I pan the slope up a line for my
+   4.27 en-US go1 part c=-  | How do I pan the slope up a line for my math
+   4.99 en-US go1 part c=-  | How do I pan the slope up a line for my math because
+   5.22 en-US go1 part c=-  | How do I pan the slope up a line for my math because I
+   5.32 en-US go1 part c=-  | How do I pan the slope up a line for my math because I am
+   6.60 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   6.69 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.60 END rescued=false voice=3.8 quiet=3.0
+   7.71 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.72 en-US go1 FINAL c=0.58  | How do I pan the slope up a life for my math because I am
+   7.81 DONE true
+  HEARD en-US c=0.58 done=true | How do I pan the slope up a life for my math because I am
+  BEST(th-TH) en-US | How do I pan the slope up a life for my math because I am
+CLIP acc-mali-hang.wav cold:th-TH+en-US:th-TH 1.3s
+   1.36 en-US go1 part c=-  | Hang
+   1.56 en-US go1 part c=-  | Hang up
+   2.57 en-US go1 part c=-  | Hang up
+   2.67 en-US go1 part c=-  | Hang up
+   3.90 END rescued=false voice=0.6 quiet=3.0
+   3.98 en-US go1 part c=-  | Hang up
+   3.99 en-US go1 FINAL c=0.98  | Hang up
+   4.01 DONE true
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+CLIP acc-mali-hang2.wav cold:th-TH+en-US:th-TH 2.6s
+   1.08 en-US go1 part c=-  | Rome
+   1.59 en-US go1 part c=-  | Romeo and
+   1.78 en-US go1 part c=-  | Romeo and you
+   1.88 en-US go1 part c=-  | Romeo can you
+   2.08 en-US go1 part c=-  | Romeo, can you hang
+   2.18 en-US go1 part c=-  | Romeo, can you hang up
+   2.27 en-US go1 part c=-  | Romeo, can you hang up for
+   2.56 en-US go1 part c=-  | Romeo, can you hang up for me
+   2.76 en-US go1 part c=-  | Romeo, can you hang up for me?
+   2.86 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.78 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.88 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.31 END rescued=false voice=1.9 quiet=3.1
+   5.38 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.39 en-US go1 FINAL c=0.80  | Romeo, can you hang up for me, please?
+   5.41 DONE true
+  HEARD en-US c=0.80 done=true | Romeo, can you hang up for me, please?
+  BEST(th-TH) en-US | Romeo, can you hang up for me, please?
+CLIP acc-mali-remind.wav cold:th-TH+en-US:th-TH 3.7s
+   1.07 en-US go1 part c=-  | Can
+   1.37 en-US go1 part c=-  | Can you
+   1.77 en-US go1 part c=-  | Can you remind
+   1.87 en-US go1 part c=-  | Can you remind me
+   2.06 en-US go1 part c=-  | Can you remind me to
+   2.28 en-US go1 part c=-  | Can you remind me to call
+   2.57 en-US go1 part c=-  | Can you remind me to call my
+   2.67 en-US go1 part c=-  | Can you remind me to call my mom
+   3.27 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.78 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and
+   3.98 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see
+   4.08 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.00 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.10 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.30 END rescued=false voice=2.8 quiet=3.0
+   6.38 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.39 en-US go1 FINAL c=0.71  | Can you remind me to call my mom tomorrow and see?
+   6.41 DONE true
+  HEARD en-US c=0.71 done=true | Can you remind me to call my mom tomorrow and see?
+  BEST(th-TH) en-US | Can you remind me to call my mom tomorrow and see?
+CLIP acc-mali-weekend.wav cold:th-TH+en-US:th-TH 8.0s
+   1.06 en-US go1 part c=-  | I
+   1.36 en-US go1 part c=-  | I was
+   1.56 en-US go1 part c=-  | I was thinking
+   2.06 en-US go1 part c=-  | I was thinking about
+   2.56 en-US go1 part c=-  | I was thinking about the
+   3.27 en-US go1 part c=-  | I was thinking about the weekend
+   4.17 en-US go1 part c=-  | I was thinking about the weekend
+   4.27 en-US go1 part c=-  | I was thinking about the weekend
+   7.07 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.37 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.57 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.77 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.87 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   8.09 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.31 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.32 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.42 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.71 END rescued=false voice=3.9 quiet=3.1
+  10.79 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.81 en-US go1 FINAL c=0.70  | I was thinking about the weekend maybe we could go to the bed
+  10.81 DONE true
+  HEARD en-US c=0.70 done=true | I was thinking about the weekend maybe we could go to the bed
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the bed
+CLIP acc-mali-yes.wav cold:th-TH+en-US:th-TH 1.1s
+   1.37 en-US go1 part c=-  | Yeah
+   1.59 en-US go1 part c=-  | Yeah, that
+   2.29 en-US go1 part c=-  | Yeah
+   2.39 en-US go1 part c=-  | Yeah
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.80 en-US go1 part c=-  | Yeah
+   3.81 en-US go1 FINAL c=0.76  | Yeah
+   3.81 DONE true
+  HEARD en-US c=0.76 done=true | Yeah
+  BEST(th-TH) en-US | Yeah
+CLIP acc-nont-cook.wav cold:th-TH+en-US:th-TH 5.6s
+   1.09 en-US go1 part c=-  | What
+   1.45 en-US go1 part c=-  | What should I
+   1.57 en-US go1 part c=-  | What should I?
+   2.21 en-US go1 part c=-  | What should I call?
+   2.30 en-US go1 part c=-  | What should I call?
+   3.33 en-US go1 part c=-  | What should I call Bill?
+   3.44 en-US go1 part c=-  | What should I call Bill?
+   5.20 en-US go1 part c=-  | What should I call with
+   5.78 en-US go1 part c=-  | What should I call with with egg and
+   5.88 en-US go1 part c=-  | What should I call Bill with egg and
+   7.06 en-US go1 part c=-  | What should I call with egg and rice?
+   7.16 en-US go1 part c=-  | What should I call with egg and rice?
+   8.20 END rescued=false voice=2.3 quiet=3.0
+   8.31 en-US go1 part c=-  | What should I call with egg and rice?
+   8.32 en-US go1 FINAL c=0.04  | What should I call with egg and rice?
+   8.41 DONE true
+  HEARD en-US c=0.04 done=true | What should I call with egg and rice?
+  BEST(th-TH) en-US | What should I call with egg and rice?
+CLIP acc-nont-exam.wav cold:th-TH+en-US:th-TH 4.8s
+   1.07 en-US go1 part c=-  | How
+   1.36 en-US go1 part c=-  | How do
+   1.56 en-US go1 part c=-  | How do I
+   2.27 en-US go1 part c=-  | How do I pan
+   2.59 en-US go1 part c=-  | How do I pan a
+   2.99 en-US go1 part c=-  | How do I pan a diesel
+   3.30 en-US go1 part c=-  | How do I pan a diesel up
+   3.53 en-US go1 part c=-  | How do I pan a diesel up a
+   3.63 en-US go1 part c=-  | How do I pan a diesel up a life
+   3.88 en-US go1 part c=-  | How do I pan a diesel up a life on
+   4.00 en-US go1 part c=-  | How do I pan a diesel up a life on my
+   4.22 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac
+   4.96 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac?
+   5.18 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam
+   5.28 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam
+   5.37 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam?
+   6.25 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   6.34 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.51 END rescued=false voice=3.6 quiet=3.0
+   7.59 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.61 en-US go1 FINAL c=0.49  | How do I pan a diesel up a life on my Mac exam?
+   7.72 DONE true
+  HEARD en-US c=0.49 done=true | How do I pan a diesel up a life on my Mac exam?
+  BEST(th-TH) en-US | How do I pan a diesel up a life on my Mac exam?
+CLIP acc-nont-hang.wav cold:th-TH+en-US:th-TH 1.3s
+   1.43 en-US go1 part c=-  | Hang
+   1.61 en-US go1 part c=-  | Hang up
+   2.57 en-US go1 part c=-  | Hang up
+   2.67 en-US go1 part c=-  | Hang up
+   4.00 END rescued=false voice=0.6 quiet=3.1
+   4.08 en-US go1 part c=-  | Hang up
+   4.09 en-US go1 FINAL c=0.70  | Hang up
+   4.11 DONE true
+  HEARD en-US c=0.70 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+CLIP acc-nont-hang2.wav cold:th-TH+en-US:th-TH 2.6s
+   1.11 en-US go1 part c=-  | Show
+   1.40 en-US go1 part c=-  | Show me
+   1.88 en-US go1 part c=-  | Show me can you
+   1.98 en-US go1 part c=-  | Show me can you hang
+   2.08 en-US go1 part c=-  | Show me can you hang up
+   2.26 en-US go1 part c=-  | Show me can you hang up for
+   2.57 en-US go1 part c=-  | Show me can you hang up for me
+   2.77 en-US go1 part c=-  | Show me can you hang up for me, please
+   2.87 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.83 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.92 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.30 END rescued=false voice=1.8 quiet=3.1
+   5.40 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.42 en-US go1 FINAL c=0.73  | Show me can you hang up for me, please?
+   5.51 DONE true
+  HEARD en-US c=0.73 done=true | Show me can you hang up for me, please?
+  BEST(th-TH) en-US | Show me can you hang up for me, please?
+CLIP acc-nont-remind.wav cold:th-TH+en-US:th-TH 3.8s
+   1.06 en-US go1 part c=-  | Can
+   1.36 en-US go1 part c=-  | Can you
+   1.76 en-US go1 part c=-  | Can you remind
+   1.86 en-US go1 part c=-  | Can you remind me
+   2.06 en-US go1 part c=-  | Can you remind me to
+   2.27 en-US go1 part c=-  | Can you remind me to call
+   2.57 en-US go1 part c=-  | Can you remind me to call my
+   2.67 en-US go1 part c=-  | Can you remind me to call my mom
+   2.77 en-US go1 part c=-  | Can you remind me to call my mom?
+   2.86 en-US go1 part c=-  | Can you remind me to call my mum
+   3.49 en-US go1 part c=-  | Can you remind me to call my mum tomorrow
+   3.98 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at
+   4.08 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at?
+   4.18 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid
+   4.28 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.19 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.30 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.50 END rescued=false voice=2.9 quiet=3.1
+   6.58 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.59 en-US go1 FINAL c=0.69  | Can you remind me to call my mum tomorrow acid?
+   6.61 DONE true
+  HEARD en-US c=0.69 done=true | Can you remind me to call my mum tomorrow acid?
+  BEST(th-TH) en-US | Can you remind me to call my mum tomorrow acid?
+CLIP acc-nont-weekend.wav cold:th-TH+en-US:th-TH 7.8s
+   1.07 en-US go1 part c=-  | I
+   1.37 en-US go1 part c=-  | I was
+   1.56 en-US go1 part c=-  | I was thinking
+   2.06 en-US go1 part c=-  | I was thinking about
+   2.57 en-US go1 part c=-  | I was thinking about it
+   2.97 en-US go1 part c=-  | I was thinking about it weekend
+   3.07 en-US go1 part c=-  | I was thinking about the weekend
+   4.00 en-US go1 part c=-  | I was thinking about the weekend
+   4.09 en-US go1 part c=-  | I was thinking about the weekend
+   6.57 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.09 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.18 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.37 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.59 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   7.79 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.13 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.04 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.13 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.41 END rescued=false voice=3.4 quiet=3.1
+  10.49 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.50 en-US go1 FINAL c=0.71  | I was thinking about the weekend maybe we could go to the beer
+  10.52 DONE true
+  HEARD en-US c=0.71 done=true | I was thinking about the weekend maybe we could go to the beer
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the beer
+CLIP acc-nont-yes.wav cold:th-TH+en-US:th-TH 1.0s
+   1.37 en-US go1 part c=-  | Yeah
+   2.28 en-US go1 part c=-  | Yeah
+   2.38 en-US go1 part c=-  | Yeah
+   3.60 END rescued=false voice=0.3 quiet=3.0
+   3.68 en-US go1 part c=-  | Yeah
+   3.69 en-US go1 FINAL c=0.91  | Yeah
+   3.71 DONE true
+  HEARD en-US c=0.91 done=true | Yeah
+  BEST(th-TH) en-US | Yeah
+CLIP en-af_heart-cook.wav cold:th-TH+en-US:th-TH 5.1s
+   1.06 en-US go1 part c=-  | What
+   1.37 en-US go1 part c=-  | What should
+   1.47 en-US go1 part c=-  | What should I
+   1.56 en-US go1 part c=-  | What should I cook
+   1.77 en-US go1 part c=-  | What should I cook tonight
+   2.06 en-US go1 part c=-  | What should I cook tonight?
+   2.78 en-US go1 part c=-  | What should I cook tonight?
+   2.88 en-US go1 part c=-  | What should I cook tonight?
+   4.66 en-US go1 part c=-  | What should I cook tonight with
+   4.96 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.17 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.36 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.47 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.39 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.49 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.70 END rescued=false voice=2.3 quiet=2.8
+   7.80 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.84 en-US go1 FINAL c=0.95  | What should I cook tonight with eggs and rice?
+   7.92 DONE true
+  HEARD en-US c=0.95 done=true | What should I cook tonight with eggs and rice?
+  BEST(th-TH) en-US | What should I cook tonight with eggs and rice?
+CLIP en-af_heart-dictation.wav cold:th-TH+en-US:th-TH 16.0s
+   1.08 en-US go1 part c=-  | I
+   1.58 en-US go1 part c=-  | I am
+   1.67 en-US go1 part c=-  | I a.m.
+   2.07 en-US go1 part c=-  | I a.m. writing
+   2.27 en-US go1 part c=-  | I a.m. writing a
+   2.37 en-US go1 part c=-  | I a.m. writing a message
+   2.57 en-US go1 part c=-  | I a.m. writing a message to
+   2.76 en-US go1 part c=-  | I a.m. writing a message to my
+   2.96 en-US go1 part c=-  | I a.m. writing a message to my teacher
+   3.48 en-US go1 part c=-  | I a.m. writing a message to my teacher about
+   3.58 en-US go1 part c=-  | I a.m. writing a message to my teacher about the
+   3.77 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.69 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.79 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   5.87 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I
+   6.18 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot
+   6.37 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot finish
+   6.58 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it
+   6.87 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because
+   7.07 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I
+   7.37 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was
+   7.57 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick
+   7.77 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on
+   7.87 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday
+   8.06 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.01 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.11 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+  10.67 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but
+  10.97 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I
+  11.17 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will
+  11.27 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send
+  11.36 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it
+  11.67 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow
+  12.17 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning
+  12.37 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before
+  12.87 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class
+  13.07 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.13 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.23 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  15.27 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is
+  15.48 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is that
+  15.77 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK
+  15.96 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK with
+  16.07 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you
+  16.17 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.35 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.69 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.71 en-US go1 FINAL c=0.94  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.71 DONE true
+  HEARD en-US c=0.94 done=true | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(th-TH) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav cold:th-TH+en-US:th-TH 3.5s
+   1.06 en-US go1 part c=-  | How
+   1.16 en-US go1 part c=-  | How do
+   1.36 en-US go1 part c=-  | How do I
+   1.77 en-US go1 part c=-  | How do I Calculo
+   1.87 en-US go1 part c=-  | How do I calculate
+   2.06 en-US go1 part c=-  | How do I calculate the
+   2.27 en-US go1 part c=-  | How do I calculate the lo
+   2.37 en-US go1 part c=-  | How do I calculate the slope of
+   2.56 en-US go1 part c=-  | How do I calculate the slope of a
+   2.77 en-US go1 part c=-  | How do I calculate the slope of a line
+   2.98 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.26 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.46 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   3.76 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam
+   3.86 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   4.98 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.09 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.20 END rescued=false voice=2.8 quiet=2.9
+   6.28 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.30 en-US go1 FINAL c=0.96  | How do I calculate the slope of a line for my math exam?
+   6.31 DONE true
+  HEARD en-US c=0.96 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(th-TH) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-af_heart-hang.wav cold:th-TH+en-US:th-TH 1.1s
+   1.06 en-US go1 part c=-  | Hang
+   1.37 en-US go1 part c=-  | Hang up
+   2.27 en-US go1 part c=-  | Hang up
+   2.37 en-US go1 part c=-  | Hang up
+   3.81 END rescued=false voice=0.6 quiet=2.9
+   3.89 en-US go1 part c=-  | Hang up
+   3.90 en-US go1 FINAL c=0.99  | Hang up
+   3.91 DONE true
+  HEARD en-US c=0.99 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+CLIP en-af_heart-hang2.wav cold:th-TH+en-US:th-TH 2.3s
+   1.07 en-US go1 part c=-  | Lu
+   1.17 en-US go1 part c=-  | Luo
+   1.38 en-US go1 part c=-  | Lumi
+   1.56 en-US go1 part c=-  | Lumi can
+   1.66 en-US go1 part c=-  | Lumi, can you
+   1.76 en-US go1 part c=-  | Lumi, can you hang
+   1.86 en-US go1 part c=-  | Lumi, can you hang up
+   2.06 en-US go1 part c=-  | Lumi, can you hang up for
+   2.16 en-US go1 part c=-  | Lumi, can you hang up for me
+   2.27 en-US go1 part c=-  | Lumi, can you hang up for me please
+   2.57 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.47 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.57 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   4.91 END rescued=false voice=1.8 quiet=2.8
+   4.98 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   4.99 en-US go1 FINAL c=0.97  | Lumi, can you hang up for me please?
+   5.01 DONE true
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  BEST(th-TH) en-US | Lumi, can you hang up for me please?
+CLIP en-af_heart-remind.wav cold:th-TH+en-US:th-TH 3.1s
+   0.86 en-US go1 part c=-  | Can
+   1.06 en-US go1 part c=-  | Can you
+   1.56 en-US go1 part c=-  | Can you remind
+   1.66 en-US go1 part c=-  | Can you remind me
+   1.77 en-US go1 part c=-  | Can you remind me to
+   2.06 en-US go1 part c=-  | Can you remind me to call
+   2.27 en-US go1 part c=-  | Can you remind me to call my
+   2.37 en-US go1 part c=-  | Can you remind me to call my mom
+   2.76 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   2.96 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at
+   3.27 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six
+   3.37 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.19 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.29 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.71 END rescued=false voice=2.4 quiet=2.9
+   5.78 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.79 en-US go1 FINAL c=1.00  | Can you remind me to call my mom tomorrow at six?
+   5.81 DONE true
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(th-TH) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-af_heart-weekend.wav cold:th-TH+en-US:th-TH 6.7s
+   1.06 en-US go1 part c=-  | I
+   1.16 en-US go1 part c=-  | I was
+   1.36 en-US go1 part c=-  | I was thinking
+   1.56 en-US go1 part c=-  | I was thinking about
+   1.77 en-US go1 part c=-  | I was thinking about the
+   2.07 en-US go1 part c=-  | I was thinking about the weekend
+   2.98 en-US go1 part c=-  | I was thinking about the weekend
+   3.07 en-US go1 part c=-  | I was thinking about the weekend
+   5.87 en-US go1 part c=-  | I was thinking about the weekend maybe
+   6.17 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   6.27 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   6.37 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   6.47 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   6.57 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   6.88 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.78 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.88 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.31 END rescued=false voice=2.9 quiet=2.9
+   9.38 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.40 en-US go1 FINAL c=0.99  | I was thinking about the weekend maybe we could go to the beach
+   9.41 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-yes.wav cold:th-TH+en-US:th-TH 1.0s
+   1.07 en-US go1 part c=-  | Yes
+   2.07 en-US go1 part c=-  | Yes
+   2.17 en-US go1 part c=-  | Yes
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   3.78 en-US go1 part c=-  | Yes
+   3.78 en-US go1 FINAL c=0.99  | Yes
+   3.80 DONE true
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(th-TH) en-US | Yes
+CLIP en-am_michael-cook.wav cold:th-TH+en-US:th-TH 5.3s
+   1.06 en-US go1 part c=-  | What
+   1.37 en-US go1 part c=-  | What should
+   1.46 en-US go1 part c=-  | What should I
+   1.56 en-US go1 part c=-  | What should I cook
+   1.76 en-US go1 part c=-  | What should I cook tonight
+   2.07 en-US go1 part c=-  | What should I cook tonight?
+   2.97 en-US go1 part c=-  | What should I cook tonight?
+   3.07 en-US go1 part c=-  | What should I cook tonight?
+   4.67 en-US go1 part c=-  | What should I cook tonight with
+   4.97 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.37 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.47 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.67 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.59 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.68 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.91 END rescued=false voice=2.5 quiet=2.8
+   7.99 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   8.00 en-US go1 FINAL c=0.99  | What should I cook tonight with eggs and rice?
+   8.01 DONE true
+  HEARD en-US c=0.99 done=true | What should I cook tonight with eggs and rice?
+  BEST(th-TH) en-US | What should I cook tonight with eggs and rice?
+CLIP en-am_michael-exam.wav cold:th-TH+en-US:th-TH 3.8s
+   1.06 en-US go1 part c=-  | How
+   1.16 en-US go1 part c=-  | How do
+   1.37 en-US go1 part c=-  | How do I
+   1.77 en-US go1 part c=-  | How do I Calculo
+   2.06 en-US go1 part c=-  | How do I calculate
+   2.27 en-US go1 part c=-  | How do I calculate the
+   2.57 en-US go1 part c=-  | How do I calculate the lo
+   2.67 en-US go1 part c=-  | How do I calculate the slope
+   2.76 en-US go1 part c=-  | How do I calculate the slope of
+   2.96 en-US go1 part c=-  | How do I calculate the slope of a
+   3.07 en-US go1 part c=-  | How do I calculate the slope of a line
+   3.27 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.47 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.76 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   4.17 en-US go1 part c=-  | How do I calculate the slope of a line for my math?
+   4.27 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.22 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.31 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.51 END rescued=false voice=3.0 quiet=3.0
+   6.59 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.60 en-US go1 FINAL c=0.99  | How do I calculate the slope of a line for my math exam?
+   6.61 DONE true
+  HEARD en-US c=0.99 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(th-TH) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-am_michael-hang.wav cold:th-TH+en-US:th-TH 1.2s
+   1.06 en-US go1 part c=-  | Hang
+   1.57 en-US go1 part c=-  | Hang up
+   2.57 en-US go1 part c=-  | Hang up
+   2.67 en-US go1 part c=-  | Hang up
+   3.91 END rescued=false voice=0.6 quiet=3.0
+   3.99 en-US go1 part c=-  | Hang up
+   4.01 en-US go1 FINAL c=0.98  | Hang up
+   4.01 DONE true
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(th-TH) en-US | Hang up
+CLIP en-am_michael-hang2.wav cold:th-TH+en-US:th-TH 2.5s
+   4.08 en-US go3 part c=- kLSRErrorDomain 300 | 
+   4.21 en-US go5 part c=- kLSRErrorDomain 300 | 
+   4.47 en-US go7 part c=- kLSRErrorDomain 300 | 
+   4.87 en-US go9 part c=- kLSRErrorDomain 300 | 
+   5.21 END rescued=true voice=2.0 quiet=2.9
+   5.21 DONE true
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) - | 
+CLIP en-am_michael-remind.wav cold:th-TH+en-US:th-TH 3.3s
+   4.81 en-US go3 part c=- kLSRErrorDomain 300 | 
+   4.94 en-US go5 part c=- kLSRErrorDomain 300 | 
+   5.20 en-US go7 part c=- kLSRErrorDomain 300 | 
+   5.58 en-US go9 part c=- kLSRErrorDomain 300 | 
+   6.00 END rescued=true voice=2.7 quiet=2.9
+   6.00 DONE true
+  HEARD en-US c=- done=true | 
+  BEST(th-TH) - | 
+CLIP en-am_michael-weekend.wav cold:th-TH+en-US:th-TH 7.0s
+   3.30 en-US go1 part c=- kAFAssistantErrorDomain 216 | 
+   3.46 en-US go3 part c=- kAFAssistantErrorDomain 216 | 
+   3.92 en-US go5 part c=-  | I
+   4.03 en-US go5 part c=-  | I was thinking about
+   4.08 en-US go5 part c=-  | I was thinking about the
+   4.19 en-US go5 part c=-  | I was thinking about the weekend
+   4.26 en-US go5 part c=-  | I was thinking about the weekend
+   4.36 en-US go5 part c=-  | I was thinking about the weekend
+   6.17 en-US go5 part c=-  | I was thinking about the weekend maybe
+   6.37 en-US go5 part c=-  | I was thinking about the weekend maybe we
+   6.57 en-US go5 part c=-  | I was thinking about the weekend maybe we could
+   6.67 en-US go5 part c=-  | I was thinking about the weekend maybe we could go
+   6.86 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to
+   6.96 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to the
+   7.07 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.29 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.39 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.60 END rescued=false voice=3.1 quiet=2.8
+   9.69 en-US go5 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.69 en-US go5 FINAL c=0.99  | I was thinking about the weekend maybe we could go to the beach
+   9.71 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(th-TH) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-am_michael-yes.wav cold:th-TH+en-US:th-TH 1.1s
+   1.06 en-US go1 part c=-  | Yes
+   2.07 en-US go1 part c=-  | Yes
+   2.17 en-US go1 part c=-  | Yes
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.78 en-US go1 part c=-  | Yes
+   3.79 en-US go1 FINAL c=0.99  | Yes
+   3.81 DONE true
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(th-TH) en-US | Yes
+CLIP hu-0.wav cold:th-TH+en-US:th-TH 6.6s
+   1.11 en-US go1 part c=-  | After
+   1.57 en-US go1 part c=-  | After early
+   2.02 en-US go1 part c=-  | After early night
+   2.32 en-US go1 part c=-  | After early night fall
+   2.47 en-US go1 part c=-  | After early nightfall, the
+   2.57 en-US go1 part c=-  | After early nightfall, the yellow
+   2.91 en-US go1 part c=-  | After early nightfall, the yellow lamp
+   3.21 en-US go1 part c=-  | After early nightfall, the yellow lamps
+   3.31 en-US go1 part c=-  | After early nightfall, the yellow lamps would
+   3.52 en-US go1 part c=-  | After early nightfall, the yellow lamps would light
+   3.67 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up
+   3.97 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here
+   4.12 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and
+   4.42 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there
+   4.87 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the
+   5.17 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the qua
+   5.33 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall
+   5.66 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter
+   5.93 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter
+   6.03 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of
+   6.09 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the
+   6.37 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the bro
+   6.47 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the broth
+   6.53 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the brothel
+   6.82 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the Braunfels
+   7.83 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   7.92 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.30 END rescued=false voice=5.6 quiet=3.4
+   9.38 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.41 en-US go1 FINAL c=0.86  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.51 DONE true
+  HEARD en-US c=0.86 done=true | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  BEST(th-TH) en-US | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+CLIP hu-8k.wav cold:th-TH+en-US:th-TH 4.8s
+   1.58 en-US go1 part c=-  | Yet
+   1.70 en-US go1 part c=-  | Yet these thought
+   1.74 en-US go1 part c=-  | Yet these thoughts
+   1.89 en-US go1 part c=-  | Yet these thoughts affect
+   2.20 en-US go1 part c=-  | Yet these thoughts affected
+   2.47 en-US go1 part c=-  | Yet these thoughts affected he
+   2.81 en-US go1 part c=-  | Yet these thoughts affected Hester
+   3.10 en-US go1 part c=-  | Yet these thoughts affected Hester print
+   3.40 en-US go1 part c=-  | Yet these thoughts affected Hester print less
+   3.70 en-US go1 part c=-  | Yet these thoughts affected Hester print less with
+   4.00 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope
+   4.28 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than
+   4.57 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than app
+   4.92 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehends
+   5.01 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.24 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.33 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.52 END rescued=false voice=3.6 quiet=3.3
+   7.60 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.62 en-US go1 FINAL c=0.83  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.62 DONE true
+  HEARD en-US c=0.83 done=true | Yet these thoughts affected Hester print less with hope than apprehension
+  BEST(th-TH) en-US | Yet these thoughts affected Hester print less with hope than apprehension
+CLIP mix-nont-meeting.wav cold:th-TH+en-US:en-US 3.0s
+   1.38 en-US go1 part c=-  | Prune
+   2.46 en-US go1 part c=-  | Prune cup
+   2.56 en-US go1 part c=-  | Prune cup
+   2.81 en-US go1 part c=-  | Proton
+   3.91 en-US go1 part c=-  | Prune and more
+   4.01 en-US go1 part c=-  | Prune and more
+   5.61 END rescued=false voice=2.3 quiet=3.0
+   5.74 en-US go1 part c=-  | Prune and more
+   5.76 en-US go1 FINAL c=0.00  | Prune and more
+   5.83 DONE true
+  HEARD en-US c=0.00 done=true | Prune and more
+  BEST(en-US) en-US | Prune and more
+CLIP mix-nont-send.wav cold:th-TH+en-US:en-US 2.4s
+   2.06 en-US go1 part c=-  | E-
+   2.25 en-US go1 part c=-  | Email
+   3.32 en-US go1 part c=-  | What email?
+   3.42 en-US go1 part c=-  | What email?
+   5.00 END rescued=false voice=1.4 quiet=3.0
+   5.10 en-US go1 part c=-  | What email?
+   5.10 en-US go1 FINAL c=0.01  | What email?
+   5.10 DONE true
+  HEARD en-US c=0.01 done=true | What email?
+  BEST(en-US) en-US | What email?
+CLIP th-mali-alarm.wav cold:th-TH+en-US:en-US 3.2s
+   1.39 en-US go1 part c=-  | Prune
+   2.38 en-US go1 part c=-  | Prune high
+   2.48 en-US go1 part c=-  | Prune high
+   5.90 END rescued=false voice=2.6 quiet=3.0
+   6.02 en-US go1 part c=-  | Prune high
+   6.03 en-US go1 FINAL c=0.00  | Prune high
+   6.11 DONE true
+  HEARD en-US c=0.00 done=true | Prune high
+  BEST(en-US) en-US | Prune high
+CLIP th-mali-hang.wav cold:th-TH+en-US:en-US 1.7s
+   1.10 en-US go1 part c=-  | Once
+   1.62 en-US go1 part c=-  | Once I
+   1.84 en-US go1 part c=-  | Once I die
+   2.79 en-US go1 part c=-  | Once I die
+   2.89 en-US go1 part c=-  | Once I die
+   4.40 END rescued=false voice=1.1 quiet=3.0
+   4.49 en-US go1 part c=-  | Once I die
+   4.49 en-US go1 FINAL c=0.43  | Once I die
+   4.51 DONE true
+  HEARD en-US c=0.43 done=true | Once I die
+  BEST(en-US) en-US | Once I die
+CLIP th-mali-think.wav cold:th-TH+en-US:en-US 6.0s
+   2.20 en-US go1 part c=-  | Already
+   3.03 en-US go1 part c=-  | One already
+   3.12 en-US go1 part c=-  | One already
+   5.49 en-US go1 part c=-  | Already how
+   5.79 en-US go1 part c=-  | Already how to call you
+   5.88 en-US go1 part c=-  | Want me to call you
+   6.19 en-US go1 part c=-  | Want me to call you?
+   7.04 en-US go1 part c=-  | One can already call you
+   7.14 en-US go1 part c=-  | One can already call you
+   8.61 END rescued=false voice=3.0 quiet=2.9
+   8.71 en-US go1 part c=-  | One can already call you
+   8.73 en-US go1 FINAL c=0.06  | One can already call you
+   8.83 DONE true
+  HEARD en-US c=0.06 done=true | One can already call you
+  BEST(en-US) en-US | One can already call you
+CLIP acc-mali-cook.wav going:th-TH+en-US:th-TH 5.8s
+   1.36 en-US go1 part c=-  | What
+   1.46 en-US go1 part c=-  | What should
+   1.56 en-US go1 part c=-  | What should I
+   1.66 en-US go1 part c=-  | What should I?
+   1.77 en-US go1 part c=-  | What should I call
+   2.06 en-US go1 part c=-  | What should I call him
+   2.56 en-US go1 part c=-  | What should I call him?
+   3.53 en-US go1 part c=-  | What should I call him tonight?
+   3.63 en-US go1 part c=-  | What should I call him tonight?
+   5.40 en-US go1 part c=-  | What should I call him tonight with
+   5.81 en-US go1 part c=-  | What should I call him tonight with a
+   5.97 en-US go1 part c=-  | What should I call him tonight with a and
+   6.07 en-US go1 part c=-  | What should I call him tonight with egg and
+   6.50 en-US go1 part c=-  | What should I call him tonight with a lie
+   6.60 en-US go1 part c=-  | What should I call him tonight with a lie?
+   7.19 en-US go1 part c=-  | What should I call him tonight with a lie?
+   7.29 en-US go1 part c=-  | What should I call him tonight with a lie?
+   8.51 END rescued=false voice=2.6 quiet=3.0
+   8.60 en-US go1 part c=-  | What should I call him tonight with a lie?
+   8.60 en-US go1 FINAL c=0.40  | What should I call him tonight with a lie?
+   8.61 DONE true
+  HEARD en-US c=0.40 done=true | What should I call him tonight with a lie?
+  BEST(th-TH) en-US | What should I call him tonight with a lie?
+CLIP acc-mali-dictation.wav going:th-TH+en-US:en-US 19.5s
+   1.08 en-US go1 part c=-  | I
+   1.37 en-US go1 part c=-  | I am
+   1.56 en-US go1 part c=-  | I am writing
+   2.07 en-US go1 part c=-  | I am writing a
+   2.17 en-US go1 part c=-  | I am writing a message
+   2.57 en-US go1 part c=-  | I am writing a message to
+   2.77 en-US go1 part c=-  | I am writing a message to my
+   3.33 en-US go1 part c=-  | I am writing a message to my teacher
+   3.79 en-US go1 part c=-  | I am writing a message to my teacher about
+   4.18 en-US go1 part c=-  | I am writing a message to my teacher about the
+   4.69 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.68 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   5.78 en-US go1 part c=-  | I am writing a message to my teacher about the homework
+   6.90 en-US go1 part c=-  | I am writing a message to my teacher about the homework I
+   7.10 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could
+   7.39 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not
+   7.65 en-US go1 part c=-  | I am writing a message to my teacher about the homework I could not finish
+   8.14 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it
+   8.61 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but
+   9.12 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it but I
+   9.22 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was
+   9.30 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick
+   9.38 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick
+   9.47 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on
+   9.57 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday
+   9.77 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday.
+  10.91 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  11.01 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday.
+  12.88 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday how about
+  13.08 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday. How about I
+  13.43 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will
+  13.58 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send
+  13.68 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send.
+  13.78 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it
+  14.27 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow
+  14.76 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning
+  15.26 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before
+  15.46 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before.
+  17.05 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  17.14 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class.
+  18.22 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he
+  18.37 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he.
+  18.46 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died
+  19.10 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK
+  19.40 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died OK with
+  19.60 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.36 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  21.46 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.11 END rescued=false voice=11.0 quiet=2.9
+  22.23 en-US go1 part c=-  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.25 en-US go1 FINAL c=0.60  | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  22.32 DONE true
+  HEARD en-US c=0.60 done=true | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+CLIP acc-mali-exam.wav going:th-TH+en-US:en-US 5.0s
+   1.08 en-US go1 part c=-  | How
+   1.37 en-US go1 part c=-  | How do
+   1.76 en-US go1 part c=-  | How do I
+   2.28 en-US go1 part c=-  | How do I pan
+   2.62 en-US go1 part c=-  | How do I thank you
+   3.22 en-US go1 part c=-  | How do I thank you your legs
+   3.32 en-US go1 part c=-  | How do I thank you lo legs
+   3.36 en-US go1 part c=-  | How do I thank you the slope
+   3.45 en-US go1 part c=-  | How do I pan the slope
+   3.49 en-US go1 part c=-  | How do I pan the slope up
+   3.56 en-US go1 part c=-  | How do I pan the slope up a
+   3.83 en-US go1 part c=-  | How do I pan the slope up a line
+   4.03 en-US go1 part c=-  | How do I pan the slope up a line for
+   4.13 en-US go1 part c=-  | How do I pan the slope up a line for my
+   4.27 en-US go1 part c=-  | How do I pan the slope up a line for my math
+   4.99 en-US go1 part c=-  | How do I pan the slope up a line for my math because
+   5.24 en-US go1 part c=-  | How do I pan the slope up a line for my math because I
+   5.34 en-US go1 part c=-  | How do I pan the slope up a line for my math because I am
+   6.61 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   6.71 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.61 END rescued=false voice=3.8 quiet=3.0
+   7.73 en-US go1 part c=-  | How do I pan the slope up a life for my math because I am
+   7.74 en-US go1 FINAL c=0.57  | How do I pan the slope up a life for my math because I am
+   7.82 DONE true
+  HEARD en-US c=0.57 done=true | How do I pan the slope up a life for my math because I am
+  BEST(en-US) en-US | How do I pan the slope up a life for my math because I am
+CLIP acc-mali-hang.wav going:th-TH+en-US:en-US 1.3s
+   1.36 en-US go1 part c=-  | Hang
+   1.56 en-US go1 part c=-  | Hang up
+   2.56 en-US go1 part c=-  | Hang up
+   2.66 en-US go1 part c=-  | Hang up
+   3.90 END rescued=false voice=0.6 quiet=3.0
+   3.98 en-US go1 part c=-  | Hang up
+   3.98 en-US go1 FINAL c=0.98  | Hang up
+   4.01 DONE true
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-mali-hang2.wav going:th-TH+en-US:en-US 2.6s
+   1.08 en-US go1 part c=-  | Rome
+   1.59 en-US go1 part c=-  | Romeo and
+   1.78 en-US go1 part c=-  | Romeo and you
+   1.88 en-US go1 part c=-  | Romeo can you
+   2.07 en-US go1 part c=-  | Romeo, can you hang
+   2.17 en-US go1 part c=-  | Romeo, can you hang up
+   2.27 en-US go1 part c=-  | Romeo, can you hang up for
+   2.57 en-US go1 part c=-  | Romeo, can you hang up for me
+   2.77 en-US go1 part c=-  | Romeo, can you hang up for me?
+   2.87 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.78 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   3.87 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.31 END rescued=false voice=1.9 quiet=3.1
+   5.38 en-US go1 part c=-  | Romeo, can you hang up for me, please?
+   5.39 en-US go1 FINAL c=0.80  | Romeo, can you hang up for me, please?
+   5.41 DONE true
+  HEARD en-US c=0.80 done=true | Romeo, can you hang up for me, please?
+  BEST(en-US) en-US | Romeo, can you hang up for me, please?
+CLIP acc-mali-remind.wav going:th-TH+en-US:en-US 3.7s
+   1.07 en-US go1 part c=-  | Can
+   1.36 en-US go1 part c=-  | Can you
+   1.76 en-US go1 part c=-  | Can you remind
+   1.86 en-US go1 part c=-  | Can you remind me
+   2.06 en-US go1 part c=-  | Can you remind me to
+   2.28 en-US go1 part c=-  | Can you remind me to call
+   2.57 en-US go1 part c=-  | Can you remind me to call my
+   2.67 en-US go1 part c=-  | Can you remind me to call my mom
+   3.27 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.79 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and
+   3.99 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see
+   4.09 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.00 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   5.09 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.31 END rescued=false voice=2.8 quiet=3.0
+   6.39 en-US go1 part c=-  | Can you remind me to call my mom tomorrow and see?
+   6.39 en-US go1 FINAL c=0.71  | Can you remind me to call my mom tomorrow and see?
+   6.41 DONE true
+  HEARD en-US c=0.71 done=true | Can you remind me to call my mom tomorrow and see?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow and see?
+CLIP acc-mali-weekend.wav going:th-TH+en-US:en-US 8.0s
+   1.07 en-US go1 part c=-  | I
+   1.37 en-US go1 part c=-  | I was
+   1.56 en-US go1 part c=-  | I was thinking
+   2.06 en-US go1 part c=-  | I was thinking about
+   2.57 en-US go1 part c=-  | I was thinking about the
+   3.27 en-US go1 part c=-  | I was thinking about the weekend
+   4.17 en-US go1 part c=-  | I was thinking about the weekend
+   4.27 en-US go1 part c=-  | I was thinking about the weekend
+   7.07 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.37 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.57 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.76 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.86 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   8.08 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.31 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.32 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+   9.42 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  10.77 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the bed
+  10.78 en-US go1 FINAL c=0.70  | I was thinking about the weekend maybe we could go to the bed
+  10.80 DONE true
+  HEARD en-US c=0.70 done=true | I was thinking about the weekend maybe we could go to the bed
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the bed
+CLIP acc-mali-yes.wav going:th-TH+en-US:en-US 1.1s
+   1.37 en-US go1 part c=-  | Yeah
+   1.57 en-US go1 part c=-  | Yeah, that
+   2.28 en-US go1 part c=-  | Yeah
+   2.38 en-US go1 part c=-  | Yeah
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.78 en-US go1 part c=-  | Yeah
+   3.79 en-US go1 FINAL c=0.74  | Yeah
+   3.81 DONE true
+  HEARD en-US c=0.74 done=true | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP acc-nont-cook.wav going:th-TH+en-US:en-US 5.6s
+   1.10 en-US go1 part c=-  | What
+   1.44 en-US go1 part c=-  | What should I
+   1.56 en-US go1 part c=-  | What should I?
+   2.19 en-US go1 part c=-  | What should I call?
+   2.29 en-US go1 part c=-  | What should I call?
+   3.33 en-US go1 part c=-  | What should I call Bill?
+   3.44 en-US go1 part c=-  | What should I call Bill?
+   5.20 en-US go1 part c=-  | What should I call with
+   5.77 en-US go1 part c=-  | What should I call with with egg and
+   5.87 en-US go1 part c=-  | What should I call Bill with egg and
+   7.06 en-US go1 part c=-  | What should I call with egg and rice?
+   7.16 en-US go1 part c=-  | What should I call with egg and rice?
+   8.21 END rescued=false voice=2.3 quiet=3.0
+   8.30 en-US go1 part c=-  | What should I call with egg and rice?
+   8.32 en-US go1 FINAL c=0.03  | What should I call with egg and rice?
+   8.41 DONE true
+  HEARD en-US c=0.03 done=true | What should I call with egg and rice?
+  BEST(en-US) en-US | What should I call with egg and rice?
+CLIP acc-nont-exam.wav going:th-TH+en-US:en-US 4.8s
+   1.08 en-US go1 part c=-  | How
+   1.38 en-US go1 part c=-  | How do
+   1.58 en-US go1 part c=-  | How do I
+   2.29 en-US go1 part c=-  | How do I pan
+   2.62 en-US go1 part c=-  | How do I pan a
+   3.02 en-US go1 part c=-  | How do I pan a diesel
+   3.31 en-US go1 part c=-  | How do I pan a diesel up
+   3.54 en-US go1 part c=-  | How do I pan a diesel up a
+   3.64 en-US go1 part c=-  | How do I pan a diesel up a life
+   3.88 en-US go1 part c=-  | How do I pan a diesel up a life on
+   4.01 en-US go1 part c=-  | How do I pan a diesel up a life on my
+   4.23 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac
+   4.96 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac?
+   5.18 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam
+   5.28 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam
+   5.36 en-US go1 part c=-  | How do I pan a diesel up a life on my math exam?
+   6.25 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   6.35 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.51 END rescued=false voice=3.6 quiet=3.0
+   7.60 en-US go1 part c=-  | How do I pan a diesel up a life on my Mac exam?
+   7.61 en-US go1 FINAL c=0.49  | How do I pan a diesel up a life on my Mac exam?
+   7.61 DONE true
+  HEARD en-US c=0.49 done=true | How do I pan a diesel up a life on my Mac exam?
+  BEST(en-US) en-US | How do I pan a diesel up a life on my Mac exam?
+CLIP acc-nont-hang.wav going:th-TH+en-US:en-US 1.3s
+   1.39 en-US go1 part c=-  | Hang
+   1.59 en-US go1 part c=-  | Hang up
+   2.57 en-US go1 part c=-  | Hang up
+   2.67 en-US go1 part c=-  | Hang up
+   4.00 END rescued=false voice=0.6 quiet=3.1
+   4.08 en-US go1 part c=-  | Hang up
+   4.08 en-US go1 FINAL c=0.70  | Hang up
+   4.11 DONE true
+  HEARD en-US c=0.70 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-nont-hang2.wav going:th-TH+en-US:en-US 2.6s
+   1.10 en-US go1 part c=-  | Show
+   1.40 en-US go1 part c=-  | Show me
+   1.88 en-US go1 part c=-  | Show me can you
+   1.98 en-US go1 part c=-  | Show me can you hang
+   2.08 en-US go1 part c=-  | Show me can you hang up
+   2.26 en-US go1 part c=-  | Show me can you hang up for
+   2.56 en-US go1 part c=-  | Show me can you hang up for me
+   2.77 en-US go1 part c=-  | Show me can you hang up for me, please
+   2.87 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.81 en-US go1 part c=-  | Show me can you hang up for me, please?
+   3.91 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.30 END rescued=false voice=1.8 quiet=3.1
+   5.39 en-US go1 part c=-  | Show me can you hang up for me, please?
+   5.40 en-US go1 FINAL c=0.73  | Show me can you hang up for me, please?
+   5.40 DONE true
+  HEARD en-US c=0.73 done=true | Show me can you hang up for me, please?
+  BEST(en-US) en-US | Show me can you hang up for me, please?
+CLIP acc-nont-remind.wav going:th-TH+en-US:en-US 3.8s
+   1.13 en-US go1 part c=-  | Can
+   1.43 en-US go1 part c=-  | Can you
+   1.83 en-US go1 part c=-  | Can you remind
+   1.93 en-US go1 part c=-  | Can you remind me
+   2.13 en-US go1 part c=-  | Can you remind me to
+   2.34 en-US go1 part c=-  | Can you remind me to call
+   2.64 en-US go1 part c=-  | Can you remind me to call my
+   2.74 en-US go1 part c=-  | Can you remind me to call my mom
+   2.83 en-US go1 part c=-  | Can you remind me to call my mom?
+   2.93 en-US go1 part c=-  | Can you remind me to call my mum
+   3.55 en-US go1 part c=-  | Can you remind me to call my mum tomorrow
+   4.05 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at
+   4.15 en-US go1 part c=-  | Can you remind me to call my mum tomorrow at?
+   4.24 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid
+   4.34 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.26 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   5.36 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.50 END rescued=false voice=2.9 quiet=3.1
+   6.65 en-US go1 part c=-  | Can you remind me to call my mum tomorrow acid?
+   6.73 en-US go1 FINAL c=0.70  | Can you remind me to call my mum tomorrow acid?
+   6.82 DONE true
+  HEARD en-US c=0.70 done=true | Can you remind me to call my mum tomorrow acid?
+  BEST(en-US) en-US | Can you remind me to call my mum tomorrow acid?
+CLIP acc-nont-weekend.wav going:th-TH+en-US:en-US 7.8s
+   1.14 en-US go1 part c=-  | I
+   1.44 en-US go1 part c=-  | I was
+   1.64 en-US go1 part c=-  | I was thinking
+   2.14 en-US go1 part c=-  | I was thinking about
+   2.64 en-US go1 part c=-  | I was thinking about it
+   3.04 en-US go1 part c=-  | I was thinking about it weekend
+   3.14 en-US go1 part c=-  | I was thinking about the weekend
+   4.06 en-US go1 part c=-  | I was thinking about the weekend
+   4.16 en-US go1 part c=-  | I was thinking about the weekend
+   6.64 en-US go1 part c=-  | I was thinking about the weekend maybe
+   7.14 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   7.24 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   7.44 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   7.65 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   7.85 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   8.19 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.10 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+   9.20 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.56 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beer
+  10.65 en-US go1 FINAL c=0.71  | I was thinking about the weekend maybe we could go to the beer
+  10.72 DONE true
+  HEARD en-US c=0.71 done=true | I was thinking about the weekend maybe we could go to the beer
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beer
+CLIP acc-nont-yes.wav going:th-TH+en-US:en-US 1.0s
+   1.44 en-US go1 part c=-  | Yeah
+   2.34 en-US go1 part c=-  | Yeah
+   2.45 en-US go1 part c=-  | Yeah
+   3.60 END rescued=false voice=0.3 quiet=3.0
+   4.51 en-US go1 part c=-  | Yeah
+   5.15 DONE true
+  HEARD en-US c=- done=true | Yeah
+  BEST(en-US) en-US | Yeah
+CLIP en-af_heart-cook.wav going:th-TH+en-US:en-US 5.1s
+   1.13 en-US go1 part c=-  | What
+   1.44 en-US go1 part c=-  | What should
+   1.53 en-US go1 part c=-  | What should I
+   1.64 en-US go1 part c=-  | What should I cook
+   1.84 en-US go1 part c=-  | What should I cook tonight
+   2.13 en-US go1 part c=-  | What should I cook tonight?
+   2.85 en-US go1 part c=-  | What should I cook tonight?
+   2.95 en-US go1 part c=-  | What should I cook tonight?
+   4.74 en-US go1 part c=-  | What should I cook tonight with
+   5.05 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.24 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.44 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.54 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.46 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.55 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.71 END rescued=false voice=2.3 quiet=2.8
+   7.85 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.94 en-US go1 FINAL c=0.94  | What should I cook tonight with eggs and rice?
+   8.03 DONE true
+  HEARD en-US c=0.94 done=true | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-af_heart-dictation.wav going:th-TH+en-US:en-US 16.0s
+   1.14 en-US go1 part c=-  | I
+   1.64 en-US go1 part c=-  | I am
+   1.74 en-US go1 part c=-  | I a.m.
+   2.15 en-US go1 part c=-  | I a.m. writing
+   2.34 en-US go1 part c=-  | I a.m. writing a
+   2.44 en-US go1 part c=-  | I a.m. writing a message
+   2.66 en-US go1 part c=-  | I a.m. writing a message to
+   2.85 en-US go1 part c=-  | I a.m. writing a message to my
+   3.04 en-US go1 part c=-  | I a.m. writing a message to my teacher
+   3.55 en-US go1 part c=-  | I a.m. writing a message to my teacher about
+   3.65 en-US go1 part c=-  | I a.m. writing a message to my teacher about the
+   3.84 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.76 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   4.85 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework
+   5.94 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I
+   6.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot
+   6.45 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework I cannot finish
+   6.64 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it
+   6.94 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because
+   7.15 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I
+   7.45 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was
+   7.65 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick
+   7.84 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on
+   7.94 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday
+   8.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.09 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+   9.20 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday.
+  10.74 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but
+  11.05 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I
+  11.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will
+  11.35 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send
+  11.45 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it
+  11.74 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow
+  12.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning
+  12.45 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before
+  12.95 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class
+  13.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.21 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  14.31 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class.
+  15.35 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is
+  15.55 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class is that
+  15.84 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK
+  16.05 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK with
+  16.14 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you
+  16.25 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.32 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  17.42 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  18.76 en-US go1 part c=-  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  18.95 en-US go1 FINAL c=0.94  | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  19.03 DONE true
+  HEARD en-US c=0.94 done=true | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav going:th-TH+en-US:en-US 3.5s
+   1.14 en-US go1 part c=-  | How
+   1.24 en-US go1 part c=-  | How do
+   1.44 en-US go1 part c=-  | How do I
+   1.83 en-US go1 part c=-  | How do I Calculo
+   1.93 en-US go1 part c=-  | How do I calculate
+   2.14 en-US go1 part c=-  | How do I calculate the
+   2.33 en-US go1 part c=-  | How do I calculate the lo
+   2.43 en-US go1 part c=-  | How do I calculate the slope of
+   2.64 en-US go1 part c=-  | How do I calculate the slope of a
+   2.84 en-US go1 part c=-  | How do I calculate the slope of a line
+   3.04 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.34 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.54 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   3.84 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam
+   3.94 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.05 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.15 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.21 END rescued=false voice=2.8 quiet=2.9
+   6.35 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.44 en-US go1 FINAL c=0.96  | How do I calculate the slope of a line for my math exam?
+   6.52 DONE true
+  HEARD en-US c=0.96 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-af_heart-hang.wav going:th-TH+en-US:en-US 1.1s
+   1.14 en-US go1 part c=-  | Hang
+   1.44 en-US go1 part c=-  | Hang up
+   2.34 en-US go1 part c=-  | Hang up
+   2.44 en-US go1 part c=-  | Hang up
+   3.81 END rescued=false voice=0.6 quiet=2.9
+   3.95 en-US go1 part c=-  | Hang up
+   3.96 en-US go1 FINAL c=0.99  | Hang up
+   4.02 DONE true
+  HEARD en-US c=0.99 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-af_heart-hang2.wav going:th-TH+en-US:en-US 2.3s
+   1.14 en-US go1 part c=-  | Lu
+   1.24 en-US go1 part c=-  | Luo
+   1.45 en-US go1 part c=-  | Lumi
+   1.64 en-US go1 part c=-  | Lumi can
+   1.74 en-US go1 part c=-  | Lumi, can you
+   1.84 en-US go1 part c=-  | Lumi, can you hang
+   1.94 en-US go1 part c=-  | Lumi, can you hang up
+   2.14 en-US go1 part c=-  | Lumi, can you hang up for
+   2.24 en-US go1 part c=-  | Lumi, can you hang up for me
+   2.34 en-US go1 part c=-  | Lumi, can you hang up for me please
+   2.64 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.55 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.64 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   4.91 END rescued=false voice=1.8 quiet=2.8
+   5.05 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.06 en-US go1 FINAL c=0.97  | Lumi, can you hang up for me please?
+   5.11 DONE true
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-af_heart-remind.wav going:th-TH+en-US:en-US 3.1s
+   0.94 en-US go1 part c=-  | Can
+   1.14 en-US go1 part c=-  | Can you
+   1.64 en-US go1 part c=-  | Can you remind
+   1.74 en-US go1 part c=-  | Can you remind me
+   1.84 en-US go1 part c=-  | Can you remind me to
+   2.14 en-US go1 part c=-  | Can you remind me to call
+   2.34 en-US go1 part c=-  | Can you remind me to call my
+   2.44 en-US go1 part c=-  | Can you remind me to call my mom
+   2.83 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.04 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at
+   3.34 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six
+   3.43 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.26 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.35 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.70 END rescued=false voice=2.4 quiet=2.9
+   5.85 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   5.85 en-US go1 FINAL c=1.00  | Can you remind me to call my mom tomorrow at six?
+   5.91 DONE true
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-af_heart-weekend.wav going:th-TH+en-US:en-US 6.7s
+   1.13 en-US go1 part c=-  | I
+   1.23 en-US go1 part c=-  | I was
+   1.43 en-US go1 part c=-  | I was thinking
+   1.64 en-US go1 part c=-  | I was thinking about
+   1.84 en-US go1 part c=-  | I was thinking about the
+   2.14 en-US go1 part c=-  | I was thinking about the weekend
+   3.05 en-US go1 part c=-  | I was thinking about the weekend
+   3.15 en-US go1 part c=-  | I was thinking about the weekend
+   5.94 en-US go1 part c=-  | I was thinking about the weekend maybe
+   6.24 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   6.34 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   6.44 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   6.54 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   6.64 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   6.94 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.86 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   7.96 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.31 END rescued=false voice=2.9 quiet=2.9
+   9.46 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.54 en-US go1 FINAL c=0.99  | I was thinking about the weekend maybe we could go to the beach
+   9.62 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-yes.wav going:th-TH+en-US:en-US 1.0s
+   1.14 en-US go1 part c=-  | Yes
+   2.14 en-US go1 part c=-  | Yes
+   2.25 en-US go1 part c=-  | Yes
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go1 part c=-  | Yes
+   3.85 en-US go1 FINAL c=0.99  | Yes
+   3.92 DONE true
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(en-US) en-US | Yes
+CLIP en-am_michael-cook.wav going:th-TH+en-US:en-US 5.3s
+   1.21 en-US go1 part c=-  | What
+   1.44 en-US go1 part c=-  | What should
+   1.54 en-US go1 part c=-  | What should I
+   1.64 en-US go1 part c=-  | What should I cook
+   1.84 en-US go1 part c=-  | What should I cook tonight
+   2.14 en-US go1 part c=-  | What should I cook tonight?
+   3.05 en-US go1 part c=-  | What should I cook tonight?
+   3.15 en-US go1 part c=-  | What should I cook tonight?
+   4.75 en-US go1 part c=-  | What should I cook tonight with
+   5.04 en-US go1 part c=-  | What should I cook tonight with eggs
+   5.44 en-US go1 part c=-  | What should I cook tonight with eggs and
+   5.56 en-US go1 part c=-  | What should I cook tonight with eggs and rice
+   5.74 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.65 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   6.75 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   7.91 END rescued=false voice=2.5 quiet=2.8
+   8.06 en-US go1 part c=-  | What should I cook tonight with eggs and rice?
+   8.15 en-US go1 FINAL c=0.99  | What should I cook tonight with eggs and rice?
+   8.22 DONE true
+  HEARD en-US c=0.99 done=true | What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-am_michael-exam.wav going:th-TH+en-US:en-US 3.8s
+   1.14 en-US go1 part c=-  | How
+   1.24 en-US go1 part c=-  | How do
+   1.44 en-US go1 part c=-  | How do I
+   1.84 en-US go1 part c=-  | How do I Calculo
+   2.13 en-US go1 part c=-  | How do I calculate
+   2.34 en-US go1 part c=-  | How do I calculate the
+   2.64 en-US go1 part c=-  | How do I calculate the lo
+   2.74 en-US go1 part c=-  | How do I calculate the slope
+   2.83 en-US go1 part c=-  | How do I calculate the slope of
+   3.04 en-US go1 part c=-  | How do I calculate the slope of a
+   3.14 en-US go1 part c=-  | How do I calculate the slope of a line
+   3.34 en-US go1 part c=-  | How do I calculate the slope of a line for
+   3.54 en-US go1 part c=-  | How do I calculate the slope of a line for my
+   3.84 en-US go1 part c=-  | How do I calculate the slope of a line for my math
+   4.23 en-US go1 part c=-  | How do I calculate the slope of a line for my math?
+   4.33 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.25 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   5.35 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.51 END rescued=false voice=3.0 quiet=3.0
+   6.66 en-US go1 part c=-  | How do I calculate the slope of a line for my math exam?
+   6.74 en-US go1 FINAL c=0.99  | How do I calculate the slope of a line for my math exam?
+   6.83 DONE true
+  HEARD en-US c=0.99 done=true | How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-am_michael-hang.wav going:th-TH+en-US:en-US 1.2s
+   1.14 en-US go1 part c=-  | Hang
+   1.63 en-US go1 part c=-  | Hang up
+   2.64 en-US go1 part c=-  | Hang up
+   2.74 en-US go1 part c=-  | Hang up
+   3.91 END rescued=false voice=0.6 quiet=3.0
+   4.05 en-US go1 part c=-  | Hang up
+   4.06 en-US go1 FINAL c=0.98  | Hang up
+   4.11 DONE true
+  HEARD en-US c=0.98 done=true | Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-am_michael-hang2.wav going:th-TH+en-US:en-US 2.5s
+   1.14 en-US go1 part c=-  | Lu
+   1.63 en-US go1 part c=-  | Lumi
+   1.73 en-US go1 part c=-  | Lumi, can you
+   1.84 en-US go1 part c=-  | Lumi, can you hang
+   2.13 en-US go1 part c=-  | Lumi, can you hang up
+   2.33 en-US go1 part c=-  | Lumi, can you hang up for
+   2.43 en-US go1 part c=-  | Lumi, can you hang up for me
+   2.64 en-US go1 part c=-  | Lumi, can you hang up for me please
+   2.83 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.55 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   3.65 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.21 END rescued=false voice=2.0 quiet=2.9
+   5.35 en-US go1 part c=-  | Lumi, can you hang up for me please?
+   5.36 en-US go1 FINAL c=0.97  | Lumi, can you hang up for me please?
+   5.42 DONE true
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-am_michael-remind.wav going:th-TH+en-US:en-US 3.3s
+   0.94 en-US go1 part c=-  | Can
+   1.14 en-US go1 part c=-  | Can you
+   1.43 en-US go1 part c=-  | Can you remind
+   1.64 en-US go1 part c=-  | Can you remind me
+   1.84 en-US go1 part c=-  | Can you remind me to
+   2.14 en-US go1 part c=-  | Can you remind me to call
+   2.34 en-US go1 part c=-  | Can you remind me to call my
+   2.64 en-US go1 part c=-  | Can you remind me to call my mom
+   2.84 en-US go1 part c=-  | Can you remind me to call my mom tomorrow
+   3.34 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at
+   3.53 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six
+   3.63 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.55 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   4.65 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   6.01 END rescued=false voice=2.7 quiet=2.9
+   6.15 en-US go1 part c=-  | Can you remind me to call my mom tomorrow at six?
+   6.16 en-US go1 FINAL c=1.00  | Can you remind me to call my mom tomorrow at six?
+   6.21 DONE true
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-am_michael-weekend.wav going:th-TH+en-US:en-US 7.0s
+   1.13 en-US go1 part c=-  | I
+   1.24 en-US go1 part c=-  | I was
+   1.44 en-US go1 part c=-  | I was thinking
+   1.64 en-US go1 part c=-  | I was thinking about
+   2.14 en-US go1 part c=-  | I was thinking about the
+   2.34 en-US go1 part c=-  | I was thinking about the weekend
+   3.35 en-US go1 part c=-  | I was thinking about the weekend
+   3.45 en-US go1 part c=-  | I was thinking about the weekend
+   6.24 en-US go1 part c=-  | I was thinking about the weekend maybe
+   6.43 en-US go1 part c=-  | I was thinking about the weekend maybe we
+   6.64 en-US go1 part c=-  | I was thinking about the weekend maybe we could
+   6.74 en-US go1 part c=-  | I was thinking about the weekend maybe we could go
+   6.94 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to
+   7.04 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the
+   7.14 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.35 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   8.45 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.60 END rescued=false voice=3.1 quiet=2.8
+   9.75 en-US go1 part c=-  | I was thinking about the weekend maybe we could go to the beach
+   9.83 en-US go1 FINAL c=0.99  | I was thinking about the weekend maybe we could go to the beach
+   9.92 DONE true
+  HEARD en-US c=0.99 done=true | I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-am_michael-yes.wav going:th-TH+en-US:en-US 1.1s
+   1.13 en-US go1 part c=-  | Yes
+   2.14 en-US go1 part c=-  | Yes
+   2.24 en-US go1 part c=-  | Yes
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   3.85 en-US go1 part c=-  | Yes
+   3.85 en-US go1 FINAL c=0.99  | Yes
+   3.92 DONE true
+  HEARD en-US c=0.99 done=true | Yes
+  BEST(en-US) en-US | Yes
+CLIP hu-0.wav going:th-TH+en-US:en-US 6.6s
+   1.19 en-US go1 part c=-  | After
+   1.63 en-US go1 part c=-  | After early
+   2.09 en-US go1 part c=-  | After early night
+   2.39 en-US go1 part c=-  | After early night fall
+   2.54 en-US go1 part c=-  | After early nightfall, the
+   2.64 en-US go1 part c=-  | After early nightfall, the yellow
+   2.99 en-US go1 part c=-  | After early nightfall, the yellow lamp
+   3.29 en-US go1 part c=-  | After early nightfall, the yellow lamps
+   3.39 en-US go1 part c=-  | After early nightfall, the yellow lamps would
+   3.59 en-US go1 part c=-  | After early nightfall, the yellow lamps would light
+   3.74 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up
+   4.04 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here
+   4.19 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and
+   4.49 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there
+   4.94 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the
+   5.24 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the qua
+   5.40 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall
+   5.72 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter
+   6.00 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter
+   6.10 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of
+   6.17 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the
+   6.45 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the bro
+   6.55 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the broth
+   6.61 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the brothel
+   6.89 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the quad quarter of the Braunfels
+   7.88 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   7.98 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.31 END rescued=false voice=5.6 quiet=3.4
+   9.46 en-US go1 part c=-  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.54 en-US go1 FINAL c=0.86  | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+   9.62 DONE true
+  HEARD en-US c=0.86 done=true | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+  BEST(en-US) en-US | After early nightfall, the yellow lamps would light up here and there the squall quarter of the Braunfels
+CLIP hu-8k.wav going:th-TH+en-US:en-US 4.8s
+   1.65 en-US go1 part c=-  | Yet
+   1.75 en-US go1 part c=-  | Yet these thought
+   1.80 en-US go1 part c=-  | Yet these thoughts
+   1.96 en-US go1 part c=-  | Yet these thoughts affect
+   2.27 en-US go1 part c=-  | Yet these thoughts affected
+   2.54 en-US go1 part c=-  | Yet these thoughts affected he
+   2.87 en-US go1 part c=-  | Yet these thoughts affected Hester
+   3.17 en-US go1 part c=-  | Yet these thoughts affected Hester print
+   3.48 en-US go1 part c=-  | Yet these thoughts affected Hester print less
+   3.77 en-US go1 part c=-  | Yet these thoughts affected Hester print less with
+   4.06 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope
+   4.35 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than
+   4.65 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than app
+   5.00 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehends
+   5.10 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.34 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   6.44 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.51 END rescued=false voice=3.6 quiet=3.3
+   7.66 en-US go1 part c=-  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.74 en-US go1 FINAL c=0.79  | Yet these thoughts affected Hester print less with hope than apprehension
+   7.82 DONE true
+  HEARD en-US c=0.79 done=true | Yet these thoughts affected Hester print less with hope than apprehension
+  BEST(en-US) en-US | Yet these thoughts affected Hester print less with hope than apprehension
+CLIP mix-nont-meeting.wav going:th-TH+en-US:en-US 3.0s
+   1.47 en-US go1 part c=-  | Prune
+   2.53 en-US go1 part c=-  | Prune cup
+   2.62 en-US go1 part c=-  | Prune cup
+   2.88 en-US go1 part c=-  | Proton
+   3.98 en-US go1 part c=-  | Prune and more
+   4.08 en-US go1 part c=-  | Prune and more
+   5.61 END rescued=false voice=2.3 quiet=3.0
+   5.78 en-US go1 part c=-  | Prune and more
+   5.78 en-US go1 FINAL c=0.00  | Prune and more
+   5.83 DONE true
+  HEARD en-US c=0.00 done=true | Prune and more
+  BEST(en-US) en-US | Prune and more
+CLIP mix-nont-send.wav going:th-TH+en-US:en-US 2.4s
+   2.14 en-US go1 part c=-  | E-
+   2.33 en-US go1 part c=-  | Email
+   3.39 en-US go1 part c=-  | What email?
+   3.49 en-US go1 part c=-  | What email?
+   5.01 END rescued=false voice=1.4 quiet=3.0
+   5.16 en-US go1 part c=-  | What email?
+   5.17 en-US go1 FINAL c=0.01  | What email?
+   5.22 DONE true
+  HEARD en-US c=0.01 done=true | What email?
+  BEST(en-US) en-US | What email?
+CLIP th-mali-alarm.wav going:th-TH+en-US:en-US 3.2s
+   1.46 en-US go1 part c=-  | Prune
+   2.43 en-US go1 part c=-  | Prune high
+   2.54 en-US go1 part c=-  | Prune high
+   5.91 END rescued=false voice=2.6 quiet=3.0
+   6.07 en-US go1 part c=-  | Prune high
+   6.08 en-US go1 FINAL c=0.00  | Prune high
+   6.11 DONE true
+  HEARD en-US c=0.00 done=true | Prune high
+  BEST(en-US) en-US | Prune high
+CLIP th-mali-hang.wav going:th-TH+en-US:en-US 1.7s
+   1.17 en-US go1 part c=-  | Once
+   1.68 en-US go1 part c=-  | Once I
+   1.89 en-US go1 part c=-  | Once I die
+   2.86 en-US go1 part c=-  | Once I die
+   2.96 en-US go1 part c=-  | Once I die
+   4.40 END rescued=false voice=1.1 quiet=3.0
+   4.56 en-US go1 part c=-  | Once I die
+   4.56 en-US go1 FINAL c=0.43  | Once I die
+   4.61 DONE true
+  HEARD en-US c=0.43 done=true | Once I die
+  BEST(en-US) en-US | Once I die
+CLIP th-mali-think.wav going:th-TH+en-US:en-US 6.0s
+   2.28 en-US go1 part c=-  | Already
+   3.09 en-US go1 part c=-  | One already
+   3.19 en-US go1 part c=-  | One already
+   5.56 en-US go1 part c=-  | Already how
+   5.85 en-US go1 part c=-  | Already how to call you
+   5.95 en-US go1 part c=-  | Want me to call you
+   6.25 en-US go1 part c=-  | Want me to call you?
+   7.12 en-US go1 part c=-  | One can already call you
+   7.24 en-US go1 part c=-  | One can already call you
+   8.61 END rescued=false voice=3.0 quiet=2.9
+   8.79 en-US go1 part c=-  | One can already call you
+   8.88 en-US go1 FINAL c=0.06  | One can already call you
+   8.92 DONE true
+  HEARD en-US c=0.06 done=true | One can already call you
+  BEST(en-US) en-US | One can already call you
+CLIP mix-nont-meeting.wav alone:en-US:en-US 3.0s
+   1.45 en-US go1 part c=-  | Prune
+   2.51 en-US go1 part c=-  | Prune cup
+   2.61 en-US go1 part c=-  | Prune cup
+   2.88 en-US go1 part c=-  | Proton
+   3.96 en-US go1 part c=-  | Prune and more
+   4.06 en-US go1 part c=-  | Prune and more
+   5.61 END rescued=false voice=2.3 quiet=3.0
+   5.76 en-US go1 part c=-  | Prune and more
+   5.77 en-US go1 FINAL c=0.00  | Prune and more
+   5.82 DONE true
+  HEARD en-US c=0.00 done=true | Prune and more
+  BEST(en-US) en-US | Prune and more
+CLIP mix-nont-meeting.wav alone:th-TH:th-TH 3.0s
+  no recognizer available
+CLIP mix-nont-send.wav alone:en-US:en-US 2.4s
+   2.14 en-US go1 part c=-  | E-
+   2.33 en-US go1 part c=-  | Email
+   3.39 en-US go1 part c=-  | What email?
+   3.49 en-US go1 part c=-  | What email?
+   5.00 END rescued=false voice=1.4 quiet=3.0
+   5.16 en-US go1 part c=-  | What email?
+   5.16 en-US go1 FINAL c=0.01  | What email?
+   5.22 DONE true
+  HEARD en-US c=0.01 done=true | What email?
+  BEST(en-US) en-US | What email?
+CLIP mix-nont-send.wav alone:th-TH:th-TH 2.4s
+  no recognizer available
+CLIP th-mali-alarm.wav alone:en-US:en-US 3.2s
+   1.46 en-US go1 part c=-  | Prune
+   2.44 en-US go1 part c=-  | Prune high
+   2.54 en-US go1 part c=-  | Prune high
+   5.90 END rescued=false voice=2.6 quiet=3.0
+   6.06 en-US go1 part c=-  | Prune high
+   6.07 en-US go1 FINAL c=0.00  | Prune high
+   6.11 DONE true
+  HEARD en-US c=0.00 done=true | Prune high
+  BEST(en-US) en-US | Prune high
+CLIP th-mali-alarm.wav alone:th-TH:th-TH 3.2s
+  no recognizer available
+CLIP th-mali-hang.wav alone:en-US:en-US 1.7s
+   1.16 en-US go1 part c=-  | Once
+   1.69 en-US go1 part c=-  | Once I
+   1.90 en-US go1 part c=-  | Once I die
+   2.86 en-US go1 part c=-  | Once I die
+   2.96 en-US go1 part c=-  | Once I die
+   4.40 END rescued=false voice=1.1 quiet=3.0
+   4.55 en-US go1 part c=-  | Once I die
+   4.56 en-US go1 FINAL c=0.43  | Once I die
+   4.61 DONE true
+  HEARD en-US c=0.43 done=true | Once I die
+  BEST(en-US) en-US | Once I die
+CLIP th-mali-hang.wav alone:th-TH:th-TH 1.7s
+  no recognizer available
+CLIP th-mali-think.wav alone:en-US:en-US 6.0s
+   2.28 en-US go1 part c=-  | Already
+   3.09 en-US go1 part c=-  | One already
+   3.19 en-US go1 part c=-  | One already
+   5.56 en-US go1 part c=-  | Already how
+   5.85 en-US go1 part c=-  | Already how to call you
+   5.95 en-US go1 part c=-  | Want me to call you
+   6.25 en-US go1 part c=-  | Want me to call you?
+   7.12 en-US go1 part c=-  | One can already call you
+   7.21 en-US go1 part c=-  | One can already call you
+   8.61 END rescued=false voice=3.0 quiet=2.9
+   8.80 en-US go1 part c=-  | One can already call you
+   8.88 en-US go1 FINAL c=0.06  | One can already call you
+   8.92 DONE true
+  HEARD en-US c=0.06 done=true | One can already call you
+  BEST(en-US) en-US | One can already call you
+CLIP th-mali-think.wav alone:th-TH:th-TH 6.0s
+  no recognizer available
+HEAR DONE
+com.example.luminabot: 13230
