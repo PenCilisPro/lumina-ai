@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 enum SelfTest {
     static func run(chat: ChatStore, todos: TodoStore, companions: CompanionStore) -> Never {
+        // Each line is out at once, so a crash shows where it was.
+        setvbuf(stdout, nil, _IOLBF, 0)
         var bad = 0
         func check(_ name: String, _ ok: Bool, _ got: Any = "") {
             if !ok { bad += 1 }
