@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: photo-panel-check
+  group: photo-panel-check-2
   cancel-in-progress: true
 jobs:
   check:
