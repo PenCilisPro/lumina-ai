@@ -1,0 +1,142 @@
+{
+ "en-af_heart-cook": {
+  "lang": "en",
+  "text": "What should I cook tonight with eggs and rice?"
+ },
+ "en-af_heart-remind": {
+  "lang": "en",
+  "text": "Can you remind me to call my mum tomorrow at six?"
+ },
+ "en-af_heart-hang": {
+  "lang": "en",
+  "text": "Hang up."
+ },
+ "en-af_heart-hang2": {
+  "lang": "en",
+  "text": "Lumi, can you hang up for me please?"
+ },
+ "en-af_heart-yes": {
+  "lang": "en",
+  "text": "Yes."
+ },
+ "en-af_heart-weekend": {
+  "lang": "en",
+  "text": "I was thinking about the weekend. Maybe we could go to the beach."
+ },
+ "en-af_heart-exam": {
+  "lang": "en",
+  "text": "How do I calculate the slope of a line for my math exam?"
+ },
+ "en-am_michael-cook": {
+  "lang": "en",
+  "text": "What should I cook tonight with eggs and rice?"
+ },
+ "en-am_michael-remind": {
+  "lang": "en",
+  "text": "Can you remind me to call my mum tomorrow at six?"
+ },
+ "en-am_michael-hang": {
+  "lang": "en",
+  "text": "Hang up."
+ },
+ "en-am_michael-hang2": {
+  "lang": "en",
+  "text": "Lumi, can you hang up for me please?"
+ },
+ "en-am_michael-yes": {
+  "lang": "en",
+  "text": "Yes."
+ },
+ "en-am_michael-weekend": {
+  "lang": "en",
+  "text": "I was thinking about the weekend. Maybe we could go to the beach."
+ },
+ "en-am_michael-exam": {
+  "lang": "en",
+  "text": "How do I calculate the slope of a line for my math exam?"
+ },
+ "acc-mali-cook": {
+  "lang": "th",
+  "text": "What should I cook tonight with eggs and rice?"
+ },
+ "acc-mali-remind": {
+  "lang": "th",
+  "text": "Can you remind me to call my mum tomorrow at six?"
+ },
+ "acc-mali-hang": {
+  "lang": "th",
+  "text": "Hang up."
+ },
+ "acc-mali-hang2": {
+  "lang": "th",
+  "text": "Lumi, can you hang up for me please?"
+ },
+ "acc-mali-yes": {
+  "lang": "th",
+  "text": "Yes."
+ },
+ "acc-mali-weekend": {
+  "lang": "th",
+  "text": "I was thinking about the weekend. Maybe we could go to the beach."
+ },
+ "acc-mali-exam": {
+  "lang": "th",
+  "text": "How do I calculate the slope of a line for my math exam?"
+ },
+ "acc-nont-cook": {
+  "lang": "th",
+  "text": "What should I cook tonight with eggs and rice?"
+ },
+ "acc-nont-remind": {
+  "lang": "th",
+  "text": "Can you remind me to call my mum tomorrow at six?"
+ },
+ "acc-nont-hang": {
+  "lang": "th",
+  "text": "Hang up."
+ },
+ "acc-nont-hang2": {
+  "lang": "th",
+  "text": "Lumi, can you hang up for me please?"
+ },
+ "acc-nont-yes": {
+  "lang": "th",
+  "text": "Yes."
+ },
+ "acc-nont-weekend": {
+  "lang": "th",
+  "text": "I was thinking about the weekend. Maybe we could go to the beach."
+ },
+ "acc-nont-exam": {
+  "lang": "th",
+  "text": "How do I calculate the slope of a line for my math exam?"
+ },
+ "th-mali-alarm": {
+  "lang": "th",
+  "text": "พรุ่งนี้ช่วยเตือนให้โทรหาแม่ตอนหกโมงหน่อย"
+ },
+ "th-mali-think": {
+  "lang": "th",
+  "text": "วันนี้กินอะไรดี มีไข่กับข้าวอยู่ที่บ้าน"
+ },
+ "th-mali-hang": {
+  "lang": "th",
+  "text": "วางสายได้เลย"
+ },
+ "mix-nont-meeting": {
+  "lang": "th",
+  "text": "พรุ่งนี้มี meeting กับ client ตอนสิบโมง"
+ },
+ "mix-nont-send": {
+  "lang": "th",
+  "text": "ช่วย check email ให้หน่อย"
+ },
+ "en-af_heart-dictation": {
+  "lang": "en",
+  "text": "I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that okay with you?"
+ },
+ "acc-mali-dictation": {
+  "lang": "th",
+  "text": "I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that okay with you?"
+ }
+}
