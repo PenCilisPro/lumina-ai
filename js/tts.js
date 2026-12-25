@@ -59,6 +59,7 @@
      desktop app, which makes its own) */
   let cloud = [], cloudWarm = {};
   const cloudMisses = { en: 0, th: 0 };
+  let cloudOff = 0;                          /* the speech limit is reached (server/speech-limit.js): the system's voices until then */
   if (!bridge && window.fetch && /^https?:$/.test((window.location || {}).protocol || "")) {
     fetch("/api/speak").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       const ids = j && j.voices || [];
@@ -68,7 +69,7 @@
   }
 
   function system() { try { return window.speechSynthesis ? Array.from(window.speechSynthesis.getVoices()) : []; } catch (e) { return []; } }
-  function voices() { return OWN.filter(function (v) { return ready(v.lang); }).concat(cloud.filter(function (v) { return cloudMisses[two(v.lang)] < 2; }), system()); }
+  function voices() { return OWN.filter(function (v) { return ready(v.lang); }).concat(cloud.filter(function (v) { return cloudMisses[two(v.lang)] < 2 && Date.now() >= cloudOff; }), system()); }
   function score(v) {
     const n = v.name || "";
     let s = 0;
@@ -187,6 +188,16 @@
     return me;
   }
 
+  /* today's natural voice is used up: say so once, and stop asking */
+  function limited(e) {
+    if (!e || e.code !== "voice_limit" || !(e.resetsAt > Date.now())) return;
+    const first = Date.now() >= cloudOff;
+    cloudOff = e.resetsAt;
+    if (!first) return;
+    if (LM.ui && LM.ui.toast) LM.ui.toast(e.message);
+    listeners.forEach(function (f) { f(); });
+  }
+
   /* one stretch from /api/speak; asked for at once, played when its turn comes */
   function cloudLine(text, how) {
     const stop = window.AbortController ? new AbortController() : null, lang = two(how.voice.lang);
@@ -225,6 +236,7 @@
       });
     }).then(function (res) {
       if (!res) return null;
+      if (res.status === 429) return res.json().then(function (j) { limited(j && j.error); throw new Error("voice 429"); });
       if (!res.ok) throw new Error("voice " + res.status);
       return res.arrayBuffer();
     }).then(function (data) {
@@ -236,7 +248,7 @@
         sound();
       });
     }).catch(function (e) {
-      if (!over && !(e && e.name === "AbortError")) fail(true);
+      if (!over && !(e && e.name === "AbortError")) fail(Date.now() >= cloudOff);
     });
     function play(onStart, onEnd) {
       if (over) return;
@@ -258,8 +270,8 @@
   function line(text, how) {
     how = how || {};
     if (how.voice && how.voice.own && bridge && ready(how.voice.lang)) return ownLine(text, how);
-    if (how.voice && how.voice.cloud && two(how.voice.lang) === two(how.lang) && (two(how.lang) === "th" || !/[\u0E00-\u0E7F]/.test(text)) && text.length <= 320) return cloudLine(text, how);
-    return systemLine(text, how);
+    if (how.voice && how.voice.cloud && two(how.voice.lang) === two(how.lang) && (two(how.lang) === "th" || !/[\u0E00-\u0E7F]/.test(text)) && text.length <= 320 && Date.now() >= cloudOff) return cloudLine(text, how);
+    return systemLine(text, how.voice && how.voice.cloud ? Object.assign({}, how, { voice: null }) : how);
   }
 
   /* The server makes English only somewhat faster than it's said (0.7 s for a
@@ -303,7 +315,7 @@
 
   /* loads Lumina's own voice, or downloads it the first time */
   function warm(langs) {
-    const now = Date.now(), want = langs.map(two).filter(function (l) { return !(now - cloudWarm[l] < WARM_EVERY) && cloud.some(function (v) { return two(v.lang) === l; }); });
+    const now = Date.now(), want = langs.map(two).filter(function (l) { return now >= cloudOff && !(now - cloudWarm[l] < WARM_EVERY) && cloud.some(function (v) { return two(v.lang) === l; }); });
     if (want.length) {
       want.forEach(function (l) { cloudWarm[l] = now; });
       fetch("/api/speak?warm=" + want.map(function (l) { return l === "en" ? "en2" : l; }).join(",")).catch(function () { /* the first line waits a little longer */ });
