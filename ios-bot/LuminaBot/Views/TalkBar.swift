@@ -153,7 +153,7 @@ struct TalkBar: View {
             call.speed = settings.voiceSpeed
             call.volume = settings.voiceVolume
             call.haptics = settings.haptics
-            call.ringtone = settings.callSounds ? settings.ringtone : nil
+            call.sounds = settings.callSounds
             let auth = auth
             call.token = { try? await auth.validAccessToken() }
             call.onUtterance = { text in

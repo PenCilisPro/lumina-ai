@@ -208,7 +208,7 @@
         "<h3>" + te("Voices") + "</h3>" + '<div class="bp-group">' + voices + "</div>" +
         '<p class="bp-note">' + te(LM.tts.own ? "The ones marked Natural are Lumina's own and run on this computer. The first voice chat in a language downloads them once. The others come with Windows." : "These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.") + "</p>" +
         "<h3>" + te("Sound") + "</h3>" + '<div class="bp-group">' + sw("callSounds", "Call sounds", p.callSounds) + sw("replySound", "Sound when a reply arrives", p.replySound) + "</div>" +
-        "<h3>" + te("Ringtone") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
+        "<h3>" + te("Alarm sound") + "</h3>" + '<div class="bp-group">' + LM.botSound.TONES.map(function (t) {
           return '<button type="button" class="bp-row" data-tone="' + t.id + '" aria-pressed="' + (t.id === p.ringtone) + '"><span class="bp-label">' + te(t.name) + "</span>" + (t.id === p.ringtone ? icon("check", "bp-on") : "") + "</button>";
         }).join("") + "</div>");
     },

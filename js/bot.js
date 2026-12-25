@@ -7,7 +7,7 @@
      bot-store.js   what is saved, reminders, alarms and the check-in clock
      bot-pages.js   Tasks, You, editors, call history, reports
      bot-ui.js      icons, sheets, menus, emoji picker
-     bot-avatar.js  the drawn characters     bot-sound.js  ringtones
+     bot-avatar.js  the drawn characters     bot-sound.js  small sounds
    Calls use the voice chat's screen (js/voice.js) with a host from here.
    The website and the desktop app share all of it.                        */
 (function () {
@@ -901,7 +901,7 @@
       voice: voiceOf,
       clean: C.noPolite,
       hangUp: C.hangUp,
-      tone: function (on) { if (S.prefs().callSounds) LM.botSound.call(on); },
+      tone: function (on) { return S.prefs().callSounds ? LM.botSound.call(on) : 0; },
       onPhase: function (ph, who) {
         faces.forEach(function (f) {
           const speaks = !group || f.dataset.who === who;

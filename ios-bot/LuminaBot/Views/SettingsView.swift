@@ -428,22 +428,12 @@ struct SettingsView: View {
                     mono("Play a sample", "play.circle")
                 }
                 Toggle(isOn: $settings.callSounds) { mono("Call sounds", "phone.arrow.up.right") }
-                if settings.callSounds {
-                    Picker(selection: Binding(get: { settings.ringtone }, set: { id in
-                        settings.ringtone = id
-                        Ringtone.shared.play(id, loop: false)
-                    })) {
-                        ForEach(Ringtone.all) { t in Text(verbatim: t.name).tag(t.id) }
-                    } label: {
-                        mono("Ringtone", "bell.and.waves.left.and.right")
-                    }
-                }
                 Toggle(isOn: $settings.replySound) { mono("Sound when a reply arrives", "bell") }
                 Toggle(isOn: $settings.haptics) { mono("Haptics", "hand.tap") }
             } header: {
                 Text("Sound")
             } footer: {
-                Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds ring while a call connects, then play a tone when it picks up and ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish is read in one of Lumina's natural voices, made online. Thai is read by your iPhone: for a better one, download an Enhanced Thai voice in iPhone Settings > Accessibility > Spoken Content > Voices. Pick voices under Voice.")
+                Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds play when a call connects and when it ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish is read in one of Lumina's natural voices, made online. Thai is read by your iPhone: for a better one, download an Enhanced Thai voice in iPhone Settings > Accessibility > Spoken Content > Voices. Pick voices under Voice.")
             }
         }
     }

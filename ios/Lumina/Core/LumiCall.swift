@@ -116,9 +116,12 @@ final class LumiCall: NSObject {
             phase = .failed(String(localized: "Couldn't use the microphone."))
             return
         }
-        startedAt = Date()
         CloudVoice.warm(VoiceLanguage.listening(preferred: language).map { String($0.prefix(2)) }
             .filter { Self.natural($0) != nil })
+        // One sound says you're through, then the mic opens.
+        await CallSound.playConnected()
+        guard phase == .starting else { return }
+        startedAt = Date()
         listen()
     }
 

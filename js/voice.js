@@ -971,8 +971,10 @@
     LM.tts.warm(callLangs());
     call.bargeIn = bargeWanted(p);
     voiceNews();
-    if (host.tone) host.tone(true);
     cancelAnimationFrame(raf); animate();
+    /* one sound says you're through; the mic counts from after it */
+    const ms = host.tone ? host.tone(true) : LM.botSound ? LM.botSound.call(true) : 0;
+    if (ms) { await new Promise(function (r) { setTimeout(r, ms); }); if (!call.on) return; }
     listen();
   }
 

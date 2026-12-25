@@ -85,8 +85,8 @@ final class VoiceCall: NSObject {
     var speed: Double = 1
     var volume: Double = 1
     var haptics = true
-    /// A Ringtone id to ring while the call connects, or nil (call sounds off).
-    var ringtone: String? = nil
+    /// A sound when the call connects (Settings > Sound > Call sounds).
+    var sounds = true
     private var queue: [(text: String, speaker: String)] = []
     private let engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
@@ -209,17 +209,11 @@ final class VoiceCall: NSObject {
             phase = .failed(String(localized: "Couldn't start the call audio."))
             return
         }
-        // Ring once, then pick up.
-        if let ringtone {
-            let t = Ringtone.tone(ringtone)
-            Ringtone.shared.play(t.id, loop: true)
-            try? await Task.sleep(for: .seconds(min(2.6, max(1.6, t.period))))
-            Ringtone.shared.stop()
-            guard phase == .starting else { return }
-        }
-        startedAt = Date()
-        Feedback.callTone(start: true)
         CloudVoice.warm(listening.map { String($0.prefix(2)) }.filter { Self.natural(as: speaker, language: $0) != nil })
+        // No ringing: one sound says you're through, then the mic opens.
+        if sounds { await CallSound.playConnected() }
+        guard phase == .starting else { return }
+        startedAt = Date()
         listen()
     }
 
@@ -266,9 +260,8 @@ final class VoiceCall: NSObject {
     }
 
     func end() {
-        Ringtone.shared.stop()
         guard phase != .ended else { return }
-        if phase != .starting, !isFailed { Feedback.callTone(start: false) }
+        if phase != .starting, !isFailed { Feedback.callEnded() }
         phase = .ended
         queue = []
         stopListening()

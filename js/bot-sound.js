@@ -1,6 +1,5 @@
-/* Lumina AI — Lumina Bot: ringing sounds and small tones.
-   Made in code from a few soft bell notes, the same five as the iPhone app
-   (ios-bot/…/Core/Ringtone.swift), so nothing is downloaded.               */
+/* Lumina AI — Lumina Bot: the sound of an alarm, and small tones for calls.
+   Made in code from a few soft bell notes, so nothing is downloaded.       */
 (function () {
   "use strict";
   window.LM = window.LM || {};
@@ -14,7 +13,8 @@
     { id: "firefly", name: "Firefly", period: 2, decay: 6, notes: [[1174.7, 0, 0.25], [1174.7, 0.18, 0.25], [1567.98, 0.36, 0.7]] },
     { id: "line", name: "Phone line", period: 3, decay: 0, notes: [[440, 0, 0.45], [480, 0, 0.45], [440, 0.65, 0.45], [480, 0.65, 0.45]] }
   ];
-  const PICKUP = { period: 0.4, decay: 9, notes: [[659.25, 0, 0.18], [987.77, 0.1, 0.28]] };
+  /* a call is connected: the same as the iPhone apps (Core/CallSound.swift) */
+  const PICKUP = { period: 0.58, decay: 7, notes: [[659.25, 0, 0.3], [987.77, 0.09, 0.32], [1318.5, 0.18, 0.4]] };
   const HANGUP = { period: 0.4, decay: 9, notes: [[987.77, 0, 0.18], [659.25, 0.1, 0.28]] };
   const TICK = { period: 0.2, decay: 24, notes: [[1318.5, 0, 0.16]] };
 
@@ -64,7 +64,8 @@
       playing = play(TONES.find(function (t) { return t.id === id; }) || TONES[0], 0.5, loop);
     },
     stop: function () { if (playing) { playing.stop(); playing = null; } },
-    call: function (start) { play(start ? PICKUP : HANGUP, 0.3); },
+    /* -> how long it lasts, in ms: the mic opens after it */
+    call: function (start) { play(start ? PICKUP : HANGUP, 0.35); return (start ? PICKUP : HANGUP).period * 1000; },
     tick: function () { play(TICK, 0.18); },
     _samples: samples
   };
