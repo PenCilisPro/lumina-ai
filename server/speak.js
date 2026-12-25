@@ -264,6 +264,14 @@ async function warm(langs) {
 async function speakApi(method, raw, authorization, url) {
   if (method === "GET") {
     const langs = new URL(String(url || "/"), "http://x").searchParams.get("warm");
+    if (/[?&]probe=/.test(String(url))) {
+      const out = [];
+      for (const [voice, text] of [["af_heart", "Hey! Good to hear you."], ["af_heart", "Sure, I'll remind you to call your mum tomorrow at six."], ["am_michael", "Hmm, that's a good question. Honestly, I think it depends on how much time you have before Friday."], ["mali", "ได้เลย เดี๋ยวเตือนพรุ่งนี้ตอนหกโมงเย็นนะ"], ["af_heart", "Okay, see you later then."]]) {
+        const t = Date.now(), r = await speak({ text, voice }, "probe");
+        out.push({ voice, status: r.status, ms: Date.now() - t, sound: r.audio ? Math.round((r.audio.length - 44) / 2 / r.audio.readUInt32LE(24) * 1000) : 0 });
+      }
+      return { status: 200, body: { out, rss: Math.round(process.memoryUsage().rss / 1e6) } };
+    }
     return { status: 200, body: langs ? Object.assign(status(), { warm: await warm(langs) }) : status() };
   }
   if (method !== "POST") return { status: 405, body: { error: { message: "Use POST /api/speak" } } };
