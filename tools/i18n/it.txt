@@ -1259,7 +1259,7 @@
 1259|Spiega i buchi neri in modo semplice
 1260|Fai un piano di studio per il mio esame
 1261|Ciao {name}
-1262|Look
+1262|Aspetto
 1263|Font
 1264|Color
 1265|Clean
@@ -1293,3 +1293,54 @@
 1293|Brown
 1294|Charcoal
 1295|Rainbow
+1296|Forma
+1297|Morbide
+1298|Con angoli
+1299|Natura
+1300|Di tutti i giorni
+1301|Felici
+1302|Dolci
+1303|Con carattere
+1304|Buffe
+1305|Vivaci
+1306|Pastello
+1307|Scuri e neutri
+1308|Sfumatura
+1309|Goccia morbida
+1310|Cerchio
+1311|Uovo
+1312|Goccia
+1313|Cuore
+1314|Quadrato
+1315|Triangolo
+1316|Rombo
+1317|Esagono
+1318|Stella
+1319|Nuvola
+1320|Fiore
+1321|Orso
+1322|Coniglietto
+1323|Axolotl
+1324|Raggiante
+1325|Ridente
+1326|Occhi a stella
+1327|Tutto denti
+1328|Rilassato
+1329|Sognante
+1330|Assonnato
+1331|Arrossito
+1332|Bacio
+1333|Cotto
+1334|Occhi lucidi
+1335|Occhiali
+1336|Sveglio
+1337|Sorrisetto
+1338|Imbronciato
+1339|Preoccupato
+1340|Frastornato
+1341|Robot
+1342|Baffi
+1343|Gattino
+1344|Cagnolino
+1345|Pulcino
+1346|Orsetto

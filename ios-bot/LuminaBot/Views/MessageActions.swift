@@ -97,7 +97,7 @@ struct MessageActionsOverlay: View {
             if let speaker {
                 Text(verbatim: speaker.name)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(speaker.colorA)
+                    .foregroundStyle(speaker.nameColor)
             }
             ScrollView {
                 Text(verbatim: message.text)

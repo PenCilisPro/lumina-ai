@@ -1259,7 +1259,7 @@
 1259|Jelaskan lubang hitam dengan sederhana
 1260|Buat rencana belajar untuk ujianku
 1261|Halo, {name}
-1262|Look
+1262|Tampilan
 1263|Font
 1264|Color
 1265|Clean
@@ -1293,3 +1293,54 @@
 1293|Brown
 1294|Charcoal
 1295|Rainbow
+1296|Bentuk
+1297|Lembut
+1298|Bersudut
+1299|Alam
+1300|Sehari-hari
+1301|Bahagia
+1302|Manis
+1303|Penuh gaya
+1304|Kocak
+1305|Cerah
+1306|Pastel
+1307|Gelap dan netral
+1308|Gradasi
+1309|Gumpalan
+1310|Lingkaran
+1311|Telur
+1312|Tetesan
+1313|Hati
+1314|Persegi
+1315|Segitiga
+1316|Belah ketupat
+1317|Segi enam
+1318|Bintang
+1319|Awan
+1320|Bunga
+1321|Beruang
+1322|Kelinci
+1323|Aksolotl
+1324|Berseri-seri
+1325|Tertawa
+1326|Mata berbintang
+1327|Nyengir
+1328|Santai
+1329|Melamun
+1330|Mengantuk
+1331|Tersipu
+1332|Cium
+1333|Kesengsem
+1334|Mata berkilau
+1335|Kacamata
+1336|Cerdik
+1337|Senyum miring
+1338|Cemberut
+1339|Cemas
+1340|Pusing
+1341|Robot
+1342|Kumis
+1343|Anak kucing
+1344|Anak anjing
+1345|Anak ayam
+1346|Boneka beruang

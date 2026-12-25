@@ -35,7 +35,8 @@ struct HomeView: View {
     /// only when asked, not when SwiftUI redraws the bar.
     @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
-    @State private var showCompanions = ["companions", "companion-edit", "companion-look", "group-edit"].contains(DemoMode.screen)
+    @State private var showCompanions = ["companions", "group-edit"].contains(DemoMode.screen)
+        || DemoMode.screen.hasPrefix("companion-")
     @State private var cheer = false
     /// The message held down, with its menu open.
     @State private var selected: BotMessage? = nil

@@ -112,7 +112,7 @@ phone_live() {
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
-      case "$screen" in *selftest|phone-tools|phone-live) ;; *) shot "$theme" "$screen" ;; esac
+      case "$screen" in *selftest|phone-tools|phone-live) ;; *-thai) shot "$theme" "$screen" -AppleLanguages "(th)" -AppleLocale th_TH ;; *) shot "$theme" "$screen" ;; esac
     done
   done
   # and the checks, when they're named too: ONLY="attach task-selftest"
@@ -218,10 +218,10 @@ for theme in midnight light; do
   shot "$theme" meet-lumi
 done
 
-for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-look settings settings-device settings-bottom signin; do
+for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-shape companion-look companion-colour settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done
-for screen in home chat message-actions emoji-picker group device companion-look attach connectors models call tasks settings settings-device settings-bottom; do
+for screen in home chat message-actions emoji-picker group device companion-shape companion-look companion-colour attach connectors models call tasks settings settings-device settings-bottom; do
   shot light "$screen"
 done
 for screen in chat; do

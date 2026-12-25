@@ -1259,7 +1259,7 @@
 1259|Erklär schwarze Löcher einfach
 1260|Mach mir einen Lernplan für meine Prüfung
 1261|Hallo {name}
-1262|Look
+1262|Aussehen
 1263|Font
 1264|Color
 1265|Clean
@@ -1293,3 +1293,54 @@
 1293|Brown
 1294|Charcoal
 1295|Rainbow
+1296|Form
+1297|Weich
+1298|Kantig
+1299|Natur
+1300|Alltag
+1301|Fröhlich
+1302|Süß
+1303|Mit Haltung
+1304|Albern
+1305|Leuchtend
+1306|Pastell
+1307|Dunkel und neutral
+1308|Verlauf
+1309|Klecks
+1310|Kreis
+1311|Ei
+1312|Tropfen
+1313|Herz
+1314|Quadrat
+1315|Dreieck
+1316|Raute
+1317|Sechseck
+1318|Stern
+1319|Wolke
+1320|Blume
+1321|Bär
+1322|Hase
+1323|Axolotl
+1324|Strahlend
+1325|Lachend
+1326|Sternäugig
+1327|Zahnlächeln
+1328|Entspannt
+1329|Verträumt
+1330|Müde
+1331|Errötend
+1332|Kuss
+1333|Verknallt
+1334|Glänzende Augen
+1335|Brille
+1336|Schlau
+1337|Schmunzeln
+1338|Grummelig
+1339|Besorgt
+1340|Schwindelig
+1341|Roboter
+1342|Schnurrbart
+1343|Kätzchen
+1344|Welpe
+1345|Küken
+1346|Teddy

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The companion: a soft gradient body that breathes and wobbles, with a
+/// The companion: a soft body that breathes and wobbles, with a
 /// face that blinks, looks around, listens, thinks and talks. Drawn in
 /// code (no artwork), so every companion and colour works.
 struct AvatarView: View {
@@ -29,15 +29,16 @@ struct AvatarView: View {
     }
 
     private func canvas(t: Double) -> some View {
-        let a = companion.colorA
-        let b = companion.colorB
+        let colors = companion.bodyColors
         let mood = self.mood
         let animate = self.animate
-        let face = FaceStyle.at(companion.face)
+        let look = BodyShape.look(face: companion.face, body: companion.body)
+        let face = FaceStyle.at(look.face)
         // Lumi's moon has no backdrop: its face is black on Light, white on dark themes.
         let onLight = !Theme.isDark && !onNight
         return Canvas { ctx, sz in
-            AvatarPainter(t: t, mood: mood, a: a, b: b, animate: animate, face: face, onLight: onLight).draw(&ctx, sz)
+            AvatarPainter(t: t, mood: mood, colors: colors, animate: animate, face: face,
+                          shape: look.body, onLight: onLight).draw(&ctx, sz)
         }
     }
 }
