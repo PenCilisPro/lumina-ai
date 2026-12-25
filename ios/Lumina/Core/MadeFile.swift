@@ -160,13 +160,19 @@ enum PDFMaker {
         for block in MarkdownText.blocks(markdown) {
             switch block {
             case .text(let t): out += text(t)
-            case .code(_, let c): out += "<pre><code>" + escape(c) + "</code></pre>"
+            case .code(_, let c):
+                let code: String = escape(c)
+                out += "<pre><code>\(code)</code></pre>"
             case .rule: out += "<hr>"
             case .table(let rows):
                 out += "<table>"
                 for (i, row) in rows.enumerated() {
-                    let tag = i == 0 ? "th" : "td"
-                    out += "<tr>" + row.map { "<\(tag)>" + inline($0) + "</\(tag)>" }.joined() + "</tr>"
+                    let tag: String = i == 0 ? "th" : "td"
+                    let cells: [String] = row.map { (cell: String) -> String in
+                        let inner: String = inline(cell)
+                        return "<\(tag)>\(inner)</\(tag)>"
+                    }
+                    out += "<tr>\(cells.joined())</tr>"
                 }
                 out += "</table>"
             }
