@@ -392,6 +392,8 @@ LM.i18n.register("es", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Las notificaciones están bloqueadas para Lumina. Permítelas primero en los ajustes del navegador o del sistema.",
  "Lumina is replying": "Lumina está respondiendo",
  "New reply": "Nueva respuesta",
+ "Privacy Policy": "Política de privacidad",
+ "Terms of Service": "Condiciones del servicio",
  "Update": "Actualizar",
  "Download": "Descargar",
  "Restart Lumina to update to {version}": "Reiniciar Lumina para actualizar a {version}",

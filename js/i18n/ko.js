@@ -398,6 +398,8 @@ LM.i18n.register("ko", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina 알림이 차단되어 있습니다. 먼저 브라우저나 시스템 설정에서 허용하세요.",
  "Lumina is replying": "Lumina가 답변 중",
  "New reply": "새 답변",
+ "Privacy Policy": "개인정보 처리방침",
+ "Terms of Service": "서비스 약관",
  "Update": "업데이트",
  "Download": "다운로드",
  "Restart Lumina to update to {version}": "Lumina를 다시 시작해 {version}(으)로 업데이트",

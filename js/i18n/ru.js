@@ -399,6 +399,8 @@ LM.i18n.register("ru", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Уведомления для Lumina заблокированы. Сначала разрешите их в настройках браузера или системы.",
  "Lumina is replying": "Lumina отвечает",
  "New reply": "Новый ответ",
+ "Privacy Policy": "Политика конфиденциальности",
+ "Terms of Service": "Условия использования",
  "Update": "Обновить",
  "Download": "Скачать",
  "Restart Lumina to update to {version}": "Перезапустить Lumina, чтобы обновить до {version}",

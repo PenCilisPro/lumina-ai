@@ -399,6 +399,8 @@ LM.i18n.register("zh-CN", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina 的通知已被阻止。请先在浏览器或系统设置中允许。",
  "Lumina is replying": "Lumina 正在回复",
  "New reply": "新回复",
+ "Privacy Policy": "隐私政策",
+ "Terms of Service": "服务条款",
  "Update": "更新",
  "Download": "下载",
  "Restart Lumina to update to {version}": "重启 Lumina 以更新到 {version}",

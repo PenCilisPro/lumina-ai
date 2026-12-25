@@ -398,6 +398,8 @@ LM.i18n.register("ja", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina の通知がブロックされています。先にブラウザまたはシステムの設定で許可してください。",
  "Lumina is replying": "Lumina が返信中",
  "New reply": "新しい返信",
+ "Privacy Policy": "プライバシーポリシー",
+ "Terms of Service": "利用規約",
  "Update": "更新",
  "Download": "ダウンロード",
  "Restart Lumina to update to {version}": "Luminaを再起動して{version}に更新",

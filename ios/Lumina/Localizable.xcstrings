@@ -31956,73 +31956,73 @@
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "গোপনীয়তা নীতি"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Datenschutzerklärung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Política de privacidad"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Politique de confidentialité"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "गोपनीयता नीति"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Kebijakan Privasi"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Informativa sulla privacy"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "プライバシーポリシー"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "개인정보 처리방침"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Polityka prywatności"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Política de Privacidade"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Политика конфиденциальности"
           }
         },
         "th": {
@@ -32034,19 +32034,19 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Gizlilik Politikası"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Chính sách quyền riêng tư"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "隐私政策"
           }
         }
       }
@@ -32556,73 +32556,73 @@
         "bn": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "সেবার শর্তাবলি"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Nutzungsbedingungen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Condiciones del servicio"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Conditions d’utilisation"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "सेवा की शर्तें"
           }
         },
         "id": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Ketentuan Layanan"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Termini di servizio"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "利用規約"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "서비스 약관"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Warunki korzystania"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Termos de Serviço"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Условия использования"
           }
         },
         "th": {
@@ -32634,19 +32634,19 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Hizmet Şartları"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Điều khoản dịch vụ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "服务条款"
           }
         }
       }

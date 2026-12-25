@@ -199,9 +199,10 @@ body.landing-body {
   .show-say { padding: 0 4px; }
   /* the moon above the words, not behind them */
   .enter .stage { min-height: 520px; justify-content: flex-end; padding: 0 16px 20px; }
-  .enter .stage-moon { transform: translateY(-17%) scale(0.86); }
+  .enter .stage-moon { transform: translateY(-17%) scale(0.86); object-fit: contain; object-position: 50% 50%; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
   .enter-ways, .enter-ways .btn { width: 100%; }
 }
+@media (max-width: 360px) { .landing-body:not(:lang(th)) .hero-title { font-size: 35px; } }
 @media (max-width: 400px) {
   /* no room for four; the other language is in the footer too */
   .landing-nav-actions .lang-link { display: none; }

@@ -397,6 +397,8 @@ LM.i18n.register("vi", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Thông báo của Lumina đang bị chặn. Hãy cho phép trong cài đặt trình duyệt hoặc hệ thống trước.",
  "Lumina is replying": "Lumina đang trả lời",
  "New reply": "Câu trả lời mới",
+ "Privacy Policy": "Chính sách quyền riêng tư",
+ "Terms of Service": "Điều khoản dịch vụ",
  "Update": "Cập nhật",
  "Download": "Tải xuống",
  "Restart Lumina to update to {version}": "Khởi động lại Lumina để cập nhật lên {version}",

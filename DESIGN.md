@@ -31,10 +31,10 @@ colors:
 typography:
   hero:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
-    fontSize: "clamp(36px, 6vw, 60px)"
+    fontSize: "clamp(40px, 5.2vw, 72px)"
     fontWeight: 600
-    lineHeight: 1.06
-    letterSpacing: "-0.03em"
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
   display:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "28px"
@@ -43,10 +43,10 @@ typography:
     letterSpacing: "-0.01em"
   headline:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
-    fontSize: "clamp(26px, 3.4vw, 34px)"
+    fontSize: "clamp(30px, 3.8vw, 48px)"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
+    lineHeight: 1.1
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "17px"
@@ -223,6 +223,16 @@ Lumina is one product on four screens: the website, the desktop app, the main iP
 - **Words:** the place where Lumina runs commands is "Lumina's computer". People never see VM, runner, sandbox, agentic or a server's address.
 - **One job, one place:** an action appears once on a screen. A companion is large only on an empty chat; once you're talking it sits small in the header.
 
+## The front door
+
+What someone sees before they're in: `landing.html` and `th.html`, `login.html`, the desktop app's sign-in, and the signed-out screen of both iPhone apps (Dec 2026). It is the one place with a picture, and the picture is always the app icon's glass moon at night.
+
+- **The night panel** (`css/stage.css`): `assets/night-moon.webp`, cropped close so the crescent runs off the edge, on `#070916`, the picture's own edge colour. It is night in every theme; the pieces standing on it (your bubble, Lumina's answer) are the app's own surfaces in the visitor's theme. 28px radius. The same panel is on the front page and beside the sign-in form, and glides from one to the other where the browser can. This is the only fixed colour outside the Code tab, and the only place the moon is more than a mark: don't use it inside the app.
+- **Front page:** the message box is the main button. What's typed there stays in the browser (`lumina.firstMessage`), is shown on the sign-in page and is sent once they're in. Then three things Lumina does, each shown with a working piece of the app, what's free and what isn't, and one way in. English and Thai change together. Examples are made up; claims are not.
+- **Signing in:** no card and no tabs. One 376px column: title, Google, then email, then the password on a second step (the browser's Back returns to the email). 52px pill fields and buttons, the main one inverted. Errors sit under the field they're about. "Sign in" and "Create account" are two modes with a switch under the form, because Supabase doesn't say whether an email has an account.
+- **Desktop app:** opens on sign-in, never on the front page.
+- **iPhone:** the launch screen's moon opens into the same picture, full screen (Lumi in Lumina Bot), with Google and email under it; email opens a sheet with the website's steps. `SignIn.swift` is one file, copied into each app.
+
 ## Colors
 
 A near-achromatic shell with one cool brand pair held in reserve.
@@ -265,9 +275,9 @@ A near-achromatic shell with one cool brand pair held in reserve.
 **Character:** One native family at every size, so the app feels like part of the device. Hierarchy comes from weight (400 / 500 / 600 / 700) and tone, with tight negative tracking only on the large landing and welcome headings.
 
 ### Hierarchy
-- **Hero** (600, clamp(36px, 6vw, 60px), 1.06, -0.03em): landing hero headline only.
+- **Hero** (600, clamp(40px, 5.2vw, 72px), 1.04, -0.035em; Thai clamp(34px, 4.3vw, 58px), 1.32, no tracking): the front page headline only.
 - **Display** (600, 28px, 1.2, -0.01em; 24px under 760px): the empty-chat "What can I help with?" heading.
-- **Headline** (600, clamp(26px, 3.4vw, 34px), 1.15, -0.02em): landing section titles.
+- **Headline** (600, clamp(30px, 3.8vw, 48px), 1.1, -0.03em): front page section titles.
 - **Title** (600, 17px): the top-bar model picker, page and modal titles, landing feature terms; 16px for the model picker on phones.
 - **Body (message)** (400, 16px x font scale, 1.7): assistant answers; user bubbles at 1.55. Markdown headings inside answers scale by em (1.5 / 1.3 / 1.16) at 700.
 - **Body (UI)** (500, 14px): sidebar rows, conversation titles, menus at 13.5px, buttons at 600.
@@ -287,7 +297,7 @@ On wide screens an empty chat centres heading, composer and suggestion chips as 
 
 Spacing runs on a 4px base with 6/8/10/12/16/24/32 as the working steps; sidebar rows breathe at 8-10px, message rows at 12px vertical with 14px gaps. Every edge that meets a device bezel adds `env(safe-area-inset-*)`: top bar top, sidebar footer bottom, composer area bottom, landing nav and footer.
 
-The landing page is one centred column (max 1120px nav, 760px hero, 880px features) with a live replica of the chat screen as its picture and features set as a ruled two-column definition list that stacks under 700px.
+The front page and the sign-in page are described under "The front door".
 
 ## Elevation & Depth
 
@@ -297,7 +307,7 @@ Flat by default, with depth carried by tonal steps (app → surface → composer
 - **Pop** (`box-shadow: 0 12px 36px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.18)`): dropdown menus, the thinking popover, context menu, modal card, toast. Lighter in the light theme.
 - **Soft** (`box-shadow: 0 10px 34px rgba(0,0,0,0.35)`): the off-canvas sidebar drawer on mobile.
 - **Composer** (dark: `0 0 0 1px rgba(255,255,255,0.02)`; light: `0 4px 16px -6px rgba(0,0,0,0.12)`): the composer's own edge, from `--composer-shadow`.
-- **Picture** (`box-shadow: 0 30px 80px -40px rgba(0,0,0,0.55), 0 2px 10px rgba(0,0,0,0.08)`): the landing page's product replica only.
+- **Stage reply** (`box-shadow: 0 24px 60px -24px rgba(0,0,0,0.7)`): the answer card on the night panel only.
 - **Focus ring** (`box-shadow: 0 0 0 3px` accent at 22%): auth form fields on focus.
 
 ### Named Rules

@@ -689,8 +689,8 @@
 689|Data & info
 690|Data controls
 691|What's new
-692|Privacy Policy
-693|Terms of Service
+692|Politique de confidentialité
+693|Conditions d’utilisation
 694|Delete account
 695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
 696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.

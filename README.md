@@ -244,7 +244,7 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 
 **Interface**
 - ChatGPT-style layout: flat sidebar, centered conversation column, soft user bubbles, plain assistant messages
-- **Public landing page** (`landing.html`): hero, feature overview, and how-it-works — visitors without a session land here
+- **Public landing page** (`landing.html`): a message box (sent once they're in), a quiz and flashcards to try, and what's free — visitors without a session land here
 - **Login / signup** (`login.html`): Supabase email + password auth with sign in, create account, forgot/reset password — the chat and settings pages require signing in (gated by `js/supabase-config.js`; set `required: false` there to make login optional)
 - Signed-in email shown in the sidebar footer and under Settings → Account, with one-click sign out
 - Custom animated dropdowns for every selector (models, thinking, language, styles…)

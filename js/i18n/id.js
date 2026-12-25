@@ -390,6 +390,8 @@ LM.i18n.register("id", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Notifikasi untuk Lumina diblokir. Izinkan dulu di pengaturan browser atau sistem.",
  "Lumina is replying": "Lumina sedang membalas",
  "New reply": "Balasan baru",
+ "Privacy Policy": "Kebijakan Privasi",
+ "Terms of Service": "Ketentuan Layanan",
  "Update": "Perbarui",
  "Download": "Unduh",
  "Restart Lumina to update to {version}": "Mulai ulang Lumina untuk memperbarui ke {version}",

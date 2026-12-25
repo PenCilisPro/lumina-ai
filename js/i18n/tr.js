@@ -397,6 +397,8 @@ LM.i18n.register("tr", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina için bildirimler engellenmiş. Önce tarayıcı veya sistem ayarlarından izin ver.",
  "Lumina is replying": "Lumina yanıtlıyor",
  "New reply": "Yeni yanıt",
+ "Privacy Policy": "Gizlilik Politikası",
+ "Terms of Service": "Hizmet Şartları",
  "Update": "Güncelle",
  "Download": "İndir",
  "Restart Lumina to update to {version}": "{version} sürümüne güncellemek için Lumina'yı yeniden başlat",

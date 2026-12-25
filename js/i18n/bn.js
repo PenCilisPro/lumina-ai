@@ -398,6 +398,8 @@ LM.i18n.register("bn", {
  "Notifications are blocked for Lumina. Allow them in your browser or system settings first.": "Lumina-র বিজ্ঞপ্তি ব্লক করা আছে। আগে ব্রাউজার বা সিস্টেম সেটিংসে অনুমতি দিন।",
  "Lumina is replying": "Lumina উত্তর দিচ্ছে",
  "New reply": "নতুন উত্তর",
+ "Privacy Policy": "গোপনীয়তা নীতি",
+ "Terms of Service": "সেবার শর্তাবলি",
  "Update": "আপডেট",
  "Download": "ডাউনলোড",
  "Restart Lumina to update to {version}": "{version}-এ আপডেট করতে Lumina রিস্টার্ট করুন",
