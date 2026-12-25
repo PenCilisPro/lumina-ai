@@ -19,6 +19,8 @@ struct HomeView: View {
     @State private var attachments: [Attachment] = ["attach", "group-attach"].contains(DemoMode.screen) ? DemoMode.attachments() : []
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
+    /// Photos or the camera, under the message box.
+    @State private var panel = AttachPanel()
     /// The + menu above the message box, like the main Lumina app's.
     @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills", "attach-thinking", "attach-thinking-max", "group-thinking"].contains(DemoMode.screen)
     /// Connectors, Skills or Model, opened from the + menu in a sheet.
@@ -284,6 +286,7 @@ struct HomeView: View {
                     .onChange(of: messages.count) { _, _ in
                         toBottom(proxy, Motion.settle)
                     }
+                    .onChange(of: panel.isOpen) { _, open in if open { toBottom(proxy, AttachDock.motion) } }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                     // Talking: the bar is taller than the message box, and a
                     // reply fills in word by word.
@@ -291,7 +294,7 @@ struct HomeView: View {
                     .onChange(of: messages.last?.text) { _, _ in if talk != nil { toBottom(proxy, Motion.reveal) } }
                     .task(id: jump) { await show(jump, proxy) }
                 }
-                if messages.isEmpty && !focused && group == nil { chips }
+                if messages.isEmpty && !focused && !panel.isOpen && group == nil { chips }
                 talkOrType
                 // Taps here keep the keyboard up; anywhere else puts it away.
                 .keepsKeyboard("composer")
@@ -342,6 +345,7 @@ struct HomeView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 composer
+                AttachPanelSlot(panel: panel, side: 12)
             }
         }
     }
@@ -482,10 +486,11 @@ struct HomeView: View {
         }
         .onChange(of: threadID) { _, _ in
             if editing != nil { cancelEdit() }
+            panel.close()
             endTalking()
         }
         // Leaving the chat ends the talk: nothing listens out of sight.
-        .onChange(of: nav.tab) { _, tab in if tab != .bot { endTalking() } }
+        .onChange(of: nav.tab) { _, tab in if tab != .bot { endTalking(); panel.close() } }
         .onChange(of: AppLock.shared.locked) { _, locked in
             if !locked && LumiCallBridge.pendingStart { startLumiCall() }
         }
@@ -613,7 +618,9 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
+                         panel: panel,
                          onTap: {
+                             if panel.isOpen { panel.close(); return }
                              // The whole menu doesn't fit above the keyboard on a small iPhone.
                              if !menuOpen { focused = false }
                              withAnimation(menuAnimation) { menuOpen.toggle() }
@@ -621,7 +628,7 @@ struct HomeView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                    .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                    .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(menuOpen ? Theme.hover : Color.clear))
                     .contentShape(Circle())
@@ -730,6 +737,8 @@ struct HomeView: View {
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chat.showScreen = true }
                             } : nil,
                             onClose: { closeMenu() })
+                    // A tap on Photos opens the panel; it isn't a tap beside it.
+                    .keepsKeyboard("add-menu")
                     .padding(.bottom, 10)
                     .transition(menuTransition)
                 } else if slashOpen {
@@ -828,6 +837,8 @@ struct HomeView: View {
     /// Camera, Photos or Files: close the menu, then open the picker.
     private func pick(_ source: AttachSource) {
         closeMenu()
+        // Photos and the camera come up as the menu goes; the file picker waits for it.
+        guard source == .files else { attachTrigger = source; return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
     }
 
@@ -978,6 +989,7 @@ struct HomeView: View {
         // While a reply is being written this still sends: the message waits
         // in the chat and the next reply answers it.
         guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
+        panel.close()
         let files = attachments
         let quote = replying
         dictation.cancel()

@@ -16,6 +16,8 @@ struct CodeView: View {
     @State private var attachments: [Attachment] = []
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
+    /// Photos or the camera, under the terminal.
+    @State private var panel = AttachPanel()
     @State private var historyIndex = -1
     /// The + menu, the chat's own (CodeAttachMenu).
     @State private var menuOpen = DemoMode.screen == "code-add"
@@ -48,8 +50,16 @@ struct CodeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            terminal
+            AttachPanelSlot(panel: panel, side: 10)
+        }
+    }
+
+    private var terminal: some View {
+        VStack(spacing: 0) {
             head
             output
+                .tapClosesAttachPanel()
             if let a = code.pendingApproval { approvalCard(a) }
             if !commandMatches.isEmpty { commandMenu }
             AttachTray(attachments: $attachments, busy: attachBusy)
@@ -172,7 +182,9 @@ struct CodeView: View {
 
     private var attachMenu: some View {
         CodeAttachMenu(page: $menuPage, imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles,
-                       onPick: { source in afterMenu { attachTrigger = source } },
+                       onPick: { source in
+                           if source == .files { afterMenu { attachTrigger = source } } else { closeMenu(); attachTrigger = source }
+                       },
                        onSheet: { s in afterMenu { sheet = s } },
                        onClose: closeMenu)
     }
@@ -505,14 +517,16 @@ struct CodeView: View {
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
+                         panel: panel,
                          disabled: code.generating,
                          onTap: {
+                             if panel.isOpen { panel.close(); return }
                              menuPage = .main
                              withAnimation(menuAnimation) { menuOpen.toggle() }
                          }) {
                 Icon("plus", size: 19)
                     .foregroundStyle(Theme.text)
-                    .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                    .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.surface))
             }
@@ -629,6 +643,7 @@ struct CodeView: View {
     private func submit() {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (!text.isEmpty || !attachments.isEmpty), !code.generating, !attachBusy else { return }
+        panel.close()
         // "/skill-name [message]": turn the skill on, then send the rest
         // (js/code.js). A command wins a name clash.
         if text.hasPrefix("/") {

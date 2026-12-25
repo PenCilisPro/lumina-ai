@@ -12,6 +12,10 @@ test("the activity rows are the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/Activity.swift"), read("ios-bot/LuminaBot/Shared/Activity.swift"));
 });
 
+test("the photo and camera panel is the same in both iPhone apps", function () {
+  assert.equal(read("ios/Lumina/Views/AttachPanel.swift"), read("ios-bot/LuminaBot/Shared/AttachPanel.swift"));
+});
+
 test("signing in is the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/SignIn.swift"), read("ios-bot/LuminaBot/Shared/SignIn.swift"));
 });

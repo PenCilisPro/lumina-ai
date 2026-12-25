@@ -14,6 +14,8 @@ struct AttachButton<Label: View>: View {
     @Binding var busy: Bool
     /// Set to open a picker from outside (welcome cards).
     @Binding var trigger: AttachSource?
+    /// Photos and the camera open here, under the message box (AttachPanel).
+    let panel: AttachPanel
     var disabled = false
     /// Extra rows under the tiles (Chat's web search, Deep Think, skill).
     var tools: AnyView? = nil
@@ -26,20 +28,21 @@ struct AttachButton<Label: View>: View {
 
     @State private var showSheet = false
     @State private var pending: AttachSource?
-    @State private var showPhotos = false
-    @State private var showCamera = false
     @State private var showFiles = false
-    @State private var picks: [PhotosPickerItem] = []
     @State private var error: String?
+    /// Photos being read right now; `busy` while there are any.
+    @State private var reading = 0
+    @State private var loadingPicks = false
 
     private var imageCount: Int { attachments.filter { $0.kind == .image }.count }
     private var roomForImages: Int { max(0, min(AttachmentStore.maxImages - imageCount, AttachmentStore.maxFiles - attachments.count)) }
     private var hasCamera: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) || DemoMode.isOn }
 
     var body: some View {
+        @Bindable var panel = panel
         Button { if let onTap { onTap() } else { showSheet = true } } label: { label() }
         .disabled(disabled || busy)
-        .accessibilityLabel("Add photos and files")
+        .accessibilityLabel(panel.isOpen ? Text("Close") : Text("Add photos and files"))
         .onAppear { if demoOpen && DemoMode.screen == "attach" { showSheet = true } }
         .sheet(isPresented: $showSheet, onDismiss: openPending) {
             AttachSheet(hasCamera: hasCamera,
@@ -50,18 +53,22 @@ struct AttachButton<Label: View>: View {
                 showSheet = false
             }
         }
-        .photosPicker(isPresented: $showPhotos, selection: $picks, maxSelectionCount: max(1, roomForImages), matching: .images)
-        .onChange(of: picks) { _, items in
-            guard !items.isEmpty else { return }
-            picks = []
-            Task { await loadPhotos(items) }
+        // The whole library, from the panel: the same ticks as in it.
+        .photosPicker(isPresented: $panel.showLibrary, selection: $panel.picks, maxSelectionCount: panel.most,
+                      selectionBehavior: .ordered, matching: .images, photoLibrary: .shared())
+        .onChange(of: panel.picks) { _, _ in picksChanged() }
+        .onChange(of: panel.shots) { _, shots in
+            guard !shots.isEmpty else { return }
+            panel.shots = []
+            Task { for data in shots { await addShot(data) } }
         }
+        .onChange(of: attachments.map(\.id), initial: true) { _, _ in attachmentsChanged() }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: AttachmentStore.fileTypes, allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { loadFiles(urls) }
         }
-        .fullScreenCover(isPresented: $showCamera) {
+        .fullScreenCover(isPresented: $panel.showCamera) {
             CameraPicker { data in
-                if let data { add { try AttachmentStore.image(from: data, name: "photo.jpg") } }
+                if let data { panel.shots.append(data) }
             }
             .ignoresSafeArea()
         }
@@ -86,9 +93,11 @@ struct AttachButton<Label: View>: View {
 
     private func open(_ source: AttachSource) {
         switch source {
-        case .photos: showPhotos = true
-        case .camera: if UIImagePickerController.isSourceTypeAvailable(.camera) { showCamera = true }
-        case .files: showFiles = true
+        case .photos: panel.open(.photos)
+        case .camera: if hasCamera { panel.open(.camera) }
+        case .files:
+            panel.close()
+            showFiles = true
         }
     }
 
@@ -96,20 +105,93 @@ struct AttachButton<Label: View>: View {
         do { attachments.append(try make()) } catch { self.error = APIError.describe(error) }
     }
 
-    private func loadPhotos(_ items: [PhotosPickerItem]) async {
+    // MARK: photos
+
+    /// Reads a photo off the main thread, so the panel stays smooth.
+    private func read(_ data: Data) async -> Result<Attachment, Error> {
+        await Task.detached(priority: .userInitiated) { Result { try AttachmentStore.image(from: data) } }.value
+    }
+
+    private func whileReading(_ work: () async -> Void) async {
+        reading += 1
         busy = true
-        defer { busy = false }
-        for item in items {
-            guard imageCount < AttachmentStore.maxImages, attachments.count < AttachmentStore.maxFiles else { break }
-            if let data = try? await item.loadTransferable(type: Data.self) {
-                add { try AttachmentStore.image(from: data) }
+        await work()
+        reading -= 1
+        busy = reading > 0
+    }
+
+    private func addShot(_ data: Data) async {
+        await whileReading {
+            switch await read(data) {
+            case .success(let a):
+                if roomForImages > 0 { attachments.append(a) } else { AttachmentStore.remove([a.id]) }
+            case .failure(let e): error = APIError.describe(e)
             }
         }
     }
 
+    /// A photo ticked in the panel joins the message at once; unticked, it leaves.
+    private func picksChanged() {
+        let ticked = Set(panel.picks.map(AttachPanel.key))
+        let gone = panel.made.filter { !ticked.contains($0.key) }
+        if !gone.isEmpty {
+            let ids = Set(gone.values)
+            for key in gone.keys { panel.made[key] = nil }
+            AttachmentStore.remove(Array(ids))
+            attachments.removeAll { ids.contains($0.id) }
+        }
+        guard !loadingPicks else { return }
+        loadingPicks = true
+        Task {
+            while let next = panel.picks.first(where: { panel.made[AttachPanel.key($0)] == nil }) {
+                await whileReading { await load(next) }
+            }
+            loadingPicks = false
+        }
+    }
+
+    private func load(_ item: PhotosPickerItem) async {
+        let key = AttachPanel.key(item)
+        func stillTicked() -> Bool { panel.picks.contains { AttachPanel.key($0) == key } }
+        func untick(_ why: String) {
+            panel.picks.removeAll { AttachPanel.key($0) == key }
+            error = why
+        }
+        guard roomForImages > 0 else {
+            untick(String(localized: "You can attach up to 4 photos at a time."))
+            return
+        }
+        let data = try? await item.loadTransferable(type: Data.self)
+        guard stillTicked() else { return }
+        guard let data else {
+            untick(String(localized: "Couldn't read that image."))
+            return
+        }
+        switch await read(data) {
+        case .success(let a):
+            if stillTicked() && roomForImages > 0 {
+                panel.made[key] = a.id
+                attachments.append(a)
+            } else {
+                AttachmentStore.remove([a.id])
+            }
+        case .failure(let e): untick(APIError.describe(e))
+        }
+    }
+
+    /// Removed with ✕, or sent: the panel lets go of those photos too.
+    private func attachmentsChanged() {
+        let here = Set(attachments.map(\.id))
+        let gone = Set(panel.made.filter { !here.contains($0.value) }.keys)
+        if !gone.isEmpty {
+            for key in gone { panel.made[key] = nil }
+            panel.picks.removeAll { gone.contains(AttachPanel.key($0)) }
+        }
+        panel.most = max(1, panel.made.count + roomForImages)
+        panel.full = roomForImages == 0
+    }
+
     private func loadFiles(_ urls: [URL]) {
-        busy = true
-        defer { busy = false }
         for url in urls {
             guard attachments.count < AttachmentStore.maxFiles else {
                 error = String(localized: "You can attach up to 6 files at a time.")

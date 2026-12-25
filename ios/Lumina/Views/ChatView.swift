@@ -43,6 +43,7 @@ struct ChatView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tapClosesAttachPanel()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let call {
                 CallBar(call: call, onEnd: endCall)
@@ -81,6 +82,7 @@ struct ChatView: View {
             }
         }
         .onChange(of: router.chatID) {
+            AttachDock.shared.close()
             if call != nil && router.chatID != callChat { endCall() }
             if editingID != nil { cancelEdit() }
             ReadAloud.shared.stop()

@@ -35,6 +35,8 @@ struct ComposerView: View {
     @State private var dictation = Dictation()
     @State private var draftBeforeMic = ""
     @State private var busy = false
+    /// Photos or the camera, under the message box.
+    @State private var panel = AttachPanel()
     @State private var showModels = DemoMode.screen == "models"
     @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills"].contains(DemoMode.screen)
     /// The + menu's page: the main list, or the model or skill list inside it.
@@ -109,6 +111,15 @@ struct ComposerView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            box
+            // Over the small print, so it sits 8 points under the message box.
+            AttachPanelSlot(panel: panel, side: 10, lift: 17)
+                .frame(maxWidth: 780)
+        }
+    }
+
+    private var box: some View {
         VStack(spacing: 8) {
             if editing { editBanner.transition(.move(edge: .bottom).combined(with: .opacity)) }
 
@@ -136,14 +147,16 @@ struct ComposerView: View {
 
                 HStack(alignment: .bottom, spacing: 6) {
                     AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
+                                 panel: panel,
                                  disabled: streaming,
                                  onTap: {
+                                     if panel.isOpen { panel.close(); return }
                                      menuPage = .main
                                      withAnimation(menuAnimation) { menuOpen.toggle() }
                                  }) {
                         Icon("plus", size: 22)
                             .foregroundStyle(Theme.text)
-                            .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                            .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                             .frame(width: 42, height: 42)
                             .background(Circle().fill(Theme.surface))
                     }
@@ -208,6 +221,7 @@ struct ComposerView: View {
                 .foregroundStyle(dictation.problem == nil ? Theme.muted : Theme.danger)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
+                .opacity(panel.isOpen ? 0 : 1)
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
@@ -237,6 +251,8 @@ struct ComposerView: View {
                 .themedSheet()
         }
         .onChange(of: editing) { _, on in if on { focused = true } }
+        // What went wrong with the mic is said where the panel would be.
+        .onChange(of: dictation.problem) { _, problem in if problem != nil { panel.close() } }
         .onChange(of: focused) { _, on in if on && menuOpen { withAnimation(menuAnimation) { menuOpen = false } } }
         .task {
             if DemoMode.screen == "welcome-typing" { focused = true }
@@ -262,7 +278,7 @@ struct ComposerView: View {
                 .transition(.iconSwap(reduceMotion: reduceMotion))
             } else {
                 SendButton(canSend: canSend, isStreaming: streaming,
-                           onSend: { dictation.cancel(); onSend() },
+                           onSend: { dictation.cancel(); panel.close(); onSend() },
                            onStop: { if demoStreaming { demoStreaming = false } else { onStop() } })
                     .transition(.iconSwap(reduceMotion: reduceMotion))
             }
@@ -289,7 +305,7 @@ struct ComposerView: View {
         guard settings.sendOnReturn, new.count == old.count + 1, new.hasSuffix("\n"),
               new.dropLast() == Substring(old) else { return }
         draft = old
-        if canSend && !streaming { dictation.cancel(); onSend() }
+        if canSend && !streaming { dictation.cancel(); panel.close(); onSend() }
     }
 
     private var editBanner: some View {
@@ -343,6 +359,8 @@ struct ComposerView: View {
 
     private func pick(_ source: AttachSource) {
         close()
+        // Photos and the camera come up as the menu goes.
+        guard source == .files else { attachTrigger = source; return }
         // Let the menu finish closing before the picker slides up.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
     }

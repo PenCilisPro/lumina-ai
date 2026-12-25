@@ -130,6 +130,8 @@ struct RootView: View {
     @State private var drag: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, as the system's did.
     @State private var keyboardUp = false
+    /// And while photos or the camera are open in the keyboard's place.
+    private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
 
@@ -223,6 +225,7 @@ struct RootView: View {
             UIApplication.shared.isIdleTimerDisabled = awake
         }
         .onChange(of: router.tab) { _, tab in
+            AttachDock.shared.close()
             if tab == .tasks { Task { await tasks.load(auth: auth) } }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -270,7 +273,7 @@ struct RootView: View {
                             // Room for the tab bar, so the composer and lists end above it.
                             .safeAreaInset(edge: .bottom, spacing: 0) {
                                 Color.clear
-                                    .frame(height: keyboardUp ? 0 : Self.barSpace)
+                                    .frame(height: barAway ? 0 : Self.barSpace)
                                     .allowsHitTesting(false)
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -289,10 +292,10 @@ struct RootView: View {
         }
         .background { AmbientBackground() }
         .overlay(alignment: .bottom) {
-            if !keyboardUp { BarFade() }
+            if !barAway { BarFade() }
         }
         .overlay(alignment: .bottom) {
-            if !keyboardUp {
+            if !barAway {
                 LiquidTabBar(tabs: AppTab.allCases,
                              selected: router.tab,
                              locked: { !account.canUse(space: space($0)) },
@@ -442,7 +445,7 @@ struct RootView: View {
     }
 
     private func setDrawer(_ open: Bool) {
-        if open { hideKeyboard() }
+        if open { hideKeyboard(); AttachDock.shared.close() }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
             router.drawerOpen = open
             drag = 0
