@@ -36,7 +36,7 @@ struct ChatView: View {
             if let conversation, !conversation.messages.isEmpty {
                 messageList(conversation)
             } else {
-                WelcomeView(onPrompt: { prompt, source in
+                WelcomeView(name: auth.firstName, onPrompt: { prompt, source in
                     draft = prompt
                     if let source { attachTrigger = source }
                 })
@@ -250,10 +250,12 @@ struct ChatView: View {
 
 // MARK: - Welcome
 
-/// The empty chat: the logo, the typed time-of-day greeting and four
-/// suggestion cards in two columns.
+/// The empty chat, the same page as the website's: the glass moon, a hello,
+/// one big line, and a few quick starts right above the message box.
 struct WelcomeView: View {
+    var name: String?
     let onPrompt: (_ prompt: String, _ source: AttachSource?) -> Void
+    @Environment(\.locale) private var locale
 
     private struct Chip: Identifiable {
         let title: LocalizedStringKey
@@ -266,49 +268,59 @@ struct WelcomeView: View {
     private let chips: [Chip] = [
         Chip(title: "Ask about a photo", icon: "photo", prompt: "What's in this photo?", source: .photos),
         Chip(title: "Summarize a PDF", icon: "doc.text", prompt: "Summarize this PDF in five bullet points.", source: .files),
-        Chip(title: "Explain something simply", icon: "lightbulb", prompt: "Explain quantum computing simply"),
         Chip(title: "Make a study plan", icon: "book.closed", prompt: "Create a study plan")
     ]
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer(minLength: 20)
-            VStack(spacing: 16) {
-                LuminaLogo(size: 40)
-                GreetingView()
-            }
-            .padding(.horizontal, 24)
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(chips) { chip in
-                    Button { onPrompt(chip.prompt, chip.source) } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Icon(chip.icon, size: 22)
-                                .foregroundStyle(Theme.textSecondary)
-                                .frame(width: 22, height: 22, alignment: .leading)
-                            Spacer(minLength: 8)
-                            Text(chip.title)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Theme.text)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 96)
-                        .card(radius: 18)
-                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        GeometryReader { room in
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                VStack(spacing: 0) {
+                    // with the keyboard up the line comes first, then the quick starts
+                    if room.size.height > 340 {
+                        Image("GlassMoon")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 56)
+                            .padding(.bottom, 18)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(PressableStyle())
+                    if let name {
+                        Text("Hi \(name)")
+                            .font(DisplayFont.font(18, locale: locale))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .padding(.bottom, 4)
+                    }
+                    GreetingView()
+                }
+                .padding(.horizontal, 20)
+                Spacer(minLength: 0)
+                if room.size.height > 260 {
+                    FlowLayout(spacing: 8) {
+                        ForEach(chips) { chip in
+                            Button { onPrompt(chip.prompt, chip.source) } label: {
+                                HStack(spacing: 8) {
+                                    Icon(chip.icon, size: 18).foregroundStyle(Theme.textSecondary)
+                                    Text(chip.title)
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(Theme.text)
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, 15)
+                                .frame(height: 44)
+                                .background(Theme.surface, in: Capsule())
+                                .contentShape(Capsule())
+                            }
+                            .buttonStyle(PressableStyle())
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: 520)
-            Spacer(minLength: 20)
+            .frame(width: room.size.width, height: room.size.height)
         }
-        .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { hideKeyboard() }
     }
@@ -321,6 +333,7 @@ struct GreetingView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
+    @Environment(\.locale) private var locale
     @State private var shown = 0
     @State private var line = GreetingView.lineForNow()
 
@@ -344,8 +357,8 @@ struct GreetingView: View {
         let chars = Array(line)
         let visible = reduceMotion ? chars.count : shown
         Text(Self.attributed(chars, visible: visible))
-            .font(.system(size: 27, weight: .semibold))
-            .tracking(-0.2)
+            .font(DisplayFont.font(33, locale: locale))
+            .tracking(DisplayFont.tracking(33, locale: locale))
             .multilineTextAlignment(.center)
             .accessibilityLabel(line)
             .task(id: line) {

@@ -59,8 +59,24 @@ shot() { # theme screen [extra launch arguments]
   echo "captured ${screen}-${theme}"
 }
 
+# The home screen: in English, Thai and Vietnamese, and with the keyboard up.
+home() {
+  mkdir -p "$OUT/home"
+  for lang in en th vi; do
+    xcrun simctl spawn "$UDID" defaults write "$BUNDLE_ID" AppleLanguages -array "$lang"
+    for theme in lumina-dark light; do
+      shot "$theme" welcome
+      mv "$OUT/welcome-${theme}.png" "$OUT/home/welcome-${lang}-${theme}.png"
+    done
+    shot light welcome-typing
+    mv "$OUT/welcome-typing-light.png" "$OUT/home/typing-${lang}.png"
+  done
+  xcrun simctl spawn "$UDID" defaults delete "$BUNDLE_ID" AppleLanguages
+}
+
 # Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
 # "only" box). Finishes in a few minutes instead of the full run.
+if [ "${ONLY:-}" = home ]; then home; exit 0; fi
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
@@ -75,6 +91,8 @@ if [ -n "${ONLY:-}" ]; then
   esac
   exit 0
 fi
+
+home
 
 # Signed out: the welcome screen, and each step of signing in with email.
 mkdir -p "$OUT/signin"

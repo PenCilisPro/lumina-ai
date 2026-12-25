@@ -36,6 +36,12 @@ final class AuthService {
         return e.isEmpty ? "Lumina" : e
     }
 
+    /// "Ada" from "Ada Lovelace", for "Hi Ada". Nil without a real name: the
+    /// part of an email before @ isn't one.
+    var firstName: String? {
+        session?.name?.split(whereSeparator: \.isWhitespace).first.map(String.init)
+    }
+
     init() {
         if DemoMode.isOn { session = DemoMode.session; return }
         #if DEBUG
