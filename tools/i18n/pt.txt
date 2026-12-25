@@ -1259,55 +1259,88 @@
 1259|Explique buracos negros de forma simples
 1260|Faça um plano de estudos para minha prova
 1261|Oi, {name}
-1262|Forma
-1263|Aparência
-1264|Suaves
-1265|Com ângulos
-1266|Natureza
-1267|Do dia a dia
-1268|Felizes
-1269|Fofas
-1270|Com atitude
-1271|Engraçadas
-1272|Vivas
-1273|Pastel
-1274|Escuras e neutras
-1275|Degradê
-1276|Bolha
-1277|Círculo
-1278|Ovo
-1279|Gota
-1280|Coração
-1281|Quadrado
-1282|Triângulo
-1283|Losango
-1284|Hexágono
-1285|Estrela
-1286|Nuvem
-1287|Flor
-1288|Urso
-1289|Coelhinho
-1290|Axolote
-1291|Radiante
-1292|Rindo
-1293|Olhos de estrela
-1294|Dentuço
-1295|Relaxado
-1296|Sonhador
-1297|Sonolento
-1298|Corado
-1299|Beijo
-1300|Encantado
-1301|Olhos brilhantes
-1302|Óculos
-1303|Esperto
-1304|Sorriso de canto
-1305|Rabugento
-1306|Preocupado
-1307|Tonto
-1308|Robô
-1309|Bigode
-1310|Gatinho
-1311|Cachorrinho
-1312|Pintinho
-1313|Ursinho
+1262|Aparência
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Forma
+1297|Suaves
+1298|Com ângulos
+1299|Natureza
+1300|Do dia a dia
+1301|Felizes
+1302|Fofas
+1303|Com atitude
+1304|Engraçadas
+1305|Vivas
+1306|Pastel
+1307|Escuras e neutras
+1308|Degradê
+1309|Bolha
+1310|Círculo
+1311|Ovo
+1312|Gota
+1313|Coração
+1314|Quadrado
+1315|Triângulo
+1316|Losango
+1317|Hexágono
+1318|Estrela
+1319|Nuvem
+1320|Flor
+1321|Urso
+1322|Coelhinho
+1323|Axolote
+1324|Radiante
+1325|Rindo
+1326|Olhos de estrela
+1327|Dentuço
+1328|Relaxado
+1329|Sonhador
+1330|Sonolento
+1331|Corado
+1332|Beijo
+1333|Encantado
+1334|Olhos brilhantes
+1335|Óculos
+1336|Esperto
+1337|Sorriso de canto
+1338|Rabugento
+1339|Preocupado
+1340|Tonto
+1341|Robô
+1342|Bigode
+1343|Gatinho
+1344|Cachorrinho
+1345|Pintinho
+1346|Ursinho

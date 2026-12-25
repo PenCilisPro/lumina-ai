@@ -1259,55 +1259,88 @@
 1259|Explique simplement les trous noirs
 1260|Fais un plan de révision pour mon examen
 1261|Bonjour {name}
-1262|Forme
-1263|Apparence
-1264|Douces
-1265|Anguleuses
-1266|Nature
-1267|Tous les jours
-1268|Joyeuses
-1269|Tendres
-1270|Du caractère
-1271|Rigolotes
-1272|Vifs
-1273|Pastel
-1274|Foncés et neutres
-1275|Dégradé
-1276|Bulle
-1277|Cercle
-1278|Œuf
-1279|Goutte
-1280|Cœur
-1281|Carré
-1282|Triangle
-1283|Losange
-1284|Hexagone
-1285|Étoile
-1286|Nuage
-1287|Fleur
-1288|Ours
-1289|Lapin
-1290|Axolotl
-1291|Rayonnant
-1292|Hilare
-1293|Étoiles plein les yeux
-1294|Tout en dents
-1295|Détendu
-1296|Rêveur
-1297|Endormi
-1298|Rougissant
-1299|Bisou
-1300|Sous le charme
-1301|Yeux brillants
-1302|Lunettes
-1303|Futé
-1304|Sourire en coin
-1305|Grognon
-1306|Inquiet
-1307|Étourdi
-1308|Robot
-1309|Moustache
-1310|Chaton
-1311|Chiot
-1312|Poussin
-1313|Nounours
+1262|Apparence
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Forme
+1297|Douces
+1298|Anguleuses
+1299|Nature
+1300|Tous les jours
+1301|Joyeuses
+1302|Tendres
+1303|Du caractère
+1304|Rigolotes
+1305|Vifs
+1306|Pastel
+1307|Foncés et neutres
+1308|Dégradé
+1309|Bulle
+1310|Cercle
+1311|Œuf
+1312|Goutte
+1313|Cœur
+1314|Carré
+1315|Triangle
+1316|Losange
+1317|Hexagone
+1318|Étoile
+1319|Nuage
+1320|Fleur
+1321|Ours
+1322|Lapin
+1323|Axolotl
+1324|Rayonnant
+1325|Hilare
+1326|Étoiles plein les yeux
+1327|Tout en dents
+1328|Détendu
+1329|Rêveur
+1330|Endormi
+1331|Rougissant
+1332|Bisou
+1333|Sous le charme
+1334|Yeux brillants
+1335|Lunettes
+1336|Futé
+1337|Sourire en coin
+1338|Grognon
+1339|Inquiet
+1340|Étourdi
+1341|Robot
+1342|Moustache
+1343|Chaton
+1344|Chiot
+1345|Poussin
+1346|Nounours

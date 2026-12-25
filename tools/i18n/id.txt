@@ -1259,55 +1259,88 @@
 1259|Jelaskan lubang hitam dengan sederhana
 1260|Buat rencana belajar untuk ujianku
 1261|Halo, {name}
-1262|Bentuk
-1263|Tampilan
-1264|Lembut
-1265|Bersudut
-1266|Alam
-1267|Sehari-hari
-1268|Bahagia
-1269|Manis
-1270|Penuh gaya
-1271|Kocak
-1272|Cerah
-1273|Pastel
-1274|Gelap dan netral
-1275|Gradasi
-1276|Gumpalan
-1277|Lingkaran
-1278|Telur
-1279|Tetesan
-1280|Hati
-1281|Persegi
-1282|Segitiga
-1283|Belah ketupat
-1284|Segi enam
-1285|Bintang
-1286|Awan
-1287|Bunga
-1288|Beruang
-1289|Kelinci
-1290|Aksolotl
-1291|Berseri-seri
-1292|Tertawa
-1293|Mata berbintang
-1294|Nyengir
-1295|Santai
-1296|Melamun
-1297|Mengantuk
-1298|Tersipu
-1299|Cium
-1300|Kesengsem
-1301|Mata berkilau
-1302|Kacamata
-1303|Cerdik
-1304|Senyum miring
-1305|Cemberut
-1306|Cemas
-1307|Pusing
-1308|Robot
-1309|Kumis
-1310|Anak kucing
-1311|Anak anjing
-1312|Anak ayam
-1313|Boneka beruang
+1262|Tampilan
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|Bentuk
+1297|Lembut
+1298|Bersudut
+1299|Alam
+1300|Sehari-hari
+1301|Bahagia
+1302|Manis
+1303|Penuh gaya
+1304|Kocak
+1305|Cerah
+1306|Pastel
+1307|Gelap dan netral
+1308|Gradasi
+1309|Gumpalan
+1310|Lingkaran
+1311|Telur
+1312|Tetesan
+1313|Hati
+1314|Persegi
+1315|Segitiga
+1316|Belah ketupat
+1317|Segi enam
+1318|Bintang
+1319|Awan
+1320|Bunga
+1321|Beruang
+1322|Kelinci
+1323|Aksolotl
+1324|Berseri-seri
+1325|Tertawa
+1326|Mata berbintang
+1327|Nyengir
+1328|Santai
+1329|Melamun
+1330|Mengantuk
+1331|Tersipu
+1332|Cium
+1333|Kesengsem
+1334|Mata berkilau
+1335|Kacamata
+1336|Cerdik
+1337|Senyum miring
+1338|Cemberut
+1339|Cemas
+1340|Pusing
+1341|Robot
+1342|Kumis
+1343|Anak kucing
+1344|Anak anjing
+1345|Anak ayam
+1346|Boneka beruang

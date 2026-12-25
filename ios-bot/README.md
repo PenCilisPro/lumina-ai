@@ -37,6 +37,8 @@ share or save it with the button beside its name. It works in a companion's
 chat, a to-do's chat, a group (the first to answer makes it) and on a call,
 in any language. Types: Word, Excel (with working formulas), PowerPoint, PDF,
 CSV, text, Markdown, HTML, JSON and code files. Not pictures or zip files.
+A PDF gets a look of its own (js/docs-style.js): ask for a font or a color, or
+pick them with the palette button on its card.
 Documents are written in Markdown and made by the writer the desktop app and
 the website use (`js/docs*.js`, `js/bot-files.js`): `LuminaBot/Resources/` has
 copies, run by `Core/DocsJS.swift`; after a change copy them again
@@ -159,10 +161,11 @@ model calls per message (one per companion), and each counts toward the
 daily limit like a normal message. Group replies don't change your list
 or your phone.
 
-Calls and languages (`Core/VoiceCall.swift`, Settings > Calls): Apple's
-recognizer listens in one language at a time: Automatic (Thai when Thai
-is one of the iPhone's languages, otherwise the iPhone's language),
-English or Thai. In Thai the companion is told to answer in spoken Thai
+Calls and languages (`Core/VoiceCall.swift`, `Core/SpeechLanguages.swift`):
+Apple's recognizer hears one language at a time, and two of them at once
+break each other. So the language you were last heard in listens, and when
+it isn't sure of what it heard, the same sound goes to the next one. In Thai
+the companion is told to answer in spoken Thai
 and the reply is read in one of Lumina's natural Thai voices, made on
 Lumina's server (`Core/CloudVoice.swift`, as English is), or by the iPhone's
 Thai voice without a connection, or if you downloaded a better one. Say

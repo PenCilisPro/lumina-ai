@@ -1,8 +1,9 @@
 import Foundation
+import PDFKit
 import UIKit
 
 /// A file Lumina made in a chat. Only its text is kept, with the message:
-/// a PDF is drawn from it when it's opened, so the file works on every
+/// a PDF is drawn (DocWriter, DocPDF) from it when it's opened, so the file works on every
 /// iPhone the chat syncs to and goes away when the chat is deleted. An
 /// image is kept in the Images library; this only points to it.
 struct MadeFile: Codable, Identifiable, Equatable {
@@ -36,9 +37,10 @@ struct MadeFile: Codable, Identifiable, Equatable {
         imageID = image.id
     }
 
-    /// Checks what the model asked for and makes the file.
+    /// Checks what the model asked for and makes the file. `said` and `past`
+    /// (the message, and the chat's files so far) decide how a PDF looks.
     @MainActor
-    static func make(name raw: String, content: String) throws -> MadeFile {
+    static func make(name raw: String, content: String, said: String = "", past: [MadeFile] = []) async throws -> MadeFile {
         let name = clean(raw)
         let ext = (name as NSString).pathExtension.lowercased()
         guard !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -52,7 +54,8 @@ struct MadeFile: Codable, Identifiable, Equatable {
         }
         var file = MadeFile(name: name, kind: ext == "pdf" ? .pdf : .text, source: content)
         if file.kind == .pdf {
-            let drawn = PDFMaker.make(markdown: content)
+            file.source = DocWriter.settle(content, name: name, said: said, past: past)
+            let drawn = await file.draw()
             guard drawn.pages > 0 else {
                 throw Problem(errorDescription: String(localized: "The PDF couldn't be drawn."))
             }
@@ -102,14 +105,22 @@ struct MadeFile: Codable, Identifiable, Equatable {
         try data.write(to: folder.appendingPathComponent(MadeFile.clean(name)), options: [.atomic, .completeFileProtection])
     }
 
+    @MainActor
+    private func draw() async -> (data: Data, pages: Int) {
+        if let page = DocWriter.html(source, name: name), let data = await DocPDF.draw(page) {
+            return (data, PDFDocument(data: data)?.pageCount ?? 1)
+        }
+        return PDFMaker.make(markdown: source)
+    }
+
     /// The file on disk, for opening and sharing; written again if iOS has
     /// cleared it. Images: `ImagesStore.fileURL`.
     @MainActor
-    func url() -> URL? {
+    func url() async -> URL? {
         guard kind != .image else { return nil }
         let u = folder.appendingPathComponent(MadeFile.clean(name))
         if FileManager.default.fileExists(atPath: u.path) { return u }
-        let data = kind == .pdf ? PDFMaker.make(markdown: source).data : Data(source.utf8)
+        let data = kind == .pdf ? await draw().data : Data(source.utf8)
         do { try write(data) } catch { return nil }
         return u
     }

@@ -803,7 +803,7 @@ async function ios(b) {
     await wait(2500); picture("bot-iphone-file-2-back");
     const got = file1();
     check(NAME + ", app killed while it wrote a file: the whole file is there on the next start", calls().length === 1 && replies().length === 1 &&
-      got.made.length === 1 && got.made[0].name === "แผน.pdf" && got.made[0].pages === 1 && /สาม สี่ ห้า$/.test(got.made[0].source) && got.text === "พร้อมปริ้นเลย", got);
+      got.made.length === 1 && got.made[0].name === "แผน.pdf" && got.made[0].kind === "pdf" && (got.made[0].info || {}).words > 0 && /สาม สี่ ห้า$/.test(got.made[0].source) && got.text === "พร้อมปริ้นเลย", got);
     const room = (calls()[0] || {}).max_tokens;
     check(NAME + ", a file gets room to be finished", room === 8192, room);
     close(); await wait(1000); launch(); await wait(3000);
