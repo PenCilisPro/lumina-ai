@@ -12,8 +12,22 @@
   "use strict";
   const node = typeof module !== "undefined" && module.exports;
   const D = node ? require("./docs-sheet.js") : root.LM.docs;
+  if (node) require("./docs-style.js");
   const L = D.LOOK, x = D.x, plain = D.plain, inline = D.inline, wide = D.wide, linesAt = D.linesAt, TOTAL = D.TOTAL, HEAD = D.HEAD, REL = D.REL, solid = D.solid, round = D.round;
-  const INK = L.INK, SOFT = L.SOFT, BLUE = L.BLUE, DEEP = L.DEEP, LINE = L.LINE, TINT = L.TINT, PALE = L.PALE;
+  const INK = L.INK, SOFT = L.SOFT, LINE = L.LINE, PALE = L.PALE, S = D.style;
+  let BLUE = L.BLUE, DEEP = L.DEEP, TINT = L.TINT, ONDEEP = "C9D8EA", face = "";
+  /* The colors and fonts for the file being made (js/docs-style.js). Set
+     before anything is drawn, and drawing one file never waits, so two files
+     can't mix. */
+  const OFFICE = { serif: "Cambria", slab: "Cambria", luxury: "Georgia", handwritten: "Comic Sans MS", calligraphy: "Segoe Script", bold: "Arial", tech: "Bahnschrift" };
+  function wear(spec) {
+    const t = S.theme(spec);
+    BLUE = L.BLUE = t.BLUE; DEEP = L.DEEP = t.DEEP; TINT = L.TINT = t.TINT; ONDEEP = t.ONDEEP;
+    L.FONT = (spec && OFFICE[spec.font]) || "Calibri";
+    D.SERIES.splice.apply(D.SERIES, [0, D.SERIES.length].concat(t.SERIES));
+    face = '<a:latin typeface="' + L.FONT + '"/><a:cs typeface="' + L.THAI + '"/>';
+    return t;
+  }
   const MAX_SLIDES = 60;
   const THAI = /[\u0e00-\u0e7f]/;
 
@@ -261,7 +275,7 @@
       const dark = s.kind === "title", sub = s.blocks.filter(function (b) { return b.runs || b.items; });
       const size = fits(function (z) { return [{ runs: s.runs, sz: z, b: true }]; }, 10.6, dark ? 2.6 : 2, dark ? [48, 44, 40, 36, 32, 28] : [40, 36, 32, 28]) || 26;
       const th = tall([{ runs: s.runs, sz: size, b: true }], 10.6) + 0.1, lines = [];
-      sub.forEach(function (b) { (b.items || [b]).forEach(function (q) { lines.push({ runs: q.runs, sz: lines.length ? 16 : 20, gap: lines.length ? 6 : 0, color: dark ? "C9D8EA" : SOFT }); }); });
+      sub.forEach(function (b) { (b.items || [b]).forEach(function (q) { lines.push({ runs: q.runs, sz: lines.length ? 16 : 20, gap: lines.length ? 6 : 0, color: dark ? ONDEEP : SOFT }); }); });
       const sh = lines.length ? tall(lines, 10.6) + 0.1 : 0, y = Math.max(0.8, (SH - th - (sh ? sh + 0.3 : 0)) / 2 - 0.15);
       const shapes = [box(MX + 0.35, y, 10.6, th, [{ runs: s.runs, sz: size, b: true, color: dark ? "FFFFFF" : DEEP }], { ph: dark ? "ctrTitle" : "title", anchor: "t" })];
       if (sh) shapes.push(box(MX + 0.35, y + th + 0.3, 10.6, sh, lines, { ph: "subTitle" }));
@@ -402,7 +416,6 @@
 
   const P_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + REL + '" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
   const emu = function (i) { return Math.round(i * 914400); };
-  const face = '<a:latin typeface="' + L.FONT + '"/><a:cs typeface="' + L.THAI + '"/>';
   const TREE = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
 
   function pptx(slides, name) {
@@ -460,7 +473,7 @@
       add("ppt/slideLayouts/_rels/slideLayout" + n + ".xml.rels", "", D.rels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]));
     };
     const num = holder(9, "sldNum", 12, SW - MX - 1, 6.95, 1, 0.25, 11, SOFT, false, "");
-    layout(1, "title", "Title", DEEP, holder(2, "ctrTitle", 0, MX + 0.35, 2.4, 10.6, 1.5, 44, "FFFFFF", true, "Title") + holder(3, "subTitle", 1, MX + 0.35, 4.2, 10.6, 1, 20, "C9D8EA", false, "Subtitle"));
+    layout(1, "title", "Title", DEEP, holder(2, "ctrTitle", 0, MX + 0.35, 2.4, 10.6, 1.5, 44, "FFFFFF", true, "Title") + holder(3, "subTitle", 1, MX + 0.35, 4.2, 10.6, 1, 20, ONDEEP, false, "Subtitle"));
     layout(2, "obj", "Title and content", "", holder(2, "title", 0, MX, 0.55, FULL, 0.6, 30, DEEP, true, "Title") + holder(3, "body", 1, MX, 1.55, FULL, 5.1, 20, INK, false, "Text") + num);
     layout(3, "secHead", "Section", TINT, holder(2, "title", 0, MX + 0.35, 2.8, 10.6, 1.2, 40, DEEP, true, "Section") + holder(3, "subTitle", 1, MX + 0.35, 4.2, 10.6, 1, 20, SOFT, false, "Text"));
 
@@ -488,8 +501,9 @@
      Nothing in them runs and nothing is fetched, whatever the text says. */
 
   const FACES = 'Calibri,Carlito,"Helvetica Neue","Segoe UI",Arial,"Leelawadee UI","Leelawadee",Thonburi,"Noto Sans Thai","Sarabun",Loma,sans-serif';
-  function sheetOfHtml(title, css, body) {
-    return '<!doctype html><html lang="' + (THAI.test(body.replace(/<[^>]*>/g, "").slice(0, 2000)) ? "th" : "en") + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + x(title) + "</title><style>*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{margin:0;color:#" + INK + ";font-family:" + FACES + "}a{color:#" + BLUE + "}code{font-family:Consolas,Menlo,monospace;font-size:.9em;background:#" + PALE + ";padding:.08em .3em;border-radius:3px}svg{display:block;width:100%;height:auto;font-family:inherit}" + css + "</style></head><body>" + body + "</body></html>";
+  /* bare: css brings its own fonts and colors */
+  function sheetOfHtml(title, css, body, bare) {
+    return '<!doctype html><html lang="' + (THAI.test(body.replace(/<[^>]*>/g, "").slice(0, 2000)) ? "th" : "en") + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; font-src data:"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + x(title) + "</title><style>*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{margin:0;color:#" + INK + (bare ? "" : ";font-family:" + FACES) + "}a{color:#" + BLUE + "}code{font-family:Consolas,Menlo,monospace;font-size:.9em;background:#" + PALE + ";padding:.08em .3em;border-radius:3px}svg{display:block;width:100%;height:auto;font-family:inherit}" + css + "</style></head><body>" + body + "</body></html>";
   }
   function spans(runs) {
     return runs.map(function (r) {
@@ -527,17 +541,54 @@
     return '<table' + (raw[0].length > 6 ? ' class="small"' : "") + "><colgroup>" + part.map(function (f) { return '<col style="width:' + round(f * 100) + '%">'; }).join("") + "</colgroup><thead>" + row(raw[0], "th", 0) + "</thead><tbody>" + raw.slice(1).map(function (r, i) { return row(r, "td", i + 1); }).join("") + "</tbody></table>";
   }
 
-  function docHtml(source, name) {
+  /* base64 of a font in assets/fonts/doc: read by Node and the iPhone app
+     (D.readFont), fetched ahead by a browser (D.loadFonts) */
+  const fonts = {};
+  function font(file) {
+    if (!fonts[file] && D.readFont) { try { fonts[file] = D.readFont(file) || ""; } catch (e) { return ""; } }
+    return fonts[file] || "";
+  }
+  async function loadFonts(source, from) {
+    const s = S.split(source);
+    if (!s.spec || D.readFont || typeof fetch !== "function") return;
+    await Promise.all(S.files(s.spec, s.rest).map(async function (f) {
+      if (fonts[f.file]) return;
+      try {
+        const r = await fetch((from || "assets/fonts/doc/") + f.file);
+        if (!r.ok) return;
+        const b = new Uint8Array(await r.arrayBuffer());
+        let t = "";
+        for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+        fonts[f.file] = btoa(t);
+      } catch (e) { /* drawn in a font of the device instead */ }
+    }));
+  }
+
+  /* with a Style line: a header, and a section for each part, so a look can
+     dress them (PAGE in js/docs-style.js) */
+  function styledHtml(o, name, spec, land, block, text) {
+    const t = S.theme(spec), n = S.each[spec.look] ? t.tones.length : 1;
+    let out = "", at = -1, lead = false;
+    if (o.title) out += "<header" + (t.tones.length < 2 ? ' class="solo"' : "") + '><h1>' + spans(o.title.runs) + "</h1>" + (o.subtitle ? '<p class="sub">' + spans(o.subtitle.runs) + "</p>" : "") + "</header>";
+    o.blocks.forEach(function (b, i) {
+      if (b.type === "heading" && b.level === 1) { const cut = block.gap(); out += (at < 0 ? "" : "</section>") + cut + '<section class="s s' + (++at % n) + '">'; }
+      out += block(b, i, at < 0 && b.type === "p" && !lead ? "lead" : "");
+      if (b.type === "p") lead = true;
+    });
+    return sheetOfHtml(o.title ? o.title.text : D.titleFrom(name), S.faces(spec, text, font) + S.css(spec, t, land), "<main>" + out + (at < 0 ? "" : "</section>") + "</main>", true);
+  }
+
+  function docHtml(source, name, spec) {
     const o = outline(D.parse(source));
     let gap = false;
     const land = o.blocks.some(function (b) { return b.type === "table" && b.raw[0].length >= 9; });
-    const body = (o.title ? '<h1 class="title">' + spans(o.title.runs) + "</h1>" : "") + (o.subtitle ? '<p class="sub">' + spans(o.subtitle.runs) + "</p>" : "") + o.blocks.map(function (b, i) {
+    const block = function (b, i, cls) {
       if (b.type === "break") { gap = true; return ""; }
       const cut = gap ? '<div class="cut"></div>' : "";
       gap = false;
       const next = o.blocks[i + 1];
       if (b.type === "heading") return cut + "<h" + (b.level + 1) + ">" + spans(b.runs) + "</h" + (b.level + 1) + ">";
-      if (b.type === "p") return cut + "<p" + (next && /list|table|chart/.test(next.type) && wide(b.text) < 160 ? ' class="with"' : "") + ">" + spans(b.runs) + "</p>";
+      if (b.type === "p") { const c = [cls, next && /list|table|chart/.test(next.type) && wide(b.text) < 160 ? "with" : ""].filter(Boolean).join(" "); return cut + "<p" + (c ? ' class="' + c + '"' : "") + ">" + spans(b.runs) + "</p>"; }
       if (b.type === "quote") return cut + "<blockquote>" + spans(b.runs) + "</blockquote>";
       if (b.type === "code") return cut + "<pre>" + x(b.text) + "</pre>";
       if (b.type === "hr") return cut + "<hr>";
@@ -545,7 +596,10 @@
       if (b.type === "table") return cut + tableHtml(b);
       if (b.type === "chart" && b.series.length) return cut + "<figure>" + D.chartSvg(b, 640, b.kind === "hbar" ? Math.max(220, Math.min(480, 90 + b.labels.length * 34)) : 310) + "</figure>";
       return cut;
-    }).join("");
+    };
+    block.gap = function () { const c = gap ? '<div class="cut"></div>' : ""; gap = false; return c; };
+    if (spec) return styledHtml(o, name, spec, land, block, source);
+    const body = (o.title ? '<h1 class="title">' + spans(o.title.runs) + "</h1>" : "") + (o.subtitle ? '<p class="sub">' + spans(o.subtitle.runs) + "</p>" : "") + o.blocks.map(function (b, i) { return block(b, i, ""); }).join("");
     const css = "@page{size:A4" + (land ? " landscape" : "") + ";margin:0.9in 1in}body{font-size:11pt;line-height:1.5;background:#fff;overflow-wrap:break-word}:lang(th){line-height:1.62}" +
       "main{max-width:" + (land ? "10in" : "6.6in") + ";margin:0 auto}h1,h2,h3,h4,h5{line-height:1.25;break-after:avoid;margin:0}h1.title{font-size:25pt;color:#" + DEEP + ";letter-spacing:-.01em;margin-bottom:4pt;text-wrap:balance}.sub{font-size:13pt;color:#" + SOFT + ";margin:0 0 16pt}h2{font-size:16pt;color:#" + BLUE + ";margin:19pt 0 5pt}h3{font-size:13pt;color:#" + DEEP + ";margin:14pt 0 4pt}h4{font-size:11.5pt;margin:11pt 0 3pt}h5{font-size:11pt;color:#" + SOFT + ";margin:9pt 0 2pt}" +
       "p{margin:0 0 8pt;orphans:2;widows:2}.with{break-after:avoid}ul,ol{margin:0 0 9pt;padding-left:18pt}li{margin:0 0 3.5pt}li::marker{color:#" + BLUE + "}li>ul,li>ol{margin:3.5pt 0 0}.todo{list-style:none;padding-left:0}.todo li{padding-left:18pt;text-indent:-18pt}.todo li::before{content:\"☐\";display:inline-block;width:18pt;text-indent:0;color:#" + SOFT + "}.todo li.yes::before{content:\"☑\";color:#" + BLUE + "}" +
@@ -589,23 +643,30 @@
 
   /* what the card under a message says about a file */
   function info(kind, source, name) {
+    source = S.split(source).rest;
     if (kind === "pptx") return { slides: deck(source, name).length };
     if (kind === "xlsx" || kind === "csv") { const s = D.booked(source, name); return { sheets: s.length, rows: s.reduce(function (n, q) { return n + q.cells.length - 1; }, 0), problems: [].concat.apply([], s.map(function (q) { return q.problems; })) }; }
     return { words: plain(inline(source)).split(/\s+/).filter(function (w) { return /[^\W_]|[\u0e00-\u0e7f]/.test(w); }).length };
   }
   function make(kind, source, o) {
-    const name = (o && o.name) || "";
+    const name = (o && o.name) || "", s = S.split(source);
+    source = s.rest;
+    wear(s.spec);
     if (kind === "docx") return { data: docx(source, name), info: info(kind, source, name), problems: [] };
     if (kind === "xlsx") { const w = D.workbook(D.sheetsOf(source, name), D.titleFrom(name)); return { data: w.data, info: { sheets: w.sheets.length, rows: w.sheets.reduce(function (n, q) { return n + q.cells.length - 1; }, 0) }, problems: w.problems }; }
-    if (kind === "pptx") { const s = deck(source, name); return { data: pptx(s, name), info: { slides: s.length }, problems: [] }; }
+    if (kind === "pptx") { const d = deck(source, name); return { data: pptx(d, name), info: { slides: d.length }, problems: [] }; }
     throw new Error("No such kind of file: " + kind);
   }
   function html(kind, source, o) {
-    const name = (o && o.name) || "";
-    return kind === "pptx" ? deckHtml(deck(source, name), name) : kind === "xlsx" || kind === "csv" ? sheetHtml(source, name) : docHtml(source, name);
+    const name = (o && o.name) || "", s = S.split(source);
+    source = s.rest;
+    wear(s.spec);
+    return kind === "pptx" ? deckHtml(deck(source, name), name) : kind === "xlsx" || kind === "csv" ? sheetHtml(source, name) : docHtml(source, name, kind === "pdf" ? s.spec : null);
   }
 
   D.kinds = ["docx", "xlsx", "pptx"];
-  D.make = make; D.html = html; D.info = info; D.outline = outline; D.deck = deck;
+  D.make = make; D.html = html; D.info = info; D.outline = outline; D.deck = deck; D.loadFonts = loadFonts;
+  wear(null);
+  if (node && !D.readFont) D.readFont = function (file) { const fs = require("fs"), path = require("path"), dir = [path.join(__dirname, "fonts"), path.join(__dirname, "..", "assets", "fonts", "doc"), path.join(__dirname, "..", "..", "web", "assets", "fonts", "doc")].find(function (d) { return fs.existsSync(path.join(d, file)); }); return dir ? fs.readFileSync(path.join(dir, file)).toString("base64") : ""; };
   if (node) module.exports = D;
 })(typeof window !== "undefined" ? window : this);

@@ -7,6 +7,10 @@ import WebKit
 /// save it with the button beside its name.
 struct MadeFileCard: View {
     let file: MadeFile
+    /// Where it is, to keep a look picked here.
+    var message = ""
+    var thread = ""
+    @Environment(ChatStore.self) private var chat
     @State private var url: URL?
     /// Open in Quick Look (PDFs)…
     @State private var preview: URL?
@@ -43,6 +47,7 @@ struct MadeFileCard: View {
             }
             .buttonStyle(PressableStyle())
             .accessibilityHint(Text("Opens the file"))
+            if file.kind == .pdf, !thread.isEmpty { LookMenu(file: file) { chat.dress(file.id, in: message, companion: thread, $0, $1) } }
             if let url {
                 ShareLink(item: url) {
                     Image(systemName: "square.and.arrow.up")
@@ -99,6 +104,52 @@ struct MadeFileCard: View {
         case "pdf": return Color(red: 0.773, green: 0.188, blue: 0.188)
         default: return Color(red: 0.392, green: 0.455, blue: 0.545)
         }
+    }
+}
+
+/// A PDF's look, font and color, picked by hand: the same choices as in the
+/// preview on the website (js/bot-files.js).
+struct LookMenu: View {
+    let file: MadeFile
+    let pick: (String, String) -> Void
+
+    var body: some View {
+        let now = DocsJS.style(of: file.source)
+        Menu {
+            choices("Look", "look", DocsJS.menu.looks, now["look"])
+            choices("Font", "font", DocsJS.menu.fonts, now["font"])
+            choices("Color", "color", DocsJS.menu.colors, now["color"])
+        } label: {
+            Image(systemName: "paintpalette")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Change how \(file.name) looks"))
+    }
+
+    private func choices(_ title: LocalizedStringKey, _ key: String, _ list: [[String]], _ now: String?) -> some View {
+        Picker(title, selection: Binding(get: { now ?? "" }, set: { pick(key, $0) })) {
+            ForEach(list, id: \.first) { row in
+                Label {
+                    Text(LocalizedStringKey(row[1]))
+                } icon: {
+                    if row.count > 2 { Image(uiImage: Self.dot(row[2], many: row[0] == "rainbow")) }
+                }
+                .tag(row[0])
+            }
+        }
+        .pickerStyle(.menu)
+    }
+
+    /// Menus draw symbols in one color, so a swatch is a picture.
+    private static func dot(_ hex: String, many: Bool) -> UIImage {
+        let n = UInt32(hex, radix: 16) ?? 0
+        let color = UIColor(red: CGFloat(n >> 16 & 255) / 255, green: CGFloat(n >> 8 & 255) / 255, blue: CGFloat(n & 255) / 255, alpha: 1)
+        let image = many ? UIImage(systemName: "circle.hexagongrid.fill")?.applyingSymbolConfiguration(.preferringMulticolor())
+                         : UIImage(systemName: "circle.fill")?.withTintColor(color, renderingMode: .alwaysOriginal)
+        return image ?? UIImage()
     }
 }
 

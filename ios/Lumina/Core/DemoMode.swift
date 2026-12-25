@@ -173,8 +173,9 @@ enum DemoMode {
             var picture = MadeFile(name: "demo-image-0.png", kind: .image, source: "A misty mountain temple at sunrise")
             picture.imageID = "demo-image-0"
             let csv = MadeFile(name: "budget.csv", kind: .text, source: "Item,Baht\nGuesthouse,1800\nFood and coffee,1400\nScooter,500\nTemple entry,100")
-            let pdf = MainActor.assumeIsolated { try? MadeFile.make(name: "chiang-mai-weekend.pdf", content: planAnswer) }
-            a.made = [pdf, csv, picture].compactMap { $0 }
+            var pdf = MadeFile(name: "chiang-mai-weekend.pdf", kind: .pdf, source: DocWriter.settle(planAnswer, name: "chiang-mai-weekend.pdf", said: "", past: []))
+            pdf.pages = 2
+            a.made = [pdf, csv, picture]
             return [ChatMessage(role: .user, content: "Make me a PDF plan for a Chiang Mai weekend, a budget file and a picture for the cover"), a]
         case let s where s.hasPrefix("call"):
             return s == "call-demo" ? [

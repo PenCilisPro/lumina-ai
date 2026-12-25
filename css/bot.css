@@ -279,6 +279,13 @@ button.bm-note:hover { background: color-mix(in srgb, var(--accent-primary) 21%,
 .bf-view .bot-side-body, .bf-view .bsheet-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .bf-bar { display: flex; gap: 8px; flex-shrink: 0; }
 .bf-bar .icon { width: 16px; height: 16px; }
+.bf-style { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; flex-shrink: 0; }
+.bf-pick { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-secondary); }
+.bf-pick select { min-width: 132px; height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 14px; }
+.bf-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.bf-dots button { width: 32px; height: 32px; padding: 0; border: 4px solid var(--bg-primary, transparent); border-radius: 50%; background-clip: padding-box !important; cursor: pointer; }
+.bf-dots button[aria-pressed="true"] { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+.bf-dots button:focus-visible, .bf-pick select:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
 .bf-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color-scheme: light; }
 .bsheet .bf-frame { height: 62vh; flex: none; }
 .bf-code { flex: 1; min-height: 0; margin: 0; padding: 14px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--text-primary); font: 13px/1.55 var(--font-mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

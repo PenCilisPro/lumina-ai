@@ -1402,6 +1402,17 @@ final class ChatStore {
 
     // MARK: - Files (FileBlocks)
 
+    /// A PDF's look, changed by hand on its card.
+    func dress(_ file: String, in message: String, companion cid: String, _ key: String, _ value: String) {
+        guard let old = threads[cid]?.first(where: { $0.id == message })?.made?.first(where: { $0.id == file }) else { return }
+        edit(message, in: cid) { m in
+            guard let k = m.made?.firstIndex(where: { $0.id == file }) else { return }
+            m.made?[k] = old.dressed(key, value)
+        }
+        persist()
+        MadeFile.forget([old])
+    }
+
     /// "Writing tokyo-plan.pdf" under the dots while a file is on its way.
     func noteFile(in text: String) {
         let name = FileBlocks.writing(text)
@@ -1419,7 +1430,9 @@ final class ChatStore {
         let asked = mayClaim && FileBlocks.wanted(said) && !earlier.suffix(12).contains { $0.hasAttachments }
         // "I'll make the file" about a job on their computer is no claim either.
         let onComputer = r.text.range(of: #"\[\[\s*work\s*:"#, options: [.regularExpression, .caseInsensitive]) != nil
-        var out = FileBlocks.finish(r.text, ending: ending, thai: FileBlocks.isThai(said.isEmpty ? r.text : said), asked: asked && !onComputer)
+        var out = FileBlocks.finish(r.text, ending: ending, thai: FileBlocks.isThai(said.isEmpty ? r.text : said), asked: asked && !onComputer,
+                                     said: said, past: earlier.flatMap { $0.made ?? [] },
+                                     near: mayClaim && !onComputer ? earlier.suffix(4).flatMap { $0.made ?? [] } : [])
         let before = Set(earlier.flatMap { ($0.made ?? []).map(\.name) })
         for i in out.made.indices where before.contains(out.made[i].name) { out.made[i].again = true }
         return out

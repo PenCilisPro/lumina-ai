@@ -1259,3 +1259,37 @@ Quiz me on photosynthesis
 Explain black holes simply
 Make a study plan for my exam
 Hi {name}
+Look
+Font
+Color
+Clean
+Bold
+Formal
+Magazine
+Playful
+Elegant
+Study notes
+Official
+Easy to read
+Modern
+Geometric
+Rounded
+Tech
+Serif
+Storybook
+Fashion
+Handwritten
+Calligraphy
+Red
+Coral
+Orange
+Amber
+Green
+Teal
+Sky
+Navy
+Pink
+Burgundy
+Brown
+Charcoal
+Rainbow

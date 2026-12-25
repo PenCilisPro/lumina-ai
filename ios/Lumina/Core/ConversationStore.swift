@@ -302,6 +302,7 @@ final class ConversationStore {
                 r = await ChatAgent.run(
                     messages: payload, model: modelID, effort: options.effort,
                     webSearch: options.webSearch, deepThink: options.deepThink,
+                    said: lastUser?.content ?? "", past: history.flatMap { $0.made ?? [] },
                     can: options.tools, auth: auth,
                     hooks: ChatAgent.Hooks(
                         step: { step in

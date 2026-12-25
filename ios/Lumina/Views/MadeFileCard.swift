@@ -17,12 +17,12 @@ struct MadeFileCard: View {
             if file.kind == .image { picture } else { card }
         }
         .quickLookPreview($preview)
-        .task(id: file.id) { if file.kind != .image { url = file.url() } }
+        .task(id: file.id) { if file.kind != .image { url = await file.url() } }
     }
 
     private var card: some View {
         HStack(spacing: 12) {
-            Button { url = file.url(); preview = url } label: {
+            Button { Task { url = await file.url(); preview = url } } label: {
                 HStack(spacing: 12) {
                     Icon("doc.text", size: 22)
                         .foregroundStyle(Theme.accent)
