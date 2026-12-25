@@ -289,7 +289,7 @@ final class VoiceCall: NSObject {
         // The mic opens once the app is unlocked (see `held`).
         guard !held else { phase = .listening; return }
         stopListening()
-        let turn = SpeechEars(recognizers)
+        let turn = SpeechEars(recognizers, first: language)
         guard !turn.isEmpty else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
@@ -333,7 +333,10 @@ final class VoiceCall: NSObject {
         silence?.cancel()
         // "Hang up" needs no long wait to see if there's more.
         let leaving = saysHangUp
-        let wait = leaving ? Duration.milliseconds(700) : Self.turnPause(heard)
+        var wait = leaving ? Duration.milliseconds(700) : Self.turnPause(heard)
+        // Words that come late, from the language that heard it second: the
+        // pause began when you stopped talking.
+        if let ears, ears.catchingUp, let q = ears.quietFor { wait = max(.milliseconds(700), wait - .seconds(q)) }
         silence = Task { [weak self] in
             try? await Task.sleep(for: wait)
             // Still talking, and the words are only late: a bit longer.
@@ -370,14 +373,14 @@ final class VoiceCall: NSObject {
         guard phase == .listening else { return }
         silence?.cancel()
         silence = nil
-        if let ears, ears.count > 1, !ears.allDone {
-            // Let each recognizer finish (that's when it says how sure it
-            // is), for a moment at most, then pick.
+        if let ears, !ears.allDone, !saysHangUp {
+            // Let it finish (that's when it says how sure it is). Mostly
+            // that's quick; when it's unsure another language hears it too.
             closeMic()
             phase = .thinking
             saying = ""
             deciding = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(900))
+                try? await Task.sleep(for: .milliseconds(3500))
                 guard !Task.isCancelled else { return }
                 self?.decide()
             }
