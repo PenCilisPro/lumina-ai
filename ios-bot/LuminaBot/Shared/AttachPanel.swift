@@ -7,9 +7,9 @@ import UIKit
 // keyboard would be. Both iPhone apps carry this file and it must be the
 // same in both (test/ios-shared.test.js).
 
-/// Which panel is open, for which message box, and how much room the
-/// keyboard takes. The panel gives way to the keyboard as it comes up, and
-/// fills its place as it goes, so the message box stays where it is.
+/// Which panel is open, for which message box. While one is open the screen
+/// doesn't make room for the keyboard (`keyboardCoversPanel`): the keyboard
+/// slides over the panel, or off it, and the message box stays where it is.
 @MainActor
 @Observable
 final class AttachDock {
@@ -19,24 +19,21 @@ final class AttachDock {
 
     private(set) var kind: Kind?
     private var owner: UUID?
-    /// How far the keyboard reaches above the bottom safe area.
-    private var keyboard: CGFloat = 0
     /// The panel's room above the bottom safe area: the keyboard's, once
     /// it has been up, else what it is on most iPhones.
     private(set) var height: CGFloat = 302
-    /// The keyboard is on its way up over the panel.
-    private var leaving = false
+    /// How far the keyboard reaches above the bottom safe area right now.
+    @ObservationIgnored private var keyboard: CGFloat = 0
     @ObservationIgnored private var lastKeyboard: CGFloat = 0
+    /// The keyboard is on its way up over the panel.
+    @ObservationIgnored private var leaving = false
 
     var isOpen: Bool { kind != nil }
 
     func kind(for id: UUID) -> Kind? { owner == id ? kind : nil }
 
     /// The room the panel takes right now.
-    func room(for id: UUID) -> CGFloat {
-        guard owner == id, kind != nil, !leaving else { return 0 }
-        return max(0, height - keyboard)
-    }
+    func room(for id: UUID) -> CGFloat { owner == id && kind != nil ? height : 0 }
 
     static var window: UIWindow? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -56,32 +53,31 @@ final class AttachDock {
     }
 
     private init() {
-        listen(UIResponder.keyboardWillShowNotification) { $0.keyboardMoves($1) }
-        listen(UIResponder.keyboardWillHideNotification) { dock, note in
-            dock.animate(note) { dock.keyboard = 0 }
+        listen(UIResponder.keyboardWillShowNotification) { $0.keyboardComes($1) }
+        listen(UIResponder.keyboardWillHideNotification) { dock, _ in
+            dock.keyboard = 0
+            dock.leaving = false
         }
         listen(UIResponder.keyboardDidShowNotification) { dock, _ in
-            // The keyboard covers the panel now.
-            if dock.leaving { dock.clear() }
+            // The keyboard covers the panel now, and takes over its room.
+            if dock.leaving { dock.atOnce { dock.clear() } }
         }
     }
 
     func open(_ new: Kind, for id: UUID) {
+        let typing = keyboard > Self.realKeyboard
         let screen = Self.window?.bounds.height ?? 800
         let wanted = lastKeyboard > 0 ? lastKeyboard : 302
+        let room = typing ? keyboard : min(max(wanted, 260), screen * 0.5)
         let change = { [self] in
-            height = min(max(wanted, 260), screen * 0.5)
-            leaving = false
+            height = room
             owner = id
             kind = new
         }
-        if keyboard > 0 {
-            // It waits behind the keyboard, and shows as that goes down.
-            change()
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        } else {
-            withAnimation(Self.motion) { change() }
-        }
+        leaving = false
+        // With the keyboard up, the panel is there behind it as it goes down.
+        if typing { atOnce(change) } else { withAnimation(Self.motion) { change() } }
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     func close() {
@@ -95,24 +91,25 @@ final class AttachDock {
         leaving = false
     }
 
-    private func keyboardMoves(_ note: Notification) {
+    /// Less than this is the thin bar a hardware keyboard shows.
+    private static let realKeyboard: CGFloat = 150
+
+    private func keyboardComes(_ note: Notification) {
         guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
               let window = Self.window else { return }
         let frame = window.convert(end, from: window.screen.coordinateSpace)
-        let covered = window.bounds.intersection(frame).height - window.safeAreaInsets.bottom
-        // Not the thin bar a hardware keyboard shows.
-        if covered > 150 { lastKeyboard = covered }
-        animate(note) { [self] in
-            keyboard = max(0, covered)
-            if isOpen { leaving = true }
-        }
+        keyboard = max(0, window.bounds.intersection(frame).height - window.safeAreaInsets.bottom)
+        if keyboard > Self.realKeyboard { lastKeyboard = keyboard }
+        guard isOpen else { return }
+        leaving = true
+        // A keyboard of another height: the message box ends up on top of it.
+        if height != keyboard { withAnimation(.easeOut(duration: 0.25)) { height = keyboard } }
     }
 
-    /// Together with the keyboard: the curve SwiftUI itself follows it with.
-    private func animate(_ note: Notification, _ change: () -> Void) {
-        let seconds = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
-        guard seconds > 0 else { change(); return }
-        withAnimation(.interpolatingSpring(mass: 3, stiffness: 1000, damping: 500, initialVelocity: 0), change)
+    private func atOnce(_ change: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, change)
     }
 
     private func listen(_ name: Notification.Name, _ act: @escaping @MainActor (AttachDock, Notification) -> Void) {
@@ -174,7 +171,8 @@ struct AttachPanelSlot: View {
                         .frame(height: dock.height + AttachDock.bottomInset - Self.margin + lift)
                         .padding(.horizontal, side)
                         .offset(y: -lift)
-                        .transition(.opacity)
+                        // It goes down with the message box, not after it.
+                        .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .bottom).combined(with: .opacity)))
                 }
             }
             .onDisappear { panel.close() }
@@ -564,11 +562,21 @@ private struct CameraScreen: UIViewRepresentable {
     func updateUIView(_ uiView: Screen, context: Context) {}
 }
 
-// MARK: - Putting it away
+// MARK: - On the screens around it
 
 extension View {
+    /// Around a screen with a panel in it: while the panel is open, the
+    /// keyboard goes over it instead of pushing everything up.
+    func keyboardCoversPanel() -> some View { modifier(KeyboardCoversPanel()) }
+
     /// A tap here puts the photo or camera panel away, as it does the keyboard.
     func tapClosesAttachPanel() -> some View { modifier(TapClosesAttachPanel()) }
+}
+
+private struct KeyboardCoversPanel: ViewModifier {
+    func body(content: Content) -> some View {
+        content.ignoresSafeArea(AttachDock.shared.isOpen ? .keyboard : [], edges: .bottom)
+    }
 }
 
 private struct TapClosesAttachPanel: ViewModifier {

@@ -59,6 +59,7 @@ struct RootView: View {
         TabView(selection: $nav.tab) {
             HomeView()
                 .modifier(BarRoom(hidden: barAway))
+                .keyboardCoversPanel()
                 .tag(BotTab.bot)
             TasksView()
                 .modifier(BarRoom(hidden: keyboardUp || inTaskChat))

@@ -276,6 +276,7 @@ struct RootView: View {
                                     .frame(height: barAway ? 0 : Self.barSpace)
                                     .allowsHitTesting(false)
                             }
+                            .keyboardCoversPanel()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background { AmbientBackground() }
                             .navigationBarTitleDisplayMode(.inline)
