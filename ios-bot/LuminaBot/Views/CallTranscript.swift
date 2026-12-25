@@ -34,7 +34,10 @@ struct CallTranscriptContent: View {
     private var lines: [BotMessage] { chat.messages(thread).filter { $0.call == callID } }
 
     private func speaker(of m: BotMessage) -> Companion {
-        if let id = m.speaker, let c = (members.first { $0.id == id } ?? companions.all.first { $0.id == id }) { return c }
+        if let id = m.speaker {
+            let here: Companion? = members.first(where: { $0.id == id })
+            if let c = here ?? companions.all.first(where: { $0.id == id }) { return c }
+        }
         return companion
     }
 

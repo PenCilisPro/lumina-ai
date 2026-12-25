@@ -30,9 +30,16 @@ struct CodeAttachMenu: View {
     /// For the blob the menu grows from: 48 a row, the dividers, the padding.
     static func height(_ page: Page, skills: Int) -> CGFloat {
         switch page {
-        case .main: return CGFloat((1 + (hasCamera ? 3 : 2) + 2) * 48 + 2 * 13 + 16)
-        case .model: return 48 + 13 + 16 + CGFloat(CodeModel.all.count + 1) * 48.5
-        case .skills: return 48 + 13 + 16 + min(CGFloat(skills + 2) * 48.5, pageMax)
+        // 6 rows of 48 (5 without a camera), 2 dividers of 13, 16 of padding.
+        // Written out: the sum took the compiler too long to type-check.
+        case .main: return hasCamera ? 330 : 282
+        // 77: the back row (48), its divider (13) and the padding (16).
+        case .model:
+            let list: CGFloat = CGFloat(CodeModel.all.count + 1) * 48.5
+            return 77 + list
+        case .skills:
+            let list: CGFloat = CGFloat(skills + 2) * 48.5
+            return 77 + min(list, pageMax)
         }
     }
 
