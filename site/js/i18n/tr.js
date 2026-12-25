@@ -493,5 +493,6 @@ LM.i18n.register("tr", {
  "Hide password": "Şifreyi gizle",
  "Quiz me on photosynthesis": "Fotosentez hakkında bana soru sor",
  "Explain black holes simply": "Kara delikleri basitçe açıkla",
- "Make a study plan for my exam": "Sınavım için çalışma planı yap"
+ "Make a study plan for my exam": "Sınavım için çalışma planı yap",
+ "Hi {name}": "Merhaba {name}"
 });

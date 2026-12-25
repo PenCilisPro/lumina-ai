@@ -494,5 +494,6 @@ LM.i18n.register("hi", {
  "Hide password": "पासवर्ड छिपाएँ",
  "Quiz me on photosynthesis": "प्रकाश संश्लेषण पर मेरी क्विज़ लो",
  "Explain black holes simply": "ब्लैक होल को आसान भाषा में समझाओ",
- "Make a study plan for my exam": "मेरी परीक्षा के लिए पढ़ाई की योजना बनाओ"
+ "Make a study plan for my exam": "मेरी परीक्षा के लिए पढ़ाई की योजना बनाओ",
+ "Hi {name}": "नमस्ते, {name}"
 });

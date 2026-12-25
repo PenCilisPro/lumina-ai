@@ -976,17 +976,23 @@ body[data-view="bot"] .topbar-model { display: none; }
   overflow-y: auto;
 }
 
+/* the home page: the glass moon, a hello, one big line, one box */
+.welcome-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.welcome-moon { display: block; width: 60px; height: auto; margin-bottom: 20px; }
+.welcome-hi { min-height: 1.4em; margin: 0 0 4px; font: 500 19px/1.4 var(--font-display); color: var(--text-secondary); }
 .welcome-title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 450;
+  letter-spacing: -0.028em;
+  line-height: 1.14;
   text-align: center;
   /* no text-wrap: balance: with the typed greeting (js/greeting.js,
      one span per letter, changed every few ms) it crashed Chrome's
      renderer on phones whenever the line wrapped */
 }
+html:lang(th) .welcome-title { font-weight: 500; letter-spacing: 0; line-height: 1.4; }
 
 .grad-text { color: inherit; }
 
@@ -1003,11 +1009,11 @@ body[data-view="bot"] .topbar-model { display: none; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: transparent;
+  border: 0;
+  background: var(--bg-hover);
   color: var(--text-secondary);
   font-size: 14px;
   font-family: inherit;
@@ -1015,7 +1021,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.suggestion:hover { background: var(--bg-hover); color: var(--text-primary); }
+.suggestion:hover { background: var(--bg-elevated-2, color-mix(in srgb, var(--text-primary) 14%, transparent)); color: var(--text-primary); }
 .suggestion .icon { width: 17px; height: 17px; color: var(--text-muted); }
 
 /* empty chat on wide screens: heading, composer, suggestions centred as one
@@ -1023,9 +1029,11 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (min-width: 761px) {
   .view-chat.is-empty { justify-content: center; padding-bottom: 8vh; }
   .view-chat.is-empty #welcome { display: contents; }
-  .view-chat.is-empty .welcome-title { order: 1; margin-bottom: 24px; padding: 0 16px; }
+  .view-chat.is-empty .welcome-head { order: 1; margin-bottom: 32px; padding: 0 16px; }
   .view-chat.is-empty #composer-area { order: 2; flex-shrink: 0; }
-  .view-chat.is-empty .suggestions { order: 3; margin: 4px auto 0; padding: 0 16px; }
+  .view-chat.is-empty .suggestions { order: 3; margin: 10px auto 0; padding: 0 16px; }
+  .view-chat.is-empty .composer { padding: 12px 14px; border-radius: 32px; }
+  .view-chat.is-empty #composer-input { min-height: 60px; font-size: max(17px, calc(17px * var(--font-scale))); }
   .view-chat.is-empty .composer-disclaimer { display: none; }
 }
 
@@ -1248,7 +1256,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 }
 
 @media (max-width: 760px) {
-  .welcome-title { font-size: 24px; }
+  .welcome-title { font-size: 32px; }
   .suggestions { justify-content: center; }
   .composer-disclaimer { display: none; }
 }

@@ -64,5 +64,15 @@
     if (lastEl && lastEl.isConnected && lastEl.offsetParent !== null) play(lastEl, true);
   });
 
+  /* "Hi Alex" above the line, once the account says who it is. Only a real
+     name: the part of an email before the @ isn't one. */
+  function hi() {
+    const el = document.getElementById("welcome-hi");
+    const name = LM.account && LM.account.state.realName;
+    if (el) el.textContent = name ? LM.i18n.t("Hi {name}", { name: name.trim().split(/\s+/)[0] }) : "";
+  }
+  document.addEventListener("lumina:plan", hi);
+  document.addEventListener("lumina:i18n", hi);
+
   LM.greeting = { play: play, lineFor: lineFor };
 })();

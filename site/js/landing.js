@@ -48,9 +48,8 @@
 
   /* ---------------- the night, played by scrolling ----------------
      #run is a tall stretch of page and #sky stays pinned inside it. How far
-     the page has moved through it is the only state: first the night opens
-     from half the window to all of it (beside the headline, on wide screens),
-     then four beats pass, each held for a while and then handed over.
+     the page has moved through it is the only state: the night opens from a
+     card to the whole window on its way up, then four beats pass, each held for a while and then handed over.
      css/landing.css has the still version, for reduced motion and very low
      windows; LIVE is the same test as the one there.                      */
   var LIVE = matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 600px), (prefers-reduced-motion: no-preference) and (min-height: 440px) and (max-width: 960px)");
@@ -59,13 +58,12 @@
   var beats = all(".beat").map(function (el) { return { el: el, say: el.querySelector(".beat-say"), pic: el.querySelector(".beat-pic") }; });
   var marks = all("[data-beat]");
   var HOLD = 0.6;                       /* of each beat, before the next one comes */
-  var OPEN = 0.8;                       /* what opening the night takes, in beats */
-  /* where the moon is: across, down (of the sky), size, turn. The first is beside the headline */
+  /* where the moon is: across, down (of the sky), size, turn. The first is while the night opens */
   var PATH = {
-    wide: [[0.68, 0.44, 1, 0], [0.71, 0.47, 1.02, -8], [0.76, 0.34, 0.96, 18], [0.75, 0.62, 1.06, -24], [0.68, 0.45, 0.78, 6]],
-    slim: [[0.58, 0.3, 1, 0], [0.58, 0.3, 1, 0], [0.36, 0.36, 1.12, 22], [0.7, 0.32, 1.12, -20], [0.5, 0.3, 0.92, 4]]
+    wide: [[0.5, 0.58, 0.86, 14], [0.71, 0.47, 1.02, -8], [0.76, 0.34, 0.96, 18], [0.75, 0.62, 1.06, -24], [0.68, 0.45, 0.78, 6]],
+    slim: [[0.5, 0.42, 0.9, 14], [0.58, 0.3, 1, 0], [0.36, 0.36, 1.12, 22], [0.7, 0.32, 1.12, -20], [0.5, 0.3, 0.92, 4]]
   };
-  var size, beatPx, lead, at = null, want = 0, frame = 0, px = 0, py = 0, mx = 0, my = 0, now = -1;
+  var size, beatPx, at = null, want = 0, frame = 0, px = 0, py = 0, mx = 0, my = 0, now = -1;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function ease(v) { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }
@@ -76,7 +74,7 @@
     return window.scrollY + run.getBoundingClientRect().top - pin() + t * beatPx;
   }
   function beatOf(t) {                  /* 0..3, resting on whole numbers */
-    var u = clamp(t - lead, 0, beats.length - 1 + HOLD), i = Math.min(Math.floor(u), beats.length - 1);
+    var u = clamp(t, 0, beats.length - 1 + HOLD), i = Math.min(Math.floor(u), beats.length - 1);
     return i === beats.length - 1 ? i : i + ease((u - i - HOLD) / (1 - HOLD));
   }
 
@@ -90,8 +88,9 @@
 
   function measure() {
     if (!LIVE.matches) {
-      hero.classList.remove("is-short", "is-open");
-      [sky, moon, nav].concat(all(".hero-say, .beat, .beat-say, .beat-pic")).forEach(function (el) { el.removeAttribute("style"); el.classList.remove("is-now", "is-night"); });
+      hero.classList.remove("is-short");
+      night(false);
+      [sky, moon, nav].concat(all(".hero-say, .beat, .beat-say, .beat-pic")).forEach(function (el) { el.removeAttribute("style"); el.classList.remove("is-now"); });
       now = -1;
       return;
     }
@@ -100,19 +99,26 @@
     var w = sky.clientWidth, h = sky.clientHeight;
     size = WIDE.matches ? Math.min(h * 1.75, w * 1.15) : Math.min(w * 1.7, h * 1.25);
     moon.style.width = moon.style.height = size + "px";
-    lead = WIDE.matches ? OPEN : 0;
     beatPx = (h + pin()) * 0.85;
     hero.classList.toggle("is-short", !WIDE.matches && smallest() < 720);
-    run.style.height = Math.round(h + (lead + beats.length - 1 + HOLD) * beatPx) + "px";
+    run.style.height = Math.round(h + (beats.length - 1 + HOLD) * beatPx) + "px";
     at = null;
     scrolled();
   }
 
+  /* the bar, and the phone's own strip above it, go dark with the page */
+  var strip = document.querySelector('meta[name="theme-color"]'), day = strip && strip.content;
+  function night(on) {
+    if (on === nav.classList.contains("is-night")) return;
+    nav.classList.toggle("is-night", on);
+    if (strip) strip.content = on ? "#070916" : day;
+  }
+
   function draw(t) {
-    var open = lead ? ease(t / lead) : 1, b = beatOf(t), w = sky.clientWidth, h = sky.clientHeight;
+    /* t is below 0 while the night is still on its way up */
+    var open = ease(1 + t / 0.75), b = beatOf(t), w = sky.clientWidth, h = sky.clientHeight;
     hero.style.setProperty("--open", open.toFixed(4));
-    nav.classList.toggle("is-night", t > lead * 0.9 && run.getBoundingClientRect().bottom > pin() + 40 && t >= 0);
-    hero.classList.toggle("is-open", open > 0.5);
+    night(t >= 0 && read() >= 0 && run.getBoundingClientRect().bottom > pin() + 40);
 
     beats.forEach(function (x, i) {
       var d = i - b, off = Math.min(Math.abs(d), 1), here = off < 0.5;
@@ -146,12 +152,11 @@
   function wake() { if (!frame) frame = requestAnimationFrame(tick); }
   function scrolled() {
     if (!LIVE.matches) return;
-    var t = read(), end = lead + beats.length - 1 + HOLD;
-    if (t < -2 || t > end + 2) nav.classList.remove("is-night");
-    want = clamp(t, 0, end + 0.2);
+    var t = read(), end = beats.length - 1 + HOLD;
+    want = clamp(t, -1, end);
     wake();
   }
-  function goTo(i, smooth) { window.scrollTo({ top: place(lead + i + (i ? 0.12 : 0.2)), behavior: smooth ? "smooth" : "auto" }); }
+  function goTo(i, smooth) { window.scrollTo({ top: place(i + (i ? 0.12 : 0.2)), behavior: smooth ? "smooth" : "auto" }); }
 
   addEventListener("scroll", scrolled, { passive: true });
   addEventListener("resize", measure);
@@ -169,7 +174,6 @@
     if (!LIVE.matches) return;
     var i = beats.findIndex(function (x) { return x.el.contains(e.target); });
     if (i >= 0 && !beats[i].el.classList.contains("is-now")) goTo(i);
-    else if (WIDE.matches && e.target.closest(".hero-say") && read() > 0.3) window.scrollTo(0, 0);
   });
   measure();
 
