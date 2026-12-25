@@ -55,7 +55,7 @@
 
   <main class="landing-main">
 
-    <section class="hero">
+    <section class="hero" id="hero">
       <div class="hero-say">
         <h1 class="hero-title"><span>ถ่ายรูปชีต</span> <span>แล้วให้ Lumina ช่วยติว</span></h1>
         <p class="hero-sub">ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วทำควิซจากชีตของคุณเองต่อได้เลย</p>
@@ -74,55 +74,82 @@
         </form>
       </div>
 
-      <figure class="stage stage-try" aria-label="ตัวอย่าง: รูปถ่ายสมการ วิธีทำ และข้อสอบให้ลองตอบเอง">
-          <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
-          <div class="stage-scene">
-            <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
-            <p class="stage-bubble">แก้ข้อนี้ให้หน่อย แล้วออกข้อสอบให้ลองทำ</p>
-            <div class="stage-reply">
-              <p>หาเลขสองตัวที่คูณกันได้ 6 และบวกกันได้ −5 คือ −2 กับ −3 ดังนั้น <span class="eq"><i>x</i> = 2</span> หรือ <span class="eq"><i>x</i> = 3</span></p>
-              <div class="study is-quiz" role="group" aria-label="ควิซ">
-                <div class="study-head"><span class="study-title">ตาคุณแล้ว</span></div>
-                <div class="study-q">แล้ว <span class="eq"><i>x</i>² − 7<i>x</i> + 12 = 0</span> ล่ะ</div>
-                <div class="study-opts">
-                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">ก</span><span><span class="eq"><i>x</i> = 2</span> หรือ <span class="eq"><i>x</i> = 6</span></span></button>
-                  <button type="button" class="study-opt" data-try="right"><span class="study-letter">ข</span><span><span class="eq"><i>x</i> = 3</span> หรือ <span class="eq"><i>x</i> = 4</span></span></button>
-                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">ค</span><span><span class="eq"><i>x</i> = −3</span> หรือ <span class="eq"><i>x</i> = −4</span></span></button>
-                </div>
-                <div class="study-why" role="status" data-ok="ถูกต้อง" data-no="ยังไม่ถูก" data-why="−3 กับ −4 คูณกันได้ 12 และบวกกันได้ −7">แตะคำตอบได้เลย</div>
+      <!-- the night plays out as the page is scrolled (js/landing.js); the quiz and the
+           cards are the app's own (js/study.js). With motion off it's a plain list -->
+      <div class="run" id="run">
+        <div class="sky" id="sky">
+          <img class="sky-moon" id="moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
+          <article class="beat" id="beat-0">
+            <div class="beat-say"><h2>ถ่ายโจทย์มาให้ดู</h2><p>ถ่ายรูป หรือแนบไฟล์ PDF กับ Word แล้วดูวิธีทำทีละขั้น ชีตที่สแกนมาก็อ่านได้ ครั้งละไม่เกิน 4 หน้า</p></div>
+            <div class="beat-pic">
+              <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
+              <p class="stage-bubble">แก้ข้อนี้ให้หน่อย</p>
+              <div class="stage-reply">
+                <p>หาเลขสองตัวที่คูณกันได้ 6 และบวกกันได้ −5 คือ −2 กับ −3</p>
+                <p class="eq-line"><span class="eq">(<i>x</i> − 2)(<i>x</i> − 3) = 0</span></p>
+                <p>ดังนั้น <span class="eq"><i>x</i> = 2</span> หรือ <span class="eq"><i>x</i> = 3</span></p>
               </div>
             </div>
-          </div>
-      </figure>
-    </section>
+          </article>
+          <article class="beat" id="beat-1">
+            <div class="beat-say"><h2>แล้วลองทำเอง</h2><p>สั่งให้ออกควิซเรื่องไหนก็ได้ ข้อนี้กดได้จริง ลองแตะคำตอบดู</p></div>
+            <div class="beat-pic">
+              <p class="stage-bubble">ออกควิซให้ลองทำหน่อย</p>
+              <div class="stage-reply" data-study-src="quiz">
+<template>Q: แก้สมการ $x² − 7x + 12 = 0$
+[ ] $x = 2$ หรือ $x = 6$
+[x] $x = 3$ หรือ $x = 4$
+[ ] $x = −3$ หรือ $x = −4$
+Why: −3 กับ −4 คูณกันได้ 12 และบวกกันได้ −7
 
-    <section class="shows" aria-labelledby="shows-title">
-      <h2 id="shows-title" class="section-title"><span>เอาเรื่องที่ไม่เข้าใจมา</span> <span>แล้วกลับไปแบบเข้าใจ</span></h2>
-      <div class="shows-grid">
-        <article class="show">
-          <div class="show-say"><h3>แฟลชการ์ดจากชีตของคุณเอง</h3><p>บอกหัวข้อหรือแนบไฟล์ แล้วพลิกการ์ดทบทวนได้เลย ใบที่ตอบไม่ได้จะวนกลับมาให้ทำซ้ำ</p></div>
-          <div class="show-pic">
-            <div class="study is-cards" id="cards" role="group" aria-label="แฟลชการ์ด" data-show="ดูคำตอบ" data-next="ใบต่อไป">
-              <div class="study-head"><span class="study-title">แฟลชการ์ด</span><span class="study-count">1 / 3</span></div>
-              <div class="flip"><div class="flip-in"><div class="flip-face"><div>ไมโทคอนเดรียทำหน้าที่อะไร</div></div><div class="flip-face flip-back" aria-hidden="true"><div>เปลี่ยนสารอาหารเป็นพลังงานที่เซลล์ใช้ได้ เรียกว่า ATP</div></div></div></div>
-              <div class="study-actions"><button type="button" class="study-btn is-main">ดูคำตอบ</button></div>
-                  <template data-card><b>ไมโทคอนเดรียทำหน้าที่อะไร</b><i>เปลี่ยนสารอาหารเป็นพลังงานที่เซลล์ใช้ได้ เรียกว่า ATP</i></template>
-                  <template data-card><b>ไรโบโซมทำหน้าที่อะไร</b><i>สร้างโปรตีนตามคำสั่งใน RNA</i></template>
-                  <template data-card><b>เยื่อหุ้มเซลล์ทำหน้าที่อะไร</b><i>ควบคุมสารที่เข้าและออกจากเซลล์</i></template>
+Q: แก้สมการ $x² − 9 = 0$
+[ ] $x = 3$ เท่านั้น
+[ ] $x = 9$
+[x] $x = 3$ หรือ $x = −3$
+Why: ทั้ง 3 และ −3 ยกกำลังสองแล้วได้ 9
+
+Q: แก้สมการ $x² − 4x + 4 = 0$
+[x] $x = 2$ เท่านั้น
+[ ] $x = 4$
+[ ] $x = 2$ หรือ $x = −2$
+Why: จัดรูปได้ $(x − 2)² = 0$ จึงมีคำตอบเดียว</template>
+              </div>
             </div>
-          </div>
-        </article>
-        <article class="show">
-          <div class="show-say"><h3>คำตอบพร้อมที่มา</h3><p>เรื่องที่เพิ่งเกิดขึ้น Lumina จะค้นเว็บและแนบลิงก์ที่อ่านให้กดดู</p></div>
-          <div class="show-pic src"><p>กล้องเจมส์ เวบบ์ โคจรรอบจุดที่ห่างจากโลกประมาณ 1.5 ล้านกิโลเมตร ในด้านที่หันออกจากดวงอาทิตย์</p><div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div></div>
-        </article>
-        <article class="show">
-          <div class="show-say"><h3>รูปถ่าย PDF และไฟล์ Word</h3><p>ชีตที่สแกนมาก็อ่านได้ ครั้งละไม่เกิน 4 หน้า</p></div>
-          <div class="show-pic files">
-              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><span><b>ชีวะ บทที่ 4.pdf</b><small>PDF · 12 หน้า</small></span></div>
-              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span><span><b>กระดานหน้าห้อง.jpg</b><small>รูปถ่าย</small></span></div>
-          </div>
-        </article>
+          </article>
+          <article class="beat" id="beat-2">
+            <div class="beat-say"><h2>ทวนเฉพาะที่ยังไม่แม่น</h2><p>ทำแฟลชการ์ดจากหัวข้อหรือไฟล์ของคุณเอง แล้วทวนเฉพาะใบที่ยังจำไม่ได้</p></div>
+            <div class="beat-pic">
+              <div class="stage-file"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg><span><b>ชีวะ บทที่ 4.pdf</b><small>PDF · 12 หน้า</small></span></div>
+              <p class="stage-bubble">ทำแฟลชการ์ดจากไฟล์นี้</p>
+              <div class="stage-reply" data-study-src="cards">
+<template>Q: ไมโทคอนเดรียทำหน้าที่อะไร
+A: เปลี่ยนสารอาหารเป็นพลังงานที่เซลล์ใช้ได้ เรียกว่า ATP
+
+Q: ไรโบโซมทำหน้าที่อะไร
+A: สร้างโปรตีนตามคำสั่งใน RNA
+
+Q: เยื่อหุ้มเซลล์ทำหน้าที่อะไร
+A: ควบคุมสารที่เข้าและออกจากเซลล์</template>
+              </div>
+            </div>
+          </article>
+          <article class="beat" id="beat-3">
+            <div class="beat-say"><h2>ดูได้ว่ามาจากไหน</h2><p>เรื่องที่เพิ่งเกิดขึ้น Lumina จะค้นเว็บและแนบลิงก์ที่อ่านให้กดดู</p></div>
+            <div class="beat-pic">
+              <p class="stage-bubble">กล้องเจมส์ เวบบ์ อยู่ตรงไหน</p>
+              <div class="stage-reply src">
+                <p>โคจรรอบจุดที่ห่างจากโลกประมาณ 1.5 ล้านกิโลเมตร ในด้านที่หันออกจากดวงอาทิตย์</p>
+                <div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div>
+              </div>
+            </div>
+          </article>
+          <nav class="phases" aria-label="Lumina ทำอะไรได้บ้าง">
+            <a href="#beat-0" data-beat="0" aria-label="ถ่ายโจทย์มาให้ดู"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18 11 11 0 0 0 0-18z"/></svg></a>
+            <a href="#beat-1" data-beat="1" aria-label="แล้วลองทำเอง"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg></a>
+            <a href="#beat-2" data-beat="2" aria-label="ทวนเฉพาะที่ยังไม่แม่น"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18 5 9 0 0 1 0-18z"/></svg></a>
+            <a href="#beat-3" data-beat="3" aria-label="ดูได้ว่ามาจากไหน"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/></svg></a>
+          </nav>
+        </div>
       </div>
     </section>
 
@@ -157,6 +184,12 @@
     <p style="padding:24px;font-family:sans-serif">ต้องเปิด JavaScript ก่อนจึงจะใช้ Lumina ได้</p>
   </noscript>
 
+  <script>
+    /* the quiz's and the cards' own words, from js/i18n/th.js (this page doesn't need the rest of it) */
+    window.LM = window.LM || {};
+    LM.i18n = { lang: "th", words: {"Quiz": "ควิซ", "Flashcards": "แฟลชการ์ด", "Next question": "ข้อถัดไป", "See your score": "ดูคะแนน", "Correct": "ถูกต้อง", "Not quite": "ยังไม่ถูก", "Right answer": "คำตอบที่ถูก", "Your answer": "คำตอบของคุณ", "You got {n} of {m} right.": "ตอบถูก {n} จาก {m} ข้อ", "Try the {n} you missed again": "ทำซ้ำ {n} ข้อที่ผิด", "Start over": "เริ่มใหม่", "Show answer": "ดูเฉลย", "Again": "ยังไม่แม่น", "Got it": "จำได้แล้ว", "You knew {n} of {m}.": "จำได้ {n} จาก {m} ใบ", "Practise the {n} you missed": "ทวน {n} ใบที่ยังไม่แม่น", "Show all": "ดูทั้งหมด", "One at a time": "ดูทีละใบ"},
+      t: function (s, v) { return (this.words[s] || s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? v[k] : m; }); } };
+  </script>
   <script src="js/pwa.js"></script>
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
@@ -164,6 +197,7 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/updates.js"></script>
+  <script src="js/study.js"></script>
   <script src="js/landing.js"></script>
 </body>
 </html>

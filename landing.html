@@ -59,7 +59,7 @@
 
   <main class="landing-main">
 
-    <section class="hero">
+    <section class="hero" id="hero">
       <div class="hero-say">
         <h1 class="hero-title"><span>Ask anything.</span> <span>Then test yourself.</span></h1>
         <p class="hero-sub">Type a question, or bring a photo of your notes. Lumina explains it step by step, then turns it into a quiz you can tap.</p>
@@ -78,55 +78,82 @@
         </form>
       </div>
 
-      <figure class="stage stage-try" aria-label="An example: a photo of an equation, solved, then a question to try yourself">
-          <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
-          <div class="stage-scene">
-            <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
-            <p class="stage-bubble">Solve this, then quiz me on it.</p>
-            <div class="stage-reply">
-              <p>Find two numbers that multiply to 6 and add to −5. They’re −2 and −3, so <span class="eq"><i>x</i> = 2</span> or <span class="eq"><i>x</i> = 3</span>.</p>
-              <div class="study is-quiz" role="group" aria-label="Quiz">
-                <div class="study-head"><span class="study-title">Your turn</span></div>
-                <div class="study-q">What about <span class="eq"><i>x</i>² − 7<i>x</i> + 12 = 0</span>?</div>
-                <div class="study-opts">
-                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">A</span><span><span class="eq"><i>x</i> = 2</span> or <span class="eq"><i>x</i> = 6</span></span></button>
-                  <button type="button" class="study-opt" data-try="right"><span class="study-letter">B</span><span><span class="eq"><i>x</i> = 3</span> or <span class="eq"><i>x</i> = 4</span></span></button>
-                  <button type="button" class="study-opt" data-try="wrong"><span class="study-letter">C</span><span><span class="eq"><i>x</i> = −3</span> or <span class="eq"><i>x</i> = −4</span></span></button>
-                </div>
-                <div class="study-why" role="status" data-ok="Correct" data-no="Not quite" data-why="−3 and −4 multiply to 12 and add to −7.">Tap an answer.</div>
+      <!-- the night plays out as the page is scrolled (js/landing.js); the quiz and the
+           cards are the app's own (js/study.js). With motion off it's a plain list -->
+      <div class="run" id="run">
+        <div class="sky" id="sky">
+          <img class="sky-moon" id="moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" decoding="async">
+          <article class="beat" id="beat-0">
+            <div class="beat-say"><h2>Show it the problem</h2><p>Take a photo, or attach a PDF or Word file, and get it solved step by step. Scanned pages work too, up to four in a message.</p></div>
+            <div class="beat-pic">
+              <div class="stage-photo"><svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#5b6470"/><g transform="rotate(-3 120 75)"><path d="M-10 14h260v150H-10z" fill="#f6f3ea"/><path d="M-10 44h260M-10 74h260M-10 104h260M-10 134h260" stroke="#c9d6e6" stroke-width="1.2"/><path d="M26 14v150" stroke="#e6aaa6" stroke-width="1.2"/><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M41 66c5-2 8 2 10 9s5 12 11 9"/><path d="M62 66c-7 2-12 12-20 19"/><path d="M66 55c2-6 11-6 10 1-1 5-7 8-11 12 4-1 8-1 13-1"/><path d="M87 76c5-1 9-1 14-1"/><path d="M126 58c-4 0-8 0-12 1l-2 11c5-3 13-2 14 5 0 8-9 12-16 7"/><path d="M133 67c5-2 8 2 10 9s5 11 10 8"/><path d="M153 67c-7 2-11 12-19 18"/><path d="M163 76c5-1 9-1 14-1M170 68c0 5 0 10 1 15"/><path d="M195 56c-8 5-11 13-10 20 1 9 13 9 14 1 0-7-9-8-13-1"/></g><g fill="none" stroke="#27324a" stroke-width="3.4" stroke-linecap="round"><path d="M43 111c6-1 11-1 17-1M43 120c6-1 11-1 17-1"/><path d="M82 100c-9 1-10 26 0 26 11 0 11-27 0-26z"/></g></g></svg></div>
+              <p class="stage-bubble">Can you solve this?</p>
+              <div class="stage-reply">
+                <p>Find two numbers that multiply to 6 and add to −5. They’re −2 and −3.</p>
+                <p class="eq-line"><span class="eq">(<i>x</i> − 2)(<i>x</i> − 3) = 0</span></p>
+                <p>So <span class="eq"><i>x</i> = 2</span> or <span class="eq"><i>x</i> = 3</span>.</p>
               </div>
             </div>
-          </div>
-      </figure>
-    </section>
+          </article>
+          <article class="beat" id="beat-1">
+            <div class="beat-say"><h2>Then prove you’ve got it</h2><p>Ask for a quiz on anything. This one works, so tap an answer.</p></div>
+            <div class="beat-pic">
+              <p class="stage-bubble">Now quiz me on it</p>
+              <div class="stage-reply" data-study-src="quiz">
+<template>Q: Solve $x² − 7x + 12 = 0$
+[ ] $x = 2$ or $x = 6$
+[x] $x = 3$ or $x = 4$
+[ ] $x = −3$ or $x = −4$
+Why: −3 and −4 multiply to 12 and add to −7.
 
-    <section class="shows" aria-labelledby="shows-title">
-      <h2 id="shows-title" class="section-title">Bring what you’re stuck on. Leave knowing it.</h2>
-      <div class="shows-grid">
-        <article class="show">
-          <div class="show-say"><h3>Flashcards from your own notes</h3><p>Name a topic or attach a file, and flip through the cards. The ones you miss come back.</p></div>
-          <div class="show-pic">
-            <div class="study is-cards" id="cards" role="group" aria-label="Flashcards" data-show="Show answer" data-next="Next card">
-              <div class="study-head"><span class="study-title">Flashcards</span><span class="study-count">1 / 3</span></div>
-              <div class="flip"><div class="flip-in"><div class="flip-face"><div>What does the mitochondrion do?</div></div><div class="flip-face flip-back" aria-hidden="true"><div>It turns food into energy the cell can use, called ATP.</div></div></div></div>
-              <div class="study-actions"><button type="button" class="study-btn is-main">Show answer</button></div>
-                  <template data-card><b>What does the mitochondrion do?</b><i>It turns food into energy the cell can use, called ATP.</i></template>
-                  <template data-card><b>What does the ribosome do?</b><i>It builds proteins from the instructions in RNA.</i></template>
-                  <template data-card><b>What does the cell membrane do?</b><i>It controls what goes in and out of the cell.</i></template>
+Q: Solve $x² − 9 = 0$
+[ ] $x = 3$ only
+[ ] $x = 9$
+[x] $x = 3$ or $x = −3$
+Why: Both 3 and −3 give 9 when squared.
+
+Q: Solve $x² − 4x + 4 = 0$
+[x] $x = 2$ only
+[ ] $x = 4$
+[ ] $x = 2$ or $x = −2$
+Why: It’s $(x − 2)² = 0$, so there’s one answer.</template>
+              </div>
             </div>
-          </div>
-        </article>
-        <article class="show">
-          <div class="show-say"><h3>Answers with sources</h3><p>For anything recent, Lumina searches the web and links what it read.</p></div>
-          <div class="show-pic src"><p>The James Webb telescope orbits a point about 1.5 million km from Earth, on the side facing away from the Sun.</p><div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div></div>
-        </article>
-        <article class="show">
-          <div class="show-say"><h3>Photos, PDFs and Word files</h3><p>Scanned pages work too, up to four in a message.</p></div>
-          <div class="show-pic files">
-              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span><span><b>Biology chapter 4.pdf</b><small>PDF · 12 pages</small></span></div>
-              <div class="file"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span><span><b>Whiteboard.jpg</b><small>Photo</small></span></div>
-          </div>
-        </article>
+          </article>
+          <article class="beat" id="beat-2">
+            <div class="beat-say"><h2>Go over what you missed</h2><p>Get flashcards from a topic or your own file, then practise only the ones you didn’t know.</p></div>
+            <div class="beat-pic">
+              <div class="stage-file"><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg><span><b>Biology chapter 4.pdf</b><small>PDF · 12 pages</small></span></div>
+              <p class="stage-bubble">Make flashcards from this</p>
+              <div class="stage-reply" data-study-src="cards">
+<template>Q: What does the mitochondrion do?
+A: It turns food into energy the cell can use, called ATP.
+
+Q: What does the ribosome do?
+A: It builds proteins from the instructions in RNA.
+
+Q: What does the cell membrane do?
+A: It controls what goes in and out of the cell.</template>
+              </div>
+            </div>
+          </article>
+          <article class="beat" id="beat-3">
+            <div class="beat-say"><h2>See where it came from</h2><p>For anything recent, Lumina searches the web and links what it read.</p></div>
+            <div class="beat-pic">
+              <p class="stage-bubble">Where is the James Webb telescope?</p>
+              <div class="stage-reply src">
+                <p>It orbits a point about 1.5 million km from Earth, on the side facing away from the Sun.</p>
+                <div class="src-links"><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>science.nasa.gov</span><span><svg class="icon stroke" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/></svg>esa.int</span></div>
+              </div>
+            </div>
+          </article>
+          <nav class="phases" aria-label="What Lumina does">
+            <a href="#beat-0" data-beat="0" aria-label="Show it the problem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18 11 11 0 0 0 0-18z"/></svg></a>
+            <a href="#beat-1" data-beat="1" aria-label="Then prove you’ve got it"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg></a>
+            <a href="#beat-2" data-beat="2" aria-label="Go over what you missed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18 5 9 0 0 1 0-18z"/></svg></a>
+            <a href="#beat-3" data-beat="3" aria-label="See where it came from"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/></svg></a>
+          </nav>
+        </div>
       </div>
     </section>
 
@@ -168,6 +195,7 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/updates.js"></script>
+  <script src="js/study.js"></script>
   <script src="js/landing.js"></script>
 </body>
 </html>

@@ -24,13 +24,14 @@
   const decks = new Map();          /* id -> { kind, items, rest, st } */
   const MAX_ITEMS = 100;
 
-  const esc = function (s) { return LM.ui.escapeHtml(s); };
+  /* the front page has neither LM.ui nor LM.markdown: js/landing.js brings its own */
+  const esc = function (s) { return (LM.ui || LM.plain).escapeHtml(s); };
   const t = function (s, vars) {
     if (LM.i18n) return LM.i18n.t(s, vars);
     return s.replace(/\{(\w+)\}/g, function (m, k) { return vars && k in vars ? vars[k] : m; });
   };
   const te = function (s, vars) { return esc(t(s, vars)); };
-  const rich = function (s) { return LM.markdown.lines(s); };
+  const rich = function (s) { return (LM.markdown || LM.plain).lines(s); };
 
   /* ---------------- reading what the model wrote ---------------- */
 
