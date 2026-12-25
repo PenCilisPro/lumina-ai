@@ -224,6 +224,21 @@ test("a voice picked before the newer ones came keeps its name", async () => {
   await sleep(5);
   assert.equal(w.tts.best("en-US", "lumina-web:M1").name, "Lumina Leo (Natural)");
 });
+test("a reply is cut so that no piece leaves a silence before the next", async () => {
+  const w = web({});
+  const text = "Honestly, I'd make egg fried rice. Use cold rice and a really hot pan, push the rice to the side, scramble the eggs in the empty space, and then mix it all with a bit of soy sauce at the very end. It takes ten minutes.";
+  const got = w.tts.pieces(text, { lang: "en-US", voice: { cloud: true } }, {});
+  assert.deepEqual([...got], ["Honestly, I'd make egg fried rice.", "Use cold rice and a really hot pan,", "push the rice to the side,", "scramble the eggs in the empty space,", "and then mix it all with a bit of soy sauce at the very end. It takes ten minutes."]);
+  /* the iPhone apps check the same cuts in their self tests */
+  for (const p of ["ios/Lumina", "ios-bot/LuminaBot"]) {
+    const swift = fs.readFileSync(path.join(__dirname, "..", p, "Core/SelfTest.swift"), "utf8");
+    [...got].forEach((one) => assert.ok(swift.includes(JSON.stringify(one)), p + ": " + one));
+  }
+  /* made at 0.7 s a second, one after the other */
+  let ready = 0, said = 0;
+  got.forEach((one, i) => { const s = one.length / 16; ready += 0.7 * s; if (i) assert.ok(ready <= said + 0.01, one); said = Math.max(said, ready) + s; });
+  assert.deepEqual([...w.tts.pieces("สวัสดี, วันนี้เป็นไงบ้าง", { lang: "th-TH", voice: { cloud: true } }, {})], ["สวัสดี, วันนี้เป็นไงบ้าง"]);
+});
 test("Edge's own natural Thai voice, which sounds better, still goes first", async () => {
   const w = web({ system: [{ name: "Microsoft Premwadee Online (Natural) - Thai (Thailand)", lang: "th-TH", voiceURI: "q" }] });
   await sleep(5);

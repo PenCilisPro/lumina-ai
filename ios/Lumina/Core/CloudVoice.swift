@@ -79,14 +79,15 @@ enum CloudVoice {
     /// phone reads for a minute, so you don't wait for it line after line.
     @MainActor static var resting: [String: Date] = [:]
 
-    /// Making speech takes the server almost as long as saying it, so it goes
-    /// in short pieces, each made while the one before plays: the first one
-    /// short, so the voice starts soon, but not a word or two, which would be
-    /// over long before the next is ready. Whole sentences where they fit; a
-    /// long one is cut between words. Thai is written without spaces, so it's
-    /// cut at the ones it has, or else between words.
+    /// The server makes speech only somewhat faster than it's said, so a long
+    /// piece right after a short one would leave a silence. English is cut at
+    /// its sentences and commas into pieces that are ready by the time what's
+    /// before them has been said (js/tts.js does the same). Thai goes in short
+    /// pieces; it's written without spaces, so it's cut at the ones it has, or
+    /// else between words.
     static func pieces(_ text: String, lang: String = "en") -> [String] {
-        let limit = lang == "th" ? 90 : 140, few = lang == "th" ? 0 : 24
+        guard lang == "th" else { return english(text) }
+        let limit = 90
         var sentences: [String] = []
         text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { s, _, _, _ in
             let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,7 +95,7 @@ enum CloudVoice {
         }
         // A sentence longer than the limit is cut between words.
         var parts: [String] = []
-        func room() -> Int { parts.isEmpty ? (lang == "th" ? 45 : 80) : limit }
+        func room() -> Int { parts.isEmpty ? 45 : limit }
         for s in sentences {
             var line = ""
             for word in s.split(whereSeparator: \.isWhitespace) {
@@ -113,14 +114,46 @@ enum CloudVoice {
         guard parts.count > 1 else { return parts }
         var out = [parts[0]]
         for p in parts.dropFirst() {
-            if out.count == 1, out[0].count < few, out[0].count + p.count + 1 <= 80 {
-                out[0] += " " + p
-            } else if out.count > 1, let last = out.last, last.count + p.count + 1 <= limit {
+            if out.count > 1, let last = out.last, last.count + p.count + 1 <= limit {
                 out[out.count - 1] = last + " " + p
             } else {
                 out.append(p)
             }
         }
+        return out
+    }
+
+    private static func english(_ text: String) -> [String] {
+        // At a full stop or a comma with a space after it, or a new line.
+        var clauses: [String] = [], word = "", ends = false
+        for c in text {
+            if c.isWhitespace, ends || c.isNewline {
+                clauses.append(word)
+                word = ""
+            } else {
+                word.append(c)
+            }
+            if !c.isWhitespace { ends = ".!?,;:…".contains(c) || (ends && "\"'”’)".contains(c)) }
+        }
+        clauses.append(word)
+        var out: [String] = [], now = "", made = 0.0, play = 0.0
+        func add(_ s: String) {
+            let long = Double(s.count) / 16
+            made += 0.7 * long
+            play = max(play, made) + long
+            out.append(s)
+        }
+        for clause in clauses {
+            // One without a comma for very long is cut between words.
+            for c in cut(clause.trimmingCharacters(in: .whitespaces), 200) where !c.isEmpty {
+                let one = c.trimmingCharacters(in: .whitespaces)
+                let room = play == 0 ? 55 : max(40, min(110, Int((play - made) * 16 / 0.7)))
+                let both = now.isEmpty ? one : now + " " + one
+                // A word or two isn't left alone.
+                if now.count >= 12, one.count >= 12, both.count > room { add(now); now = one } else { now = both }
+            }
+        }
+        if !now.isEmpty { add(now) }
         return out
     }
 
@@ -158,7 +191,7 @@ enum CloudVoice {
     static func audio(_ text: String, voice: Voice, speed: Double, token: String) async throws -> Data {
         try await LuminaAPI.request("POST", "api/speak",
                                     body: ["text": text, "voice": voice.id, "speed": speed],
-                                    token: token, timeout: 6 + Double(text.count) * 0.07)
+                                    token: token, timeout: 14 + Double(text.count) * 0.07)
     }
 }
 
@@ -187,11 +220,13 @@ final class CloudSpeaker: NSObject {
             }
         }
         work = Task { [weak self] in
-            var next: Task<Data?, Never>? = pieces.isEmpty ? nil : fetch(0)
+            var coming: [Task<Data?, Never>] = []
+            defer { coming.forEach { $0.cancel() } }
             for i in pieces.indices {
-                let data = await next?.value
+                // The next three are asked for early, so the server never waits.
+                while coming.count < pieces.count, coming.count <= i + 3 { coming.append(fetch(coming.count)) }
+                let data = await coming[i].value
                 if Task.isCancelled { return }
-                next = i + 1 < pieces.count ? fetch(i + 1) : nil
                 var played = false
                 if let data, let self { played = await self.play(data, volume: volume) }
                 if Task.isCancelled { return }

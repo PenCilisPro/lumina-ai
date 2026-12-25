@@ -112,6 +112,13 @@ enum SelfTest {
         // Natural voices, in pieces the server takes.
         let spoken = "One. " + String(repeating: "This sentence is here to be long enough. ", count: 20)
         let pieces = CloudVoice.pieces(spoken)
+        check("a reply is cut so that no piece leaves a silence", CloudVoice.pieces("Honestly, I'd make egg fried rice. Use cold rice and a really hot pan, push the rice to the side, scramble the eggs in the empty space, and then mix it all with a bit of soy sauce at the very end. It takes ten minutes.") == [
+            "Honestly, I'd make egg fried rice.",
+            "Use cold rice and a really hot pan,",
+            "push the rice to the side,",
+            "scramble the eggs in the empty space,",
+            "and then mix it all with a bit of soy sauce at the very end. It takes ten minutes."
+        ])
         check("a word or two doesn't go alone, the first piece stays short", pieces.first == "One. This sentence is here to be long enough.", pieces.first ?? "")
         check("no piece is too long, nothing is lost", pieces.allSatisfy { $0.count <= 140 }
               && pieces.joined(separator: " ") == spoken.trimmingCharacters(in: .whitespaces), pieces.map(\.count))

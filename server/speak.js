@@ -42,7 +42,7 @@ function available() {
   return PARTS.every(function (p) { return fs.existsSync(path.join(DIR, p + ".int8.onnx")); }) && fs.existsSync(path.join(DIR, "voice.bin"));
 }
 
-const KOKORO = { en: path.join(DIR, "kokoro-v1.0.onnx"), th: path.join(DIR, "kokoro_thai.onnx"), thVoice: path.join(DIR, "thai_som.npy") };
+const KOKORO = { en: path.join(DIR, "kokoro-v1.0.fp16.onnx"), th: path.join(DIR, "kokoro_thai.onnx"), thVoice: path.join(DIR, "thai_som.npy") };
 function thaiAvailable() { return fs.existsSync(KOKORO.th) && fs.existsSync(KOKORO.thVoice); }
 function englishAvailable() { return fs.existsSync(KOKORO.en); }
 

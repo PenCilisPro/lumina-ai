@@ -262,6 +262,35 @@
     return systemLine(text, how);
   }
 
+  /* The server makes English only somewhat faster than it's said (0.7 s for a
+     second of speech), so a long sentence right after a short one would leave a
+     silence. A sentence is cut at its commas into pieces that are ready by the
+     time what's before them has been said; lead keeps count over a reply. The
+     same as CloudVoice.pieces in the iPhone apps. */
+  function pieces(text, how, lead) {
+    if (!how || !how.voice || !how.voice.cloud || two(how.lang) === "th" || /[\u0E00-\u0E7F]/.test(text)) return [text];
+    lead = lead || {};
+    const clauses = [], out = [];
+    let word = "", ends = false, cur = "", made = lead.made || 0, play = lead.play || 0;
+    for (const c of text) {
+      const gap = /\s/.test(c);
+      if (gap && (ends || c === "\n")) { clauses.push(word); word = ""; } else word += c;
+      if (!gap) ends = ".!?,;:…".indexOf(c) >= 0 || (ends && "\"'”’)".indexOf(c) >= 0);
+    }
+    clauses.push(word);
+    const add = function () { made += 0.7 * cur.length / 16; play = Math.max(play, made) + cur.length / 16; out.push(cur); };
+    clauses.forEach(function (c) {
+      c = c.trim();
+      if (!c) return;
+      const room = play ? Math.max(40, Math.min(110, Math.floor((play - made) * 16 / 0.7))) : 55, both = cur ? cur + " " + c : c;
+      /* a word or two isn't left alone */
+      if (cur.length >= 12 && c.length >= 12 && both.length > room) { add(); cur = c; } else cur = both;
+    });
+    if (cur) add();
+    lead.made = made; lead.play = play;
+    return out;
+  }
+
   /* called from a click: browsers only let sound start from one */
   function unlock() {
     if (!window.AudioContext && !window.webkitAudioContext) return;
@@ -290,7 +319,7 @@
   }
 
   LM.tts = {
-    voices: voices, score: score, best: best, line: line, warm: warm, news: news, ready: ready, unlock: unlock,
+    voices: voices, score: score, best: best, line: line, pieces: pieces, warm: warm, news: news, ready: ready, unlock: unlock,
     onChange: function (f) { listeners.push(f); },
     get own() { return own; }
   };
