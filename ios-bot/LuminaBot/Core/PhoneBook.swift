@@ -154,11 +154,12 @@ enum PhoneBook {
     /// Apple's map link, which opens the Maps app. Maps fills in where you
     /// are itself, so Lumina Bot never asks for your location.
     static func directions(to place: String, by mode: String?) -> URL? {
-        var link = URLComponents(string: "https://maps.apple.com/")
-        link?.queryItems = [URLQueryItem(name: "daddr", value: place)]
+        guard var link = URLComponents(string: "https://maps.apple.com/") else { return nil }
+        link.queryItems = [URLQueryItem(name: "daddr", value: place)]
             + (["drive": "d", "walk": "w", "transit": "r"][mode ?? ""].map { [URLQueryItem(name: "dirflg", value: $0)] } ?? [])
         // A plus would be read as a space.
-        link?.percentEncodedQuery = link?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        return link?.url
+        let query = link.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        link.percentEncodedQuery = query
+        return link.url
     }
 }

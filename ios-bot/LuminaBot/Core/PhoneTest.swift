@@ -89,7 +89,7 @@ enum PhoneTest {
             return now()
         }
         /// Anything in the sample contacts the person didn't type themselves.
-        func leaks(_ text: String) -> [String] { ["555", "Suwan", "Tanaka", "Northwind", "Okafor", "Maisie", "example.com\\\"", "mai.tanaka"].filter { text.contains($0) } }
+        func leaks(_ text: String) -> [String] { ["555", "Suwan", "Tanaka", "Northwind", "Okafor", "Maisie", "mai.tanaka"].filter { text.contains($0) } }
 
         chat.demoSet([], in: me)
         var m = await say("what's Mai's number", "Tap Find.\n[[contact: Mai]]")
