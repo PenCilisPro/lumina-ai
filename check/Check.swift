@@ -32,9 +32,13 @@ final class Check: XCTestCase {
     var shut: XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "ปิด"])).firstMatch }
     var library: XCUIElement { app.buttons["All photos"].firstMatch }
     var field: XCUIElement {
-        let v = app.textViews.firstMatch
-        return v.exists ? v : app.textFields.firstMatch
+        let all = app.textViews.allElementsBoundByIndex + app.textFields.allElementsBoundByIndex
+        return all.first { $0.isHittable } ?? app.textFields.firstMatch
     }
+    /// Where the message box is: its + (or ×) button.
+    var box: CGRect { (shut.exists && shut.isHittable ? shut : plus).frame }
+    func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    func until(_ what: @autoclosure () -> Bool, _ s: Double = 20) { let end = Date().addingTimeInterval(s); while !what(), Date() < end { Thread.sleep(forTimeInterval: 0.5) } }
     var chips: Int { app.buttons.matching(identifier: "Remove").count }
     func row(_ names: String...) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
     var photos: [XCUIElement] {
@@ -46,28 +50,28 @@ final class Check: XCTestCase {
     func testPhotos() {
         start("chat", theme: "midnight")
         shot("1-chat")
-        let bar = field.frame
+        let bar = box
         plus.tap(); rest(1.5); shot("2-menu")
         row("Photos", "รูปภาพ").tap()
         check("the panel opens", library.waitForExistence(timeout: 15))
-        rest(4); shot("3-photos")
+        until(photos.count > 2, 60); rest(3); shot("3-photos")
         try? app.debugDescription.write(toFile: "\(out)/tree.txt", atomically: true, encoding: .utf8)
-        let up = field.frame
+        let up = box
         say("message box \(bar) -> \(up), screen \(app.frame), all photos \(library.frame)")
         check("the chat stays and the message box moves up", up.minY < bar.minY - 100, up)
         let all = photos
         say("photos found: \(all.count) \(all.map { "\($0.label) \($0.frame)" })")
         guard all.count > 2 else { check("photos show", false, all.count); done("photos"); return }
-        all[0].tap(); rest(2.5); all[1].tap(); rest(2.5)
+        press(all[0]); until(chips == 1); press(all[1]); until(chips == 2)
         check("two photos join the message", chips == 2, chips)
         shot("4-two-ticked")
         app.buttons["Remove"].firstMatch.tap(); rest(2)
         check("✕ takes one out", chips == 1, chips)
         shot("5-one-removed")
         // Untick the other one in the panel.
-        photos[1].tap(); rest(2)
+        press(all[1]); until(chips == 0)
         check("unticking takes it out", chips == 0, chips)
-        photos[0].tap(); rest(2.5)
+        press(all[0]); until(chips == 1)
         check("ticking again puts it back", chips == 1, chips)
         library.tap(); rest(5); shot("6-library")
         let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close", "close"])).allElementsBoundByIndex.first { $0.frame.minY < 300 && $0.isHittable }
@@ -78,18 +82,18 @@ final class Check: XCTestCase {
         field.tap(); rest(3); shot("8-keyboard")
         check("the keyboard is up", app.keyboards.count > 0)
         check("the panel gave way", !library.exists)
-        let typing = field.frame
+        let typing = box
         say("message box: panel \(up.maxY) keyboard \(typing.maxY)")
         plus.tap(); rest(2); shot("9-menu-again")
-        row("Photos").tap(); rest(4); shot("10-photos-again")
+        row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("10-photos-again")
         check("the panel is back", library.exists)
         check("the photo is still ticked", chips == 1, chips)
-        say("message box: panel again \(field.frame.maxY)")
+        say("message box: panel again \(box.maxY)")
         check("the keyboard went", app.keyboards.count == 0 || !app.keyboards.firstMatch.isHittable)
         // Put it away by tapping the chat.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); rest(2); shot("11-closed")
         check("a tap on the chat closes it", !library.exists)
-        check("the message box is back down", abs(field.frame.maxY - bar.maxY) < 90, field.frame)
+        check("the message box is back down", abs(box.maxY - bar.maxY) < 4, box)
         done("photos")
     }
 
@@ -99,7 +103,7 @@ final class Check: XCTestCase {
         row("Camera", "กล้อง").tap(); rest(3); shot("camera-midnight")
         let shutter = app.buttons["Take photo"].firstMatch
         check("the camera opens in the panel", shutter.exists)
-        shutter.tap(); rest(2)
+        shutter.tap(); until(chips == 1)
         check("a photo joins the message", chips == 1, chips)
         for _ in 0..<3 { shutter.tap(); rest(2) }
         check("up to four", chips == 4, chips)
@@ -114,11 +118,11 @@ final class Check: XCTestCase {
 
     func testLooks() {
         start("chat", theme: "light")
-        plus.tap(); rest(1.5); row("Photos").tap(); rest(6); shot("photos-light")
+        plus.tap(); rest(1.5); row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("photos-light")
         shut.tap(); rest(1.5); plus.tap(); rest(1.5); row("Camera").tap(); rest(3); shot("camera-light")
         start("chat", theme: "midnight", thai: true)
         plus.tap(); rest(1.5); shot("menu-thai")
-        row("รูปภาพ").tap(); rest(6); shot("photos-thai")
+        row("รูปภาพ").tap(); until(photos.count > 2, 60); rest(2); shot("photos-thai")
         start("attach-camera-off", theme: "midnight")
         plus.tap(); rest(1.5); row("Camera").tap(); rest(3); shot("camera-off")
         start("attach-camera-off", theme: "light", thai: true)
@@ -135,6 +139,37 @@ final class Check: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap(); rest(2)
     }
 
+    func testCall() {
+        start("call", theme: "midnight")
+        shot("call-1")
+        let end = row("End", "End call")
+        check("the call is on", end.exists)
+        field.tap(); rest(2.5); shot("call-2-keyboard")
+        app.typeText("what about dessert"); rest(1.5); shot("call-3-typed")
+        app.buttons.matching(NSPredicate(format: "label == 'Send'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(1.5); shot("call-4-sent")
+        check("it's in the chat", app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'what about dessert'")).count + app.textViews.matching(NSPredicate(format: "value CONTAINS 'what about dessert'")).count > 0)
+        check("the call goes on", end.exists)
+        start("call", theme: "light")
+        plus.tap(); rest(1.5); shot("call-5-menu")
+        row("Camera").tap(); rest(3)
+        let shutter = app.buttons["Take photo"].firstMatch
+        check("the camera opens on a call", shutter.exists)
+        shutter.tap(); until(chips == 1); rest(1)
+        check("a photo joins it", chips == 1, chips)
+        shot("call-6-camera")
+        shut.tap(); rest(2); shot("call-7-photo-waiting")
+        check("closing the panel keeps the photo and the call", chips == 1 && end.exists)
+        plus.tap(); rest(1.5); row("Photos").tap(); until(photos.count > 2, 60); rest(2); shot("call-8-photos")
+        check("photos open on a call", library.exists)
+        app.buttons.matching(NSPredicate(format: "label == 'Send'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(2); shot("call-9-photo-sent")
+        check("the photo went", chips == 0, chips)
+        check("and the panel closed", !library.exists)
+        check("the call is still on", end.exists)
+        end.tap(); rest(2); shot("call-10-ended")
+        start("call", theme: "midnight", thai: true); shot("call-thai")
+        done("call")
+    }
+
     /// Lumina Code, main app only.
     func testCode() throws {
         try XCTSkipIf(bot)
@@ -144,6 +179,8 @@ final class Check: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == 'Photos'")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
         rest(5); shot("code-photos")
         check("the panel opens in Code", library.exists)
+        shut.tap(); rest(1.5)
+        start("code-talk", theme: "midnight"); shot("code-talk")
         done("code")
     }
 }

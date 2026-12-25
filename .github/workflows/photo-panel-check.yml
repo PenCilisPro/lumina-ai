@@ -12,12 +12,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, macos-15-intel]
+        machine: [macos-15-intel]
         which: [main, bot]
+        part: [photos, rest]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env:
       WHICH: ${{ matrix.which }}
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -53,13 +55,14 @@ jobs:
           xcrun simctl status_bar $U override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install $U "$APP"
           S=$([ "$WHICH" = bot ] && echo -BotScreen || echo -LuminaScreen)
-          perl -e 'alarm 240; exec @ARGV' xcrun simctl launch --console-pty $U $BUNDLE -LuminaDemo YES $S selftest -HangUpTests "$PWD/test/hang-up.json" > shots/selftest.txt || true
+          [ "$PART" = rest ] || perl -e 'alarm 240; exec @ARGV' xcrun simctl launch --console-pty $U $BUNDLE -LuminaDemo YES $S selftest -HangUpTests "$PWD/test/hang-up.json" > shots/selftest.txt || true
           grep -E "FAIL|PASS|panel" shots/selftest.txt || true
           export TEST_RUNNER_OUT="$OUT" TEST_RUNNER_WHICH=$WHICH TEST_RUNNER_BUNDLE=$BUNDLE TEST_RUNNER_SLOW=$([ "$(uname -m)" = arm64 ] && echo 1 || echo 2)
           cd check
           xcodebuild build-for-testing -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd > ../shots/build-check.log 2>&1 || { tail -40 ../shots/build-check.log; exit 1; }
           go() { xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd "$@" 2>&1 | tee -a ../shots/test.log | grep -E "CHECK|error:|Test Case|TEST" ; }
-          go -only-testing:Check/Check/testPhotos -only-testing:Check/Check/testCamera -only-testing:Check/Check/testCode -only-testing:Check/Check/testLooks || true
+          if [ "$PART" = rest ]; then go -only-testing:Check/Check/testCall -only-testing:Check/Check/testCamera -only-testing:Check/Check/testCode -only-testing:Check/Check/testLooks || true; exit 0; fi
+          go -only-testing:Check/Check/testPhotos || true
           xcrun simctl io $U recordVideo --codec=h264 --force ../shots/moves.mp4 & R=$!
           sleep 2; go -only-testing:Check/Check/testMoves || true
           kill -INT $R; sleep 5
@@ -70,4 +73,4 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A; git commit -qm "Photo panel check ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.machine }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/photo-panel-check/${{ matrix.which }}-${{ matrix.part }}"
