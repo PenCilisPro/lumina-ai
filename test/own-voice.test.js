@@ -198,13 +198,14 @@ test("a voice that failed isn't tried again, so companions sound different from 
 function web(o) {
   const p = page(), asked = [];
   const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 60)), clearTimeout, Promise, Float32Array, AbortController, location: { protocol: "https:" },
-    LM: { voice: { active: () => false } }, Date: o.now ? { now: o.now } : Date,
+    LM: { voice: { active: () => false }, ui: { toast: (t) => p.log.told = (p.log.told || []).concat(t) } }, Date: o.now ? { now: o.now } : Date,
     speechSynthesis: { getVoices: () => o.system || [], cancel() {}, speak(u) { p.log.system.push(u.text); setTimeout(() => u.onend(), 2); } }, SpeechSynthesisUtterance: function (t) { this.text = t; },
     AudioContext: function () { return { state: "running", currentTime: 0, destination: {}, suspend: async () => {}, resume: async () => {}, createGain: () => ({ gain: {}, connect() {} }),
       decodeAudioData: (d, yes) => yes({ duration: 1 }), createBufferSource: () => { const s = { playbackRate: {}, connect() {}, stop() {}, start() { p.log.played++; setTimeout(() => s.onended && s.onended(), 2); } }; return s; } }; },
     fetch: async (url, init) => { asked.push([url, init && init.body ? JSON.parse(init.body) : null]);
       if (!init || !init.method) return { ok: true, json: async () => ({ voices: o.voices || ["af_heart", "am_michael", "F1", "mali", "fah"] }) };
-      const said = JSON.parse(init.body); return o.fail && o.fail(said) ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; } };
+      const said = JSON.parse(init.body); if (o.limited) return { ok: false, status: 429, json: async () => ({ error: { code: "voice_limit", message: "used up", resetsAt: o.limited } }) };
+      return o.fail && o.fail(said) ? { ok: false, status: 503 } : { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; } };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "js", "tts.js"), "utf8"), ctx);
@@ -251,6 +252,24 @@ test("Thai failing on the server leaves English alone", async () => {
   assert.deepEqual(w.log.system, ["หนึ่ง", "สอง"]);
   assert.equal(w.tts.best("th-TH").name, "Kanya");
   assert.equal(w.tts.best("en-US").id, "af_heart");
+});
+test("past the speech limit the system's voice reads, the page says so once and stops asking until it's over", async () => {
+  let now = 1e12;
+  const o = { now: () => now, system: [{ name: "Samantha", lang: "en-US", voiceURI: "s" }], limited: 1e12 + 3600000 };
+  const w = web(o), posts = () => w.asked.filter((a) => a[1]).length;
+  await sleep(5);
+  const voice = w.tts.best("en-US");
+  assert.equal(voice.id, "af_heart");
+  await read(w.tts, "One.", "en-US");
+  assert.equal(w.tts.best("en-US").name, "Samantha");
+  /* a talk that had already picked the natural voice */
+  await new Promise((done) => w.tts.line("Two.", { lang: "en-US", voice }).play(() => {}, done));
+  w.tts.warm(["en-US"]);
+  assert.deepEqual([w.log.system, w.log.told, posts(), w.asked.length], [["One.", "Two."], ["used up"], 1, 2]);
+  now += 3600001; o.limited = 0;
+  assert.equal(w.tts.best("en-US").id, "af_heart");
+  await read(w.tts, "Three.", "en-US");
+  assert.deepEqual([w.log.played, posts()], [1, 2]);
 });
 test("a talk gets the server's voices ready once, not at every line", async () => {
   let now = 1e12;
