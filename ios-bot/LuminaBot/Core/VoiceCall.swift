@@ -10,10 +10,9 @@ import Observation
 /// it out. Then it listens again. A pause ends your turn (turnPause);
 /// tapping the companion while it talks cuts it off.
 ///
-/// Automatic (Settings > Calls): Apple's recognizer can't follow Thai and
-/// English at once, so two recognizers listen to the same audio, one Thai
-/// and one English, and the turn goes with the one that was surer of what
-/// it heard. Nothing to switch mid-call. With a fixed language it listens
+/// Automatic (Settings > Calls): it follows Thai, English or whatever you
+/// speak, one recognizer at a time (SpeechEars says how). Nothing to switch
+/// mid-call. With a fixed language it listens
 /// in that one only. Replies are read stretch by stretch: Thai in a Thai
 /// voice, English sentences in an English voice. In a group call each
 /// companion's line is queued and read in turn, each in its own voice, and
@@ -79,7 +78,7 @@ final class VoiceCall: NSObject {
     /// detected). Changes when you pick one on the call or say "speak
     /// English" / "พูดภาษาไทย".
     private(set) var language: String
-    /// Listening for Thai and English at once.
+    /// Listening for Thai and English, whichever you speak.
     private(set) var auto: Bool
     /// From Settings > Sound.
     var speed: Double = 1
@@ -282,7 +281,7 @@ final class VoiceCall: NSObject {
         // The mic opens once the app is unlocked (see `held`).
         guard !held else { phase = .listening; return }
         stopListening()
-        let turn = SpeechEars(recognizers)
+        let turn = SpeechEars(recognizers, first: language)
         guard !turn.isEmpty else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
@@ -326,7 +325,10 @@ final class VoiceCall: NSObject {
         silence?.cancel()
         // "Hang up" needs no long wait to see if there's more.
         let leaving = saysHangUp
-        let wait = leaving ? Duration.milliseconds(700) : Self.turnPause(heard)
+        var wait = leaving ? Duration.milliseconds(700) : Self.turnPause(heard)
+        // Words that come late, from the language that heard it second: the
+        // pause began when you stopped talking.
+        if let ears, ears.catchingUp, let q = ears.quietFor { wait = max(.milliseconds(700), wait - .seconds(q)) }
         silence = Task { [weak self] in
             try? await Task.sleep(for: wait)
             // Still talking, and the words are only late: a bit longer.
@@ -339,8 +341,8 @@ final class VoiceCall: NSObject {
         }
     }
 
-    /// "Hang up" counts when any of the languages listened for heard it, not
-    /// only the one that looks likeliest.
+    /// "Hang up" counts in whatever language it was heard, not only the one
+    /// that looks likeliest.
     private var saysHangUp: Bool { HangUp.asked(heard) || (ears?.everything.contains(where: HangUp.asked) ?? false) }
 
     /// Every recognizer gave up before a word came: start them again, a few
@@ -363,14 +365,14 @@ final class VoiceCall: NSObject {
         guard phase == .listening else { return }
         silence?.cancel()
         silence = nil
-        if let ears, ears.count > 1, !ears.allDone {
-            // Let each recognizer finish (that's when it says how sure it
-            // is), for a moment at most, then pick.
+        if let ears, !ears.allDone, !saysHangUp {
+            // Let it finish (that's when it says how sure it is). Mostly
+            // that's quick; when it's unsure another language hears it too.
             closeMic()
             phase = .thinking
             saying = ""
             deciding = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(900))
+                try? await Task.sleep(for: .milliseconds(3500))
                 guard !Task.isCancelled else { return }
                 self?.decide()
             }

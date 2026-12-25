@@ -45,16 +45,13 @@ final class BotSettings {
         SpeechLanguages.listening(saved: autoLanguages, preferred: resolvedCallLanguage, auto: true)
     }
 
-    /// The language to favour (and dictation listens in). Talking listens
-    /// for this and English or Thai together: Thai first when Thai is one of
-    /// the phone's languages (Settings > General > Language & Region),
-    /// otherwise the phone's own language.
+    /// The language to listen in first: the one you were last heard in, or
+    /// else the first of the phone's own (Settings > General > Language &
+    /// Region) or of the ones picked.
     var resolvedCallLanguage: String {
         // Screenshot mode: the Thai call screens.
         if DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" { return "th-TH" }
-        if Locale.preferredLanguages.contains(where: { $0.lowercased().hasPrefix("th") }) { return "th-TH" }
-        if !autoLanguages.isEmpty { return autoLanguages[0] }
-        return SpeechLanguages.locale(for: Locale.current.identifier(.bcp47)) ?? Locale.current.identifier(.bcp47)
+        return SpeechLanguages.likeliest(saved: autoLanguages)
     }
 
     var isThaiCall: Bool { resolvedCallLanguage.hasPrefix("th") }

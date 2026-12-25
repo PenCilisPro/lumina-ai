@@ -164,7 +164,10 @@ final class LumiCall: NSObject {
         silence?.cancel()
         // "Hang up" needs no long wait to see if there's more.
         let leaving = saysHangUp
-        let wait = leaving ? Duration.milliseconds(700) : TurnPause.after(heard)
+        var wait = leaving ? Duration.milliseconds(700) : TurnPause.after(heard)
+        // Words that come late, from the language that heard it second: the
+        // pause began when you stopped talking.
+        if let mic, mic.catchingUp, let q = mic.quietFor { wait = max(.milliseconds(700), wait - .seconds(q)) }
         silence = Task { [weak self] in
             try? await Task.sleep(for: wait)
             // Still talking, and the words are only late: a bit longer.

@@ -4,8 +4,7 @@ import Speech
 
 /// The mic in the composer: you talk, the words appear in the text box,
 /// and you send them like anything you typed. Nothing is sent by itself.
-/// On Automatic it listens in several languages at once (SpeechEars) and
-/// shows the words of whichever fits what you're saying.
+/// On Automatic it follows the language you speak (SpeechEars).
 @MainActor
 @Observable
 final class Dictation {
@@ -46,7 +45,7 @@ final class Dictation {
         guard mine == turn else { return }
         var found = SpeechEars.recognizers(languages)
         if found.isEmpty, let any = SFSpeechRecognizer() { found = [(any.locale.identifier, any)] }
-        let turn = SpeechEars(found)
+        let turn = SpeechEars(found, first: preferred)
         guard !turn.isEmpty else {
             problem = String(localized: "Speech recognition isn't available right now.")
             return
@@ -125,7 +124,7 @@ final class Dictation {
         last.endAudio()
         let mine = turn
         Task { [weak self] in
-            for _ in 0..<15 where !last.allDone { try? await Task.sleep(for: .milliseconds(100)) }
+            for _ in 0..<35 where !last.allDone { try? await Task.sleep(for: .milliseconds(100)) }
             guard let self, self.turn == mine, self.ears === last else { return }
             if let best = last.best(preferred: self.preferred) { self.text = best.text }
             if self.text.isEmpty, last.voice > 1 { self.problem = Self.noWords }
