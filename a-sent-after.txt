@@ -1,0 +1,97 @@
+Optional(Attributes: Application, 0x102537190, pid: 38274, label: 'Lumina Bot'
+Element subtree:
+ →Application, 0x102537190, pid: 38274, label: 'Lumina Bot'
+    Window (Main), 0x102536a60, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102429e00, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x102437ab0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x102437960, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x102437540, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x102437bd0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x102437cf0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x102437e10, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x102437f30, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x102438050, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x102438170, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x102438290, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1024383b0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x10216dda0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Button, 0x10216ccc0, {{16.0, 68.0}, {105.3, 36.0}}, label: 'Lumi'
+                            Other, 0x1024384d0, {{16.0, 68.0}, {36.0, 36.0}}, label: 'Lumi', value: Up late with you
+                            StaticText, 0x1024385f0, {{60.0, 74.5}, {43.3, 23.0}}, label: 'Lumi'
+                            Image, 0x102438710, {{110.7, 83.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                          Button, 0x102438830, {{350.0, 68.0}, {36.0, 36.0}}, label: 'More'
+                            Button, 0x102438950, {{350.0, 68.0}, {36.0, 36.0}}
+                              Image, 0x102438a70, {{350.0, 68.0}, {36.0, 36.0}}, identifier: 'ellipsis', label: 'More'
+                          ScrollView, 0x102438b90, {{0.0, 108.0}, {402.0, 392.3}}
+                            Other, 0x102438cb0, {{0.0, 108.0}, {402.0, 204.0}}
+                              Other, 0x102438dd0, {{0.0, 108.0}, {402.0, 204.0}}
+                                StaticText, 0x102438ef0, {{14.0, 108.0}, {326.0, 56.3}}, label: 'Morning. Light one today, just the dentist call at 6.'
+                                StaticText, 0x102439010, {{132.7, 178.3}, {255.3, 37.3}}, label: ' What should I do first today?'
+                                StaticText, 0x102439130, {{14.0, 229.7}, {318.7, 56.3}}, label: ' Start with Mai's invoice. It slipped from yesterday and it's a ten minute job.'
+                            Other, 0x102439250, {{369.0, 108.0}, {30.0, 392.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x102439370, {{396.0, 675.3}, {3.0, 7.0}}
+                            Other, 0x102439490, {{369.0, 108.0}, {30.0, 392.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x1024395b0, {{396.0, 675.3}, {3.0, 7.0}}
+                          StaticText, 0x1024396d0, {{109.0, 594.3}, {149.0, 15.7}}, label: 'Talking · tap to interrupt'
+                          StaticText, 0x1024397f0, {{264.0, 594.3}, {29.0, 15.7}}, label: '2:48'
+                          StaticText, 0x10216b9f0, {{27.3, 620.8}, {347.3, 38.3}}, label: 'Start with Mai's invoice. It slipped from yesterday and it's a ten minute job. Then the dentist call at six.'
+                          Other, 0x10214e140, {{106.7, 682.3}, {189.0, 3.4}}
+                          Button, 0x102143220, {{26.0, 708.0}, {44.0, 44.0}}, label: 'Add photos and files'
+                            Button, 0x1021486b0, {{26.0, 708.0}, {44.0, 44.0}}
+                              Image, 0x10216fce0, {{26.0, 708.0}, {44.0, 44.0}}, identifier: 'plus', label: 'Add'
+                          TextField, 0x10216fe00, {{92.0, 720.0}, {166.0, 20.0}}, placeholderValue: 'Type a message'
+                            Other, 0x10216ff20, {{92.0, 727.0}, {166.0, 10.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x102439910, {{95.0, 734.0}, {160.0, 3.0}}
+                          Button, 0x102439a30, {{280.0, 708.0}, {44.0, 44.0}}, identifier: 'mic.fill', label: 'Mute'
+                          Button, 0x102170040, {{332.0, 708.0}, {44.0, 44.0}}, identifier: 'xmark', label: 'End'
+                          Button, 0x102170160, {{155.0, 500.3}, {92.0, 92.0}}, label: 'Lumi', value: Talking…
+                Other, 0x102170280, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x102439b50, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x102439c70, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x102439d90, {{0.0, 768.0}, {402.0, 106.0}}
+              Other, 0x102439eb0, {{82.0, 780.0}, {238.0, 58.0}}
+                Button, 0x102439fd0, {{87.0, 780.0}, {76.0, 58.0}}, identifier: 'sparkles', label: 'Bot', Selected
+                Button, 0x10243a0f0, {{163.0, 780.0}, {76.0, 58.0}}, label: 'Tasks', value: 3
+                  Image, 0x10243a210, {{189.7, 798.7}, {23.0, 21.0}}, identifier: 'checklist', label: 'checklist'
+                  StaticText, 0x10243a330, {{214.5, 790.0}, {7.7, 13.3}}, label: '3'
+                Button, 0x10243a450, {{239.0, 780.0}, {76.0, 58.0}}, identifier: 'person.crop.circle', label: 'You'
+      Other, 0x10243a570, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x10243a690, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x10243a7b0, {{26.0, 606.0}, {250.0, 146.0}}
+            Other, 0x10243a8d0, {{26.0, 606.0}, {250.0, 146.0}}
+              Other, 0x10243a9f0, {{26.0, 606.0}, {250.0, 146.0}}
+                Other, 0x10243ab10, {{26.0, 606.0}, {250.0, 146.0}}
+                CollectionView, 0x10243ac30, {{26.0, 606.0}, {250.0, 874.0}}
+                  Cell, 0x10243ad50, {{26.0, 616.0}, {250.0, 42.0}}
+                    Button, 0x10243ae70, {{26.0, 616.0}, {250.0, 42.0}}, identifier: 'paperclip', label: 'Files'
+                      Image, 0x10243b0b0, {{52.0, 627.0}, {20.0, 21.0}}, identifier: 'paperclip', label: 'attachements'
+                  Cell, 0x10243b1d0, {{26.0, 658.0}, {250.0, 42.0}}
+                    Button, 0x10243b2f0, {{26.0, 658.0}, {250.0, 42.0}}, identifier: 'photo', label: 'Photos'
+                      Image, 0x10243b410, {{50.3, 670.7}, {23.7, 17.3}}, identifier: 'photo', label: 'photo'
+                  Cell, 0x10243b530, {{26.0, 700.0}, {250.0, 42.0}}
+                    Button, 0x10243b650, {{26.0, 700.0}, {250.0, 42.0}}, identifier: 'camera', label: 'Camera'
+                      Image, 0x10243b770, {{49.7, 712.0}, {24.7, 18.0}}, identifier: 'camera', label: 'camera'
+                  Other, 0x10243b890, {{243.0, 636.0}, {30.0, 86.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x10243b9b0, {{270.0, 639.0}, {3.0, 80.0}}
+                  Other, 0x10243bad0, {{62.0, 689.0}, {214.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x10243bbf0, {{65.0, 716.0}, {208.0, 3.0}}
+                  Other, 0x10243bd10, {{243.0, 636.0}, {30.0, 86.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x10243be30, {{270.0, 639.0}, {3.0, 80.0}}
+                  Other, 0x10243bf50, {{62.0, 689.0}, {214.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x10243c070, {{65.0, 716.0}, {208.0, 3.0}}
+              Other, 0x10243c190, {{26.0, 606.0}, {250.0, 146.0}}
+                Other, 0x10243c2b0, {{26.0, 606.0}, {250.0, 146.0}}
+                  Other, 0x10243c3d0, {{26.0, 606.0}, {250.0, 146.0}}
+                    Other, 0x10243c4f0, {{26.0, 606.0}, {250.0, 146.0}}
+                      Other, 0x10243c610, {{26.0, 606.0}, {250.0, 146.0}}
+                        Other, 0x10243c730, {{26.0, 606.0}, {250.0, 44.0}}
+                    Other, 0x10243c850, {{26.0, 606.0}, {250.0, 146.0}}
+                      Other, 0x10243c970, {{26.0, 606.0}, {250.0, 44.0}}
+Path to element:
+ →Application, 0x102537190, pid: 38274, label: 'Lumina Bot'
+Query chain:
+ →Find: Application 'com.example.luminabot'
+  Output: {
+    Application, 0x1025b8750, pid: 38274, label: 'Lumina Bot'
+  }
+)

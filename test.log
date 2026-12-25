@@ -1,0 +1,196 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testAgain"
+
+2026-12-25 23:40:41.351178+0000 Check-Runner[36218:96357] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-25 23:41:25.839.
+Test Suite 'Check.xctest' started at 2026-12-25 23:41:25.841.
+Test Suite 'Check' started at 2026-12-25 23:41:25.842.
+Test Case '-[Check.Check testAgain]' started.
+    t =     0.00s Start Test at 2026-12-25 23:41:25.848
+    t =     1.42s Set Up
+    t =     1.47s Open com.example.luminabot
+    t =     1.47s     Launch com.example.luminabot
+    t =     2.10s         Setting up automation session
+    t =    11.08s         Wait for com.example.luminabot to idle
+    t =    63.31s Get all elements bound by index for: Descendants matching type TextView
+    t =    63.78s Get all elements bound by index for: Descendants matching type TextField
+    t =    63.99s Find the TextField (Element at index 0)
+    t =    64.29s Tap "Type a message" TextField
+    t =    64.29s     Wait for com.example.luminabot to idle
+    t =    64.33s     Find the "Type a message" TextField
+    t =    64.54s     Check for interrupting elements affecting "Type a message" TextField
+    t =    65.38s     Synthesize event
+    t =    65.95s     Wait for com.example.luminabot to idle
+    t =    75.39s Type 'what about dessert' into Application 'com.example.luminabot'
+    t =    75.39s     Wait for com.example.luminabot to idle
+    t =    75.50s     Find the Application 'com.example.luminabot'
+    t =    76.32s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =    76.91s     Synthesize event
+    t =    77.00s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    77.99s     Wait for com.example.luminabot to idle
+    t =    81.78s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =    82.54s Find the Button (Element at index 0)
+    t =    83.62s Tap "arrow.up" Button
+    t =    83.62s     Wait for com.example.luminabot to idle
+    t =    83.89s     Find the "arrow.up" Button
+    t =    84.82s     Check for interrupting elements affecting "arrow.up" Button
+    t =    85.23s     Synthesize event
+    t =    85.88s     Wait for com.example.luminabot to idle
+    t =    92.26s Open com.example.luminabot
+    t =    92.26s     Launch com.example.luminabot
+    t =    92.27s         Terminate com.example.luminabot:36800
+    t =    99.25s         Setting up automation session
+    t =   101.31s         Wait for com.example.luminabot to idle
+    t =   128.08s Requesting snapshot of accessibility hierarchy for app with pid 38274
+    t =   151.27s Requesting snapshot of accessibility hierarchy for app with pid 38274
+    t =   151.80s Checking existence of `Button (First Match)`
+CHECK a-sent: app state 4, + there true
+    t =   152.12s Tap Button (First Match)
+    t =   152.19s     Wait for com.example.luminabot to idle
+    t =   152.30s     Find the Button (First Match)
+    t =   152.60s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   153.03s     Synthesize event
+    t =   153.64s     Wait for com.example.luminabot to idle
+    t =   191.42s Requesting snapshot of accessibility hierarchy for app with pid 38274
+    t =   195.11s Requesting snapshot of accessibility hierarchy for app with pid 38274
+    t =   195.57s Waiting 15.0s for Button (First Match) to exist
+    t =   196.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   196.60s         Checking existence of `Button (First Match)`
+CHECK a-sent: menu true, app state 4
+    t =   198.91s Open com.example.luminabot
+    t =   198.91s     Launch com.example.luminabot
+    t =   198.92s         Terminate com.example.luminabot:38274
+    t =   202.31s         Setting up automation session
+    t =   206.78s         Wait for com.example.luminabot to idle
+    t =   221.10s Get all elements bound by index for: Descendants matching type TextView
+    t =   221.54s Get all elements bound by index for: Descendants matching type TextField
+    t =   221.64s Find the TextField (Element at index 0)
+    t =   222.13s Tap "Type a message" TextField
+    t =   222.14s     Wait for com.example.luminabot to idle
+    t =   222.17s     Find the "Type a message" TextField
+    t =   222.43s     Check for interrupting elements affecting "Type a message" TextField
+    t =   222.64s     Synthesize event
+    t =   223.21s     Wait for com.example.luminabot to idle
+    t =   230.04s Type 'what about dessert' into Application 'com.example.luminabot'
+    t =   230.04s     Wait for com.example.luminabot to idle
+    t =   230.07s     Find the Application 'com.example.luminabot'
+    t =   230.50s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =   230.77s     Synthesize event
+    t =   230.80s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   231.61s     Wait for com.example.luminabot to idle
+    t =   233.96s Get all elements bound by index for: Elements matching predicate 'label == "Send"'
+    t =   234.45s Find the Button (Element at index 0)
+    t =   234.82s Tap "arrow.up" Button
+    t =   234.82s     Wait for com.example.luminabot to idle
+    t =   234.87s     Find the "arrow.up" Button
+    t =   235.34s     Check for interrupting elements affecting "arrow.up" Button
+    t =   235.74s     Synthesize event
+    t =   236.24s     Wait for com.example.luminabot to idle
+    t =   241.58s Open com.example.luminabot
+    t =   241.58s     Launch com.example.luminabot
+    t =   241.58s         Terminate com.example.luminabot:40624
+    t =   245.25s         Setting up automation session
+    t =   250.04s         Wait for com.example.luminabot to idle
+    t =   275.78s Requesting snapshot of accessibility hierarchy for app with pid 41323
+    t =   278.51s Requesting snapshot of accessibility hierarchy for app with pid 41323
+    t =   278.84s Checking existence of `Button (First Match)`
+CHECK b-dark: app state 4, + there true
+    t =   279.13s Tap Button (First Match)
+    t =   279.14s     Wait for com.example.luminabot to idle
+    t =   279.15s     Find the Button (First Match)
+    t =   279.43s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   279.65s     Synthesize event
+    t =   280.35s     Wait for com.example.luminabot to idle
+    t =   299.92s Requesting snapshot of accessibility hierarchy for app with pid 41323
+    t =   303.66s Requesting snapshot of accessibility hierarchy for app with pid 41323
+    t =   304.42s Waiting 15.0s for Button (First Match) to exist
+    t =   305.44s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   305.44s         Checking existence of `Button (First Match)`
+CHECK b-dark: menu true, app state 4
+    t =   307.33s Open com.example.luminabot
+    t =   307.33s     Launch com.example.luminabot
+    t =   307.34s         Terminate com.example.luminabot:41323
+    t =   310.96s         Setting up automation session
+    t =   315.50s         Wait for com.example.luminabot to idle
+    t =   330.07s Get all elements bound by index for: Descendants matching type TextView
+    t =   330.41s Get all elements bound by index for: Descendants matching type TextField
+    t =   330.64s Find the TextField (Element at index 0)
+    t =   331.05s Tap "Type a message" TextField
+    t =   331.05s     Wait for com.example.luminabot to idle
+    t =   331.11s     Find the "Type a message" TextField
+    t =   331.31s     Check for interrupting elements affecting "Type a message" TextField
+    t =   331.68s     Synthesize event
+    t =   332.11s     Wait for com.example.luminabot to idle
+    t =   338.51s Type 'what about dessert' into Application 'com.example.luminabot'
+    t =   338.51s     Wait for com.example.luminabot to idle
+    t =   338.54s     Find the Application 'com.example.luminabot'
+    t =   338.94s     Check for interrupting elements affecting "Lumina Bot" Application
+    t =   339.19s     Synthesize event
+    t =   339.21s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   339.88s     Wait for com.example.luminabot to idle
+    t =   344.40s Open com.example.luminabot
+    t =   344.40s     Launch com.example.luminabot
+    t =   344.40s         Terminate com.example.luminabot:41988
+    t =   348.80s         Setting up automation session
+    t =   351.40s         Wait for com.example.luminabot to idle
+    t =   375.55s Requesting snapshot of accessibility hierarchy for app with pid 42645
+    t =   377.98s Requesting snapshot of accessibility hierarchy for app with pid 42645
+    t =   378.25s Checking existence of `Button (First Match)`
+CHECK c-typed: app state 4, + there true
+    t =   378.40s Tap Button (First Match)
+    t =   378.40s     Wait for com.example.luminabot to idle
+    t =   378.43s     Find the Button (First Match)
+    t =   378.64s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   379.01s     Synthesize event
+    t =   379.55s     Wait for com.example.luminabot to idle
+    t =   398.68s Requesting snapshot of accessibility hierarchy for app with pid 42645
+    t =   403.72s Requesting snapshot of accessibility hierarchy for app with pid 42645
+    t =   404.52s Waiting 15.0s for Button (First Match) to exist
+    t =   405.52s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   405.53s         Checking existence of `Button (First Match)`
+CHECK c-typed: menu true, app state 4
+    t =   407.56s Open com.example.luminabot
+    t =   407.59s     Launch com.example.luminabot
+    t =   407.59s         Terminate com.example.luminabot:42645
+    t =   410.62s         Setting up automation session
+    t =   414.93s         Wait for com.example.luminabot to idle
+    t =   430.84s Open com.example.luminabot
+    t =   430.87s     Launch com.example.luminabot
+    t =   430.87s         Terminate com.example.luminabot:43244
+    t =   434.19s         Setting up automation session
+    t =   438.51s         Wait for com.example.luminabot to idle
+    t =   463.54s Requesting snapshot of accessibility hierarchy for app with pid 43708
+    t =   466.23s Requesting snapshot of accessibility hierarchy for app with pid 43708
+    t =   466.52s Checking existence of `Button (First Match)`
+CHECK d-quiet: app state 4, + there true
+    t =   466.87s Tap Button (First Match)
+    t =   466.87s     Wait for com.example.luminabot to idle
+    t =   466.90s     Find the Button (First Match)
+    t =   467.28s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   467.57s     Synthesize event
+    t =   468.20s     Wait for com.example.luminabot to idle
+    t =   488.83s Requesting snapshot of accessibility hierarchy for app with pid 43708
+    t =   493.03s Requesting snapshot of accessibility hierarchy for app with pid 43708
+    t =   493.51s Waiting 15.0s for Button (First Match) to exist
+    t =   494.52s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   494.53s         Checking existence of `Button (First Match)`
+CHECK d-quiet: menu true, app state 4
+    t =   496.34s Tear Down
+Test Case '-[Check.Check testAgain]' passed (508.436 seconds).
+Test Suite 'Check' passed at 2026-12-25 23:49:54.284.
+	 Executed 1 test, with 0 failures (0 unexpected) in 508.436 (508.442) seconds
+Test Suite 'Check.xctest' passed at 2026-12-25 23:49:54.288.
+	 Executed 1 test, with 0 failures (0 unexpected) in 508.436 (508.447) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 23:49:54.292.
+	 Executed 1 test, with 0 failures (0 unexpected) in 508.436 (508.453) seconds
+2026-12-25 23:49:58.875 xcodebuild[33087:88299] [MT] IDETestOperationsObserverDebug: 624.320 elapsed -- Testing started completed.
+2026-12-25 23:49:58.876 xcodebuild[33087:88299] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 23:49:58.876 xcodebuild[33087:88299] [MT] IDETestOperationsObserverDebug: 624.320 sec, +624.320 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.25_23-39-23-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

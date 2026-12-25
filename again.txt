@@ -1,0 +1,8 @@
+a-sent: app state 4, + there true
+a-sent: menu true, app state 4
+b-dark: app state 4, + there true
+b-dark: menu true, app state 4
+c-typed: app state 4, + there true
+c-typed: menu true, app state 4
+d-quiet: app state 4, + there true
+d-quiet: menu true, app state 4
