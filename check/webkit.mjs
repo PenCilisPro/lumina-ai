@@ -1,0 +1,10 @@
+import { webkit } from "playwright"; import fs from "fs"; fs.mkdirSync("shots",{recursive:true});
+const b=await webkit.launch(); const log=[];
+await Promise.all([["wk-iphone","/landing.html",390,664,1,"light"],["wk-iphone-th","/th.html",375,553,1,"lumina-dark"],["wk-mac","/landing.html",1280,800,0,"lumina-dark"]].map(async([n,u,w,h,m,t])=>{
+ const c=await b.newContext({viewport:{width:w,height:h},isMobile:!!m,hasTouch:!!m,deviceScaleFactor:1,locale:/th/.test(u)?"th-TH":"en-US"});
+ await c.route(/supabase|\/api\//,r=>r.fulfill({status:404,json:{}})); await c.addInitScript(t=>localStorage.setItem("lumina.settings.v1",JSON.stringify({appearance:{theme:t}})),t);
+ const p=await c.newPage(); p.on("pageerror",e=>log.push(n+" ERR "+e.message)); await p.goto("http://127.0.0.1:8822"+u); await p.waitForTimeout(1500); await p.screenshot({path:`shots/${n}-top.png`});
+ for(const i of [0,1,2,3]){ await p.evaluate(i=>document.querySelectorAll("[data-beat]")[i].click(),i); await p.waitForTimeout(2200); if(i===1) await p.click("#beat-1 .study-opt >> nth=0"); if(i===2) await p.click("#beat-2 .flip"); await p.waitForTimeout(700);
+  log.push(n+" beat "+i+" "+JSON.stringify(await p.evaluate(()=>[[...document.querySelectorAll(".beat")].findIndex(b=>b.classList.contains("is-now")),Math.round(document.getElementById("sky").getBoundingClientRect().top),document.querySelector(".landing-nav").getBoundingClientRect().top,document.documentElement.scrollWidth-innerWidth]))); await p.screenshot({path:`shots/${n}-${i}.png`}); }
+ log.push(n+" frames "+JSON.stringify(await p.evaluate(()=>new Promise(d=>{scrollTo(0,0);let f=[],l=performance.now(),y=0;const s=()=>{const x=performance.now();f.push(x-l);l=x;y+=22;scrollTo(0,y);if(y<3300)requestAnimationFrame(s);else{f.sort((a,b)=>a-b);d({n:f.length,median:+f[f.length>>1].toFixed(1),p95:+f[Math.floor(f.length*.95)].toFixed(1)});}};requestAnimationFrame(s);})))); await c.close(); }));
+await b.close(); fs.writeFileSync("shots/webkit.txt",log.join("\n")); console.log(log.join("\n"));
