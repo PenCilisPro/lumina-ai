@@ -1,0 +1,549 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+HEAR auth 3
+HEAR auth now 3 (3 is allowed)
+2026-12-25 22:48:56.655 LuminaBot[13892:45114] No Assistant asset for language en-US
+HEAR en-US available true onDevice false
+2026-12-25 22:48:56.777 LuminaBot[13892:45114] No Assistant asset for language th-TH
+HEAR th-TH available true onDevice false
+CLIP acc-mali-00.wav was:th-TH+en-US:en-US 4.2s
+   6.91 END rescued=false voice=3.1 quiet=3.0
+   7.23 DONE true
+  HEARD en-US c=0.59 done=true | What is the weather like in Bangkok in the afternoon?
+  HEARD th-TH c=0.20 done=true | Watch a day Rider LINE อินแสดงของดีแอป
+R|was|acc-mali-00|0.59|What is the weather like in Bangkok in the afternoon? ## What is the weather like in Bangkok in afternoon?
+  BEST(en-US) en-US | What is the weather like in Bangkok in the afternoon?
+CLIP acc-mali-01.wav was:th-TH+en-US:en-US 6.6s
+HEAR waited 15 s for permission
+   9.30 END rescued=false voice=5.1 quiet=3.0
+  10.56 DONE true
+  HEARD en-US c=0.40 done=true | Light play camo treat on Friday and I have one that beat it in
+  HEARD th-TH c=- done=true | ลายแถบใน Country touch on did and I Want ต่อปี
+R|was|acc-mali-01|0.40|Light play camo treat on Friday and I have one that beat it in
+  BEST(en-US) en-US | Light play camo treat on Friday and I have one that beat it in
+CLIP acc-mali-02.wav was:th-TH+en-US:en-US 4.0s
+   6.60 END rescued=false voice=3.0 quiet=2.9
+   6.81 DONE true
+  HEARD en-US c=0.62 done=true | Can you help me write email to my teacher?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-02|0.62|Can you help me write email to my teacher? ## Can you hand me write email to my teacher?
+  BEST(en-US) en-US | Can you help me write email to my teacher?
+CLIP acc-mali-03.wav was:th-TH+en-US:en-US 4.3s
+   6.91 END rescued=false voice=3.2 quiet=3.0
+   7.22 DONE true
+  HEARD en-US c=0.70 done=true | Set an alarm for 7:30 tomorrow morning
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-03|0.70|Set an alarm for 7:30 tomorrow morning
+  BEST(en-US) en-US | Set an alarm for 7:30 tomorrow morning
+CLIP acc-mali-04.wav was:th-TH+en-US:en-US 4.8s
+   7.40 END rescued=false voice=3.4 quiet=3.0
+   9.45 DONE true
+  HEARD en-US c=0.31 done=true | I don't really like my new taco
+  HEARD th-TH c=- done=true | อ้ายโดนถี่รีคาร์รี่ LINE MAN เมนูเนี่ยน่ะ
+R|was|acc-mali-04|0|อ้ายโดนถี่รีคาร์รี่ LINE MAN เมนูเนี่ยน่ะ
+  BEST(en-US) th-TH | อ้ายโดนถี่รีคาร์รี่ LINE MAN เมนูเนี่ยน่ะ
+CLIP acc-mali-05.wav was:th-TH+en-US:en-US 3.1s
+   5.80 END rescued=false voice=2.4 quiet=3.1
+   6.01 DONE true
+  HEARD en-US c=0.72 done=true | Tell me three things I should do before I go to sleep
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-05|0.72|Tell me three things I should do before I go to sleep ## Tell me things I should do before I go to sleep ## Tell me three thing I should do before I go to sleep
+  BEST(en-US) en-US | Tell me three things I should do before I go to sleep
+CLIP acc-mali-06.wav was:th-TH+en-US:en-US 4.5s
+   7.11 END rescued=false voice=3.5 quiet=2.9
+   7.31 DONE true
+  HEARD en-US c=0.81 done=true | How long does it take to fly from Bangkok to Tokyo?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-06|0.81|How long does it take to fly from Bangkok to Tokyo?
+  BEST(en-US) en-US | How long does it take to fly from Bangkok to Tokyo?
+CLIP acc-mali-07.wav was:th-TH+en-US:en-US 4.3s
+   6.90 END rescued=false voice=3.3 quiet=2.9
+   7.10 DONE true
+  HEARD en-US c=0.84 done=true | Hi friend, say something that made me angry today
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-07|0.84|Hi friend, say something that made me angry today
+  BEST(en-US) en-US | Hi friend, say something that made me angry today
+CLIP acc-mali-08.wav was:th-TH+en-US:en-US 5.3s
+   8.00 END rescued=false voice=4.1 quiet=3.0
+  10.10 DONE true
+  HEARD en-US c=0.34 done=true | What is the run between a wire and bacteria?
+  HEARD th-TH c=- done=true | เพราะว่าตีสี่อ่ะบอดี้เฟอร์คนนั้นน่ะเบอร์
+R|was|acc-mali-08|0|เพราะว่าตีสี่อ่ะบอดี้เฟอร์คนนั้นน่ะเบอร์
+  BEST(en-US) th-TH | เพราะว่าตีสี่อ่ะบอดี้เฟอร์คนนั้นน่ะเบอร์
+CLIP acc-mali-09.wav was:th-TH+en-US:en-US 4.2s
+   6.90 END rescued=false voice=3.4 quiet=3.0
+   7.35 DONE true
+  HEARD en-US c=0.83 done=true | I want to learn how to play the guitar, but I am too lazy
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-09|0.83|I want to learn how to play the guitar, but I am too lazy
+  BEST(en-US) en-US | I want to learn how to play the guitar, but I am too lazy
+CLIP acc-mali-10.wav was:th-TH+en-US:en-US 4.0s
+   6.72 END rescued=false voice=2.9 quiet=3.0
+   8.97 DONE true
+  HEARD en-US c=0.45 done=true | Remind me to buy me an umbrella
+  HEARD th-TH c=- done=true | เราไม่มีทูบาย Me and Break
+R|was|acc-mali-10|0.45|Remind me to buy me an umbrella ## Remind me to buy me bread
+  BEST(en-US) en-US | Remind me to buy me an umbrella
+CLIP acc-mali-11.wav was:th-TH+en-US:en-US 3.0s
+   5.60 END rescued=false voice=2.2 quiet=3.1
+   7.67 DONE true
+  HEARD en-US c=0.00 done=true | Wait for your thing when Wendy
+  HEARD th-TH c=- done=true | วิทย์ฟุตบอลเทียนดูยูเต็งเวรเวร Dire
+R|was|acc-mali-11|0|วิทย์ฟุตบอลเทียนดูยูเต็งเวรเวร Dire
+  BEST(en-US) th-TH | วิทย์ฟุตบอลเทียนดูยูเต็งเวรเวร Dire
+CLIP acc-mali-12.wav was:th-TH+en-US:en-US 2.6s
+   5.39 END rescued=false voice=1.9 quiet=3.2
+   5.78 DONE true
+  HEARD en-US c=0.73 done=true | Can we talk about something and play?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-12|0.73|Can we talk about something and play? ## Can we talk about something and pray? ## Can we talk about something and
+  BEST(en-US) en-US | Can we talk about something and play?
+CLIP acc-mali-13.wav was:th-TH+en-US:en-US 4.3s
+   7.00 END rescued=false voice=3.2 quiet=2.9
+   7.30 DONE true
+  HEARD en-US c=0.70 done=true | I think the plans of 824 but I am not too
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-13|0.70|I think the plans of 824 but I am not too ## I think the plans of it24 but I am not too ## I think the plan of it24 but I am not too ## I think the plan of 824 but I am not too
+  BEST(en-US) en-US | I think the plans of 824 but I am not too
+CLIP acc-mali-14.wav was:th-TH+en-US:en-US 3.1s
+   5.80 END rescued=false voice=2.2 quiet=3.0
+   7.85 DONE true
+  HEARD en-US c=0.21 done=true | Are you playing talking about it?
+  HEARD th-TH c=- done=true | มีแพลนที่ Stand Bush Max It Shutter
+R|was|acc-mali-14|0|มีแพลนที่ Stand Bush Max It Shutter
+  BEST(en-US) th-TH | มีแพลนที่ Stand Bush Max It Shutter
+CLIP acc-mali-15.wav was:th-TH+en-US:en-US 3.4s
+   6.02 END rescued=false voice=2.6 quiet=2.9
+   7.87 DONE true
+  HEARD en-US c=0.49 done=true | One deferred person to work on the moon
+  HEARD th-TH c=0.26 done=true | วัฒน์รีเสิร์ชเธอ Saint บอกออนดีม
+R|was|acc-mali-15|0.49|One deferred person to work on the moon ## What deferred person to work on the moon ## 1/3 person to work on the moon ## One defer person to work on the moon
+  BEST(en-US) en-US | One deferred person to work on the moon
+CLIP acc-mali-16.wav was:th-TH+en-US:en-US 5.9s
+   8.60 END rescued=false voice=4.5 quiet=3.0
+  10.75 DONE true
+  HEARD en-US c=0.38 done=true | I've been up and I can't focus on anything
+  HEARD th-TH c=- done=true | ไอ้ฟิล์มถ้า
+R|was|acc-mali-16|0|ไอ้ฟิล์มถ้า
+  BEST(en-US) th-TH | ไอ้ฟิล์มถ้า
+CLIP acc-mali-17.wav was:th-TH+en-US:en-US 4.5s
+  11.70 END rescued=true voice=3.5 quiet=7.5
+  12.92 DONE true
+  HEARD en-US c=- done=true | 
+  HEARD th-TH c=- done=true | 
+R|was|acc-mali-17|0|
+  BEST(en-US) - | 
+CLIP acc-mali-18.wav was:th-TH+en-US:en-US 3.5s
+   6.12 END rescued=false voice=2.6 quiet=3.0
+   6.97 DONE true
+  HEARD en-US c=0.84 done=true | How do you say thank you very much in Japanese
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-18|0.84|How do you say thank you very much in Japanese
+  BEST(en-US) en-US | How do you say thank you very much in Japanese
+CLIP acc-mali-19.wav was:th-TH+en-US:en-US 3.4s
+   6.01 END rescued=false voice=2.2 quiet=3.0
+   8.18 DONE true
+  HEARD en-US c=0.23 done=true | Could you send it cut it?
+  HEARD th-TH c=- done=true | โคตรที่เราใช้เอฟเดรสแต้มถอน
+R|was|acc-mali-19|0|โคตรที่เราใช้เอฟเดรสแต้มถอน
+  BEST(en-US) th-TH | โคตรที่เราใช้เอฟเดรสแต้มถอน
+CLIP acc-mali-20.wav was:th-TH+en-US:en-US 4.0s
+   6.70 END rescued=false voice=3.1 quiet=3.1
+   8.85 DONE true
+  HEARD en-US c=0.58 done=true | I am bending that up, and nobody is using it yet
+  HEARD th-TH c=- done=true | อาร์เอ็มบินยิงแทนทับ
+R|was|acc-mali-20|0.58|I am bending that up, and nobody is using it yet ## I am painting that up, and nobody is using it yet ## I am being that up, and nobody is using it yet ## I am building that up, and nobody is using it yet
+  BEST(en-US) en-US | I am bending that up, and nobody is using it yet
+CLIP acc-mali-21.wav was:th-TH+en-US:en-US 3.0s
+   5.70 END rescued=false voice=2.4 quiet=3.0
+   6.00 DONE true
+  HEARD en-US c=0.74 done=true | What should I say if they add me about the pie?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-21|0.74|What should I say if they add me about the pie? ## What should I say if they at me about the pie?
+  BEST(en-US) en-US | What should I say if they add me about the pie?
+CLIP acc-mali-22.wav was:th-TH+en-US:en-US 4.1s
+   6.71 END rescued=false voice=3.1 quiet=2.9
+   7.02 DONE true
+  HEARD en-US c=0.65 done=true | The dog talking and listen to me for a second
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-22|0.65|The dog talking and listen to me for a second ## The job talking and listen to me for a second ## The talking and listen to me for a second ## Get up talking and listen to me for a second
+  BEST(en-US) en-US | The dog talking and listen to me for a second
+CLIP acc-mali-23.wav was:th-TH+en-US:en-US 4.5s
+   7.20 END rescued=false voice=3.3 quiet=3.0
+   9.34 DONE true
+  HEARD en-US c=0.03 done=true | That good idea do you have it that windy one?
+  HEARD th-TH c=- done=true | กระดาษเอส good ดี Red
+R|was|acc-mali-23|0|กระดาษเอส good ดี Red
+  BEST(en-US) th-TH | กระดาษเอส good ดี Red
+CLIP acc-mali-cook.wav was:th-TH+en-US:en-US 5.8s
+   8.50 END rescued=false voice=2.6 quiet=3.0
+  10.66 DONE true
+  HEARD en-US c=0.40 done=true | What should I call him tonight with a lie?
+  HEARD th-TH c=- done=true | ว่าชื่อไอคเธอได้
+R|was|acc-mali-cook|0.40|What should I call him tonight with a lie? ## What should I call him with a lie? ## What should I call with a lie? ## What should I call him tonight with egg lie?
+  BEST(en-US) en-US | What should I call him tonight with a lie?
+CLIP acc-mali-dictation.wav was:th-TH+en-US:en-US 19.5s
+  22.10 END rescued=false voice=11.0 quiet=2.9
+  22.62 DONE true
+  HEARD en-US c=0.60 done=true | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-dictation|0.60|I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you ## I am writing a message to my teacher about the homework. I could not finish it because I was sick on Monday, but I will send it tomorrow morning before he died. OK with you ## I am writing a message to my teacher about the homework. I could not feel it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you ## I am writing a message to my teacher about the homework. I could not find it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+  BEST(en-US) en-US | I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before he died. OK with you
+CLIP acc-mali-exam.wav was:th-TH+en-US:en-US 5.0s
+   7.60 END rescued=false voice=3.8 quiet=3.0
+   9.76 DONE true
+  HEARD en-US c=0.56 done=true | How do I pan the slope up a life for my math because I am
+  HEARD th-TH c=- done=true | ให้เค้าดูกับแพน Kill ดี slow up I Like Form
+R|was|acc-mali-exam|0.56|How do I pan the slope up a life for my math because I am ## How do I pan your slope up a life for my math because I am ## How do I pan the slope up a line for my math because I am ## How do I pan the slope up a lie for my math because I am
+  BEST(en-US) en-US | How do I pan the slope up a life for my math because I am
+CLIP acc-mali-hang.wav was:th-TH+en-US:en-US 1.3s
+   3.90 END rescued=false voice=0.6 quiet=3.0
+   4.11 DONE true
+  HEARD en-US c=0.97 done=true | Hang up
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-hang|0.97|Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-mali-hang2.wav was:th-TH+en-US:en-US 2.6s
+   5.30 END rescued=false voice=1.9 quiet=3.1
+   5.61 DONE true
+  HEARD en-US c=0.81 done=true | Romeo, can you hang up for me, please?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-hang2|0.81|Romeo, can you hang up for me, please?
+  BEST(en-US) en-US | Romeo, can you hang up for me, please?
+CLIP acc-mali-remind.wav was:th-TH+en-US:en-US 3.7s
+   6.30 END rescued=false voice=2.8 quiet=3.0
+   6.50 DONE true
+  HEARD en-US c=0.71 done=true | Can you remind me to call my mom tomorrow and see?
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-remind|0.71|Can you remind me to call my mom tomorrow and see? ## Can you remind me to call my mum, tomorrow and see? ## Can you remind me to call my mom tomorrow and see
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow and see?
+CLIP acc-mali-weekend.wav was:th-TH+en-US:en-US 8.0s
+  10.70 END rescued=false voice=3.9 quiet=3.1
+  11.01 DONE true
+  HEARD en-US c=0.71 done=true | I was thinking about the weekend maybe we could go to the bed
+  HEARD th-TH c=- done=false | 
+R|was|acc-mali-weekend|0.71|I was thinking about the weekend maybe we could go to the bed ## I was thinking about the weekend and maybe we could go to the bed ## I was thinking about the weekend maybe we could go to bed
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the bed
+CLIP acc-mali-yes.wav was:th-TH+en-US:en-US 1.1s
+   3.70 END rescued=false voice=0.5 quiet=2.9
+   4.82 DONE true
+  HEARD en-US c=0.65 done=true | Yeah
+  HEARD th-TH c=0.65 done=true | แย่อ่ะ
+R|was|acc-mali-yes|0.65|Yeah ## Yeah, that
+  BEST(en-US) en-US | Yeah
+CLIP acc-nont-cook.wav was:th-TH+en-US:en-US 5.6s
+   8.20 END rescued=false voice=2.3 quiet=3.0
+  10.34 DONE true
+  HEARD en-US c=0.21 done=true | What should I call with Ryan?
+  HEARD th-TH c=- done=true | ขอชุดเจ้านาย
+R|was|acc-nont-cook|0|ขอชุดเจ้านาย
+  BEST(en-US) th-TH | ขอชุดเจ้านาย
+CLIP acc-nont-exam.wav was:th-TH+en-US:en-US 4.8s
+   7.50 END rescued=false voice=3.6 quiet=3.0
+   9.64 DONE true
+  HEARD en-US c=0.49 done=true | How do I pan a diesel up a life on my Mac exam?
+  HEARD th-TH c=- done=true | เอาดแทน Calle ดีสวมออฟ Al
+R|was|acc-nont-exam|0.49|How do I pan a diesel up a life on my Mac exam? ## How do I pan diesel up a life on my Mac exam? ## How do I pan a diesel up a life for my Mac exam? ## How do I pan a diesel up a line for my Mac exam?
+  BEST(en-US) en-US | How do I pan a diesel up a life on my Mac exam?
+CLIP acc-nont-hang.wav was:th-TH+en-US:en-US 1.3s
+   4.00 END rescued=false voice=0.6 quiet=3.1
+   5.23 DONE true
+  HEARD en-US c=0.70 done=true | Hang up
+  HEARD th-TH c=0.61 done=true | แกง
+R|was|acc-nont-hang|0.70|Hang up
+  BEST(en-US) en-US | Hang up
+CLIP acc-nont-hang2.wav was:th-TH+en-US:en-US 2.6s
+   5.30 END rescued=false voice=1.8 quiet=3.1
+   5.51 DONE true
+  HEARD en-US c=0.66 done=true | Show me can you hang up for me, please?
+  HEARD th-TH c=- done=false | 
+R|was|acc-nont-hang2|0.66|Show me can you hang up for me, please? ## Rome, can you hang up for me, please? ## Do you can you hang up for me, please? ## Room can you hang up for me, please?
+  BEST(en-US) en-US | Show me can you hang up for me, please?
+CLIP acc-nont-remind.wav was:th-TH+en-US:en-US 3.8s
+   6.51 END rescued=false voice=2.9 quiet=3.1
+   6.71 DONE true
+  HEARD en-US c=0.68 done=true | Can you remind me to call my mom tomorrow acid?
+  HEARD th-TH c=- done=false | 
+R|was|acc-nont-remind|0.68|Can you remind me to call my mom tomorrow acid? ## Can you remind me to call my mum tomorrow acid?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow acid?
+CLIP acc-nont-weekend.wav was:th-TH+en-US:en-US 7.8s
+  10.40 END rescued=false voice=3.4 quiet=3.1
+  10.70 DONE true
+  HEARD en-US c=0.70 done=true | I was thinking about the weekend maybe we could go to the beer
+  HEARD th-TH c=- done=false | 
+R|was|acc-nont-weekend|0.70|I was thinking about the weekend maybe we could go to the beer ## I was thinking about it weekend maybe we could go to the beer ## I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beer
+CLIP acc-nont-yes.wav was:th-TH+en-US:en-US 1.0s
+   3.60 END rescued=false voice=0.3 quiet=3.0
+   3.80 DONE true
+  HEARD en-US c=0.91 done=true | Yeah
+  HEARD th-TH c=- done=false | 
+R|was|acc-nont-yes|0.91|Yeah
+  BEST(en-US) en-US | Yeah
+CLIP en-af_heart-00.wav was:th-TH+en-US:en-US 2.8s
+   5.50 END rescued=false voice=2.3 quiet=2.9
+   5.70 DONE true
+  HEARD en-US c=1.00 done=true | What's the weather like in Bangkok this afternoon?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-00|1.00|What's the weather like in Bangkok this afternoon?
+  BEST(en-US) en-US | What's the weather like in Bangkok this afternoon?
+CLIP en-af_heart-cook.wav was:th-TH+en-US:en-US 5.1s
+   7.70 END rescued=false voice=2.3 quiet=2.8
+   8.01 DONE true
+  HEARD en-US c=0.96 done=true | What should I cook tonight with eggs and rice?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-cook|0.96|What should I cook tonight with eggs and rice?
+  BEST(en-US) en-US | What should I cook tonight with eggs and rice?
+CLIP en-af_heart-dictation.wav was:th-TH+en-US:en-US 16.0s
+  18.60 END rescued=false voice=8.5 quiet=2.8
+  19.01 DONE true
+  HEARD en-US c=0.95 done=true | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-dictation|0.95|I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+  BEST(en-US) en-US | I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?
+CLIP en-af_heart-exam.wav was:th-TH+en-US:en-US 3.5s
+   6.20 END rescued=false voice=2.8 quiet=2.9
+   6.61 DONE true
+  HEARD en-US c=0.96 done=true | How do I calculate the slope of a line for my math exam?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-exam|0.96|How do I calculate the slope of a line for my math exam?
+  BEST(en-US) en-US | How do I calculate the slope of a line for my math exam?
+CLIP en-af_heart-hang.wav was:th-TH+en-US:en-US 1.1s
+   3.80 END rescued=false voice=0.6 quiet=2.9
+   4.00 DONE true
+  HEARD en-US c=0.99 done=true | Hang up
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-hang|0.99|Hang up
+  BEST(en-US) en-US | Hang up
+CLIP en-af_heart-hang2.wav was:th-TH+en-US:en-US 2.3s
+   4.90 END rescued=false voice=1.8 quiet=2.8
+   5.11 DONE true
+  HEARD en-US c=0.97 done=true | Lumi, can you hang up for me please?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-hang2|0.97|Lumi, can you hang up for me please?
+  BEST(en-US) en-US | Lumi, can you hang up for me please?
+CLIP en-af_heart-remind.wav was:th-TH+en-US:en-US 3.1s
+   5.77 END rescued=false voice=2.4 quiet=3.0
+   6.08 DONE true
+  HEARD en-US c=1.00 done=true | Can you remind me to call my mom tomorrow at six?
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-remind|1.00|Can you remind me to call my mom tomorrow at six?
+  BEST(en-US) en-US | Can you remind me to call my mom tomorrow at six?
+CLIP en-af_heart-weekend.wav was:th-TH+en-US:en-US 6.7s
+   9.30 END rescued=false voice=2.9 quiet=2.9
+   9.61 DONE true
+  HEARD en-US c=1.00 done=true | I was thinking about the weekend maybe we could go to the beach
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-weekend|1.00|I was thinking about the weekend maybe we could go to the beach
+  BEST(en-US) en-US | I was thinking about the weekend maybe we could go to the beach
+CLIP en-af_heart-yes.wav was:th-TH+en-US:en-US 1.0s
+   3.71 END rescued=false voice=0.5 quiet=2.9
+   3.91 DONE true
+  HEARD en-US c=0.99 done=true | Yes
+  HEARD th-TH c=- done=false | 
+R|was|en-af_heart-yes|0.99|Yes
+  BEST(en-US) en-US | Yes
+CLIP kan-00.wav was:th-TH+en-US:en-US 3.6s
+   6.21 END rescued=false voice=3.4 quiet=2.7
+   6.41 DONE true
+  HEARD en-US c=0.62 done=true | What the weather like in Bangkok this afternoon?
+  HEARD th-TH c=- done=false | 
+R|was|kan-00|0.62|What the weather like in Bangkok this afternoon? ## What the weather like in Bangkok this afternoon afternoon
+  BEST(en-US) en-US | What the weather like in Bangkok this afternoon?
+CLIP kan-01.wav was:th-TH+en-US:en-US 5.6s
+   8.27 END rescued=false voice=5.3 quiet=2.7
+  10.43 DONE true
+  HEARD en-US c=0.32 done=true | I have a chemistry test on Friday and I have one Saturday Saturday
+  HEARD th-TH c=- done=true | อ้าย Hear เค MISS ทรีเทสต์ฟรี
+R|was|kan-01|0|อ้าย Hear เค MISS ทรีเทสต์ฟรี
+  BEST(en-US) th-TH | อ้าย Hear เค MISS ทรีเทสต์ฟรี
+CLIP kan-02.wav was:th-TH+en-US:en-US 3.6s
+   6.32 END rescued=false voice=3.6 quiet=2.8
+   6.62 DONE true
+  HEARD en-US c=0.85 done=true | Can you help me write an email to my teacher?
+  HEARD th-TH c=- done=false | 
+R|was|kan-02|0.85|Can you help me write an email to my teacher?
+  BEST(en-US) en-US | Can you help me write an email to my teacher?
+CLIP kan-03.wav was:th-TH+en-US:en-US 4.4s
+   6.97 END rescued=false voice=4.1 quiet=2.7
+   9.01 DONE true
+  HEARD en-US c=0.49 done=true | Set an alarm for 7:30 tomorrow morning
+  HEARD th-TH c=- done=true | Slime Force เธอที่ทาโร่
+R|was|kan-03|0.49|Set an alarm for 7:30 tomorrow morning ## Set an alarm for 11:30 tomorrow morning ## Set an alarm for 7:30 tomorrow tomorrow morning
+  BEST(en-US) en-US | Set an alarm for 7:30 tomorrow morning
+CLIP kan-04.wav was:th-TH+en-US:en-US 3.5s
+   6.20 END rescued=false voice=3.5 quiet=2.8
+   6.41 DONE true
+  HEARD en-US c=0.64 done=true | I don't really like my new school schedule
+  HEARD th-TH c=- done=false | 
+R|was|kan-04|0.64|I don't really like my new school schedule ## I don't really like my new schedule ## I don't really like my new school ## I don't really like my new cool
+  BEST(en-US) en-US | I don't really like my new school schedule
+CLIP kan-05.wav was:th-TH+en-US:en-US 3.8s
+   6.42 END rescued=false voice=3.5 quiet=2.8
+   6.63 DONE true
+  HEARD en-US c=0.77 done=true | Tell me creating, I should do before I go to sleep
+  HEARD th-TH c=- done=false | 
+R|was|kan-05|0.77|Tell me creating, I should do before I go to sleep
+  BEST(en-US) en-US | Tell me creating, I should do before I go to sleep
+CLIP kan-06.wav was:th-TH+en-US:en-US 4.3s
+   6.86 END rescued=false voice=4.1 quiet=2.7
+   7.06 DONE true
+  HEARD en-US c=0.69 done=true | How long does it take to fly from Bangkok to Taka?
+  HEARD th-TH c=- done=false | 
+R|was|kan-06|0.69|How long does it take to fly from Bangkok to Taka? ## How long does it take to fly from Bangkok to Taka Hall? ## How long does it take to fly from Bangkok to Takai? ## How long does it take to fly from Bangkok to Kaka?
+  BEST(en-US) en-US | How long does it take to fly from Bangkok to Taka?
+CLIP kan-07.wav was:th-TH+en-US:en-US 3.5s
+   6.20 END rescued=false voice=3.5 quiet=2.8
+   6.52 DONE true
+  HEARD en-US c=0.83 done=true | My friend said something that made me angry today
+  HEARD th-TH c=- done=false | 
+R|was|kan-07|0.83|My friend said something that made me angry today
+  BEST(en-US) en-US | My friend said something that made me angry today
+CLIP kan-08.wav was:th-TH+en-US:en-US 3.8s
+   6.43 END rescued=false voice=3.8 quiet=2.7
+   6.63 DONE true
+  HEARD en-US c=0.74 done=true | What is the difference between virus and battery?
+  HEARD th-TH c=- done=false | 
+R|was|kan-08|0.74|What is the difference between virus and battery?
+  BEST(en-US) en-US | What is the difference between virus and battery?
+CLIP kan-09.wav was:th-TH+en-US:en-US 4.1s
+   6.75 END rescued=false voice=3.7 quiet=2.8
+   7.06 DONE true
+  HEARD en-US c=0.73 done=true | I want to learn how to play the guitar, but I'm too lazy
+  HEARD th-TH c=- done=false | 
+R|was|kan-09|0.73|I want to learn how to play the guitar, but I'm too lazy ## I want to learn how to play the guitar guitar, but I'm too lazy
+  BEST(en-US) en-US | I want to learn how to play the guitar, but I'm too lazy
+CLIP kan-10.wav was:th-TH+en-US:en-US 3.7s
+   6.31 END rescued=false voice=3.6 quiet=2.7
+   6.53 DONE true
+  HEARD en-US c=0.86 done=true | Remind me to buy milk and bread after school
+  HEARD th-TH c=- done=false | 
+R|was|kan-10|0.86|Remind me to buy milk and bread after school
+  BEST(en-US) en-US | Remind me to buy milk and bread after school
+CLIP kan-11.wav was:th-TH+en-US:en-US 3.1s
+   5.77 END rescued=false voice=3.0 quiet=2.8
+   7.51 DONE true
+  HEARD en-US c=0.50 done=true | Read the football team do your team win lead
+  HEARD th-TH c=0.41 done=true | ฟุตบอลทีมดูยูทิ้งวิววินเดอะ host
+R|was|kan-11|0.50|Read the football team do your team win lead ## Read the football team do you team win lead ## Read the football team do your team will win the lead ## Read the football team do your team win the lead
+  BEST(en-US) en-US | Read the football team do your team win lead
+CLIP kan-12.wav was:th-TH+en-US:en-US 3.4s
+   6.10 END rescued=false voice=2.9 quiet=2.8
+   6.30 DONE true
+  HEARD en-US c=0.96 done=true | Can we talk about something else, please?
+  HEARD th-TH c=- done=false | 
+R|was|kan-12|0.96|Can we talk about something else, please?
+  BEST(en-US) en-US | Can we talk about something else, please?
+CLIP kan-13.wav was:th-TH+en-US:en-US 4.0s
+   6.64 END rescued=false voice=3.6 quiet=2.8
+   6.84 DONE true
+  HEARD en-US c=0.74 done=true | I think the answer is 24 but I'm not too
+  HEARD th-TH c=- done=false | 
+R|was|kan-13|0.74|I think the answer is 24 but I'm not too ## I think the answer is 24 but I'm not to ## I think the answer is 24 but I'm not sure
+  BEST(en-US) en-US | I think the answer is 24 but I'm not too
+CLIP kan-14.wav was:th-TH+en-US:en-US 2.9s
+   5.55 END rescued=false voice=2.7 quiet=2.7
+   7.59 DONE true
+  HEARD en-US c=0.25 done=true | It's a plane you can but make it
+  HEARD th-TH c=- done=true | อีกซักเล่นอีก open Back make ชอบเธอ
+R|was|kan-14|0|อีกซักเล่นอีก open Back make ชอบเธอ
+  BEST(en-US) th-TH | อีกซักเล่นอีก open Back make ชอบเธอ
+CLIP kan-15.wav was:th-TH+en-US:en-US 3.4s
+   6.10 END rescued=false voice=3.3 quiet=2.8
+   8.13 DONE true
+  HEARD en-US c=0.57 done=true | Who was the first president to Auckland the Moon
+  HEARD th-TH c=- done=true | ผู้ว่าเดอะเฟอร์ Person ทูวอล์คเดอะ Moon
+R|was|kan-15|0.57|Who was the first president to Auckland the Moon ## Who was the first person to Auckland the Moon ## Who was the first president? Listen to Auckland the Moon ## Who was the first president to Auckland, the Moon
+  BEST(en-US) en-US | Who was the first president to Auckland the Moon
+CLIP kan-16.wav was:th-TH+en-US:en-US 4.0s
+   6.64 END rescued=false voice=4.0 quiet=2.7
+   6.84 DONE true
+  HEARD en-US c=0.71 done=true | I feel really tired and I can't focus on anything
+  HEARD th-TH c=- done=false | 
+R|was|kan-16|0.71|I feel really tired and I can't focus on anything ## I feel really tight and I can't focus on anything ## I feel really tired and I can't focus. Focus on anything ## I feel really tired and I can't focus on anything.
+  BEST(en-US) en-US | I feel really tired and I can't focus on anything
+CLIP kan-17.wav was:th-TH+en-US:en-US 3.9s
+   6.53 END rescued=false voice=3.6 quiet=2.7
+   6.73 DONE true
+  HEARD en-US c=0.60 done=true | Let me make a plan for the weekend with my family
+  HEARD th-TH c=- done=false | 
+R|was|kan-17|0.60|Let me make a plan for the weekend with my family ## Let me make the plan for the weekend with my family ## Let me the plan for the weekend with my family
+  BEST(en-US) en-US | Let me make a plan for the weekend with my family
+CLIP kan-18.wav was:th-TH+en-US:en-US 3.9s
+   6.53 END rescued=false voice=3.6 quiet=2.9
+   6.84 DONE true
+  HEARD en-US c=0.76 done=true | How do you say thank you very much in Japanese
+  HEARD th-TH c=- done=false | 
+R|was|kan-18|0.76|How do you say thank you very much in Japanese ## How do you say thank you marry much in Japanese
+  BEST(en-US) en-US | How do you say thank you very much in Japanese
+CLIP kan-19.wav was:th-TH+en-US:en-US 2.6s
+   5.33 END rescued=false voice=2.4 quiet=2.8
+   7.06 DONE true
+  HEARD en-US c=0.58 done=true | Could you check if this sentence is to read?
+  HEARD th-TH c=0.12 done=true | ขูด You Shake It THIS Turner Red
+R|was|kan-19|0.58|Could you check if this sentence is to read? ## Could you check if this sentence is correct? ## Could you check if this sentence is correct read ## Could you check if this sentence is correct correct?
+  BEST(en-US) en-US | Could you check if this sentence is to read?
+CLIP kan-20.wav was:th-TH+en-US:en-US 3.5s
+   6.20 END rescued=false voice=3.5 quiet=2.8
+   7.84 DONE true
+  HEARD en-US c=0.39 done=true | I'm bullying when I can. Nobody is using it late.
+  HEARD th-TH c=0.01 done=true | I sing
+R|was|kan-20|0.39|I'm bullying when I can. Nobody is using it late. ## I'm bullying when nobody is using it late. ## I'm bullying when you can. Nobody is using it late. ## I'm bullying when I nobody is using it late.
+  BEST(en-US) en-US | I'm bullying when I can. Nobody is using it late.
+CLIP kan-21.wav was:th-TH+en-US:en-US 3.8s
+   6.42 END rescued=false voice=3.4 quiet=2.9
+   6.62 DONE true
+  HEARD en-US c=0.71 done=true | What would I say if they ask me about the price?
+  HEARD th-TH c=- done=false | 
+R|was|kan-21|0.71|What would I say if they ask me about the price? ## Why would I say if they ask me about the price? ## What should I say if they ask me about the price?
+  BEST(en-US) en-US | What would I say if they ask me about the price?
+CLIP kan-22.wav was:th-TH+en-US:en-US 3.5s
+   6.21 END rescued=false voice=3.3 quiet=2.8
+   6.41 DONE true
+  HEARD en-US c=0.68 done=true | Stop talking and listen to me for the second
+  HEARD th-TH c=- done=false | 
+R|was|kan-22|0.68|Stop talking and listen to me for the second ## Shut up talking and listen to me for the second ## Stop talking and listen to me for second ## Stop talking and listen to me for a second
+  BEST(en-US) en-US | Stop talking and listen to me for the second
+CLIP kan-23.wav was:th-TH+en-US:en-US 4.3s
+   6.97 END rescued=false voice=3.7 quiet=2.7
+   9.02 DONE true
+  HEARD en-US c=0.39 done=true | Not good idea late start with the first one
+  HEARD th-TH c=0.15 done=true | Good สตาร์ with The First One
+R|was|kan-23|0.39|Not good idea late start with the first one ## Good idea late start with the first one ## That good idea late start with the first one ## Not good idea let that with the first one
+  BEST(en-US) en-US | Not good idea late start with the first one
+CLIP mix-nont-meeting.wav was:th-TH+en-US:th-TH 3.0s
+   5.60 END rescued=false voice=2.3 quiet=3.0
+   5.80 DONE true
+  HEARD th-TH c=0.60 done=true | พรุ่งนี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+  HEARD en-US c=0.00 done=true | Pro Anton
+R|was|mix-nont-meeting|0.60|พรุ่งนี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ ## พรุ่งนี้มีมีตีกับใครอันตอน 10 โมงอ่ะ ## พรุ่งนี้มีมีตกับใครอันตอน 10 โมงอ่ะ ## พรุ่งนี้มีมีตีนกับไข่อันตอน 10 โมงอ่ะ
+  BEST(th-TH) th-TH | พรุ่งนี้มีมีตีนกับใครอันตอน 10 โมงอ่ะ
+CLIP mix-nont-send.wav was:th-TH+en-US:th-TH 2.4s
+   5.01 END rescued=false voice=1.4 quiet=3.0
+   5.21 DONE true
+  HEARD th-TH c=0.39 done=true | ยอดแชร์หน่อย
+  HEARD en-US c=0.42 done=true | Email
+R|was|mix-nont-send|0.39|ยอดแชร์หน่อย
+  BEST(th-TH) th-TH | ยอดแชร์หน่อย
+CLIP th-mali-alarm.wav was:th-TH+en-US:th-TH 3.2s
+   5.91 END rescued=false voice=2.6 quiet=3.0
+   6.11 DONE true
+  HEARD th-TH c=0.99 done=true | พรุ่งนี้ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+  HEARD en-US c=- done=false | 
+R|was|th-mali-alarm|0.99|พรุ่งนี้ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+  BEST(th-TH) th-TH | พรุ่งนี้ช่วยเตือนให้โทรหาแม่ตอน 6 โมงหน่อย
+CLIP th-mali-hang.wav was:th-TH+en-US:th-TH 1.7s
+   4.40 END rescued=false voice=1.1 quiet=3.0
+   4.60 DONE true
+  HEARD th-TH c=0.98 done=true | วางสายได้เลย
+  HEARD en-US c=- done=false | 
+R|was|th-mali-hang|0.98|วางสายได้เลย
+  BEST(th-TH) th-TH | วางสายได้เลย
+CLIP th-mali-think.wav was:th-TH+en-US:th-TH 6.0s
+   8.60 END rescued=false voice=3.0 quiet=2.9
+   8.91 DONE true
+  HEARD th-TH c=0.82 done=true | วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+  HEARD en-US c=- done=false | 
+R|was|th-mali-think|0.82|วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+  BEST(th-TH) th-TH | วันนี้กินอะไรดีมีไข่กับข้าวอยู่ที่บ้าน
+HEAR DONE
+com.example.luminabot: 13892
