@@ -264,7 +264,8 @@ the Dynamic Island and the Control Center button live in one.
 Screenshots: `.github/workflows/ios-bot-screenshots.yml` builds the app
 for the Simulator and runs `scripts/screenshots.sh`, which launches it
 with `-LuminaDemo YES -BotScreen home|chat|tasks|companions|settings|signin`.
-Its "only" box takes `phone-tools` for the contact, text and Maps cards.
+Its "only" box takes `phone-tools` for the contact, text and Maps cards,
+and `phone-live` for what iOS shows behind them.
 
 ## Daily check-in
 

@@ -50,11 +50,10 @@ shot() { # theme screen [more launch arguments]
   echo "captured ${screen}-${theme}"
 }
 
-# Contacts, texts and directions (Dec 25): the checks, the cards in English
-# and Thai, then the real things behind them: iOS's question, its contact
-# card, the Messages sheet and Maps. The people added here are made up.
+# Contacts, texts and directions (Dec 25): the checks, and the cards in
+# English and Thai. The person added here is made up.
 phone_tools() {
-  local out="$OUT/phone-tools" theme screen lang
+  local out="$OUT/phone-tools" theme screen
   mkdir -p "$out"
   printf 'BEGIN:VCARD\nVERSION:3.0\nN:;พี่ใหม่;;;\nFN:พี่ใหม่\nTEL;TYPE=CELL:(212) 555-0155\nEND:VCARD\n' > "$out/one.vcf"
   xcrun simctl addmedia "$UDID" "$out/one.vcf" && sleep 5
@@ -67,26 +66,41 @@ phone_tools() {
       shot "$theme" "$screen"
       shot "$theme" "$screen-thai" -AppleLanguages "(th)" -AppleLocale th_TH
     done
-    for screen in phone-live-card phone-live-text settings-device; do shot "$theme" "$screen"; done
   done
-  # Maps, in front of the app.
+  mv "$OUT"/phone-*.png "$out/"
+  grep -q "SELFTEST PASS" "$out/selftest.txt"
+}
+
+# The real things behind those cards, only when asked for (ONLY="phone-live"):
+# iOS's contact card, Maps, a no, some contacts only, and iOS's question. The
+# question comes last: it stays on the screen until the Simulator restarts,
+# and it follows the Simulator's language, not the app's.
+phone_live() {
+  local out="$OUT/phone-tools" theme lang
+  live() { shot light phone-live-contact "${@:2}"; mv "$OUT/phone-live-contact-light.png" "$out/$1.png"; }
+  mkdir -p "$out"
+  xcrun simctl privacy "$UDID" grant contacts "$BUNDLE_ID"
+  for theme in midnight light; do
+    shot "$theme" phone-live-card
+    shot "$theme" phone-live-text
+    shot "$theme" settings-device
+  done
+  xcrun simctl privacy "$UDID" grant location com.apple.Maps || true
+  xcrun simctl location "$UDID" set 13.7650,100.5381 || true
   shot light phone-live-directions
   xcrun simctl terminate "$UDID" com.apple.Maps 2>/dev/null || true
-  # iOS's own question, in both languages, then what the card says after a no.
+  xcrun simctl privacy "$UDID" revoke contacts "$BUNDLE_ID"
+  for lang in en th; do live "phone-denied-$lang" -AppleLanguages "($lang)"; done
+  xcrun simctl privacy "$UDID" grant contacts-limited "$BUNDLE_ID" && live phone-limited-en || true
   for lang in en th; do
+    if [ "$lang" = th ]; then
+      xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array th
+      xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+    fi
     xcrun simctl privacy "$UDID" reset contacts "$BUNDLE_ID"
-    shot light phone-live-contact -AppleLanguages "($lang)"
-    mv "$OUT/phone-live-contact-light.png" "$out/phone-permission-$lang.png"
+    live "phone-permission-$lang"
   done
-  for lang in en th; do
-    xcrun simctl privacy "$UDID" revoke contacts "$BUNDLE_ID"
-    shot light phone-live-contact -AppleLanguages "($lang)"
-    mv "$OUT/phone-live-contact-light.png" "$out/phone-denied-$lang.png"
-  done
-  xcrun simctl privacy "$UDID" grant contacts-limited "$BUNDLE_ID" && shot light phone-live-contact \
-    && mv "$OUT/phone-live-contact-light.png" "$out/phone-limited-en.png" || true
   mv "$OUT"/phone-*.png "$OUT"/settings-device-*.png "$out/"
-  grep -q "SELFTEST PASS" "$out/selftest.txt"
 }
 
 # Just a few screens, in both looks: ONLY="home chat tasks" (the workflow's
@@ -94,12 +108,12 @@ phone_tools() {
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
-      case "$screen" in *selftest|phone-tools) ;; *) shot "$theme" "$screen" ;; esac
+      case "$screen" in *selftest|phone-tools|phone-live) ;; *) shot "$theme" "$screen" ;; esac
     done
   done
   # and the checks, when they're named too: ONLY="attach task-selftest"
   for screen in $ONLY; do
-    case "$screen" in phone-tools) phone_tools; continue ;; *selftest) ;; *) continue ;; esac
+    case "$screen" in phone-tools) phone_tools; continue ;; phone-live) phone_live; continue ;; *selftest) ;; *) continue ;; esac
     xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
     xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -BotScreen "$screen" -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/$screen.txt" || true
     grep -q "SELFTEST PASS" "$OUT/$screen.txt"
