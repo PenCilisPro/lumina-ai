@@ -217,6 +217,8 @@ private struct PhotoPane: View {
         .photosPickerStyle(.inline)
         .photosPickerDisabledCapabilities([.collectionNavigation, .search, .selectionActions, .stagingArea])
         .photosPickerAccessoryVisibility(.hidden, edges: .all)
+        // The picker leaves a strip free on top; the photos start at the panel's edge.
+        .padding(.top, -10)
         .overlay(alignment: .bottomTrailing) {
             PanelButton(icon: "rectangle.stack", label: "All photos") { panel.showLibrary = true }
                 .padding(14)
