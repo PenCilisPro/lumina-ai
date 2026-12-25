@@ -10,10 +10,9 @@ import Observation
 /// it out. Then it listens again. A pause ends your turn (turnPause);
 /// tapping the companion while it talks cuts it off.
 ///
-/// Automatic (Settings > Calls): Apple's recognizer can't follow Thai and
-/// English at once, so two recognizers listen to the same audio, one Thai
-/// and one English, and the turn goes with the one that was surer of what
-/// it heard. Nothing to switch mid-call. With a fixed language it listens
+/// Automatic (Settings > Calls): it follows Thai, English or whatever you
+/// speak, one recognizer at a time (SpeechEars says how). Nothing to switch
+/// mid-call. With a fixed language it listens
 /// in that one only. Replies are read stretch by stretch: Thai in a Thai
 /// voice, English sentences in an English voice. In a group call each
 /// companion's line is queued and read in turn, each in its own voice, and
@@ -79,7 +78,7 @@ final class VoiceCall: NSObject {
     /// detected). Changes when you pick one on the call or say "speak
     /// English" / "พูดภาษาไทย".
     private(set) var language: String
-    /// Listening for Thai and English at once.
+    /// Listening for Thai and English, whichever you speak.
     private(set) var auto: Bool
     /// From Settings > Sound.
     var speed: Double = 1
@@ -349,8 +348,8 @@ final class VoiceCall: NSObject {
         }
     }
 
-    /// "Hang up" counts when any of the languages listened for heard it, not
-    /// only the one that looks likeliest.
+    /// "Hang up" counts in whatever language it was heard, not only the one
+    /// that looks likeliest.
     private var saysHangUp: Bool { HangUp.asked(heard) || (ears?.everything.contains(where: HangUp.asked) ?? false) }
 
     /// Every recognizer gave up before a word came: start them again, a few
