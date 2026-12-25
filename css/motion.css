@@ -62,6 +62,7 @@
 
 /* ---------------- chat: welcome ---------------- */
 
+#welcome .welcome-moon { animation: riseIn var(--dur-slow) var(--ease-out) both; }
 #welcome .welcome-title { animation: riseIn var(--dur-slow) var(--ease-out) both; }
 #welcome .suggestion { animation: riseIn var(--dur-slow) var(--ease-out) both; }
 #welcome .suggestion:nth-child(1) { animation-delay: 60ms; }
@@ -169,6 +170,7 @@
 .hero-say > * { animation: riseIn 520ms var(--ease-out) both; }
 .hero-say > :nth-child(2) { animation-delay: 70ms; }
 .hero-say > :nth-child(3) { animation-delay: 140ms; }
+.hero-say > :nth-child(4) { animation-delay: 210ms; }
 
 /* "+" menu */
 .attach-menu.open { animation: riseIn var(--dur) var(--ease-out); }

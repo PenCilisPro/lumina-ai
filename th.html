@@ -23,6 +23,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Lumina">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preload" href="assets/fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/study.css">
@@ -57,8 +58,9 @@
 
     <section class="hero" id="hero">
       <div class="hero-say">
-        <h1 class="hero-title"><span>ถ่ายรูปชีต</span> <span>แล้วให้ Lumina ช่วยติว</span></h1>
-        <p class="hero-sub">ถามโจทย์จากรูปหรือ PDF ดูวิธีทำทีละขั้น แล้วทำควิซจากชีตของคุณเองต่อได้เลย</p>
+        <img class="hero-moon" src="assets/glass-moon.webp" width="240" height="251" alt="">
+        <h1 class="hero-title"><span>วันนี้</span><span>ติดเรื่องไหนอยู่</span></h1>
+        <p class="hero-sub">พิมพ์มาได้เลย หรือถ่ายรูปชีตมาก็ได้ Lumina จะอธิบายทีละขั้น แล้วออกควิซให้ลองทำ</p>
         <!-- what's typed here is kept in this browser and sent once they're in (js/auth.js firstMessage) -->
         <form class="ask" id="ask">
           <div class="ask-box">
@@ -165,7 +167,7 @@ A: ควบคุมสารที่เข้าและออกจาก�
     <section class="enter" aria-labelledby="enter-title">
       <div class="stage">
         <img class="stage-moon" src="assets/night-moon.webp" width="1400" height="1400" alt="" loading="lazy" decoding="async">
-        <h2 id="enter-title" class="section-title"><span>วันนี้</span><span>ติดเรื่องไหนอยู่</span></h2>
+        <h2 id="enter-title" class="section-title">เริ่มจากคำถามเดียว</h2>
         <div class="enter-ways">
           <a class="btn btn-primary btn-lg" href="login.html?mode=signup" data-cta-auth>สมัครใช้ฟรี</a>
           <button type="button" class="btn btn-lg" data-install-app hidden>ติดตั้งแอป</button>

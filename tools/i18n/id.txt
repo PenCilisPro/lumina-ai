@@ -1258,3 +1258,4 @@
 1258|Beri aku kuis tentang fotosintesis
 1259|Jelaskan lubang hitam dengan sederhana
 1260|Buat rencana belajar untuk ujianku
+1261|Halo, {name}

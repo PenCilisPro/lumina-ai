@@ -21,7 +21,7 @@
     { key: "system", label: "System prompt", color: "var(--text-muted)" }
   ];
 
-  let el = null, btn = null, timer = 0, connFetched = false;
+  let el = null, btn = null, timer = 0, connFetched = false, asked = false;
 
   function view() { return document.body.dataset.view || "chat"; }
   function shown() { const v = view(); return v === "chat" || v === "code"; }
@@ -75,7 +75,12 @@
 
   function render() {
     if (!el) return;
-    const visible = shown() && isOpen();
+    /* a new chat is a clean page: the pane has nothing to say yet, so it waits
+       for the first message unless it's asked for */
+    const chat = document.getElementById("view-chat");
+    const blank = view() === "chat" && !!chat && chat.classList.contains("is-empty");
+    if (!blank) asked = false;
+    const visible = shown() && (blank ? asked : isOpen());
     el.hidden = !visible;
     document.body.classList.toggle("sp-open", visible);
     if (btn) {
@@ -99,7 +104,9 @@
     btn = document.getElementById("side-pane-btn");
     if (!el) return;
     if (btn) btn.addEventListener("click", function () {
-      try { localStorage.setItem(K_OPEN, isOpen() ? "0" : "1"); } catch (e) { /* ignore */ }
+      const to = el.hidden;
+      asked = to;
+      try { localStorage.setItem(K_OPEN, to ? "1" : "0"); } catch (e) { /* ignore */ }
       render();
     });
     /* chat or session changes, view switches, model/skill changes */
@@ -109,6 +116,8 @@
       if (n) obs.observe(n, { childList: true, subtree: true, characterData: true, attributes: id.indexOf("chip") >= 0 });
     });
     new MutationObserver(render).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    const chat = document.getElementById("view-chat");
+    if (chat) new MutationObserver(render).observe(chat, { attributes: true, attributeFilter: ["class"] });
     if (LM.connectors) {
       LM.connectors.onChange(function () { connFetched = true; soon(); });
       LM.connectors.refresh();

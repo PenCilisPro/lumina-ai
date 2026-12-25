@@ -1258,3 +1258,4 @@
 1258|Đố mình về quang hợp
 1259|Giải thích lỗ đen thật đơn giản
 1260|Lập kế hoạch ôn thi cho mình
+1261|Chào {name}

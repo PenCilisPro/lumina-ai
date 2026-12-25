@@ -494,5 +494,6 @@ LM.i18n.register("ja", {
  "Hide password": "パスワードを隠す",
  "Quiz me on photosynthesis": "光合成のクイズを出して",
  "Explain black holes simply": "ブラックホールをやさしく説明して",
- "Make a study plan for my exam": "試験に向けた学習計画を作って"
+ "Make a study plan for my exam": "試験に向けた学習計画を作って",
+ "Hi {name}": "{name}さん、こんにちは"
 });

@@ -113,35 +113,25 @@
     gap: 0;
     padding: 12px var(--phone-gutter) 8px;
   }
-  :root[data-ui="phone"] .welcome-title {
-    margin: auto 0;
-    font-size: 26px;
-    letter-spacing: -0.015em;
+  :root[data-ui="phone"] .welcome-head { margin: auto 0; }
+  :root[data-ui="phone"] .welcome-moon { width: 52px; margin-bottom: 16px; }
+  :root[data-ui="phone"] .welcome-hi { font-size: 17px; }
+  :root[data-ui="phone"] .welcome-title { font-size: clamp(27px, 8.3vw, 33px); }
+  :root[data-ui="phone"] .suggestions { gap: 8px; }
+  :root[data-ui="phone"] .suggestion { height: 44px; padding: 0 16px; color: var(--text-primary); font-size: 14.5px; }
+  :root[data-ui="phone"] .suggestion .icon { flex-shrink: 0; color: var(--text-secondary); }
+  /* small phones, and any phone with the keyboard up: the message box and the
+     line come first, then as many quick starts as there's room for */
+  @media (max-width: 380px) { :root[data-ui="phone"] .suggestion { padding: 0 13px; font-size: 14px; } }
+  @media (max-height: 640px) {
+    :root[data-ui="phone"] .welcome-moon { width: 40px; margin-bottom: 8px; }
+    :root[data-ui="phone"] .suggestion { height: 40px; }
   }
-  :root[data-ui="phone"] .suggestions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    justify-content: stretch;
+  @media (max-height: 600px) and (max-width: 340px) { :root[data-ui="phone"] .suggestion:nth-child(n+3) { display: none; } }
+  @media (max-height: 480px) {
+    :root[data-ui="phone"] .welcome-moon,
+    :root[data-ui="phone"] .suggestion:nth-child(n+3) { display: none; }
   }
-  :root[data-ui="phone"] .suggestion {
-    height: auto;
-    min-height: 52px;
-    padding: 10px 14px;
-    justify-content: flex-start;
-    gap: 10px;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.3;
-    text-align: left;
-  }
-  :root[data-ui="phone"] .suggestion .icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-secondary); }
-  :root[data-ui="phone"] .suggestion:active { background: var(--bg-hover); }
 
   /* ---------------- composer ---------------- */
 

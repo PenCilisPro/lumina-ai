@@ -444,7 +444,8 @@
     if (title === null) return;
     const pct = LM.account && LM.account.usedPct && !LM.account.state.local ? LM.account.usedPct() : null;
     btn.querySelector(".top-title-name").textContent = title || "Untitled";
-    btn.querySelector(".top-title-pct").textContent = pct === null ? "" : "· " + pct + "%";
+    /* a new chat's bar stays quiet until there's something to count */
+    btn.querySelector(".top-title-pct").textContent = pct === null || (v === "chat" && !pct) ? "" : "· " + pct + "%";
   }
 
   function renderSpaceMenu() {

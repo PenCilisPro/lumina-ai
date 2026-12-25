@@ -1258,3 +1258,4 @@
 1258|Przepytaj mnie z fotosyntezy
 1259|Wyjaśnij prosto czarne dziury
 1260|Ułóż plan nauki do mojego egzaminu
+1261|Cześć, {name}

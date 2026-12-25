@@ -88,3 +88,13 @@ test("the scrolling part and its still version switch on the same test", functio
   const live = read("js/landing.js").match(/LIVE = matchMedia\("([^"]+)"\)/)[1];
   assert.ok(read("css/landing.css").includes("@media " + live + " {"));
 });
+
+test("the display font and the moon are served everywhere the pages ask for them", function () {
+  const css = read("css/themes.css");
+  const files = Array.from(css.matchAll(/url\("\.\.\/(assets\/fonts\/[^"]+)"\)/g)).map((m) => m[1]).concat("assets/glass-moon.webp");
+  assert.equal(files.length, 4);
+  files.forEach(function (f) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", f)), f);
+    ["server/server.js", "rust/lumina-server/src/static_routes.rs", "sw.js"].forEach((s) => assert.ok(read(s).includes('"/' + f + '"'), s + " lacks " + f));
+  });
+});

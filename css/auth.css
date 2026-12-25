@@ -45,7 +45,7 @@ body.auth-body { overflow: auto; background: var(--bg-primary); }
 
 /* ---------------- words on top ---------------- */
 
-.auth-title { margin: 0; text-align: center; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; outline: none; }
+.auth-title { margin: 0; text-align: center; font-family: var(--font-display); font-size: 34px; font-weight: 500; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; outline: none; }
 .auth-sub { margin: 12px 0 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
 .auth-title:lang(th) { letter-spacing: 0; line-height: 1.4; }
 

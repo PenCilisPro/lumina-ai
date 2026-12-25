@@ -493,5 +493,6 @@ LM.i18n.register("vi", {
  "Hide password": "Ẩn mật khẩu",
  "Quiz me on photosynthesis": "Đố mình về quang hợp",
  "Explain black holes simply": "Giải thích lỗ đen thật đơn giản",
- "Make a study plan for my exam": "Lập kế hoạch ôn thi cho mình"
+ "Make a study plan for my exam": "Lập kế hoạch ôn thi cho mình",
+ "Hi {name}": "Chào {name}"
 });

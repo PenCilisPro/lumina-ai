@@ -88,6 +88,7 @@
     if (user) {
       state.email = user.email || "";
       const meta = user.user_metadata || {};
+      state.realName = meta.full_name || meta.name || "";
       state.name = meta.full_name || meta.name || (state.email ? state.email.split("@")[0] : "");
       state.plan = P.normalize(user.app_metadata && user.app_metadata.plan);
     } else if (!LM.auth || !LM.auth.isConfigured()) {

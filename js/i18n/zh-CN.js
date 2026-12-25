@@ -495,5 +495,6 @@ LM.i18n.register("zh-CN", {
  "Hide password": "隐藏密码",
  "Quiz me on photosynthesis": "考考我光合作用",
  "Explain black holes simply": "简单解释黑洞",
- "Make a study plan for my exam": "为我的考试制定学习计划"
+ "Make a study plan for my exam": "为我的考试制定学习计划",
+ "Hi {name}": "你好，{name}"
 });
