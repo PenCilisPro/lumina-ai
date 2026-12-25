@@ -216,6 +216,22 @@ enum FileTest {
         check("the new version is its own file, marked as updated", m.made?.first?.id != first.made?.first?.id && second.contains("Nikko") && m.made?.first?.again == true && first.made?.first?.again != true, second)
         check("the first one is still there", earlier.contains("Senso-ji"))
 
+        // How a PDF looks: asked for in words, kept, and picked by hand.
+        m = await say("ทำแผนเที่ยวเป็น pdf สีชมพู ฟอนต์ลายมือ", ReplyResult(text: "ได้แล้ว\n[[file: ทริป.pdf]]\n# แผนเที่ยวเชียงใหม่\nผู้ใหญ่ที่นี่น้ำใจดี\n[[/file]]"))
+        let pink = m.made?.first
+        check("a look asked for in Thai", pink?.source.hasPrefix("Style: ") == true && pink?.source.contains("font=handwritten") == true && pink?.source.contains("color=pink") == true, pink?.source ?? "none")
+        check("the fonts are in the app", pink?.html?.contains("font/woff2;base64,") == true)
+        let inPink = await pdfText(pink).filter { !$0.isWhitespace }
+        check("its words can still be read back", inPink.contains("แผนเที่ยวเชียงใหม่") && inPink.contains("ผู้ใหญ่ที่นี่น้ำใจดี") && !inPink.contains("Style"), inPink)
+        m = await say("make it green", ReplyResult(text: "Sure, green it is!"))
+        check("green, though the model sent no file", m.made?.first?.source.contains("color=green") == true && m.made?.first?.source.contains("font=handwritten") == true && m.made?.first?.again == true, m)
+        if let green = m.made?.first {
+            chat.dress(green.id, in: m.id, companion: me, "font", "serif")
+            let now = chat.messages(me).last?.made?.first
+            check("a font picked by hand", now?.source.contains("font=serif") == true && now?.id != green.id, now?.source ?? "none")
+        }
+        check("the menu has every choice", DocsJS.menu.looks.count == 8 && DocsJS.menu.fonts.count == 12 && DocsJS.menu.colors.count == 16)
+
         // Word, Excel and PowerPoint: the same writer as on the website.
         for (name, source, inside) in [("ตาราง.docx", DemoMode.studyDOCX, "word/document.xml"), ("budget.xlsx", DemoMode.budgetXLSX, "xl/workbook.xml"), ("deck.pptx", DemoMode.slidesPPTX, "ppt/presentation.xml")] {
             m = await say("make a file", ReplyResult(text: "Here.\n[[file: \(name)]]\n\(source)\n[[/file]]"))

@@ -371,7 +371,7 @@
       "p{margin:0 0 8pt;orphans:2;widows:2}.with{break-after:avoid}ul,ol{margin:0 0 9pt;padding-left:18pt}li{margin:0 0 3.5pt}li::marker{color:var(--a)}li>ul,li>ol{margin:3.5pt 0 0}.todo{list-style:none;padding-left:0}.todo li{padding-left:18pt;text-indent:-18pt}.todo li::before{content:\"☐\";display:inline-block;width:18pt;text-indent:0;color:var(--soft)}.todo li.yes::before{content:\"☑\";color:var(--a)}" +
       "table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.92em;line-height:1.42;margin:5pt 0 14pt;font-variant-numeric:tabular-nums}table:lang(th){line-height:1.6}table.small{font-size:.82em}th{text-align:left;vertical-align:bottom}td{border-bottom:.5pt solid var(--line);vertical-align:top}th,td{padding:5pt 7pt}tr{break-inside:avoid}.total td{font-weight:700;border-top:1pt solid var(--soft)}" +
       "a{color:var(--a)}blockquote{margin:10pt 0 13pt;padding:9pt 13pt;break-inside:avoid}pre{font:9.5pt/1.45 Consolas,Menlo,monospace;background:#" + t.PALE + ";border:.5pt solid var(--line);border-radius:5pt;padding:9pt 11pt;margin:8pt 0 12pt;white-space:pre-wrap}hr{border:0;border-top:.75pt solid var(--line);margin:14pt 0}figure{margin:9pt 0 15pt;break-inside:avoid}.cut{break-before:page}" + own +
-      "@media screen{main{padding:28px 22px 48px}.cut{border-top:1px dashed var(--line);margin:24px 0}}@media screen and (max-width:520px){table{table-layout:auto}}";
+      "@media screen{main{padding:28px 22px 48px}.cut{border-top:1px dashed var(--line);margin:24px 0}}@media screen and (max-width:520px){table{table-layout:auto}h1{font-size:" + hk(look === "magazine" ? 25 : 21) + "}header{padding-left:16pt;padding-right:16pt}}";
   }
 
   /* what the menus offer */

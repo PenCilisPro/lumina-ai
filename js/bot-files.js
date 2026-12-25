@@ -314,7 +314,8 @@ You can't make pictures, videos or zip files: say so. Never say you made, sent, 
       /* the name of the PDF the browser suggests comes from the page on screen */
       const was = document.title;
       document.title = f.name.replace(/\.[a-z0-9]+$/i, "");
-      setTimeout(function () { frame.contentWindow.focus(); frame.contentWindow.print(); document.title = was; }, 60);
+      const d = frame.contentDocument, fonts = d && d.fonts ? d.fonts.ready : Promise.resolve();
+      Promise.race([fonts, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () { setTimeout(function () { frame.contentWindow.focus(); frame.contentWindow.print(); document.title = was; }, 60); });
     };
     frame.srcdoc = html;
     document.body.appendChild(frame);
