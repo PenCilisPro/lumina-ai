@@ -444,9 +444,13 @@ final class SpeechEars {
         var task: SFSpeechRecognitionTask?
         var request: SFSpeechAudioBufferRecognitionRequest?
         var heard = HeardText()
-        var text: String { heard.text }
+        /// What it wrote the first time, while it hears the turn once more.
+        var firstLook: (heard: HeardText, sure: [Float])?
+        var text: String { heard.text.isEmpty ? firstLook?.heard.text ?? "" : heard.text }
         /// How sure it was, 0 to 1, from its final results.
         var sure: [Float] = []
+        /// What else it may have been, from its final results.
+        var others: [String] = []
         var confidence: Float? { sure.isEmpty ? nil : sure.reduce(0, +) / Float(sure.count) }
         /// It had its go at this turn.
         var tried = false
@@ -488,6 +492,9 @@ final class SpeechEars {
     /// Surer than this is right: English heard as English is 0.6 to 1, and
     /// English heard as Thai 0 to 0.35 (measured Dec 25 2026).
     static let sureEnough: Float = 0.6
+    /// Below this some words are probably wrong: clear English is 0.9 and
+    /// more, English with a Thai accent mostly 0.3 to 0.8.
+    static let clear: Float = 0.8
     /// The language that was last heard for sure; it needs no second look
     /// in the middle of a turn.
     private static var trusted: String?
@@ -498,8 +505,19 @@ final class SpeechEars {
         locales.compactMap { id in SFSpeechRecognizer(locale: Locale(identifier: id)).map { (id, $0) } }
     }
 
-    /// `first` is the language to listen in to begin with.
-    init(_ recognizers: [(locale: String, recognizer: SFSpeechRecognizer)], first: String) {
+    /// What Apple is told the speech is. "Search" understands an accent
+    /// better: with a Thai one 16 to 38 of 100 English words are wrong,
+    /// against 18 to 42 for "dictation" (110 recordings, Dec 26 2026), and as
+    /// few in clear English. It writes no full stops, which a call can do
+    /// without. In the message box they matter, so that starts with
+    /// dictation, and what isn't clear is heard once more as a search.
+    private let talk: Bool
+    private var secondLook = false
+
+    /// `first` is the language to listen in to begin with; `talk`: a call,
+    /// not something to be written.
+    init(_ recognizers: [(locale: String, recognizer: SFSpeechRecognizer)], first: String, talk: Bool) {
+        self.talk = talk
         let all = recognizers.filter { $0.recognizer.isAvailable }.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
         let code = first.prefix(2)
         ears = all.filter { $0.locale.prefix(2) == code } + all.filter { $0.locale.prefix(2) != code }
@@ -548,6 +566,7 @@ final class SpeechEars {
     /// new words, or when it's all done.
     func start(onChange: @escaping @MainActor () -> Void) {
         self.onChange = onChange
+        Self.unsure = []
         begin(0, from: 0)
         watch = Task { [weak self] in
             while !Task.isCancelled {
@@ -609,7 +628,7 @@ final class SpeechEars {
         let r = SFSpeechAudioBufferRecognitionRequest()
         r.shouldReportPartialResults = true
         r.addsPunctuation = true
-        r.taskHint = .dictation
+        r.taskHint = talk || secondLook ? .search : .dictation
         if rescued, ear.recognizer.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
         ear.go += 1
         let go = ear.go
@@ -632,7 +651,10 @@ final class SpeechEars {
             ear.misses = 0
             ear.wrote = true
         }
-        if got.final, let c = got.confidence { ear.sure.append(c) }
+        if got.final, let c = got.confidence {
+            ear.sure.append(c)
+            if c < Self.clear { ear.others += got.others }
+        }
         if let e = got.error { lastError = e }
         guard got.final || got.error != nil else { onChange(); return }
         ear.go += 1
@@ -679,7 +701,7 @@ final class SpeechEars {
     /// sure, or else another language hears it too.
     private func settle() {
         guard !allDone, ears.indices.contains(live) else { return }
-        if !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
+        if !secondLook, !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
             move(to: next)
             giveUp(after: 1800)
             return
@@ -688,7 +710,49 @@ final class SpeechEars {
             Self.trusted = best.locale
             SpeechLanguages.lastSpoken = best.locale
         }
+        if let i = lookAgain { hearAgain(i); return }
+        Self.unsure = Array(picked.map { ears[$0].others }?.prefix(3) ?? [])
         allDone = true
+    }
+
+    private var picked: Int? {
+        let best = best(preferred: SpeechLanguages.lastSpoken ?? "")
+        return ears.firstIndex { $0.locale == best?.locale }
+    }
+
+    /// For the message box: the recognizer whose words aren't clear enough,
+    /// once a turn and only for something short, since the full stops go.
+    private var lookAgain: Int? {
+        guard !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
+              SpeechLanguages.script(forLanguage: ears[i].locale) == .latin,
+              ears[i].text.split(separator: " ").count <= Self.short else { return nil }
+        return i
+    }
+    private static let short = 25
+
+    private func hearAgain(_ i: Int) {
+        secondLook = true
+        let ear = ears[i]
+        ear.firstLook = (ear.heard, ear.sure)
+        ear.heard = HeardText()
+        ear.sure = []
+        ear.others = []
+        live = i
+        begin(i, from: 0)
+        ear.request?.endAudio()
+        giveUp(after: 1800)
+    }
+
+    /// What the last turn may have been instead, when it wasn't clear.
+    private(set) static var unsure: [String] = []
+
+    /// For the AI on a call, when the words weren't clear: what they may have
+    /// been, so it answers what you meant. Nothing when they were.
+    static var note: String {
+        guard !unsure.isEmpty else { return "" }
+        return " The phone wasn't sure of the words this time: some were probably misheard as words that sound alike. It could also have been: "
+            + unsure.map { "\"\($0)\"" }.joined(separator: " or ")
+            + ". Work out what they most likely said from all of these and the conversation, and answer that, without mentioning it. If you really can't tell, ask one short question about the part you missed."
     }
 
     /// A recognizer that never says it's done doesn't hold up the answer.
@@ -753,6 +817,7 @@ final class SpeechEars {
         var ended = false, final = false
         var error: String?
         var confidence: Float?
+        var others: [String] = []
     }
 
     private nonisolated static func handler(_ onMain: @escaping @MainActor (Got) -> Void)
@@ -766,6 +831,7 @@ final class SpeechEars {
             // Only a final result carries confidences.
             if got.final, let segs = result?.bestTranscription.segments, !segs.isEmpty {
                 got.confidence = segs.map(\.confidence).reduce(0, +) / Float(segs.count)
+                got.others = (result?.transcriptions ?? []).dropFirst().prefix(3).map(\.formattedString)
             }
             Task { @MainActor in onMain(got) }
         }

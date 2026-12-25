@@ -32,7 +32,7 @@ final class Dictation {
             problem = String(localized: "The mic needs microphone and speech recognition access. You can turn them on for Lumina in Settings.")
             return
         }
-        let e = Listener(language: VoiceLanguage.preferred(recent: recent))
+        let e = Listener(language: VoiceLanguage.preferred(recent: recent), talk: false)
         guard e.available else {
             problem = String(localized: "Speech recognition isn't available right now.")
             return

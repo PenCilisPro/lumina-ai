@@ -47,8 +47,12 @@ final class Listener {
     private var tapInstalled = false
     private var finishing = false
 
-    init(language: String) {
+    /// A call, rather than something to be written in the message box.
+    private let talk: Bool
+
+    init(language: String, talk: Bool) {
         self.language = language
+        self.talk = talk
         use(language)
     }
 
@@ -72,7 +76,7 @@ final class Listener {
 
     func start() throws {
         stop()
-        let turn = SpeechEars(recognizers, first: language)
+        let turn = SpeechEars(recognizers, first: language, talk: talk)
         ears = turn
         engine = AVAudioEngine()
         let input = engine.inputNode
@@ -95,12 +99,13 @@ final class Listener {
 
     /// Ends the turn. The recognizer gets a moment to finish (that's when it
     /// says how sure it is), and when it's unsure another language hears it
-    /// too. Never longer than 3.5 seconds.
+    /// too. Never longer than 3.5 seconds on
+    /// a call, 4.5 in the message box.
     func finish() async -> String {
         guard let turn = ears, !finishing else { return "" }
         finishing = true
         closeMic()
-        for _ in 0..<35 where !turn.allDone {
+        for _ in 0..<(talk ? 35 : 45) where !turn.allDone {
             try? await Task.sleep(for: .milliseconds(100))
         }
         finishing = false
