@@ -1259,3 +1259,55 @@
 1259|Kara delikleri basitçe açıkla
 1260|Sınavım için çalışma planı yap
 1261|Merhaba {name}
+1262|Şekil
+1263|Görünüm
+1264|Yumuşak
+1265|Köşeli
+1266|Doğa
+1267|Günlük
+1268|Mutlu
+1269|Tatlı
+1270|Havalı
+1271|Komik
+1272|Canlı
+1273|Pastel
+1274|Koyu ve nötr
+1275|Gradyan
+1276|Damla topak
+1277|Daire
+1278|Yumurta
+1279|Damla
+1280|Kalp
+1281|Kare
+1282|Üçgen
+1283|Baklava
+1284|Altıgen
+1285|Yıldız
+1286|Bulut
+1287|Çiçek
+1288|Ayı
+1289|Tavşan
+1290|Aksolotl
+1291|Işıl ışıl
+1292|Gülen
+1293|Yıldız gözlü
+1294|Dişlek
+1295|Rahat
+1296|Hayalperest
+1297|Uykulu
+1298|Yanakları al al
+1299|Öpücük
+1300|Vurulmuş
+1301|Parlak gözler
+1302|Gözlük
+1303|Zeki
+1304|Yan gülüş
+1305|Huysuz
+1306|Endişeli
+1307|Başı dönmüş
+1308|Robot
+1309|Bıyık
+1310|Kedicik
+1311|Köpek yavrusu
+1312|Civciv
+1313|Oyuncak ayı

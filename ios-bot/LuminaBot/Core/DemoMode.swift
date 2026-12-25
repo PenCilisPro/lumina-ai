@@ -9,7 +9,7 @@ import Foundation
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
 /// settings, settings-bottom, settings-device, settings-memory, chat-memory, chat-waiting, device, message-actions, reply,
 /// report, group, group-edit, attach, attach-thinking and attach-thinking-max (the slider at High and Extra High), group-thinking, connectors,
-/// skills, models, call, call-quiet or call-loud (the loudness line), todo-edit, companion-edit, companion-look, settings-siri, live-activity, call-island
+/// skills, models, call, call-quiet or call-loud (the loudness line), todo-edit, companion-edit, companion-shape, companion-look, companion-colour, looks-shapes, looks-faces, looks-small, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the

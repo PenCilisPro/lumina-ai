@@ -1259,3 +1259,55 @@
 1259|Spiega i buchi neri in modo semplice
 1260|Fai un piano di studio per il mio esame
 1261|Ciao {name}
+1262|Forma
+1263|Aspetto
+1264|Morbide
+1265|Con angoli
+1266|Natura
+1267|Di tutti i giorni
+1268|Felici
+1269|Dolci
+1270|Con carattere
+1271|Buffe
+1272|Vivaci
+1273|Pastello
+1274|Scuri e neutri
+1275|Sfumatura
+1276|Goccia morbida
+1277|Cerchio
+1278|Uovo
+1279|Goccia
+1280|Cuore
+1281|Quadrato
+1282|Triangolo
+1283|Rombo
+1284|Esagono
+1285|Stella
+1286|Nuvola
+1287|Fiore
+1288|Orso
+1289|Coniglietto
+1290|Axolotl
+1291|Raggiante
+1292|Ridente
+1293|Occhi a stella
+1294|Tutto denti
+1295|Rilassato
+1296|Sognante
+1297|Assonnato
+1298|Arrossito
+1299|Bacio
+1300|Cotto
+1301|Occhi lucidi
+1302|Occhiali
+1303|Sveglio
+1304|Sorrisetto
+1305|Imbronciato
+1306|Preoccupato
+1307|Frastornato
+1308|Robot
+1309|Baffi
+1310|Gattino
+1311|Cagnolino
+1312|Pulcino
+1313|Orsetto

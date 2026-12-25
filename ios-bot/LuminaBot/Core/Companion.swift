@@ -12,8 +12,12 @@ struct Companion: Codable, Identifiable, Equatable {
     var builtIn: Bool = false
     /// Index into `FaceStyle.all`; nil (older saves) is the classic face.
     var face: Int? = nil
+    /// `BodyShape.id`; nil (older saves) is the blob, or the moon for the Moon face.
+    var body: String? = nil
 
-    /// Body gradients. The first is Lumina's own blue to violet.
+    /// Body colours, saved by index: add new ones at the end. The first is
+    /// Lumina's own blue to violet. The same colour twice is one flat colour,
+    /// with no gradient and no shine.
     static let colors: [(a: UInt32, b: UInt32)] = [
         (0x3b82f6, 0x8b5cf6),
         (0x06b6d4, 0x3b82f6),
@@ -36,11 +40,58 @@ struct Companion: Codable, Identifiable, Equatable {
         (0x16a34a, 0x064e3b),
         (0xd946ef, 0x6366f1),
         (0x64748b, 0x0f172a),
-        (0xef4444, 0xf59e0b)
+        (0xef4444, 0xf59e0b),
+        // 21 on, Dec 25, 2026: seven more gradients.
+        (0x22d3ee, 0xa78bfa),
+        (0xfb7185, 0x7c3aed),
+        (0x34d399, 0xfacc15),
+        (0xf9a8d4, 0xfef3c7),
+        (0x38bdf8, 0xf0abfc),
+        (0xbe123c, 0x431407),
+        (0xa3e635, 0x0ea5e9),
+        // 28 on: flat colours, eight bright, eight pastel, eight dark or neutral.
+        (0xe5383b, 0xe5383b),
+        (0xf77f00, 0xf77f00),
+        (0xffc800, 0xffc800),
+        (0x2eb872, 0x2eb872),
+        (0x12b5a6, 0x12b5a6),
+        (0x2f80ed, 0x2f80ed),
+        (0x7b4dff, 0x7b4dff),
+        (0xf54fa0, 0xf54fa0),
+        (0xffb3ba, 0xffb3ba),
+        (0xffd3a8, 0xffd3a8),
+        (0xfff0a3, 0xfff0a3),
+        (0xbdecc0, 0xbdecc0),
+        (0xa9e5e8, 0xa9e5e8),
+        (0xb3d4ff, 0xb3d4ff),
+        (0xd3c4ff, 0xd3c4ff),
+        (0xffc6ec, 0xffc6ec),
+        (0xffffff, 0xffffff),
+        (0xc9ccd1, 0xc9ccd1),
+        (0x7a808a, 0x7a808a),
+        (0x1f2126, 0x1f2126),
+        (0x7a4b2e, 0x7a4b2e),
+        (0x1f3b73, 0x1f3b73),
+        (0x1f5b43, 0x1f5b43),
+        (0x7d1f3a, 0x7d1f3a)
     ]
 
-    var colorA: Color { Color(hex: Self.colors[abs(color) % Self.colors.count].a) }
-    var colorB: Color { Color(hex: Self.colors[abs(color) % Self.colors.count].b) }
+    /// How the editor sorts them: a heading, and indexes into `colors`.
+    static let colorGroups: [(name: String, colors: [Int])] = [
+        ("Bright", Array(28..<36)), ("Pastel", Array(36..<44)),
+        ("Dark and neutral", Array(44..<52)), ("Gradient", Array(0..<28))
+    ]
+
+    var bodyColors: BodyColors {
+        let c = Self.colors[abs(color) % Self.colors.count]
+        return BodyColors(c.a, c.b)
+    }
+
+    /// Their name in their own colour, unless that wouldn't show on the screen.
+    var nameColor: Color {
+        let c = bodyColors
+        return c.light > 0.45 || c.light < 0.05 ? Theme.text : Color(hex: c.a)
+    }
 
     static let presets: [Companion] = [
         // Lumi is the app's own character: see LumiCharacter.
@@ -153,10 +204,10 @@ final class CompanionStore {
     var active: Companion { all.first { $0.id == activeID } ?? Companion.presets[0] }
 
     @discardableResult
-    func create(name: String, vibe: String, color: Int, face: Int = 0) -> Companion {
+    func create(name: String, vibe: String, color: Int, face: Int = 0, body: String? = nil) -> Companion {
         let c = Companion(id: newID(), name: String(name.trimmingCharacters(in: .whitespaces).prefix(24)),
                           vibe: String(vibe.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400)),
-                          color: color, face: face)
+                          color: color, face: face, body: body)
         custom.append(c)
         activeID = c.id
         save()

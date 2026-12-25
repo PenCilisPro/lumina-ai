@@ -1259,3 +1259,55 @@
 1259|Explique simplement les trous noirs
 1260|Fais un plan de révision pour mon examen
 1261|Bonjour {name}
+1262|Forme
+1263|Apparence
+1264|Douces
+1265|Anguleuses
+1266|Nature
+1267|Tous les jours
+1268|Joyeuses
+1269|Tendres
+1270|Du caractère
+1271|Rigolotes
+1272|Vifs
+1273|Pastel
+1274|Foncés et neutres
+1275|Dégradé
+1276|Bulle
+1277|Cercle
+1278|Œuf
+1279|Goutte
+1280|Cœur
+1281|Carré
+1282|Triangle
+1283|Losange
+1284|Hexagone
+1285|Étoile
+1286|Nuage
+1287|Fleur
+1288|Ours
+1289|Lapin
+1290|Axolotl
+1291|Rayonnant
+1292|Hilare
+1293|Étoiles plein les yeux
+1294|Tout en dents
+1295|Détendu
+1296|Rêveur
+1297|Endormi
+1298|Rougissant
+1299|Bisou
+1300|Sous le charme
+1301|Yeux brillants
+1302|Lunettes
+1303|Futé
+1304|Sourire en coin
+1305|Grognon
+1306|Inquiet
+1307|Étourdi
+1308|Robot
+1309|Moustache
+1310|Chaton
+1311|Chiot
+1312|Poussin
+1313|Nounours

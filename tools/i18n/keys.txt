@@ -1259,3 +1259,55 @@ Quiz me on photosynthesis
 Explain black holes simply
 Make a study plan for my exam
 Hi {name}
+Shape
+Look
+Soft
+Angles
+Nature
+Everyday
+Happy
+Sweet
+With attitude
+Silly
+Bright
+Pastel
+Dark and neutral
+Gradient
+Blob
+Circle
+Egg
+Drop
+Heart
+Square
+Triangle
+Diamond
+Hexagon
+Star
+Cloud
+Flower
+Bear
+Bunny
+Axolotl
+Beaming
+Laughing
+Starry
+Toothy
+Relaxed
+Dreamy
+Sleepy
+Blushing
+Kiss
+Smitten
+Shiny eyes
+Glasses
+Clever
+Smirk
+Grumpy
+Worried
+Dizzy
+Robot
+Moustache
+Kitty
+Puppy
+Chick
+Teddy
