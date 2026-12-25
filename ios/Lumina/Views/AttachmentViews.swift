@@ -24,6 +24,8 @@ struct AttachButton<Label: View>: View {
     /// Set to show your own menu instead of the sheet; the menu opens a
     /// picker through `trigger`.
     var onTap: (() -> Void)? = nil
+    /// On a call: iPhone's own small menu, with Camera, Photos and Files.
+    var asMenu = false
     @ViewBuilder var label: () -> Label
 
     @State private var showSheet = false
@@ -40,7 +42,7 @@ struct AttachButton<Label: View>: View {
 
     var body: some View {
         @Bindable var panel = panel
-        Button { if let onTap { onTap() } else { showSheet = true } } label: { label() }
+        ZStack { opener }
         .disabled(disabled || busy)
         .accessibilityLabel(panel.isOpen ? Text("Close") : Text("Add photos and files"))
         .onAppear { if demoOpen && DemoMode.screen == "attach" { showSheet = true } }
@@ -81,6 +83,22 @@ struct AttachButton<Label: View>: View {
             Button("OK", role: .cancel) { error = nil }
         } message: {
             Text(verbatim: error ?? "")
+        }
+    }
+
+    @ViewBuilder private var opener: some View {
+        if asMenu && !panel.isOpen {
+            Menu {
+                if hasCamera {
+                    Button { open(.camera) } label: { Label("Camera", systemImage: "camera") }
+                }
+                Button { open(.photos) } label: { Label("Photos", systemImage: "photo") }
+                Button { open(.files) } label: { Label("Files", systemImage: "paperclip") }
+            } label: { label() }
+        } else {
+            Button {
+                if asMenu { panel.close() } else if let onTap { onTap() } else { showSheet = true }
+            } label: { label() }
         }
     }
 

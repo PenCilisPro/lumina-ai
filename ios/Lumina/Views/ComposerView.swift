@@ -15,6 +15,8 @@ struct ComposerView: View {
     @Binding var draft: String
     @Binding var attachments: [Attachment]
     @Binding var attachTrigger: AttachSource?
+    /// Photos or the camera, under the message box.
+    let panel: AttachPanel
     @Binding var webSearch: Bool
     @Binding var deepThink: Bool
     /// The model of the open chat (name).
@@ -35,8 +37,6 @@ struct ComposerView: View {
     @State private var dictation = Dictation()
     @State private var draftBeforeMic = ""
     @State private var busy = false
-    /// Photos or the camera, under the message box.
-    @State private var panel = AttachPanel()
     @State private var showModels = DemoMode.screen == "models"
     @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills"].contains(DemoMode.screen)
     /// The + menu's page: the main list, or the model or skill list inside it.

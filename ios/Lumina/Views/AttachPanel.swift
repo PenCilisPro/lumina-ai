@@ -142,6 +142,8 @@ final class AttachPanel {
     var showLibrary = false
     /// iPhone's own camera, full screen.
     var showCamera = false
+    /// On a call the camera stays in the panel, beside the talk.
+    var onCall = false
 
     var isOpen: Bool { AttachDock.shared.kind(for: id) != nil }
 
@@ -278,7 +280,7 @@ private struct CameraPane: View {
         case .starting: ProgressView().tint(.white)
         case .on:
             if DemoMode.isOn {
-                Image(uiImage: PanelCamera.sample).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: PanelCamera.sample).resizable().scaledToFill() }.clipped()
             } else {
                 CameraScreen(camera: camera)
             }
@@ -312,7 +314,11 @@ private struct CameraPane: View {
         VStack {
             Spacer(minLength: 0)
             HStack {
-                PanelButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full screen camera") { panel.showCamera = true }
+                if panel.onCall {
+                    Color.clear.frame(width: 44, height: 44)
+                } else {
+                    PanelButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full screen camera") { panel.showCamera = true }
+                }
                 Spacer()
                 shutter
                 Spacer()
@@ -479,6 +485,8 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
               let new = try? AVCaptureDeviceInput(device: device) else { return input?.device }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
+        // Pictures only: a call's sound is left alone.
+        session.automaticallyConfiguresApplicationAudioSession = false
         if session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
         let old = input
         if let old { session.removeInput(old) }

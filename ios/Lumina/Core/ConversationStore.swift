@@ -128,6 +128,8 @@ final class ConversationStore {
         var images: ImagesStore? = nil
         /// Said on a call: a short answer, to be read aloud.
         var voice = false
+        /// On a call, but typed: no voice icon on it.
+        var typed = false
     }
 
     /// Sends a message. Creates the conversation when `id` is nil and
@@ -151,7 +153,7 @@ final class ConversationStore {
         }
         dropQueued(in: i, auth: auth)   // still waiting to go out: one reply answers both
         var mine = ChatMessage(role: .user, content: text, attachments: attachments)
-        mine.voice = options.voice ? true : nil
+        mine.voice = options.voice && !options.typed ? true : nil
         conversations[i].messages.append(mine)
         touch(i)
         save()

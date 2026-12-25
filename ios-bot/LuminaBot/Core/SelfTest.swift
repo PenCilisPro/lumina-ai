@@ -25,6 +25,12 @@ enum SelfTest {
         let half = UIImage(data: CameraEngine.cut(upright, to: CGRect(x: 0.25, y: 0, width: 0.5, height: 1)))
         check("a panel photo is cut to what was shown", half?.size == CGSize(width: 300, height: 200) && half?.imageOrientation == .right, half?.size ?? .zero)
         check("and kept whole when that isn't known", CameraEngine.cut(upright, to: nil) == upright && CameraEngine.cut(upright, to: CGRect(x: 2, y: 2, width: 1, height: 1)) == upright)
+
+        // Typing on a call: it stops talking, waits for the answer, and takes one thing at a time.
+        let talk = VoiceCall(companionID: "lumi", language: "en-US")
+        check("something typed on a call is taken in", talk.phase == .speaking && talk.take("hi") && talk.phase == .thinking && talk.heard == "hi" && talk.saying.isEmpty)
+        check("one at a time", !talk.take("again") && talk.heard == "hi")
+        talk.end()
         func me(_ t: String, call: String? = nil) -> BotMessage { BotMessage(role: .user, text: t, raw: t, call: call) }
         func them(_ t: String, _ who: String? = nil) -> BotMessage { BotMessage(role: .assistant, text: t, raw: t, speaker: who) }
         let c = "lumi", g = "demo-group"

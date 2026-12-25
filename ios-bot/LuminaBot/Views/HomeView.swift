@@ -328,7 +328,8 @@ struct HomeView: View {
     private var talkOrType: some View {
         VStack(spacing: 0) {
             if let talk {
-                TalkBar(companion: companion, group: group, members: members, call: talk, onEnd: endTalking)
+                TalkBar(companion: companion, group: group, members: members, call: talk, draft: $draft,
+                        attachments: $attachments, attaching: $attaching, panel: panel, onEnd: endTalking)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
                 if !mentionMatches.isEmpty { mentionBar }
