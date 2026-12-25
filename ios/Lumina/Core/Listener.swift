@@ -27,7 +27,7 @@ enum VoiceLanguage {
 }
 
 /// One turn of listening at a time: the microphone, with SpeechEars (the
-/// recognizers, one per language) on the other end. The composer's mic and
+/// recognizers, one language at a time) on the other end. The composer's mic and
 /// calls both use it. The audio session is the caller's.
 @MainActor
 final class Listener {
