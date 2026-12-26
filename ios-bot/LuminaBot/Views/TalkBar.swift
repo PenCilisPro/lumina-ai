@@ -296,13 +296,15 @@ struct TalkBar: View {
     }
 
     private func deliver(_ text: String, _ files: [Attachment], written: Bool) {
+        // Typed words speak for themselves: the last language heard may be another one.
+        let language = written ? nil : call.language
         if let group {
             queued = []
             call.moreComing = true
             chat.sendGroup(text, attachments: files, group: group, members: members, voice: true, written: written,
-                           language: call.language, settings: settings, auth: auth, account: account)
+                           language: language, settings: settings, auth: auth, account: account)
         } else {
-            chat.send(text, attachments: files, voice: true, written: written, language: call.language, companion: companion,
+            chat.send(text, attachments: files, voice: true, written: written, language: language, companion: companion,
                       settings: settings, todos: todos, auth: auth, account: account)
         }
     }

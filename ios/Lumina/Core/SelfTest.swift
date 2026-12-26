@@ -45,6 +45,14 @@ enum SelfTest {
             for s in steps { h.add(s.0, ended: s.1) }
             return h.text
         }
+        // Said with a Thai accent, with real confidences from Dec 26 2026.
+        func chosen(_ en: (String, Float?), _ th: (String, Float?), _ last: String) -> String? {
+            SpeechLanguages.pick([("en-US", en.0, en.1), ("th-TH", th.0, th.1)], preferred: last)?.locale
+        }
+        check("accented English isn't written down as Thai", chosen(("Set an alarm for 7:30 tomorrow morning", 0.37), ("Slime Force เธอที่ทาโร", nil), "en-US") == "en-US"
+              && chosen(("What should I cook tonight with egg and rice", 0.4), ("ว่าชื่อไอคเธอได้", 0.13), "th-TH") == "en-US")
+        check("and Thai is still Thai", chosen(("One can already make up how you bun", 0.2), ("วันนี้กินอะไรดี", nil), "en-US") == "th-TH"
+              && chosen(("Email", 0.42), ("ช่วยแชร์อีเมลให้หน่อย", 0.6), "en-US") == "th-TH")
         check("words from before a pause are kept", heard([("Can you", false), ("Can you remind me", false), ("Can you remind me.", true), ("to", false), ("to call mum", false), ("To call mum at six.", true)])
               == "Can you remind me. To call mum at six.")
         check("also when the pause wasn't marked", heard([("I was thinking about the weekend", false), ("and", false), ("and maybe a trip", false)])

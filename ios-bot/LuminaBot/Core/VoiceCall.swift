@@ -281,7 +281,7 @@ final class VoiceCall: NSObject {
         // The mic opens once the app is unlocked (see `held`), or unmuted.
         guard !held, !muted else { phase = .listening; return }
         stopListening()
-        let turn = SpeechEars(recognizers, first: language)
+        let turn = SpeechEars(recognizers, first: language, talk: true)
         guard !turn.isEmpty else {
             phase = .failed(String(localized: "Speech recognition isn't available right now. Check your connection and try again."))
             return
@@ -432,6 +432,7 @@ final class VoiceCall: NSObject {
         synth.stopSpeaking(at: .immediate)
         cloud.stop()
         stopListening()
+        SpeechEars.forget()
         gaveUp = 0
         heard = words
         saying = ""

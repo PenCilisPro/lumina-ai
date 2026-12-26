@@ -242,7 +242,7 @@ final class ConversationStore {
             && ChatAgent.wantsTools(lastUser?.content ?? "", after: history.last { $0.role == .assistant })
         var system = [options.systemPrompt]
         if useTools { system += [ChatAgent.prompt(options.tools), ChatAgent.earlier(Array(history)) ?? ""] }
-        if options.voice { system.append(LumiCall.voicePrompt) }
+        if options.voice { system.append(LumiCall.voicePrompt + SpeechEars.note) }
         let prompt = system.filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !prompt.isEmpty { payload.insert(["role": "system", "content": prompt], at: 0) }
 

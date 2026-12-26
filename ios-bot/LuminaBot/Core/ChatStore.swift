@@ -1517,7 +1517,7 @@ final class ChatStore {
             let name = SpeechLanguages.englishName(language)
             note += " The phone heard \(name) this time: answer in natural, spoken \(name), in its own script, unless they asked for another language."
         }
-        return note
+        return note + SpeechEars.note
     }
 
     /// Strip markers and a "Name:" the model may add in front of its own line.
