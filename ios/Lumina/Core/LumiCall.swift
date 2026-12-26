@@ -216,7 +216,7 @@ final class LumiCall: NSObject {
         cloud.stop()
         unread = 0
         stopListening()
-        SpeechEars.forget()
+        SpeechEars.typed()
         heard = words
         saying = ""
         phase = .thinking
