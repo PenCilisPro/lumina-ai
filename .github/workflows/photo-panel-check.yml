@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [macos-15-intel]
-        which: [bot]
+        which: [main, bot]
         part: [rest, photos]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
