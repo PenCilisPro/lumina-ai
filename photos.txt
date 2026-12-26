@@ -1,0 +1,20 @@
+ok    the panel opens
+message box (16.0, 700.6666666666666, 42.0, 42.0) -> (16.0, 464.6666564941406, 42.0, 42.0), screen (0.0, 0.0, 402.0, 874.0), all photos (334.0, 808.0, 44.0, 44.0)
+ok    the chat stays and the message box moves up
+photos found: 9 ["Photo, December 26, 1:07 AM (10.000000423855255, 520.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (137.88888931274414, 520.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (265.77777820163305, 520.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (10.000000423855255, 648.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (137.88888931274414, 648.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (265.77777820163305, 648.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (10.000000423855255, 776.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (137.88888931274414, 776.9999987284342, 126.22222137451172, 126.33333587646484)", "Photo, December 26, 1:07 AM (265.77777820163305, 776.9999987284342, 126.22222137451172, 126.33333587646484)"]
+ok    two photos join the message
+ok    the clock stays
+ok    ✕ takes one out
+ok    unticking takes it out
+ok    ticking again puts it back
+ok    the panel is still there after the library
+ok    and so is the photo
+ok    the keyboard is up
+ok    the panel gave way
+message box: panel 506.6666564941406 keyboard 507.6666666666667
+ok    the panel is back
+ok    the photo is still ticked
+message box: panel again 507.6666564941406
+ok    the keyboard went
+ok    a tap on the chat closes it
+ok    the message box is back down
