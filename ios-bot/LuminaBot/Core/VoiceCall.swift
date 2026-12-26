@@ -432,7 +432,7 @@ final class VoiceCall: NSObject {
         synth.stopSpeaking(at: .immediate)
         cloud.stop()
         stopListening()
-        SpeechEars.forget()
+        SpeechEars.typed()
         gaveUp = 0
         heard = words
         saying = ""

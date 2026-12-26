@@ -775,7 +775,7 @@ final class SpeechEars {
     private(set) static var unsure: [String] = []
 
     /// The next message was typed, not heard: there's nothing unsure about it.
-    static func forget() { unsure = [] }
+    static func typed() { unsure = [] }
 
     /// For the AI on a call, when the words weren't clear: what they may have
     /// been, so it answers what you meant. Nothing when they were.
