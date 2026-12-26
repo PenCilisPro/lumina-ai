@@ -1,0 +1,90 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd "-only-testing:Check/Check/testFast"
+
+2026-12-26 00:27:54.622467+0000 Check-Runner[34108:90370] [Default] Running tests...
+2026-12-26 00:27:54.838148+0000 Check-Runner[34108:90945] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-26 00:27:54.902722+0000 Check-Runner[34108:90948] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-26 00:28:16.769.
+Test Suite 'Check.xctest' started at 2026-12-26 00:28:16.771.
+Test Suite 'Check' started at 2026-12-26 00:28:16.771.
+Test Case '-[Check.Check testFast]' started.
+    t =     0.00s Start Test at 2026-12-26 00:28:16.775
+    t =     0.82s Set Up
+    t =     0.84s Open com.example.luminabot
+    t =     0.85s     Launch com.example.luminabot
+    t =     5.89s         Setting up automation session
+    t =    12.60s         Wait for com.example.luminabot to idle
+    t =    31.69s Tap Button (First Match)
+    t =    31.69s     Wait for com.example.luminabot to idle
+    t =    32.10s     Find the Button (First Match)
+    t =    33.78s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    35.46s     Synthesize event
+    t =    37.31s     Wait for com.example.luminabot to idle
+    t =    45.17s Waiting 15.0s for Button (First Match) to exist
+    t =    46.24s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    46.25s         Checking existence of `Button (First Match)`
+CHECK fast 0: menu true, clock true
+    t =    51.57s Open com.example.luminabot
+    t =    51.58s     Launch com.example.luminabot
+    t =    51.58s         Terminate com.example.luminabot:35026
+    t =    54.99s         Setting up automation session
+    t =    58.88s         Wait for com.example.luminabot to idle
+    t =    64.43s Tap Button (First Match)
+    t =    64.43s     Wait for com.example.luminabot to idle
+    t =    64.48s     Find the Button (First Match)
+    t =    65.08s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    65.42s     Synthesize event
+    t =    66.04s     Wait for com.example.luminabot to idle
+    t =    71.38s Waiting 15.0s for Button (First Match) to exist
+    t =    72.41s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    72.43s         Checking existence of `Button (First Match)`
+CHECK fast 1: menu true, clock true
+    t =    76.19s Open com.example.luminabot
+    t =    76.19s     Launch com.example.luminabot
+    t =    76.19s         Terminate com.example.luminabot:35133
+    t =    80.45s         Setting up automation session
+    t =    82.78s         Wait for com.example.luminabot to idle
+    t =    88.88s Tap Button (First Match)
+    t =    88.88s     Wait for com.example.luminabot to idle
+    t =    88.89s     Find the Button (First Match)
+    t =    89.27s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    89.80s     Synthesize event
+    t =    90.16s     Wait for com.example.luminabot to idle
+    t =    95.69s Waiting 15.0s for Button (First Match) to exist
+    t =    96.71s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    96.71s         Checking existence of `Button (First Match)`
+CHECK fast 2: menu true, clock true
+    t =   100.65s Open com.example.luminabot
+    t =   100.65s     Launch com.example.luminabot
+    t =   100.65s         Terminate com.example.luminabot:35401
+    t =   108.30s         Setting up automation session
+    t =   113.92s         Wait for com.example.luminabot to idle
+    t =   121.18s Tap Button (First Match)
+    t =   121.18s     Wait for com.example.luminabot to idle
+    t =   121.39s     Find the Button (First Match)
+    t =   121.75s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   122.09s     Synthesize event
+    t =   122.78s     Wait for com.example.luminabot to idle
+    t =   128.15s Waiting 15.0s for Button (First Match) to exist
+    t =   129.17s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   129.17s         Checking existence of `Button (First Match)`
+CHECK fast 3: menu true, clock true
+    t =   133.69s Tear Down
+Test Case '-[Check.Check testFast]' passed (146.716 seconds).
+Test Suite 'Check' passed at 2026-12-26 00:30:43.492.
+	 Executed 1 test, with 0 failures (0 unexpected) in 146.716 (146.721) seconds
+Test Suite 'Check.xctest' passed at 2026-12-26 00:30:43.493.
+	 Executed 1 test, with 0 failures (0 unexpected) in 146.716 (146.723) seconds
+Test Suite 'Selected tests' passed at 2026-12-26 00:30:43.495.
+	 Executed 1 test, with 0 failures (0 unexpected) in 146.716 (146.725) seconds
+2026-12-26 00:30:45.524 xcodebuild[32436:86145] [MT] IDETestOperationsObserverDebug: 203.134 elapsed -- Testing started completed.
+2026-12-26 00:30:45.525 xcodebuild[32436:86145] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-26 00:30:45.525 xcodebuild[32436:86145] [MT] IDETestOperationsObserverDebug: 203.134 sec, +203.134 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.26_00-27-14-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

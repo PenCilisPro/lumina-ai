@@ -1,0 +1,4 @@
+fast 0: menu true, clock true
+fast 1: menu true, clock true
+fast 2: menu true, clock true
+fast 3: menu true, clock true
