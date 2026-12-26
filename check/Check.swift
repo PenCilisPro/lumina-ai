@@ -281,6 +281,26 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         done("fast")
     }
 
+    /// The exact steps that once ended on a black screen, with what comes after.
+    func testBlack() {
+        for n in 0..<3 {
+            start("call", theme: "midnight")
+            field.tap(); rest(2.5); app.typeText("what about dessert"); rest(1.5)
+            app.buttons.matching(NSPredicate(format: "label == 'Send'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(1.5)
+            start("call", theme: "light")
+            plus.tap()
+            for i in 0..<5 { shot("black-\(n)-\(i)"); say("black \(n).\(i): clock \(clock)"); rest(1.5) }
+            let there = row("Camera").waitForExistence(timeout: 10)
+            say("black \(n): menu \(there), + there \(plus.exists), clock \(clock)")
+            if !there {
+                write("black-\(n)", app.debugDescription)
+                plus.tap(); let now = row("Camera").waitForExistence(timeout: 20); shot("black-\(n)-second-tap")
+                say("black \(n): a second tap, menu \(now), clock \(clock)")
+            }
+        }
+        done("black")
+    }
+
     /// Lumina Code, main app only.
     func testCode() throws {
         try XCTSkipIf(bot)

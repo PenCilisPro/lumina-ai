@@ -185,19 +185,11 @@ struct AttachPanelSlot: View {
                                       bottomTrailingRadius: low, topTrailingRadius: 26, style: .continuous)
     }
 
-    @ViewBuilder private var tried: some View {
-        switch UserDefaults.standard.string(forKey: "try.bar") {
-        case "a": PhotoPane(panel: panel).statusBarHidden(false)
-        case "b": KeepsStatusBar(content: PhotoPane(panel: panel))
-        default: PhotoPane(panel: panel)
-        }
-    }
-
     private func card(_ kind: AttachDock.Kind) -> some View {
         ZStack {
             Theme.surface
             switch kind {
-            case .photos: tried.transition(.opacity)
+            case .photos: PhotoPane(panel: panel).transition(.opacity)
             case .camera: CameraPane(panel: panel).transition(.opacity)
             }
         }
@@ -223,6 +215,8 @@ private struct PhotoPane: View {
         .photosPickerStyle(.inline)
         .photosPickerDisabledCapabilities([.collectionNavigation, .search, .selectionActions, .stagingArea])
         .photosPickerAccessoryVisibility(.hidden, edges: .all)
+        // Inside Lumina Bot's tabs the picker takes the clock and battery off the screen.
+        .statusBarHidden(false)
         // The picker leaves a strip free on top; the photos start at the panel's edge.
         .padding(.top, -10)
         .overlay(alignment: .bottomTrailing) {
@@ -230,28 +224,6 @@ private struct PhotoPane: View {
                 .padding(14)
         }
     }
-}
-
-/// Apple's picker hides the clock and battery when a screen asks it about
-/// them, as Lumina Bot's tabs do. This stands in between and keeps them.
-private struct KeepsStatusBar<Content: View>: UIViewControllerRepresentable {
-    let content: Content
-
-    final class Host: UIHostingController<Content> {
-        override var childForStatusBarHidden: UIViewController? { nil }
-        override var childForStatusBarStyle: UIViewController? { nil }
-        override var prefersStatusBarHidden: Bool { false }
-        override var preferredStatusBarStyle: UIStatusBarStyle { .default }
-    }
-
-    func makeUIViewController(context: Context) -> Host {
-        let host = Host(rootView: content)
-        host.view.backgroundColor = .clear
-        host.safeAreaRegions = []
-        return host
-    }
-
-    func updateUIViewController(_ host: Host, context: Context) { host.rootView = content }
 }
 
 /// A round button on top of the photos or the camera's picture.
