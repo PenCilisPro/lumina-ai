@@ -45,7 +45,7 @@ final class Dictation {
         guard mine == turn else { return }
         var found = SpeechEars.recognizers(languages)
         if found.isEmpty, let any = SFSpeechRecognizer() { found = [(any.locale.identifier, any)] }
-        let turn = SpeechEars(found, first: preferred)
+        let turn = SpeechEars(found, first: preferred, talk: false)
         guard !turn.isEmpty else {
             problem = String(localized: "Speech recognition isn't available right now.")
             return
@@ -124,7 +124,7 @@ final class Dictation {
         last.endAudio()
         let mine = turn
         Task { [weak self] in
-            for _ in 0..<35 where !last.allDone { try? await Task.sleep(for: .milliseconds(100)) }
+            for _ in 0..<45 where !last.allDone { try? await Task.sleep(for: .milliseconds(100)) }
             guard let self, self.turn == mine, self.ears === last else { return }
             if let best = last.best(preferred: self.preferred) { self.text = best.text }
             if self.text.isEmpty, last.voice > 1 { self.problem = Self.noWords }
