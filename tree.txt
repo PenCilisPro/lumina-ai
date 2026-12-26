@@ -1,0 +1,114 @@
+Optional(Attributes: Application, 0x108d81f80, pid: 28128, label: 'Lumina Bot'
+Element subtree:
+ →Application, 0x108d81f80, pid: 28128, label: 'Lumina Bot'
+    Window (Main), 0x108d779b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x108d80250, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x108d7f5f0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x108d76b50, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x108d82770, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x108d76f50, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x108d76510, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x108d75140, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x108d75cd0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x108d760f0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x108d7fa10, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x108d80b50, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x108d82350, {{0.0, 0.0}, {402.0, 874.0}}
+                          Button, 0x108d7fe30, {{16.0, 68.0}, {105.3, 36.0}}, label: 'Lumi'
+                            Other, 0x108d77370, {{16.0, 68.0}, {36.0, 36.0}}, label: 'Lumi', value: Up late with you
+                            StaticText, 0x108d7f000, {{60.0, 74.5}, {43.3, 23.0}}, label: 'Lumi'
+                            Image, 0x108d7b170, {{110.7, 83.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                          Button, 0x108d7b290, {{350.0, 68.0}, {36.0, 36.0}}, label: 'More'
+                            Button, 0x108d7b3b0, {{350.0, 68.0}, {36.0, 36.0}}
+                              Image, 0x108d7b4d0, {{350.0, 68.0}, {36.0, 36.0}}, identifier: 'ellipsis', label: 'More'
+                          ScrollView, 0x108d7b5f0, {{0.0, 108.0}, {402.0, 341.3}}
+                            Other, 0x108d7b710, {{0.0, 108.0}, {402.0, 359.0}}
+                              Other, 0x108d7b830, {{0.0, 108.0}, {402.0, 359.0}}
+                                Image, 0x108d7b950, {{139.7, 118.0}, {13.3, 13.3}}, identifier: 'sun.max', label: 'Brightness Higher'
+                                StaticText, 0x108d7ba70, {{139.7, 117.7}, {123.7, 14.3}}, label: 'Morning check-in'
+                                StaticText, 0x108d7bb90, {{14.0, 151.3}, {326.0, 94.7}}, label: 'Morning. Light one today, just the dentist call at 6 and leg day. Mai's invoice slipped from yesterday though, I'd do that first.'
+                                StaticText, 0x108d7bcb0, {{72.3, 260.0}, {315.7, 56.3}}, label: 'ugh ok. also remind me to buy a gift for mom before the weekend'
+                                StaticText, 0x108d7bdd0, {{62.3, 304.3}, {33.0, 24.0}}, label: 'Lumi reacted 👍'
+                                StaticText, 0x108d7bef0, {{14.0, 340.3}, {306.7, 56.3}}, label: 'Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                                StaticText, 0x108d7c010, {{297.7, 384.7}, {33.0, 24.0}}, label: 'You reacted ❤️'
+                                Image, 0x108d7c130, {{25.0, 419.7}, {13.3, 13.3}}, identifier: 'plus.circle.fill', label: 'Add'
+                                StaticText, 0x108d7c250, {{25.0, 418.7}, {213.7, 15.7}}, label: 'Added: Gift for mom · Fri 12:00'
+                            Other, 0x108d7c370, {{369.0, 108.0}, {30.0, 341.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x108d7c490, {{396.0, 675.3}, {3.0, 7.0}}
+                            Other, 0x108d7c5b0, {{369.0, 108.0}, {30.0, 341.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x108d7c6d0, {{396.0, 675.3}, {3.0, 7.0}}
+                          Other, 0x108d7c7f0, {{12.0, 538.0}, {378.0, 328.0}}
+                            Other, 0x108d7c910, {{12.0, 528.0}, {378.0, 338.0}}
+                              Other, 0x108d7ca30, {{12.0, 528.0}, {378.0, 338.0}}
+                                Other, 0x108d7cb50, {{12.0, 528.0}, {378.0, 338.0}}
+                                  Other, 0x108d7cc70, {{12.0, 528.0}, {378.0, 338.0}}
+                                    Other, 0x108d7cd90, {{12.0, 528.0}, {378.0, 338.0}}
+                                      Other, 0x108d7ceb0, {{12.0, 528.0}, {378.0, 338.0}}
+                                        Other, 0x108d7cfd0, {{12.0, 528.0}, {378.0, 338.0}}
+                                          Other, 0x108d7d0f0, {{12.0, 528.0}, {378.0, 338.0}}
+                                            Other, 0x108d7d210, {{12.0, 528.0}, {378.0, 338.0}}
+                                              Other, 0x108d7d330, {{12.0, 528.0}, {378.0, 338.0}}
+                                                Other, 0x108d7d450, {{12.0, 528.0}, {378.0, 338.0}}
+                                                  Other, 0x108d7d570, {{12.0, 528.0}, {378.0, 338.0}}
+                                                    Other, 0x108d7d690, {{12.0, 528.0}, {378.0, 338.0}}
+                                                      Other, 0x108d7d7b0, {{12.0, 528.0}, {378.0, 338.0}}
+                                                        Other, 0x108d7d8d0, {{12.0, 528.0}, {378.0, 338.0}}
+                                                          Other, 0x108d7d9f0, {{12.0, 528.0}, {378.0, 338.0}}
+                                                            Other, 0x108d7db10, {{12.0, 528.0}, {378.0, 338.0}}
+                                                              Other, 0x108d7dc30, {{12.0, 528.0}, {378.0, 338.0}}
+                                                                Other, 0x108d7dd50, {{12.0, 528.0}, {378.0, 338.0}}
+                                                                  Other, 0x108d7de70, {{12.0, 528.0}, {378.0, 338.0}}, label: 'Photos'
+                                                                    Other, 0x108d7df90, {{12.0, 528.0}, {378.0, 338.0}}
+                                                                      ScrollView, 0x108d7e0b0, {{12.0, 528.0}, {378.0, 338.0}}, identifier: 'photosView_content_scroll_view'
+                                                                        Other, 0x108d7e1d0, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'photos_layout'
+                                                                          Other, 0x108d7e2f0, {{12.0, 528.0}, {378.0, 338.0}}
+                                                                          Other, 0x108d7e410, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'photos_sectioned_layout'
+                                                                            Other, 0x108d7e530, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'PXAssetsSectionLayout-Group'
+                                                                              Other, 0x108d7e650, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'PXZoomablePhotosLayout-Group'
+                                                                                Other, 0x108d7e770, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'PXGZoomLayout-Group'
+                                                                                  Other, 0x108d7e890, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'PXGDecoratingLayout-Group'
+                                                                                    Other, 0x108d7e9b0, {{12.0, 538.0}, {378.0, 1011.7}}, identifier: 'PXGGridLayout-Group', label: 'Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM, Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83310, {{12.0, 538.0}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83430, {{138.6, 538.0}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83550, {{265.1, 538.0}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83670, {{12.0, 664.7}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83790, {{138.6, 664.7}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d838b0, {{265.1, 664.7}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d839d0, {{12.0, 791.3}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83af0, {{138.6, 791.3}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                      Image, 0x108d83c10, {{265.1, 791.3}, {124.9, 125.0}}, identifier: 'PXGGridLayout-Info', label: 'Photo, December 26, 12:59 AM'
+                                                                                Other, 0x108d83d30, {{0.0, 10.0}, {378.0, 0.0}}, identifier: 'PXZoomableInlineHeadersLayout-Group'
+                                                                          Other, 0x108d83e50, {{357.0, 538.0}, {30.0, 314.0}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                                                                            Other, 0x108d83f70, {{384.0, 541.0}, {3.0, 99.3}}
+                                                                          Other, 0x108d84090, {{27.3, 833.0}, {346.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                                                            Other, 0x108c60d50, {{30.3, 860.0}, {340.7, 3.0}}
+                                                                        Other, 0x108d841b0, {{357.0, 538.0}, {30.0, 314.0}}, label: 'Vertical scroll bar, 4 pages', value: 0%
+                                                                          Other, 0x108c5e1f0, {{384.0, 541.0}, {3.0, 99.3}}
+                                                                        Other, 0x108c5d9b0, {{27.3, 833.0}, {346.7, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                                                                          Other, 0x108c5ea30, {{30.3, 860.0}, {340.7, 3.0}}
+                                                            Other, 0x108c5d370, {{12.0, 528.0}, {378.0, 338.0}}
+                                                              Other, 0x108c4d480, {{12.0, 528.0}, {378.0, 338.0}}
+                                                      Other, 0x108c557c0, {{12.0, 528.0}, {378.0, 338.0}}
+                                                        Other, 0x108c5fcd0, {{12.0, 528.0}, {378.0, 338.0}}
+                            Button, 0x108c5e610, {{332.0, 808.0}, {44.0, 44.0}}, identifier: 'rectangle.stack', label: 'All photos'
+                          Button, 0x108e5f2d0, {{24.0, 457.3}, {141.7, 26.7}}, label: 'Turn off Study Coach'
+                            Image, 0x108f4b910, {{35.3, 463.3}, {16.7, 14.7}}, identifier: 'graduationcap', label: 'Itunes U'
+                            StaticText, 0x108f48cd0, {{59.3, 462.8}, {79.3, 15.7}}, label: 'Study Coach'
+                            Image, 0x108f4c370, {{146.0, 466.7}, {8.3, 8.3}}, identifier: 'xmark', label: 'Close'
+                          Button, 0x108f4b530, {{17.0, 489.0}, {36.0, 36.0}}, identifier: 'plus', label: 'Close'
+                          TextField, 0x108d842d0, {{63.0, 500.0}, {231.0, 20.0}}, placeholderValue: 'Message Lumi'
+                            Other, 0x108d843f0, {{63.0, 507.0}, {231.0, 10.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x108d84510, {{66.0, 514.0}, {225.0, 3.0}}
+                          Button, 0x108d84630, {{304.0, 489.0}, {36.0, 36.0}}, identifier: 'mic', label: 'Dictate'
+                          Button, 0x108d84750, {{349.0, 489.0}, {36.0, 36.0}}, identifier: 'waveform', label: 'Talk to Lumi'
+                Other, 0x108d84870, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x108d84990, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x108d84ab0, {{0.0, 791.0}, {402.0, 83.0}}
+Path to element:
+ →Application, 0x108d81f80, pid: 28128, label: 'Lumina Bot'
+Query chain:
+ →Find: Application 'com.example.luminabot'
+  Output: {
+    Application, 0x108c4d8a0, pid: 28128, label: 'Lumina Bot'
+  }
+)
