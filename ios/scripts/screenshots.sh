@@ -123,6 +123,9 @@ done
 # Five small features (Dec 22). First, so they're captured even if a later
 # step runs long. The checks print what failed; "SELFTEST PASS" is needed.
 mkdir -p "$OUT/small-features"
+# Closed first: still open from the last picture, it would never start the
+# checks, and this would wait until the run's time is up.
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" -LuminaDemo YES -LuminaScreen selftest -HangUpTests "$PWD/test/hang-up.json" | tee "$OUT/small-features/selftest.txt" || true
 grep -q "SELFTEST PASS" "$OUT/small-features/selftest.txt" || { crashed; exit 1; }
 for theme in lumina-dark light; do

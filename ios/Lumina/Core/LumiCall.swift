@@ -90,7 +90,7 @@ final class LumiCall: NSObject {
             phase = .failed(String(localized: "Calls need the microphone and speech recognition. You can turn them on for Lumina in Settings."))
             return
         }
-        let e = Listener(language: language)
+        let e = Listener(language: language, talk: true)
         guard e.available else {
             phase = .failed(String(localized: "Speech recognition isn't available right now."))
             return
@@ -216,6 +216,7 @@ final class LumiCall: NSObject {
         cloud.stop()
         unread = 0
         stopListening()
+        SpeechEars.forget()
         heard = words
         saying = ""
         phase = .thinking

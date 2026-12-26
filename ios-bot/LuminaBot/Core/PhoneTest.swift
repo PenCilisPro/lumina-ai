@@ -89,7 +89,8 @@ enum PhoneTest {
             return now()
         }
         /// Anything in the sample contacts the person didn't type themselves.
-        func leaks(_ text: String) -> [String] { ["555", "Suwan", "Tanaka", "Northwind", "Okafor", "Maisie", "mai.tanaka"].filter { text.contains($0) } }
+        /// More than "555", which an id or a date holds by chance now and then.
+        func leaks(_ text: String) -> [String] { ["555-0", "2125550", "Suwan", "Tanaka", "Northwind", "Okafor", "Maisie", "mai.tanaka"].filter { text.contains($0) } }
 
         chat.demoSet([], in: me)
         var m = await say("what's Mai's number", "Tap Find.\n[[contact: Mai]]")
@@ -103,7 +104,7 @@ enum PhoneTest {
 
         m = await say("thanks, text her I'm late", "Here.\n[[text: Mai | Running late | sorry!]]")
         check("the server hears that it was tapped, and nothing that was found", sent.contains("They ran the contact search") && leaks(sent).isEmpty, leaks(sent))
-        let saved = (try? JSONEncoder().encode(chat.messages(me))).map { String(decoding: $0, as: UTF8.self) } ?? "555"
+        let saved = (try? JSONEncoder().encode(chat.messages(me))).map { String(decoding: $0, as: UTF8.self) } ?? "555-0"
         check("nothing that was found is saved in the chat", leaks(saved).isEmpty, leaks(saved))
         check("the whole message is on the card", m.proposals?.first?.input == "Running late | sorry!" && m.proposals?.first?.title == "Mai", m)
         let text = await answer(m, true)
