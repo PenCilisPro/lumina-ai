@@ -1,0 +1,12 @@
+b midnight: clock before true, with photos true, chips 0
+b midnight: a photo joins 1
+b light: clock before true, with photos true, chips 0
+b light: a photo joins 1
+a midnight: clock before true, with photos true, chips 0
+a midnight: a photo joins 1
+a light: clock before true, with photos true, chips 0
+a light: a photo joins 1
+none midnight: clock before true, with photos false, chips 0
+none midnight: a photo joins 0
+none light: clock before true, with photos false, chips 0
+none light: a photo joins 1
