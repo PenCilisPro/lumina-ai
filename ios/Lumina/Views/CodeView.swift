@@ -16,6 +16,8 @@ struct CodeView: View {
     @State private var attachments: [Attachment] = []
     @State private var attachBusy = false
     @State private var attachTrigger: AttachSource?
+    /// Photos or the camera, under the terminal.
+    @State private var panel = AttachPanel()
     @State private var historyIndex = -1
     /// The + menu, the chat's own (CodeAttachMenu).
     @State private var menuOpen = DemoMode.screen == "code-add"
@@ -48,8 +50,16 @@ struct CodeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            terminal
+            AttachPanelSlot(panel: panel, side: 10)
+        }
+    }
+
+    private var terminal: some View {
+        VStack(spacing: 0) {
             head
             output
+                .tapClosesAttachPanel()
             if let a = code.pendingApproval { approvalCard(a) }
             if !commandMatches.isEmpty { commandMenu }
             AttachTray(attachments: $attachments, busy: attachBusy)
@@ -57,7 +67,9 @@ struct CodeView: View {
             if let s = activeSkill { skillChip(s) }
             if let call {
                 // The chat's talk bar, in the prompt's place.
-                CallBar(call: call, onEnd: endCall, onDark: true)
+                CallBar(call: call, draft: $input, attachments: $attachments, attaching: $attachBusy, panel: panel,
+                        writing: code.generating, onSend: { text, files, _ in talk(text, files) },
+                        onEnd: endCall, onDark: true)
                     .environment(\.colorScheme, Theme.scheme)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
@@ -118,8 +130,15 @@ struct CodeView: View {
         ReadAloud.shared.stop()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: code.prompts.last))
         c.onUtterance = { text in
-            code.send(text, attachments: [], settings: settings, auth: auth, account: account,
-                      skill: activeSkill, connectors: useConnectors, talking: true)
+            // A photo with nothing typed goes with what you say about it.
+            guard input.isEmpty, attachBusy || !attachments.isEmpty else { talk(text, []); return }
+            Task {
+                for _ in 0..<50 where attachBusy { try? await Task.sleep(for: .milliseconds(200)) }
+                guard call?.phase == .thinking else { return }
+                let files = attachments
+                attachments = []
+                talk(text, files)
+            }
         }
         c.onHangUp = { endCall() }
         c.token = { [auth] in try? await auth.validAccessToken() }
@@ -127,6 +146,11 @@ struct CodeView: View {
         router.codeTalk = true
         withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
         Task { await c.start() }
+    }
+
+    private func talk(_ text: String, _ files: [Attachment]) {
+        code.send(text, attachments: files, settings: settings, auth: auth, account: account,
+                  skill: activeSkill, connectors: useConnectors, talking: true)
     }
 
     /// Ends the talk. What Lumina Code is doing goes on.
@@ -172,7 +196,9 @@ struct CodeView: View {
 
     private var attachMenu: some View {
         CodeAttachMenu(page: $menuPage, imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles,
-                       onPick: { source in afterMenu { attachTrigger = source } },
+                       onPick: { source in
+                           if source == .files { afterMenu { attachTrigger = source } } else { closeMenu(); attachTrigger = source }
+                       },
                        onSheet: { s in afterMenu { sheet = s } },
                        onClose: closeMenu)
     }
@@ -505,14 +531,16 @@ struct CodeView: View {
     private var inputRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
             AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
+                         panel: panel,
                          disabled: code.generating,
                          onTap: {
+                             if panel.isOpen { panel.close(); return }
                              menuPage = .main
                              withAnimation(menuAnimation) { menuOpen.toggle() }
                          }) {
                 Icon("plus", size: 19)
                     .foregroundStyle(Theme.text)
-                    .rotationEffect(.degrees(menuOpen ? 45 : 0))
+                    .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.surface))
             }
@@ -629,6 +657,7 @@ struct CodeView: View {
     private func submit() {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (!text.isEmpty || !attachments.isEmpty), !code.generating, !attachBusy else { return }
+        panel.close()
         // "/skill-name [message]": turn the skill on, then send the rest
         // (js/code.js). A command wins a name clash.
         if text.hasPrefix("/") {

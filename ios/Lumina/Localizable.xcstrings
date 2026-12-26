@@ -1,6 +1,126 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Type a message": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พิมพ์ข้อความ"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รูปภาพ"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กล้อง"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ไฟล์"
+          }
+        }
+      }
+    },
+    "Couldn't read that image.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "อ่านรูปนี้ไม่ได้"
+          }
+        }
+      }
+    },
+    "You can attach up to 4 photos at a time.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แนบรูปได้ครั้งละไม่เกิน 4 รูป"
+          }
+        }
+      }
+    },
+    "All photos": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "รูปทั้งหมด"
+          }
+        }
+      }
+    },
+    "Take photo": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ถ่ายรูป"
+          }
+        }
+      }
+    },
+    "Switch camera": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สลับกล้อง"
+          }
+        }
+      }
+    },
+    "Full screen camera": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กล้องเต็มจอ"
+          }
+        }
+      }
+    },
+    "Camera access is off. Turn it on in Settings to take a photo here.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ยังไม่ได้เปิดสิทธิ์ใช้กล้อง เปิดได้ในการตั้งค่าเพื่อถ่ายรูปตรงนี้"
+          }
+        }
+      }
+    },
+    "The camera isn't available right now.": {
+      "localizations": {
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตอนนี้ใช้กล้องไม่ได้"
+          }
+        }
+      }
+    },
     "%@ is included with Pro and higher plans. Plans can be changed on the Lumina website.": {
       "localizations": {
         "bn": {

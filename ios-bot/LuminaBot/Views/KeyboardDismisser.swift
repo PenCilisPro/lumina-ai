@@ -38,7 +38,10 @@ final class KeyboardDismisser: NSObject, UIGestureRecognizerDelegate {
         let point = g.location(in: window)
         if keepAreas.values.contains(where: { $0.contains(point) }) { return }
         if let hit = window.hitTest(point, with: nil), Self.isTextInput(hit) { return }
+        // The photo and camera panel reaches past the message box, to the screen's edge.
+        if AttachDock.shared.isOpen, let box = keepAreas["composer"], point.y >= box.minY { return }
         window.endEditing(true)
+        AttachDock.shared.close()
     }
 
     private static func isTextInput(_ view: UIView) -> Bool {

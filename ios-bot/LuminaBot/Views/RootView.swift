@@ -40,6 +40,8 @@ struct RootView: View {
     @Environment(NavState.self) private var nav
     /// The bar hides while typing, so the message box sits on the keyboard.
     @State private var keyboardUp = false
+    /// And while photos or the camera are open in the keyboard's place.
+    private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
 
     /// A to-do's chat has its message box where the bar would be; the back
     /// button leads to the bar again.
@@ -56,7 +58,8 @@ struct RootView: View {
         // instead (BotTabBar), like Claude Duet's.
         TabView(selection: $nav.tab) {
             HomeView()
-                .modifier(BarRoom(hidden: keyboardUp))
+                .modifier(BarRoom(hidden: barAway))
+                .keyboardCoversPanel()
                 .tag(BotTab.bot)
             TasksView()
                 .modifier(BarRoom(hidden: keyboardUp || inTaskChat))
@@ -66,10 +69,10 @@ struct RootView: View {
                 .tag(BotTab.you)
         }
         .overlay(alignment: .bottom) {
-            if !keyboardUp && !inTaskChat { BarFade() }
+            if !barAway && !inTaskChat { BarFade() }
         }
         .overlay(alignment: .bottom) {
-            if !keyboardUp && !inTaskChat {
+            if !barAway && !inTaskChat {
                 BotTabBar(selected: nav.tab, badge: { $0 == .tasks ? todos.dueNow : 0 }) { nav.tab = $0 }
                     .padding(.bottom, 2)
                     .transition(.opacity.combined(with: .offset(y: 12)))

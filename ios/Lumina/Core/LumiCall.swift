@@ -207,6 +207,22 @@ final class LumiCall: NSObject {
         mic?.stop()
     }
 
+    /// You sent something from the call's message box: Lumi stops talking or
+    /// listening (a half-said sentence is dropped) and waits for the answer,
+    /// which is read out like any other. False while an answer is on its way.
+    func take(_ words: String) -> Bool {
+        guard phase == .listening || phase == .speaking && !working else { return false }
+        synth.stopSpeaking(at: .immediate)
+        cloud.stop()
+        unread = 0
+        stopListening()
+        SpeechEars.typed()
+        heard = words
+        saying = ""
+        phase = .thinking
+        return true
+    }
+
     // MARK: - Speaking
 
     /// The reply arrived (or failed): read it out, then listen again.

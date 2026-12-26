@@ -15,6 +15,10 @@ struct ChatView: View {
     @State private var draft = ""
     @State private var attachments: [Attachment] = []
     @State private var attachTrigger: AttachSource?
+    /// Photos or the camera, under the message box or the call.
+    @State private var panel = AttachPanel()
+    /// A photo picked on a call is being read.
+    @State private var attaching = false
     /// Per session, like the website's pills.
     @State private var webSearch = false
     @State private var deepThink = false
@@ -43,12 +47,14 @@ struct ChatView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tapClosesAttachPanel()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let call {
-                CallBar(call: call, onEnd: endCall)
+                CallBar(call: call, draft: $draft, attachments: $attachments, attaching: $attaching, panel: panel,
+                        writing: store.isStreaming, onSend: { sayOnCall($0, files: $1, typed: $2) }, onEnd: endCall)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
-                ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger,
+                ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger, panel: panel,
                              webSearch: $webSearch, deepThink: $deepThink,
                              model: model, onModel: setModel,
                              context: conversation.map { ContextEstimate($0.messages) },
@@ -81,6 +87,7 @@ struct ChatView: View {
             }
         }
         .onChange(of: router.chatID) {
+            AttachDock.shared.close()
             if call != nil && router.chatID != callChat { endCall() }
             if editingID != nil { cancelEdit() }
             ReadAloud.shared.stop()
@@ -170,7 +177,7 @@ struct ChatView: View {
         hideKeyboard()
         ReadAloud.shared.stop()
         let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
-        c.onUtterance = { sayOnCall($0) }
+        c.onUtterance = { said($0) }
         c.onHangUp = { endCall() }
         let auth = auth
         c.token = { try? await auth.validAccessToken() }
@@ -188,18 +195,31 @@ struct ChatView: View {
         withAnimation(.spring(duration: 0.35, bounce: 0)) { call = nil }
     }
 
+    /// A photo with nothing typed goes with what you say about it.
+    private func said(_ text: String) {
+        guard draft.isEmpty, attaching || !attachments.isEmpty else { sayOnCall(text); return }
+        Task {
+            for _ in 0..<50 where attaching { try? await Task.sleep(for: .milliseconds(200)) }
+            guard call?.phase == .thinking else { return }
+            let files = attachments
+            attachments = []
+            sayOnCall(text, files: files)
+        }
+    }
+
     /// What you said goes into the chat like a message. Calls want quick
     /// answers, so they skip Deep Think and slow models.
-    private func sayOnCall(_ text: String) {
+    private func sayOnCall(_ text: String, files: [Attachment] = [], typed: Bool = false) {
         var o = options
         o.voice = true
+        o.typed = typed
         o.deepThink = false
         o.connectors = false
         o.effort = .low
         if LuminaModel.named(o.model).id.hasPrefix("lumina-eclipse") || !account.canUse(model: LuminaModel.named(o.model).id) {
             o.model = LuminaModel.named("lumina-flash").name
         }
-        router.chatID = store.send(text: text, attachments: [], to: router.chatID, options: o, auth: auth, account: account)
+        router.chatID = store.send(text: text, attachments: files, to: router.chatID, options: o, auth: auth, account: account)
         callChat = router.chatID
     }
 

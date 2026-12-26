@@ -1,6 +1,176 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Type a message" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิมพ์ข้อความ"
+          }
+        }
+      }
+    },
+    "Don't send" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ส่งแล้ว"
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่ง"
+          }
+        }
+      }
+    },
+    "Photos" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปภาพ"
+          }
+        }
+      }
+    },
+    "Camera" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กล้อง"
+          }
+        }
+      }
+    },
+    "Files" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิด"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบออก"
+          }
+        }
+      }
+    },
+    "Couldn't read that image." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อ่านรูปนี้ไม่ได้"
+          }
+        }
+      }
+    },
+    "Add photos and files" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มรูปภาพและไฟล์"
+          }
+        }
+      }
+    },
+    "You can attach up to 4 photos at a time." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แนบรูปได้ครั้งละไม่เกิน 4 รูป"
+          }
+        }
+      }
+    },
+    "All photos" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปทั้งหมด"
+          }
+        }
+      }
+    },
+    "Take photo" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถ่ายรูป"
+          }
+        }
+      }
+    },
+    "Switch camera" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับกล้อง"
+          }
+        }
+      }
+    },
+    "Full screen camera" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กล้องเต็มจอ"
+          }
+        }
+      }
+    },
+    "Camera access is off. Turn it on in Settings to take a photo here." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เปิดสิทธิ์ใช้กล้อง เปิดได้ในการตั้งค่าเพื่อถ่ายรูปตรงนี้"
+          }
+        }
+      }
+    },
+    "The camera isn't available right now." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตอนนี้ใช้กล้องไม่ได้"
+          }
+        }
+      }
+    },
     "The microphone isn't giving any sound. Try the mic again." : {
       "localizations" : {
         "th" : {

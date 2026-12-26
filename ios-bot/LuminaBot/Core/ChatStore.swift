@@ -366,8 +366,9 @@ final class ChatStore {
         send(ask, checkIn: kind, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
     }
 
+    /// `written`: typed on a call (`voice`), so it's answered out loud but shows without the voice icon.
     func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
-              language: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
+              written: Bool = false, language: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState, task: TodoItem? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty else { return }
@@ -404,7 +405,7 @@ final class ChatStore {
         var list = threads[cid] ?? []
         var mine = BotMessage(role: .user, text: shown, raw: trimmed, checkIn: checkIn, attachments: attachments,
                               replyTo: replyTo)
-        mine.voice = voice ? true : nil
+        mine.voice = voice && !written ? true : nil
         list.append(mine)
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
         threads[cid] = list
@@ -1248,7 +1249,7 @@ final class ChatStore {
     /// counted like a normal message. A failed or stopped reply ends the
     /// round. Group replies don't change your list or your phone.
     func sendGroup(_ text: String, attachments: [Attachment] = [], group: BotGroup, members: [Companion], replyTo: BotMessage.Quote? = nil,
-                   voice: Bool = false, language: String? = nil,
+                   voice: Bool = false, written: Bool = false, language: String? = nil,
                    settings: BotSettings, auth: AuthService, account: AccountState) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !attachments.isEmpty, members.count >= 2 else { return }
@@ -1272,7 +1273,7 @@ final class ChatStore {
         var list = threads[group.id] ?? []
         var mine = BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments.isEmpty ? nil : attachments,
                                replyTo: replyTo)
-        mine.voice = voice ? true : nil
+        mine.voice = voice && !written ? true : nil
         list.append(mine)
         if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
         threads[group.id] = list
