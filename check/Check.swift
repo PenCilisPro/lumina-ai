@@ -73,7 +73,7 @@ final class Check: XCTestCase {
         guard all.count > 2 else { check("photos show", false, all.count); done("photos"); return }
         press(all[0]); until(chips == 1); press(all[1]); until(chips == 2)
         check("two photos join the message", chips == 2, chips)
-        shot("4-two-ticked")
+        check("the clock stays", clock); shot("4-two-ticked")
         app.buttons["Remove"].firstMatch.tap(); rest(2)
         check("✕ takes one out", chips == 1, chips)
         shot("5-one-removed")
@@ -256,6 +256,29 @@ app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 36, dy: 142)
         }
         extra = []
         done("bar")
+    }
+
+    /// + tapped the instant a call is on the screen, right after the app opens.
+    func testFast() {
+        for n in 0..<4 {
+            app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
+            app.launchArguments = ["-LuminaDemo", "YES", bot ? "-BotScreen" : "-LuminaScreen", "call", "-set.theme", "light"]
+            app.launch()
+            plus.tap()
+            shot("fast-\(n)-0")
+            var there = row("Camera").waitForExistence(timeout: 15)
+            shot("fast-\(n)-1")
+            say("fast \(n): menu \(there), clock \(clock)")
+            if !there {
+                rest(10); shot("fast-\(n)-2-waited")
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap(); rest(2); shot("fast-\(n)-3-tap-away")
+                say("fast \(n): after a tap, + there \(plus.exists), clock \(clock)")
+                XCUIDevice.shared.press(.home); rest(2); app.activate(); rest(3); shot("fast-\(n)-4-back")
+                plus.tap(); there = row("Camera").waitForExistence(timeout: 15); shot("fast-\(n)-5-again")
+                say("fast \(n): after leaving and coming back, menu \(there)")
+            }
+        }
+        done("fast")
     }
 
     /// Lumina Code, main app only.
