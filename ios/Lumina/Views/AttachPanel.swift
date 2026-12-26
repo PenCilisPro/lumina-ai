@@ -215,6 +215,8 @@ private struct PhotoPane: View {
         .photosPickerStyle(.inline)
         .photosPickerDisabledCapabilities([.collectionNavigation, .search, .selectionActions, .stagingArea])
         .photosPickerAccessoryVisibility(.hidden, edges: .all)
+        // Inside Lumina Bot's tabs the picker takes the clock and battery off the screen.
+        .statusBarHidden(false)
         // The picker leaves a strip free on top; the photos start at the panel's edge.
         .padding(.top, -10)
         .overlay(alignment: .bottomTrailing) {
