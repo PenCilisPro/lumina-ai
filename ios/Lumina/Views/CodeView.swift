@@ -581,7 +581,7 @@ struct CodeView: View {
                 .foregroundStyle(Self.termDim)
                 .lineLimit(1)
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 11.5, design: .monospaced))
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Self.termHead)

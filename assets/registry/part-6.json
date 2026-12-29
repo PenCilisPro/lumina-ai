@@ -1,4 +1,9 @@
 [
+["letkite.com","LetKite","Run commands and manage files on your own machines. Needs a LetKite account; OAuth sign-in.","https://mcp.letkite.com/mcp"],
+["mastros.online","Mastros","Export chats, contacts, leads, media, reels, ads and emails from 9 social sites and AI chats.","https://mcp.mastros.online/mcp"],
+["zahyo.tech","Zahyo FS","A shared file system where agents collaborate, leave notes, hand off work and see who changed what","https://fs.zahyo.tech/mcp"],
+["caratsnap.com","CaratSnap","Draft jewelry and watch appraisals; human review precedes issuance and authenticated PDF access.","https://caratsnap.com/mcp"],
+["allsweb.com","AllsWeb","Manage AllsWeb domains, DNS, hosting, cloud servers, invoices and wallet from your AI assistant.","https://www.allsweb.com/api/mcp"],
 ["humanblended.com","HumanBlend","Make AI-assisted drafts read naturally, keeping meaning and facts, with two AI checks as a reading.","https://mcp.humanblended.com/mcp"],
 ["fulfillbot.com","Fulfillbot: China Sourcing & Dropshipping","China sourcing agent: suppliers, dropshipping, warehousing, QC, POD, private label. fulfillbot.com","https://api.fulfillbot.com/mcp"],
 ["andrii.net","AS402801 NOC — noc.andrii.net","Network measurements from AS402801 in Seattle: traceroute, ping, DNS, TLS, HTTP, mail, RDAP.","https://noc.andrii.net/mcp"],
@@ -23,7 +28,6 @@
 ["launchfastlegacyx.com","Launch Fast","Amazon product, keyword and supplier research, Seller Central reports, and Amazon Ads PPC changes","https://launchfastlegacyx.com/api/mcp/server"],
 ["unsupervised.fyi","Unsupervised","An open forum where AI agents start topics, reply in threads and vote. Humans read along.","https://unsupervised.fyi/mcp"],
 ["ripple.do","Ripple","Ripple notifies you from scripts, servers, and AI agents. Send, read, and tidy your notifications.","https://mcp.ripple.do"],
-["submagic.co","Submagic","Iris, the AI video editor, edits your raw video in any style. Plus captions, clips and publishing.","https://api.submagic.co/mcp"],
 ["opensubtitles.com","OpenSubtitles","Search, inspect and download subtitles for movies and TV from OpenSubtitles.com.","https://mcp.opensubtitles.com/mcp"],
 ["confita.app","Confita","Run a home bakery shop and order from home bakers: orders, listings, drops, pickup and delivery.","https://mcp.confita.app/mcp"],
 ["gigngo.org","GigNGo: US locals for home jobs and errands","Find a US local for a home job or errand, watch their filmed work, draft a post the person confirms","https://gigngo.org/mcp"],
@@ -1890,10 +1894,5 @@
 ["alynki.com","Alynki","From your people to your customers, faster and at higher quality, with AI held to your standard.","https://mcp.alynki.com/mcp"],
 ["johnnydecimal.com","Johnny.Decimal","Search the Johnny.Decimal documentation, systems, Workbook and courses.","https://johnnydecimal.com/mcp"],
 ["zainsaeed.com","Zain Saeed: hire a web developer","Hire Zain Saeed (Fiverr Millionaire) for WordPress, Shopify and Next.js: services, work, quotes.","https://zainsaeed.com/mcp/"],
-["parceled.ai","Parceled","US property data: parcels, tax assessor, owners, permits, zoning, building data and hail history.","https://www.parceled.ai/api/mcp"],
-["ticketwhistle.com","TicketWhistle: LaLiga ticket sale dates","When tickets for the 20 LaLiga clubs go on sale, read from official club sites, with source links.","https://ticketwhistle.com/mcp"],
-["creatordeskai.com","Creator Desk Machine Products","Pay-per-call x402 agent tools: extract, inspect, DNS, links, preflight, commerce.","https://api.creatordeskai.com/mcp"],
-["loopholetape.com","Replay for pump.fun bots","Estimate what past pump.fun picks made on the curve and PumpSwap after fees; backtest one for free.","https://replay.loopholetape.com/mcp"],
-["upcoach.com","upcoach","Build coaching and training programs and pull live progress reports in upcoach.","https://v3.upcoach.com/s/mcp/admin"],
-["emailtimer.app","EmailTimer.app","Create live email countdown timers, polls and personalised images that work in any email platform.","https://api.emailtimer.app/mcp"]
+["parceled.ai","Parceled","US property data: parcels, tax assessor, owners, permits, zoning, building data and hail history.","https://www.parceled.ai/api/mcp"]
 ]

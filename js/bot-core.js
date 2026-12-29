@@ -598,6 +598,7 @@
   /* Words that point at a connected app. Connector replies take longer, so plain chat skips them. */
   const CONNECTOR_WORDS = ["email", "e-mail", "gmail", "inbox", "mail from", "calendar", "drive", "google doc", "spreadsheet", "repo", "issue",
     "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel", "dashboard", "invoice", "customer", "my files", "folder",
+    "classroom", "homework", "assignment", "การบ้าน", "งานค้าง", "ส่งงาน",
     "อีเมล", "เมล", "ปฏิทิน", "ไฟล์"];
   function needsConnectors(text, names) {
     const t = " " + String(text || "").toLowerCase() + " ", file = LM.botFiles && LM.botFiles.wanted(text);

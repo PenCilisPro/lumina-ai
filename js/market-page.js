@@ -46,9 +46,11 @@
     "scratchpad": ["write"], "chat-stats": ["data"], "rose": ["look"], "safe-shell": ["safety"], "github-flow": ["code"],
     "study-desk": ["learn"], "focus-timer": ["learn", "timer"], "word-goal": ["write"], "creator-kit": ["design", "video"], "writers-desk": ["write"],
     "meeting-kit": ["comms", "users"], "data-desk": ["data"], "launch-kit": ["code", "rocket"], "secret-guard": ["safety"], "ask-first": ["safety"],
-    "forest": ["look"], "ocean": ["look"], "paper": ["look"]
+    "homework-desk": ["learn"], "homework-list": ["learn", "check"], "exam-countdown": ["learn", "timer"], "card-deck": ["learn", "shuffle"],
+    "research-desk": ["search", "search"], "video-studio": ["design", "video"], "language-desk": ["learn", "comms"], "roblox-kit": ["code"],
+    "forest": ["look"], "ocean": ["look"], "paper": ["look"], "midnight": ["look"], "sakura": ["look"], "mint": ["look"]
   };
-  const START = ["connector:google", "plugin:study-desk", "skill:translate", "connector:notion", "skill:quiz", "connector:canva", "connector:github"];
+  const START = ["connector:classroom", "connector:google", "plugin:study-desk", "skill:translate", "connector:notion", "skill:quiz", "connector:canva", "connector:github"];
 
   let tab = "discover", show = "all", query = "", inType = "all";
   let pubShown = PAGE, pUrl = "", pBusy = false;
@@ -404,7 +406,8 @@
       if (c.open) f.push([esc(t("Works right away, with no sign-in."))]);
       else if (c.app) f.push([esc(t("Needs an app of your own on their site first. Lumina opens the page and walks you through it."))]);
       else f.push([esc(t("You sign in on the service's own page. Lumina never sees your password."))]);
-      f.push([esc(t(c.kind === "mcp" ? "Lumina only reads until you turn on “Allow actions”." : "Lumina can only read here, never change anything."))]);
+      f.push([esc(t(c.kind === "mcp" && !c.readOnly ? "Lumina only reads until you turn on “Allow actions”." : "Lumina can only read here, never change anything."))]);
+      if (c.key === "classroom") f.push([esc(t("On a school account, your school decides which apps may connect. If Google says it's blocked, only the school's admin can allow it."))]);
       f.push([esc(t("Included with Pro and above."))]);
       openDialog(dialogHtml({
         icon: x.icon, title: x.name, raw: false, meta: esc(t("Connector")) + (c.url ? ' · <span data-no-i18n>' + esc(hostOf(c.url)) + "</span>" : ""),

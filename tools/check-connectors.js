@@ -32,6 +32,12 @@ async function first(urls) { for (const u of urls) { const j = await getJSON(u);
 /* -> { ok, how } */
 async function check(c) {
   let r;
+  if (c.google) {
+    /* Lumina's own tools on a Google API: is it there, asking for a sign-in? */
+    try { r = await fetch(c.url + "v1/courses", { signal: AbortSignal.timeout(15000) }); }
+    catch (e) { return { ok: false, how: "no answer (" + e.name + ")" }; }
+    return { ok: r.status === 401 || r.status === 403, how: "Google API, answered " + r.status };
+  }
   try { r = await fetch(c.url, { method: "POST", headers: HEAD, body: INIT, redirect: "error", signal: AbortSignal.timeout(15000) }); }
   catch (e) { return { ok: false, how: "no answer (" + ((e.cause && e.cause.code) || e.name) + ")" }; }
   if (r.ok) {

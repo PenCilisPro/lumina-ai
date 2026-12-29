@@ -1,4 +1,7 @@
 [
+["zavus.ai","Zavus","Rewrites AI drafts so emails, posts and docs sound human. Your agent checks every rewrite.","https://api.zavus.ai/mcp"],
+["mapmelon.com","Mapmelon","Find colivings free on your dates, compare real prices and get a ready-to-book link.","https://www.mapmelon.com/api/mcp"],
+["bonindice.fr","BonIndice","Independent French supplement comparator scored from PubMed studies, forms, EFSA limits & price.","https://bonindice.fr/api/mcp"],
 ["whop-renewal-digest.listingrail.com","RenewalDigest — Whop Failed-Renewal & Discord Digest MCP","Free remote MCP for Whop 5-day failed-renewal Discord digests, churn ROI, and webhook SSRF checks.","https://whop-renewal-digest.listingrail.com/mcp"],
 ["saypage.ai","Saypage","Build and host link-in-bio pages and run Instagram comment-to-DM automations from the conversation.","https://api.saypage.ai/mcp"],
 ["lots.team","LotsTeam","Turn user requests and support messages into tasks and tell users what shipped, from any AI agent.","https://api.lots.team/mcp"],
@@ -1891,9 +1894,5 @@
 ["applyloop.app","ApplyLoop résumé match","Check a résumé against a job posting: skills it asks for, which the résumé shows, which are missing.","https://www.applyloop.app/mcp"],
 ["trustydata.app","TrustyData","French addresses, routing, companies, catchment stats, email & phone checks (BAN, INSEE, OSM).","https://mcp.trustydata.app/mcp"],
 ["peptiprices.com","PeptiPrices","Compare research peptide prices, price history, coupons, suppliers, and third-party COAs.","https://peptiprices.com/api/mcp"],
-["abnormalhq.com","Abnormal Mail","Manage your Abnormal Mail workspace: domains, mailboxes, aliases, forwarding and message trace.","https://console.abnormalhq.com/api/mcp"],
-["darkartsperformance.com","Dark Arts Performance","Search performance parts and estimate turbocharger and fuel injector sizing.","https://www.darkartsperformance.com/mcp"],
-["borshlab.com","BorshLab | Solana No-IDL TX Decoder","Decode closed Solana contracts & TXs without IDL in <1 ms with Net PnL & x402 USDC.","https://borshlab.com/mcp"],
-["anrb.igdgroup.eu","ANRB Global Intelligence & Swap Engine","20 x402 analytics tools, free preview and Jupiter swap quotes with 0.5% referral fee.","https://anrb.igdgroup.eu/mcp"],
-["granite-manager.com","Granite Manager","Granite Manager CRM for countertop fabricators: deals, customers, quotes, schedule, invoices.","https://api.granite-manager.com/v1/mcp"]
+["abnormalhq.com","Abnormal Mail","Manage your Abnormal Mail workspace: domains, mailboxes, aliases, forwarding and message trace.","https://console.abnormalhq.com/api/mcp"]
 ]
