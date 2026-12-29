@@ -67,6 +67,8 @@
         <button type="button" role="tab" id="mk-tab-installed" class="mk-tab" data-tab="installed" aria-controls="mk-installed" aria-selected="false" tabindex="-1"><span>Installed</span><span class="mk-n" id="mk-installed-n" data-no-i18n></span></button>
       </div>
       <div class="mk-head-end">
+      <button type="button" class="mk-back icon-btn" data-tab="discover" aria-label="Back" title="Back"><svg class="icon"><use href="#i-chev-l"/></svg></button>
+      <button type="button" class="mk-mine" id="mk-mine" data-tab="installed"></button>
       <div class="mk-search">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" id="mk-search" placeholder="Search" aria-label="Search the marketplace" autocomplete="off" spellcheck="false">
@@ -77,6 +79,7 @@
 
     <div class="mk-scroll" id="mk-scroll">
       <section id="mk-discover" role="tabpanel" aria-labelledby="mk-tab-discover">
+        <div class="mk-title" id="mk-title"><h2>Marketplace</h2></div>
         <div class="mk-rails" id="mk-rails" role="group" aria-label="Shortcuts"></div>
         <div class="mk-bar">
           <button type="button" class="mk-arrow" id="mk-prev" aria-label="Scroll left" tabindex="-1" hidden><svg class="icon"><use href="#i-chev-l"/></svg></button>
@@ -92,6 +95,7 @@
       </section>
 
       <section id="mk-installed" role="tabpanel" aria-labelledby="mk-tab-installed" hidden>
+        <div class="mk-title"><h2>Installed</h2></div>
         <div class="mk-chips mk-chips-in" id="mk-in-chips" role="group" aria-label="Show"></div>
         <div class="mk-block" id="in-connectors"></div>
         <div class="mk-block" id="in-plugins"></div>
