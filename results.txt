@@ -1,0 +1,77 @@
+ok   phone-dark chat: five stops
+ok   phone-light chat: five stops
+ok   computer-dark chat: five stops
+ok   computer-light chat: five stops
+ok   phone-dark chat: Extra High keeps its own look
+ok   phone-light chat: Extra High keeps its own look
+ok   computer-light chat: Extra High keeps its own look
+ok   computer-dark chat: Extra High keeps its own look
+ok   phone-dark chat: the last stop is Ultra Brain
+ok   phone-dark chat: nothing in the panel is cut off
+ok   phone-dark chat: the message box glows
+ok   phone-dark chat: its name is red
+ok   phone-dark chat: the panel fits
+ok   computer-dark chat: the last stop is Ultra Brain
+ok   phone-light chat: the last stop is Ultra Brain
+ok   computer-light chat: the last stop is Ultra Brain
+ok   computer-dark chat: nothing in the panel is cut off
+ok   phone-light chat: nothing in the panel is cut off
+ok   computer-light chat: nothing in the panel is cut off
+ok   computer-dark chat: the message box glows
+ok   phone-light chat: the message box glows
+ok   computer-light chat: the message box glows
+ok   computer-dark chat: its name is red
+ok   phone-light chat: its name is red
+ok   computer-light chat: its name is red
+ok   computer-dark chat: the panel fits
+ok   phone-light chat: the panel fits
+ok   computer-light chat: the panel fits
+ok   phone-dark chat: a message sends ultra
+ok   phone-light chat: a message sends ultra
+ok   computer-light chat: a message sends ultra
+ok   computer-dark chat: a message sends ultra
+ok   phone-dark chat: still Ultra Brain after a reload
+ok   phone-light chat: still Ultra Brain after a reload
+ok   computer-dark chat: still Ultra Brain after a reload
+ok   computer-light chat: still Ultra Brain after a reload
+ok   phone-dark bot: five stops
+ok   computer-dark bot: five stops
+ok   computer-light bot: five stops
+ok   phone-light bot: five stops
+ok   phone-dark bot: Extra High keeps its own look
+ok   computer-dark bot: Extra High keeps its own look
+ok   computer-light bot: Extra High keeps its own look
+ok   phone-light bot: Extra High keeps its own look
+ok   phone-dark bot: the last stop is Ultra Brain
+ok   phone-dark bot: nothing in the panel is cut off
+ok   phone-dark bot: the message box glows
+ok   phone-dark bot: its name is red
+ok   phone-dark bot: the panel fits
+ok   computer-dark bot: the last stop is Ultra Brain
+ok   computer-dark bot: nothing in the panel is cut off
+ok   computer-dark bot: the message box glows
+ok   computer-dark bot: its name is red
+ok   computer-dark bot: the panel fits
+ok   computer-light bot: the last stop is Ultra Brain
+ok   computer-light bot: nothing in the panel is cut off
+ok   computer-light bot: the message box glows
+ok   computer-light bot: its name is red
+ok   computer-light bot: the panel fits
+ok   phone-light bot: the last stop is Ultra Brain
+ok   phone-light bot: nothing in the panel is cut off
+ok   phone-light bot: the message box glows
+ok   phone-light bot: its name is red
+ok   phone-light bot: the panel fits
+ok   phone-dark bot: a message sends ultra
+ok   computer-dark bot: a message sends ultra
+ok   computer-light bot: a message sends ultra
+ok   phone-light bot: a message sends ultra
+ok   phone-dark bot: still Ultra Brain after a reload
+ok   phone-dark: no page errors
+ok   computer-dark bot: still Ultra Brain after a reload
+ok   computer-dark: no page errors
+ok   computer-light bot: still Ultra Brain after a reload
+ok   computer-light: no page errors
+ok   phone-light bot: still Ultra Brain after a reload
+ok   phone-light: no page errors
+76 of 76
