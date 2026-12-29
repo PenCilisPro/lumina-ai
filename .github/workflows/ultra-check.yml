@@ -1,0 +1,26 @@
+name: Ultra Brain on the web (temporary)
+on:
+  push:
+    branches: [claude/web-ultra-check]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.49.1
+      - run: |
+          (node server/server.js > /tmp/server.log 2>&1 &)
+          sleep 2
+          node tools/ultra-check.js /tmp/shots
+      - run: |
+          cd /tmp/shots
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b out
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Ultra Brain pictures"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:refs/heads/screenshots/claude/web-ultra-${{ github.run_number }}
