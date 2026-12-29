@@ -27,10 +27,10 @@ async function one(browser, size, theme) {
   });
   await ctx.addInitScript((t) => { if (!localStorage.getItem("lumina.settings.v1")) localStorage.setItem("lumina.settings.v1", JSON.stringify({ appearance: { theme: t }, bot: { checkIn: "off" } })); }, theme === "light" ? "light" : "lumina-dark");
   const p = await ctx.newPage();
-  p.on("pageerror", (e) => errors.push(String(e)));
+  p.on("pageerror", (e) => errors.push(String(e.stack || e)));
   const ready = async (view) => {
     await p.waitForFunction(() => window.LM && LM.app && LM.bot && LM.chat, null, { timeout: 20000 });
-    await p.evaluate((v) => LM.app.switchView(v), view);
+    await p.evaluate((v) => { LM.account.canSpace = () => true; LM.app.switchView(v); }, view);
     await sleep(700);
   };
   for (const [view, mount, input, button] of [["chat", "#model-dd", "#composer-input", "#composer-send"], ["bot", "#bot-effort", "#bot-input", "#bot-send"]]) {
@@ -47,6 +47,10 @@ async function one(browser, size, theme) {
       await p.screenshot({ path: path.join(OUT, view + "-" + tag + "-extra.png") });
       await p.mouse.click(tr.x + tr.w - 14, tr.y); await sleep(1300);
       check(w + "the last stop is Ultra Brain", (await lv()) === "Ultra Brain", await lv());
+      const cut = await p.$eval(mount + " .mp-views", (x) => { const m = x.querySelector(".mp-main"); return [x.clientHeight, m.offsetHeight]; });
+      check(w + "nothing in the panel is cut off", cut[0] >= cut[1], cut);
+      const glow = await p.$eval(mount, (x) => { const c = x.closest(".composer"); return getComputedStyle(c).boxShadow; });
+      check(w + "the message box glows", /26px/.test(glow), glow);
       const c = await p.$eval(mount + " .mp-level", (x) => getComputedStyle(x).color);
       check(w + "its name is red", c === (theme === "light" ? "rgb(209, 26, 42)" : "rgb(255, 90, 95)"), c);
       const box = await p.$eval(mount + " .mp-panel", (x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight, document.documentElement.scrollWidth]; });
