@@ -32,7 +32,7 @@ enum HearTest {
             _ = f
             _ = f
         }
-        print("HEAR DONE")
+        print("NEWER \(NewerSpeech.shared.kind?.rawValue ?? "-") \(NewerSpeech.shared.state)"); print("HEAR DONE")
         exit(0)
     }
 
