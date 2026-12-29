@@ -62,7 +62,7 @@ final class Check: XCTestCase {
         app.coordinate(withNormalizedOffset: from).press(forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: to))
     }
     func write(_ name: String, _ text: String) { try? text.write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8) }
-    var slider: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Effort'")).firstMatch }
+    var slider: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Effort'")).allElementsBoundByIndex.max { $0.frame.width < $1.frame.width } ?? app.otherElements["Effort"] }
 
     /// The message box, the model list and the + menu, in the chat.
     func testBox() {
@@ -86,7 +86,7 @@ final class Check: XCTestCase {
         // Emptying the box lets it close again.
         field.tap(); rest(1.5)
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)); rest(0.5)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.25)).tap(); rest(1.5); shot("box-3-rest")
+        drag(CGVector(dx: 0.5, dy: 0.3), CGVector(dx: 0.5, dy: 0.9)); rest(2); shot("box-3-rest")
         check("the box is one line again", abs(plus.frame.minY - low.minY) < 4, "\(plus.frame) \(low)")
         done("box")
     }
@@ -112,8 +112,8 @@ final class Check: XCTestCase {
         app.buttons["Shuffle"].firstMatch.tap(); rest(1); shot("plugins-2-shuffled")
         app.buttons["Pause"].firstMatch.tap(); rest(1)
         check("the chips pause", app.buttons["Play"].exists)
-        app.buttons["Connected"].firstMatch.tap(); rest(1.5); shot("plugins-3-connected")
-        app.buttons["All"].firstMatch.tap(); rest(1)
+        press(b("Connected")); rest(1.5); shot("plugins-3-connected")
+        press(b("All")); rest(1)
         app.swipeUp(); rest(1); shot("plugins-4-scrolled")
         let find = app.textFields.firstMatch
         find.tap(); rest(1.5); app.typeText("notion"); rest(1.5); shot("plugins-5-search")
