@@ -117,8 +117,7 @@ final class Check: XCTestCase {
         press(b("Connected")); rest(1.5); shot("plugins-3-connected")
         press(b("All")); rest(1)
         app.swipeUp(); rest(1); shot("plugins-4-scrolled")
-        let find = app.textFields.firstMatch
-        find.tap(); rest(1.5); app.typeText("notion"); rest(1.5); shot("plugins-5-search")
+        press(search); rest(1.5); app.typeText("notion"); rest(1.5); shot("plugins-5-search")
         check("search finds Notion", has("Notion"))
         app.buttons["Close"].firstMatch.tap(); rest(2)
         check("the page closes", !app.buttons["Shuffle"].exists)
@@ -127,6 +126,9 @@ final class Check: XCTestCase {
         check("Photos opens the panel", library.waitForExistence(timeout: 20)); see(); shot("menu-3-photos")
         done("menu")
     }
+
+    /// The Plugins page's search box; the chat behind it has text fields too.
+    var search: XCUIElement { app.textFields.matching(NSPredicate(format: "placeholderValue CONTAINS 'plugins' OR label CONTAINS 'plugins'")).firstMatch }
 
     /// The Plugins page's rows under a finger.
     func testRows() {
@@ -138,7 +140,7 @@ final class Check: XCTestCase {
         var all: [(String, CGRect)] = []
         for e in app.buttons.allElementsBoundByIndex {
             let f = e.frame
-            if abs(f.height - 44) < 3, f.midY > title, f.midY < title + 180 { all.append((e.label, f)) }
+            if abs(f.height - 44) < 3, f.midY > title, f.midY < title + 180, f.maxX > 0, f.minX < w, e.isHittable { all.append((e.label, f)) }
         }
         var ys: [CGFloat] = []
         for (_, f) in all where !ys.contains(where: { abs($0 - f.midY) < 6 }) { ys.append(f.midY) }
@@ -166,7 +168,7 @@ final class Check: XCTestCase {
         check("a drag moves its row with the finger", went < -w * 0.15 && went > -w * 0.35, "\(went) of \(-w * 0.25)")
         check("the other rows stay", abs(at(two) - x2) < 2, at(two) - x2)
         check("the page doesn't move", abs(b("Connected").frame.minY - tabs) < 2)
-        check("a drag opens nothing", (app.textFields.firstMatch.value as? String ?? "").contains("Search"), app.textFields.firstMatch.value ?? "")
+        check("a drag opens nothing", app.buttons["Shuffle"].exists)
         let flickFrom = at(two)
         point(0.3, ys[1]).press(forDuration: 0.01, thenDragTo: point(0.7, ys[1]), withVelocity: .fast, thenHoldForDuration: 0)
         rest(3); shot("rows-3-flicked")
