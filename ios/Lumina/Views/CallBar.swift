@@ -118,15 +118,7 @@ struct CallBar: View {
                 .offset(y: -rise + (up || reduceMotion ? 0 : 50))
         }
         // The + menu, over Lumi and what's being said.
-        .overlay(alignment: .bottomLeading) {
-            MenuPerch(gap: 14 + 44 + 10) {
-                if menuOpen {
-                    PlusMenu(attachments: attachments, webSearch: webSearch, deepThink: deepThink, onCall: true,
-                             onPick: pick, onClose: closeMenu)
-                        .transition(.menuGrow(still: reduceMotion))
-                }
-            }
-        }
+        .overlay(alignment: .bottomLeading) { menu }
         .closesMenuOutside(menuOpen, close: closeMenu)
         .padding(.top, rise)
         .padding(.horizontal, 10)
@@ -136,6 +128,16 @@ struct CallBar: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.42).delay(0.12)) { up = true }
         }
         .haptic(.impact(weight: .light), trigger: call.phase) { _, new in new == .listening || new == .ended }
+    }
+
+    private var menu: some View {
+        MenuPerch(gap: 68) {   // the padding, the row of buttons, and some air
+            if menuOpen {
+                PlusMenu(attachments: attachments, webSearch: webSearch, deepThink: deepThink, onCall: true,
+                         onPick: pick, onClose: closeMenu)
+                    .transition(.menuGrow(still: reduceMotion))
+            }
+        }
     }
 
     @ViewBuilder private var controls: some View {

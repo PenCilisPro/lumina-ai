@@ -52,7 +52,22 @@ struct CodeView: View {
         }
     }
 
+    /// In three pieces, so the compiler gets shorter expressions.
     private var terminal: some View {
+        watched
+        .sheet(isPresented: $modelSheet) { CodeModelSheet() }
+        .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
+            VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
+                if let a = code.pendingApproval { approvalCard(a) }
+            }
+        }
+        .task { await connectors.load(auth: auth) }
+        .haptic(.impact(weight: .light), trigger: menuOpen)
+        .onChange(of: focused) { _, on in if on { closeMenu() } }
+        .onAppear { if DemoMode.screen == "code-talk" { startCall() } }
+    }
+
+    private var rows: some View {
         VStack(spacing: 0) {
             output
                 .tapClosesAttachPanel()
@@ -74,6 +89,10 @@ struct CodeView: View {
             }
             statusBar
         }
+    }
+
+    private var watched: some View {
+        rows
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Self.corner, bottomTrailingRadius: Self.corner, style: .continuous))
         // The terminal reaches up behind the top bar, which is its title
@@ -91,15 +110,6 @@ struct CodeView: View {
         .padding(.horizontal, 4)
         .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $modelSheet) { CodeModelSheet() }
-        .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
-            VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
-                if let a = code.pendingApproval { approvalCard(a) }
-            }
-        }
-        .task { await connectors.load(auth: auth) }
-        .haptic(.impact(weight: .light), trigger: menuOpen)
-        .onChange(of: focused) { _, on in if on { closeMenu() } }
         // What Lumina Code answered to something you said: read it out.
         .onChange(of: code.generating) { _, on in
             guard !on, let call, let last = code.current.messages.last, last.role == .assistant else { return }
@@ -117,7 +127,6 @@ struct CodeView: View {
         }
         .onChange(of: router.tab) { _, tab in if tab != .code { endCall(); closeMenu() } }
         .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
-        .onAppear { if DemoMode.screen == "code-talk" { startCall() } }
     }
 
     // MARK: - Talking
