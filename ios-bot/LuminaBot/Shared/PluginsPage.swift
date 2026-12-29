@@ -356,8 +356,9 @@ private struct PluginRow: View {
             } label: {
                 HStack(spacing: 5) {
                     Icon("checkmark", size: 16)
-                    Text(title).font(.system(size: 15, weight: .medium))
+                    Text(title).font(.system(size: 15, weight: .medium)).lineLimit(1)
                 }
+                .fixedSize()
                 .foregroundStyle(Theme.accent)
                 .frame(height: 34)
                 .contentShape(Rectangle())
