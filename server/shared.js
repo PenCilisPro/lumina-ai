@@ -1141,6 +1141,7 @@ const readingMs = function (tokens) { return tokens > LONG ? Math.min(100000, Ma
 async function thatHold(list, tokens) {
   if (!tokens) return { list: list, most: 0 };
   const W = require("./windows"), holds = await Promise.all(list.map(W.of));
+  if (!holds.some(Boolean)) return { list: list, most: 0 };   /* none was there when last measured: ask anyway */
   return { list: list.filter(function (m, i) { return tokens <= holds[i] * 1.05; }), most: Math.max.apply(null, holds) };
 }
 function chatTooLong(label, tokens, most) {
