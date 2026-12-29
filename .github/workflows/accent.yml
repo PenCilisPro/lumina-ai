@@ -1,7 +1,7 @@
 name: Accent test
 on:
   push:
-    paths: [main.swift, .github/workflows/accent.yml]
+    paths: ["newer/**", .github/workflows/accent.yml]
 permissions:
   contents: write
 jobs:
@@ -9,15 +9,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [macos-26, macos-26-intel]
+        m: [macos-26]
     runs-on: ${{ matrix.m }}
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: |
           sw_vers; sysctl -n machdep.cpu.brand_string; mkdir -p out
-          swiftc -O -parse-as-library main.swift -o t 2> b.log || swiftc -O main.swift -o t 2>> b.log || { grep error: b.log | sort -u | head -40; exit 1; }
-          perl -e 'alarm 1800; exec @ARGV' ./t "$PWD/wav" > out/newer.txt 2>&1 || true
+          swiftc -O newer/*.swift -o t 2> b.log || { grep error: b.log | sort -u | head -40; cp b.log out/; exit 1; }
+          perl -e 'alarm 1200; exec @ARGV' ./t "$PWD/wav" > out/newer.txt 2>&1 || true
           head -c 3000 out/newer.txt; tail -5 out/newer.txt
       - name: Keep
         if: always()
