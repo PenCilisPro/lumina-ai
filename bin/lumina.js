@@ -542,32 +542,36 @@ Spinner.prototype.stop = function () {
 
 /* ---------- welcome screen ---------- */
 
-/* The Lumina logo, the same crescent as assets/lumina-logo.svg (a circle
-   with a bigger one cut out of its top right), sampled onto a 12x12 grid
-   and drawn two pixels per character cell. Same gradient as the SVG. */
+/* Lumi, the mascot the CLI and the desktop Code view have always shown.
+   Same drawing as LUMI_MAP in js/code.js: keep the two in sync. */
 const LUMI = [
-  "..#.........",
-  ".##.........",
-  ".##.........",
-  "####........",
-  "####........",
-  "#####.......",
-  "#######.....",
-  ".##########.",
-  ".##########.",
-  "..########..",
-  "....####....",
-  "............"
-
+  "...............",
+  "....###.....*..",
+  "...###.....***.",
+  "..####......*..",
+  ".######........",
+  ".######........",
+  "#######........",
+  "########.......",
+  "##o##o#####....",
+  ".#o##o#######..",
+  ".############..",
+  "..##########...",
+  "...########....",
+  "....######.....",
+  "....#....#.....",
+  "..............."
 ];
-const LOGO_FROM = [0x5b, 0x8c, 0xff], LOGO_TO = [0x8b, 0x5c, 0xf6];
 
 /* two pixels per character cell with half blocks, 24-bit colour */
 function lumiLines() {
   const W = LUMI[0].length, H = LUMI.length;
   const color = function (x, y) {
-    if (LUMI[y][x] !== "#") return null;
-    return mix(LOGO_FROM, LOGO_TO, (x + y) / (W + H));
+    const ch = LUMI[y][x];
+    if (ch === "*") return [255, 255, 255];
+    if (ch === "o") return [20, 20, 28];
+    if (ch !== "#") return null;
+    return mix(BLUE, PURPLE, (x + y) / (W + H));
   };
   const out = [];
   for (let y = 0; y < H; y += 2) {
@@ -581,6 +585,7 @@ function lumiLines() {
     }
     out.push(line);
   }
+  while (out.length && !out[out.length - 1].replace(ANSI, "").trim()) out.pop();
   return out;
 }
 
@@ -631,7 +636,7 @@ function banner(info, fresh) {
   const logo = lumiLines();
   const rows = [];
   const top = Math.max(0, Math.floor((logo.length - 3) / 2));   /* name, model, folder beside the middle of the moon */
-  logo.forEach(function (l, i) { rows.push(fit(" " + l + "   " + fit(side[i - top] || "", Math.max(0, W - 16)), W)); });
+  logo.forEach(function (l, i) { rows.push(fit(" " + l + "   " + fit(side[i - top] || "", Math.max(0, W - 19)), W)); });
   rows.push("");
   if (fresh) {
     const seen = settings().seenVersion;
