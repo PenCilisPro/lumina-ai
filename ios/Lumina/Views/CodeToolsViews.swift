@@ -295,6 +295,8 @@ struct CodeModelSheet: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
 
+    private var context: ContextEstimate { code.estimate(CodeModel.key(settings.codeModel).id) }
+
     var body: some View {
         NavigationStack {
             List {
@@ -309,11 +311,11 @@ struct CodeModelSheet: View {
                     Text("Thinking")
                 }
                 .themedRows()
-                if let pct = code.contextPercent {
+                if !context.isEmpty {
                     Section {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: "≈" + (pct > 0 && pct < 1 ? "<1%" : "\(Int(pct.rounded()))%") + " " + String(localized: "of the context window"))
-                            ProgressView(value: min(1, pct / 100)).tint(Theme.accent)
+                            Text(verbatim: "≈" + context.percentText + " " + String(localized: "of the context window"))
+                            ProgressView(value: context.fraction).tint(Theme.accent)
                         }
                     } header: {
                         Text("Context window")
