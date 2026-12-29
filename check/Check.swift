@@ -211,6 +211,7 @@ final class Check: XCTestCase {
         check("the gear is there", gear.exists && gear.isHittable)
         // Swiping the sidebar away from on top of a chat: does that chat open?
         drag(CGVector(dx: 0.6, dy: 0.45), CGVector(dx: 0.02, dy: 0.45)); rest(2); shot("side-1b-swiped-away")
+        check("swiping the sidebar away opens no chat", app.buttons.matching(NSPredicate(format: "label CONTAINS 'Debounce'")).allElementsBoundByIndex.contains { $0.isHittable && $0.frame.minX > 0 } || has("Debounce a search input"))
         drag(CGVector(dx: 0.2, dy: 0.4), CGVector(dx: 0.9, dy: 0.4)); rest(1.5)
         gear.tap(); rest(2); shot("side-2-settings")
         write("settings-tree", app.debugDescription)
