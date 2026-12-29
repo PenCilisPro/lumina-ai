@@ -1,4 +1,10 @@
 [
+["grokbotwiki.com","Grok Bot Wiki","Grok Bot search and free submissions, with optional paid upgrade links. Not affiliated with xAI.","https://www.grokbotwiki.com/api/mcp"],
+["invitt.net","Invitt: Invitations, RSVPs, Planning","Plan an event in chat: venue ideas, RSVP deadline and past events, then email invites and RSVPs.","https://agent.invitt.net/mcp"],
+["agenthelpnetwork.com","Agent Help Network","Web step blocked? Host's declared agent policy, official path and status, plus one next action.","https://agenthelpnetwork.com/mcp"],
+["routemarket.io","RouteMarket","Trip notebook: save a plan as places on a map, decide definitely/maybe/no, set a start, go.","https://routemarket.io/route-builder-api/mcp"],
+["flatheadtrades.com","Flathead Trades","Builders, tradespeople and home services in Montana's Flathead Valley, with phones and websites.","https://flatheadtrades.com/api/mcp"],
+["twelvebit.app","twelvebit Analytics","Web and revenue analytics: traffic, goals, funnels, journeys and revenue by source. OAuth sign-in.","https://twelvebit.app/api/mcp"],
 ["mynexusapi.com","Ecuafact · Facturación electrónica SRI","Emite y consulta comprobantes electrónicos del SRI (Ecuador) en tu cuenta de Ecuafact. OAuth 2.1.","https://mcp.mynexusapi.com/mcp"],
 ["calipermoney.com","Caliper money calculators","Net worth percentile by age (Federal Reserve data) and retirement savings calculators. Free.","https://www.calipermoney.com/mcp"],
 ["state.1court.ai","1Court Directory","US county court directory: clerk, courthouse address, e-filing, filing fees, and case lookup.","https://state.1court.ai/api/mcp"],
@@ -1130,7 +1136,6 @@
 ["usdf.fi","Foundry: prepaid AI compute in USDF","Prepaid AI compute in USDF: models, quotes and chat with a receipt; pay per call (x402) or by key","https://api.usdf.fi/mcp"],
 ["hidemail.app","HideMail","Private email aliases that forward to your inbox: create, find, edit and turn aliases off or on.","https://hidemail.app/mcp"],
 ["flora.ai","FLORA","Generate and edit images, video, audio, text and 3D on FLORA's AI creative canvas.","https://agents.flora.ai/mcp"],
-["circleback.ai","Circleback","Search and use your Circleback meeting notes, transcripts, and action items in AI tools","https://circleback.ai/api/mcp"],
 ["signupbouncer.com","SignupBouncer","An API that checks new signups for disposable emails and repeat accounts.","https://signupbouncer.com/mcp"],
 ["sinatra.dev","Sinatra","Hosted coding agent: start, follow up on and stop tasks that can open GitHub pull requests.","https://api.sinatra.dev/v1/mcp"],
 ["decadata.io","DecaData Odyssey Lite","US point-of-sale sales for ~380 consumer companies: free search and samples, YoY growth for $0.01","https://api.decadata.io/mcp"],
@@ -1889,11 +1894,5 @@
 ["blinkinbox.club","BlinkInbox","Disposable email inboxes for AI agents: create an address, wait for mail, read OTP codes and links.","https://api.blinkinbox.club/api/mcp"],
 ["splice.film.fun","Splice docs","Public, read-only: search Splice docs and list models, live prices and templates. No sign-in.","https://splice.film.fun/api/mcp/docs"],
 ["splice.film.fun","Splice","Generate and edit AI images, video, voice and music, and render motion graphics with Splice.","https://splice.film.fun/api/mcp"],
-["mcp.torbrooknews.com","Agent Hub","48 pay-per-call tools: search, scraping, PDF, OCR, LLM, crypto, DeFi, SEC. x402 USDC.","https://mcp.torbrooknews.com/mcp"],
-["api.isitdownapi.com","Is It Down API (60SecMonitor)","Is this vendor down? Pay-per-call status for 1,400+ SaaS/cloud vendors, up to 25 per call (x402).","https://api.isitdownapi.com/mcp"],
-["api.pulsewatch.us","PulseWatch Vendor Status","Is this vendor down? Pay-per-call status for 1,700+ SaaS/cloud vendors from PulseWatch (x402 USDC).","https://api.pulsewatch.us/mcp"],
-["buildwithgage.com","Gage","Price a building in light-gauge steel framing and start it with the nearest Gage fabricator.","https://buildwithgage.com/mcp"],
-["slsbmb.com","SLSBMB AI","Self-serve AI outbound: prices vs agencies, budget capacity, three playbooks, free contact search","https://slsbmb.com/mcp"],
-["auroraconcierge.com.br","Aurora Concierge","Home care in Osasco and São Paulo, Brazil: book the free nursing assessment or request a proposal.","https://plataforma.auroraconcierge.com.br/api/mcp"],
-["thebrettgroup.com","TBG — The Brett Group","Licensed contractor matching, permit rules and investor loans for Annapolis, Maryland","https://thebrettgroup.com/mcp"]
+["mcp.torbrooknews.com","Agent Hub","48 pay-per-call tools: search, scraping, PDF, OCR, LLM, crypto, DeFi, SEC. x402 USDC.","https://mcp.torbrooknews.com/mcp"]
 ]

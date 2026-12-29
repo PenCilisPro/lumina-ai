@@ -1,4 +1,9 @@
 [
+["ticketwhistle.com","TicketWhistle: LaLiga ticket sale dates","When tickets for the 20 LaLiga clubs go on sale, read from official club sites, with source links.","https://ticketwhistle.com/mcp"],
+["creatordeskai.com","Creator Desk Machine Products","Pay-per-call x402 agent tools: extract, inspect, DNS, links, preflight, commerce.","https://api.creatordeskai.com/mcp"],
+["loopholetape.com","Replay for pump.fun bots","Estimate what past pump.fun picks made on the curve and PumpSwap after fees; backtest one for free.","https://replay.loopholetape.com/mcp"],
+["upcoach.com","upcoach","Build coaching and training programs and pull live progress reports in upcoach.","https://v3.upcoach.com/s/mcp/admin"],
+["emailtimer.app","EmailTimer.app","Create live email countdown timers, polls and personalised images that work in any email platform.","https://api.emailtimer.app/mcp"],
 ["pentestllm.ai","PentestLLM","Uncensored and security-tuned models for authorized testing as tools on one prepaid key.","https://api.pentestllm.ai/mcp"],
 ["tolinku.com","Tolinku (every tool)","Every Tolinku deep linking tool at once (about 95; more than some AI tools handle well)","https://app.tolinku.com/mcp/all"],
 ["tolinku.com","Tolinku settings","Tolinku link domains, webhooks, Appspace settings and referral programmes","https://app.tolinku.com/mcp/settings"],
@@ -236,7 +241,6 @@
 ["shredkey.com","Shredkey","Request and share secrets (API keys, passwords) via end-to-end encrypted, self-destructing links.","https://shredkey.com/mcp"],
 ["homebuyernerd.com","Home Buyer Nerd: UK stamp duty and mortgages","UK tax year rules, dated and sourced, because rates change every April. Stamp duty, mortgages.","https://mcp.homebuyernerd.com/mcp"],
 ["takehomenerd.com","Take Home Nerd: UK take-home pay","UK tax year rules, dated and sourced, because rates change every April. Take-home pay.","https://mcp.takehomenerd.com/mcp"],
-["runwayml.com","Runway","Generate and edit video, images, audio and 3D in your agent. Sign in with your Runway account.","https://mcp.runwayml.com/mcp"],
 ["lab.guyue-edu.xyz","ResolveGuard Polymarket & UMA Dispute Shield","Read-only Polymarket trap scanner, UMA 2h liveness alerts, slash leaderboard & Kalshi rule diff.","https://lab.guyue-edu.xyz/mcp"],
 ["promptscout.app","PromptScout Website Audit","Free website audit for AI search: checks up to 5 public pages and lists fixes. No account needed.","https://check.promptscout.app/mcp?source=mcp-registry"],
 ["jar.tools","jar.tools","Decompile Java .class and .jar files to source. Free, no sign-in.","https://jar.tools/mcp"],
@@ -618,7 +622,6 @@
 ["geomaster.uk","GeoMaster Atlas","Sourced geology of oil and gas basins, fields and formations. Free, no sign-in, CC BY 4.0.","https://geomaster.uk/atlas/mcp"],
 ["bowser.live","Bowser","Lets your AI assistant use websites for you. It asks before it acts and never sees your password.","https://app.bowser.live/mcp"],
 ["spritefy.com","Spritefy","Generate sprites, animations, tilesets, 3D models, VFX and game audio, and export them.","https://mcp.spritefy.com/mcp"],
-["spline.design","Spline","Build and edit Spline 3D scenes from any AI tool: create files, generate 3D models and images.","https://mcp.spline.design/mcp"],
 ["deedz.fr","Deedz","French companies by name, SIREN or SIRET, with VAT number; monthly business barometer. No key.","https://www.deedz.fr/mcp"],
 ["vidaio.io","VIDAIO","Upscale and compress video from any AI agent. Price shown before you run; failed jobs are free.","https://mcp.vidaio.io/mcp"],
 ["forlab.io","ForLab Geo API","Countries, admin units, Turkey's official mahalle list, boundaries, timezones, postal codes, phones","https://api.forlab.io/geo/mcp"],
@@ -848,7 +851,6 @@
 ["incorp.com","InCorp Services, Inc.","US business formation facts, state fees with citations, registered agent coverage, InCorp pricing.","https://www.incorp.com/mcp"],
 ["godelterminal.com","Godel","Live quotes, price history, news and alerts, and control of your Godel Terminal.","https://api.godelterminal.com/mcp"],
 ["quarterslot.dev","Quarterslot","Agent tools paid per call in USDC (x402): webhook inbox, DOCX/PPTX/PDF, AI visibility check.","https://quarterslot.dev/mcp"],
-["kapwing.com","Kapwing","Create, edit, caption, translate and dub videos in Kapwing, and run Kai, its AI video agent.","https://www.kapwing.com/mcp"],
 ["netgain.realty","Net Gain Realty","Chicago home sale math, market statistics and a broker price opinion request. Licensed, flat fee.","https://netgain.realty/api/mcp"],
 ["lyra-ui.com","Lyra UI","Search Lyra UI web components in 81 languages and read exact component APIs and docs.","https://www.lyra-ui.com/mcp"],
 ["dealsagent.net","DEALS AGENT","Source-linked US, Canada and Mexico deals, observed prices, freshness evidence and citations.","https://dealsagent.net/mcp"],
@@ -1892,8 +1894,5 @@
 ["granite.co","Granite","Search, read, file and organize the documents in your Granite vault.","https://api.granite.co/mcp"],
 ["itemtopiapro.com","Itemtopia Pro","Track what you own: items, where they are, and their photos, receipts, warranties and notes.","https://mcp.itemtopiapro.com/mcp"],
 ["itemtopia.com","Itemtopia","Your home inventory: what you own, where it is, receipts, warranties, notes and recalls.","https://mcp.itemtopia.com/mcp"],
-["chippynear.me","Fish and Chips by chippynear.me","Find chip shops near you, with opening hours, prices and reviews from chippynear.me.","https://chippynear.me/fish-and-chips"],
-["blitzreels.com","BlitzReels Video Editor","Create, edit, reframe, caption, organize, generate, and export short-form videos with BlitzReels.","https://blitzreels.com/api/mcp"],
-["dugun.com","Düğün.com","Wedding venues, vendors and planning articles in Türkiye, and quote requests to businesses.","https://mcp.dugun.com/mcp"],
-["veyrapix.com","VeyraPix","Create, edit, cut out and upscale product photos; camera angles, layers, 3D, Shopify publishing.","https://app.veyrapix.com/api/mcp"]
+["chippynear.me","Fish and Chips by chippynear.me","Find chip shops near you, with opening hours, prices and reviews from chippynear.me.","https://chippynear.me/fish-and-chips"]
 ]

@@ -51,6 +51,7 @@
 
   const CATS = [
     { id: "dev", label: "Developer tools" },
+    { id: "learn", label: "Studying" },
     { id: "productivity", label: "Files & notes" },
     { id: "pm", label: "Project management" },
     { id: "comms", label: "Communication" },
@@ -81,7 +82,7 @@
       { key: "google", kind: "google", cat: "productivity", label: "Google Workspace", desc: "Gmail, Drive and Calendar",
         app: !state.google }
     ].concat((state.catalog || []).map(function (c) {
-      return { key: c.id, kind: "mcp", url: c.url, cat: c.cat || "dev", label: c.label, desc: c.desc, color: c.color, app: !!c.app, open: !!c.open };
+      return { key: c.id, kind: "mcp", url: c.url, cat: c.cat || "dev", label: c.label, desc: c.desc, color: c.color, app: c.google ? !state.google : !!c.app, open: !!c.open, readOnly: !!c.google };
     }));
     items.forEach(function (it) { it.connected = !!connectedFor(it.kind, it.url); });
     return items;
@@ -94,7 +95,7 @@
 
   function redirect() { return state.redirect_uri || (location.origin + "/api/connectors/callback"); }
   function siteOrigin() { try { return new URL(redirect()).origin; } catch (e) { return location.origin; } }
-  const SECRET_LINE = "Copy the client ID and generate a client secret, then paste both below.";
+  const SECRET_LINE = "Copy the client ID and generate a client secret, then paste them here.";
 
   function guideFor(key) {
     const it = itemByKey(key) || { label: key === "custom" ? "this service" : key };
@@ -127,6 +128,22 @@
           SECRET_LINE
         ],
         note: "While the consent screen is in Testing, Google ends the sign-in after 7 days and you reconnect. Publishing the app removes that."
+      },
+      classroom: {
+        title: "Create a Google OAuth client for Classroom",
+        site: "Google Cloud", show: true,
+        intro: "Google needs an OAuth client from your own Google Cloud project. It's free. Lumina can only read: it can't hand in, post or change anything.",
+        link: "https://console.cloud.google.com/apis/library/classroom.googleapis.com",
+        linkText: "Open Google Cloud",
+        short: "Turn on the Google Classroom API there, then follow the steps below to make an OAuth client and paste its ID and secret here.",
+        steps: [
+          "Sign in to Google Cloud with your own Google account, since many schools don't let school accounts make projects. Create or pick a project, then turn on the Google Classroom API.",
+          "Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.",
+          "Create credentials → OAuth client ID → Web application, and add the redirect URL below as an Authorized redirect URI.",
+          SECRET_LINE,
+          "Press Connect, sign in with the account you use in Classroom and tick every box."
+        ],
+        note: "If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again."
       },
       slack: {
         title: "Create a Slack app",
@@ -240,14 +257,14 @@
       const short = g.short || "Create the app there and add the redirect URL (under Steps), then paste its client ID and secret here.";
       return '<div class="set-group cn-form cn-setup"><div class="setting-row column">' +
         '<div class="cn-head">' + icon(it.kind, it) + '<div class="info"><h3>Finish connecting ' + esc(g.name) + "</h3><p>" +
-        (g.link ? esc(g.name) + " opened in a new tab. " : "") + esc(short) + "</p></div></div>" +
+        (g.link ? esc(g.site || g.name) + " opened in a new tab. " : "") + esc(short) + "</p></div></div>" +
         '<input type="text" data-f="client_id" autocomplete="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID">' +
         '<input type="password" data-f="client_secret" autocomplete="off" spellcheck="false" placeholder="Client secret" aria-label="Client secret">' +
         '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="app:' + esc(key) + '">Connect</button>' +
-        ((setupLink || g.link) ? '<a class="btn" href="' + esc(setupLink || g.link) + '" target="_blank" rel="noopener">Reopen ' + esc(g.name) + "</a>" : "") +
+        ((setupLink || g.link) ? '<a class="btn" href="' + esc(setupLink || g.link) + '" target="_blank" rel="noopener">Reopen ' + esc(g.site || g.name) + "</a>" : "") +
         (g.token ? '<button type="button" class="btn" data-open="github-token">Use a token instead</button>' : "") +
         '<button type="button" class="btn btn-ghost" data-open="">Cancel</button></div>' +
-        '<details class="cn-adv"><summary>Steps, redirect URL and other ways</summary>' +
+        '<details class="cn-adv"' + (g.show ? " open" : "") + '><summary>Steps, redirect URL and other ways</summary>' +
         '<ol class="cn-steps">' + g.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
         '<div class="cn-copy"><span>Redirect URL</span><code>' + esc(redirect()) + '</code><button type="button" class="btn" data-copy>Copy</button></div>' +
         (g.note ? '<p class="cn-warn">' + esc(g.note) + "</p>" : "") +
@@ -264,14 +281,14 @@
       const cat = (state.catalog || []).find(function (x) { return x.url === c.url; });
       const tr = function (s) { return LM.i18n && LM.i18n.t ? LM.i18n.t(s) : s; };
       const sub = [c.kind === "github" && c.account ? "@" + c.account : c.account,
-        tr(c.kind !== "mcp" ? "read-only" : c.allow_actions ? "actions allowed" : "actions off")].filter(Boolean).join(" · ");
+        tr(c.kind !== "mcp" || (cat && cat.google) ? "read-only" : c.allow_actions ? "actions allowed" : "actions off")].filter(Boolean).join(" · ");
       let host = "";
       if (c.kind === "mcp" && !cat) { try { host = new URL(c.url).hostname; } catch (e) { /* old row */ } }
       return '<div class="setting-row cn-row">' + icon(c.kind, cat || (c.kind === "mcp" ? null : c)) +
         '<div class="info"><h3 data-no-i18n>' + esc(c.label) + '</h3><p>' + esc(sub) + "</p>" +
         (host ? '<p class="cn-host"><span data-no-i18n>' + esc(host) + '</span> · <span>Not checked by Lumina</span></p>' : "") + "</div>" +
         '<div class="setting-control cn-ctl">' +
-        (c.kind === "mcp" ? '<label class="cn-allow" title="Let Lumina use tools that change things"><input type="checkbox" data-actions="' + esc(c.id) + '"' + (c.allow_actions ? " checked" : "") + '> <span>Allow actions</span></label>' : "") +
+        (c.kind === "mcp" && !(cat && cat.google) ? '<label class="cn-allow" title="Let Lumina use tools that change things"><input type="checkbox" data-actions="' + esc(c.id) + '"' + (c.allow_actions ? " checked" : "") + '> <span>Allow actions</span></label>' : "") +
         '<button type="button" class="btn" data-remove="' + esc(c.id) + '">Disconnect</button></div></div>';
     }).join("") + "</div>";
   }
