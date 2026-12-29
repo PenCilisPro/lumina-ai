@@ -1,0 +1,24 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd
+
+2026-12-29 07:37:09.744264+0000 Check-Runner[35028:92151] [Default] Running tests...
+2026-12-29 07:37:10.153507+0000 Check-Runner[35028:95257] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-29 07:37:10.197728+0000 Check-Runner[35028:95257] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-29 07:38:19.083521+0000 Check-Runner[35028:92151] [Default] Failed to initialize for UI testing: Error Domain=XCTDaemonErrorDomain Code=18 "Timed out waiting for AX loaded notification" UserInfo={NSLocalizedDescription=Timed out waiting for AX loaded notification}
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.29_07-36-13-+0000.xcresult
+
+2026-12-29 07:40:58.328 xcodebuild[34026:89354] [MT] IDETestOperationsObserverDebug: 277.318 elapsed -- Testing started completed.
+2026-12-29 07:40:58.329 xcodebuild[34026:89354] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 07:40:58.329 xcodebuild[34026:89354] [MT] IDETestOperationsObserverDebug: 277.318 sec, +277.318 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/lumina-ai/lumina-ai/check/dd/Logs/Test/Test-Check-2026.12.29_07-36-13-+0000.xcresult
+
+Testing failed:
+	Check-Runner (35028) encountered an error (The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification))
+
+** TEST EXECUTE FAILED **
+
+Testing started
