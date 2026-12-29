@@ -228,6 +228,7 @@
       if (order[i] === effort()) return;
       opts.onEffort(order[i]);
       render();
+      fitHeight(); /* a longer description can take a second line */
     }
 
     /* ---- slider: drag, tap, keys ---- */
