@@ -177,7 +177,10 @@ enum SpeechLanguages {
     /// which keeps the English words as they were said.
     static func pick(_ heard: [(locale: String, text: String, confidence: Float?)],
                      preferred: String) -> (locale: String, text: String)? {
-        let options = heard.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        var options = heard.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if options.contains(where: { $0.locale.hasPrefix("en") && $0.text.split(separator: " ").count >= 4 }) {
+            options.removeAll { garbled($0.text, locale: $0.locale, confidence: $0.confidence) }
+        }
         guard let first = options.first else { return nil }
         guard options.count > 1 else { return (first.locale, first.text) }
         let latinCodes = options.map(\.locale).filter { script(forLanguage: $0) == .latin }.map { String($0.prefix(2)) }
@@ -209,6 +212,14 @@ enum SpeechLanguages {
     static func isEnglish(_ text: String, locale: String, confidence: Float, among locales: [String]) -> Bool {
         locale.hasPrefix("en") && confidence >= 0.35 && text.filter(\.isLetter).count >= 14
             && locales.allSatisfy { $0 == locale || script(forLanguage: $0) != .latin }
+    }
+
+    /// What another language's recognizer makes of English with a strong
+    /// accent: its own letters with bits of English in between ("กระดาษเอส
+    /// Haywood PDF"), and never sure of it, or never done. Real Thai with
+    /// English words in it is 0.4 or more (measured Dec 29 2026).
+    static func garbled(_ text: String, locale: String, confidence: Float?) -> Bool {
+        script(forLanguage: locale) != .latin && (confidence ?? 0) < 0.4 && share(text, in: .latin) > 0
     }
 
     // MARK: - Reading a reply aloud
@@ -582,7 +593,7 @@ final class SpeechEars {
     /// new words, or when it's all done.
     func start(onChange: @escaping @MainActor () -> Void) {
         self.onChange = onChange
-        Self.unsure = []
+        Self.doubt = nil
         begin(0, from: 0)
         watch = Task { [weak self] in
             while !Task.isCancelled {
@@ -739,7 +750,7 @@ final class SpeechEars {
             SpeechLanguages.lastSpoken = best.locale
         }
         if let i = lookAgain { hearAgain(i); return }
-        Self.unsure = Array(picked.map { ears[$0].others }?.prefix(3) ?? [])
+        if let i = picked { Self.doubt = Doubt(ears[i].text, sure: ears[i].confidence, others: ears[i].others, in: ears[i].locale, among: ears.map(\.locale)) }
         allDone = true
     }
 
@@ -771,19 +782,43 @@ final class SpeechEars {
         giveUp(after: 1800)
     }
 
-    /// What the last turn may have been instead, when it wasn't clear.
-    private(set) static var unsure: [String] = []
+    /// What was heard last when some of the words are probably wrong, for the
+    /// AI to work out what was meant.
+    @MainActor
+    struct Doubt {
+        let text: String
+        /// What else it may have been.
+        let others: [String]
+        /// English from someone who also speaks Thai.
+        let thaiAccent: Bool
+
+        init?(_ text: String, sure: Float?, others: [String], in locale: String, among locales: [String]) {
+            guard !text.isEmpty, (sure ?? 0) < SpeechEars.clear else { return nil }
+            self.text = text
+            self.others = Array(others.filter { $0 != text }.prefix(3))
+            thaiAccent = locale.hasPrefix("en") && locales.contains { $0.hasPrefix("th") }
+        }
+
+        var note: String {
+            " This message was spoken, and the phone wasn't sure of the words: some were probably misheard as words that sound alike."
+                + (thaiAccent ? " They may speak English with a Thai accent, where r and l, th and d or t, v and w, sh and ch sound the same and the last sounds of a word are often dropped, so \"pie\" can be \"price\" and \"lice\" can be \"rice\"." : "")
+                + (others.isEmpty ? "" : " It could also have been: " + others.map { "\"\($0)\"" }.joined(separator: " or ") + ".")
+                + " Work out what they most likely said from this and the conversation, and answer that, without mentioning it. If you really can't tell, ask one short question about the part you missed."
+        }
+    }
+    private(set) static var doubt: Doubt?
 
     /// The next message was typed, not heard: there's nothing unsure about it.
-    static func typed() { unsure = [] }
+    static func typed() { doubt = nil }
 
-    /// For the AI on a call, when the words weren't clear: what they may have
-    /// been, so it answers what you meant. Nothing when they were.
-    static var note: String {
-        guard !unsure.isEmpty else { return "" }
-        return " The phone wasn't sure of the words this time: some were probably misheard as words that sound alike. It could also have been: "
-            + unsure.map { "\"\($0)\"" }.joined(separator: " or ")
-            + ". Work out what they most likely said from all of these and the conversation, and answer that, without mentioning it. If you really can't tell, ask one short question about the part you missed."
+    /// For the AI on a call. Nothing when the words were clear.
+    static var note: String { doubt?.note ?? "" }
+
+    /// For the AI about a message from the message box: only when what the
+    /// mic wrote is still in it as it was.
+    static func note(in message: String) -> String {
+        guard let doubt, message.contains(doubt.text) else { return "" }
+        return doubt.note
     }
 
     /// A recognizer that never says it's done doesn't hold up the answer.
