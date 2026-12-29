@@ -128,16 +128,16 @@ const LUMINA_CONFIG = {
      what NVIDIA's endpoint really takes (server/windows.js) and those
      numbers are used instead; these are for before the first answer.    */
   contextWindows: {
-    "lumina-comet": 262144,
-    "lumina-aurora": 262144,
-    "lumina-eclipse": 262144,
-    "lumina-flash": 262144,
-    "lumina-aurora-2": 262144,
-    "lumina-eclipse-3": 262144,
-    "lumina-code": 262144,
-    "lumina-code-fast": 262144,
-    "lumina-guard": 262144,
-    default: 262144
+    "lumina-comet": 1048576,
+    "lumina-aurora": 1048576,
+    "lumina-eclipse": 1048576,
+    "lumina-flash": 1048576,
+    "lumina-aurora-2": 1048576,
+    "lumina-eclipse-3": 1048576,
+    "lumina-code": 1048576,
+    "lumina-code-fast": 1048576,
+    "lumina-guard": 1048576,
+    default: 1048576
   },
 
   version: "3.65"   /* shown as "Beta 3.6": small update +.05, big update next .0 */

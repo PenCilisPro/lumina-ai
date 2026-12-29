@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const zlib = require("node:zlib");
 const { Readable } = require("node:stream");
 const { load, serve, json } = require("./helpers");
-const { tokensOf } = require("../js/context.js");
+const lettersOf = function (s) { return Math.round(s.length / 4.6); };       /* what the made-up words really take */
 
 const env = load();
 const h = { state: env.mock };
@@ -22,7 +22,7 @@ beforeEach(function () { store = memory(); W._use(store); h.state.nvidiaCalls.le
 /* NVIDIA with `real` tokens of room per model */
 function service(real, says) {
   h.state.nvidia = function (p) {
-    const n = p.messages.reduce(function (a, m) { return a + tokensOf(m.content); }, 0);
+    const n = p.messages.reduce(function (a, m) { return a + lettersOf(m.content); }, 0);
     if (says !== false && n + (p.max_tokens || 0) > real[p.model]) return refuse(real[p.model]);
     if (n > real[p.model]) return J(500, { error: { message: "out of memory" } });
     if (!p.stream) return J(200, { choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: n } });
@@ -35,13 +35,14 @@ async function measure(n) { let t = Date.now(); for (let i = 0; i < n; i++) awai
 test("reads the limit out of NVIDIA's refusals", function () {
   assert.equal(W.limitIn("This model's maximum context length is 262144 tokens. However"), 262144);
   assert.equal(W.limitIn("max_tokens=9999999 cannot be greater than max_model_len=131072"), 131072);
+  assert.equal(W.limitIn("Validation: Max tokens must not exceed 1048576, got 9999999"), 1048576);
   assert.equal(W.limitIn("Too many requests"), 0);
   assert.ok(W.tooLong("Input is too long for this model"));
   assert.ok(!W.tooLong("Tools are not supported"));
 });
 
 test("the made-up text is about as long as asked", function () {
-  const n = tokensOf(W.longText(200000));
+  const n = lettersOf(W.longText(200000));
   assert.ok(n > 190000 && n < 215000, String(n));
 });
 
@@ -61,6 +62,19 @@ test("measures each model once, and the apps are told", async function () {
   assert.ok(s.models[SUPER].per.thai > 0);
   const u = await shared.usageReport("Bearer tok-pro");
   assert.equal(u.body.windows["lumina-comet"], 1048576);
+});
+
+test("a model the free service doesn't offer: the apps show what its backup holds, and it isn't asked", async function (t) {
+  service({ [SUPER]: 1048576, [LIGHT]: 1048576, [ULTRA]: 1048576 });
+  const there = h.state.nvidia;
+  h.state.nvidia = function (p) { return p.model === ULTRA ? J(404, { status: 404, title: "Not Found", detail: "Function 'x': Not found for account 'y'" }) : there(p); };
+  await measure(10);
+  assert.equal(await W.of(ULTRA), 0);
+  assert.equal((await W.all())["lumina-aurora"], 1048576);
+  h.state.nvidiaCalls.length = 0;
+  const r = await ask(t, { model: "lumina-aurora", messages: long(300000), web_search: false }, "tok-pro");
+  assert.equal(r.status, 200);
+  assert.ok(h.state.nvidiaCalls.length && h.state.nvidiaCalls.every(function (p) { return p.model !== ULTRA; }));
 });
 
 test("a model that breaks on long texts without saying so gets the size that worked", async function () {
