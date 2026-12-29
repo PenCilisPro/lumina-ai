@@ -285,6 +285,7 @@ struct RootView: View {
                             .background { AmbientBackground() }
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { toolbar(t) }
+                            .toolbarColorScheme(t == .code ? .dark : nil, for: .navigationBar)
                     }
                     .frame(width: w)
                     .allowsHitTesting(t == router.tab)
@@ -341,23 +342,36 @@ struct RootView: View {
     // MARK: navigation bar
 
     /// ☰ · "Trip to Japan · 23% ⌄" · ✎ — on iOS 26 the buttons sit in
-    /// the system's glass, like Mail or Notes.
+    /// the system's glass, like Mail or Notes. Lumina Code's is its
+    /// terminal's title row, with the VM's screen beside ✎.
     @ToolbarContentBuilder private func toolbar(_ t: AppTab) -> some ToolbarContent {
+        // The terminal is dark in every theme, and it reaches up behind this bar.
+        let ink = t == .code ? Color(hex: 0xe8e8ec) : Theme.text
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
                 Icon("line.3.horizontal", size: 22)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(ink)
             }
             .accessibilityLabel("Open menu")
         }
         ToolbarItem(placement: .principal) {
-            spaceMenu(t)
+            if t == .code { CodeTitle() } else { spaceMenu(t) }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if t == .code && code.usesVM {
+                Button { code.command("/screen", settings: settings, auth: auth) } label: {
+                    Icon("display", size: 21)
+                        .foregroundStyle(code.showScreen ? Theme.accent : ink)
+                }
+                .accessibilityLabel("Show Lumina's screen")
+            }
             Button(action: newItem) {
                 Icon("square.and.pencil", size: 21)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(ink)
+                    .opacity(t == .code && code.generating ? 0.4 : 1)
             }
+            // A new session would cut off the reply being written.
+            .disabled(t == .code && code.generating)
             .accessibilityLabel(LocalizedStringKey(t == .code ? "New session" : "New chat"))
         }
     }
@@ -421,16 +435,14 @@ struct RootView: View {
         }
     }
 
-    private func showsUsage(_ t: AppTab) -> Bool { t == .chat || t == .code }
+    private func showsUsage(_ t: AppTab) -> Bool { t == .chat }
 
     private func title(_ t: AppTab) -> String {
         switch t {
         case .chat:
             if let c = store.conversation(router.chatID), !c.messages.isEmpty { return c.displayTitle }
             return String(localized: "New chat")
-        case .code:
-            return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
-        case .creations, .tasks:
+        case .code, .creations, .tasks:
             return t.name
         }
     }
