@@ -297,6 +297,8 @@ LM.i18n.register("th", {
  "Balanced speed and reasoning": "สมดุลระหว่างความเร็วและการใช้เหตุผล",
  "Deep reasoning for complex tasks": "ใช้เหตุผลเชิงลึกสำหรับงานซับซ้อน",
  "Maximum reasoning effort": "ใช้เหตุผลเต็มที่",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "มีพื้นที่คิดมากขึ้นมาก และแก้โจทย์สองรอบ ช้ากว่า",
  "Fast everyday conversations": "คุยเรื่องทั่วไปได้รวดเร็ว",
  "Balanced intelligence, speed, and reasoning": "สมดุลทั้งความฉลาด ความเร็ว และการใช้เหตุผล",
  "Thinks before it answers": "คิดก่อนตอบ",

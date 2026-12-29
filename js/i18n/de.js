@@ -291,6 +291,8 @@ LM.i18n.register("de", {
  "Balanced speed and reasoning": "Ausgewogen zwischen Tempo und Nachdenken",
  "Deep reasoning for complex tasks": "Gründliches Nachdenken für komplexe Aufgaben",
  "Maximum reasoning effort": "Maximaler Denkaufwand",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Viel mehr Raum zum Nachdenken, löst alles zweimal. Langsamer",
  "Fast everyday conversations": "Schnelle Alltagsgespräche",
  "Balanced intelligence, speed, and reasoning": "Ausgewogen zwischen Intelligenz, Tempo und Nachdenken",
  "Thinks before it answers": "Denkt nach, bevor es antwortet",

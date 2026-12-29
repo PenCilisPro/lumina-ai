@@ -299,6 +299,8 @@ LM.i18n.register("zh-CN", {
  "Balanced speed and reasoning": "速度与推理兼顾",
  "Deep reasoning for complex tasks": "针对复杂任务的深度推理",
  "Maximum reasoning effort": "最大推理强度",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "思考空间大得多，并且会解两遍。更慢",
  "Fast everyday conversations": "快速的日常对话",
  "Balanced intelligence, speed, and reasoning": "智能、速度与推理兼顾",
  "Thinks before it answers": "先思考，再回答",

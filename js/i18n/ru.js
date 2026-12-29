@@ -299,6 +299,8 @@ LM.i18n.register("ru", {
  "Balanced speed and reasoning": "Баланс скорости и рассуждений",
  "Deep reasoning for complex tasks": "Глубокие рассуждения для сложных задач",
  "Maximum reasoning effort": "Максимальная глубина рассуждений",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Намного больше места для размышлений, решает дважды. Медленнее",
  "Fast everyday conversations": "Быстрые повседневные разговоры",
  "Balanced intelligence, speed, and reasoning": "Баланс интеллекта, скорости и рассуждений",
  "Thinks before it answers": "Думает, прежде чем ответить",
