@@ -1,0 +1,7 @@
+ok    a call's menu has Camera
+ok    a call's menu has Photos
+ok    a call's menu has Files
+ok    a call's menu has Plugins
+ok    and the slider
+ok    Photos opens on a call
+ok    the call goes on

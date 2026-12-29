@@ -1,0 +1,756 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination id=84580152-07FE-46A4-9F6A-F9B165C1FE69 -derivedDataPath dd
+
+2026-12-29 09:21:18.744689+0000 Check-Runner[32027:85869] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-29 09:21:35.757.
+Test Suite 'Check.xctest' started at 2026-12-29 09:21:35.759.
+Test Suite 'Check' started at 2026-12-29 09:21:35.760.
+Test Case '-[Check.Check testBot]' started.
+    t =     0.01s Start Test at 2026-12-29 09:21:35.767
+    t =     0.61s Set Up
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:224: -[Check.Check testBot] : Test skipped
+    t =     0.64s Tear Down
+Test Case '-[Check.Check testBot]' skipped (1.928 seconds).
+Test Case '-[Check.Check testBox]' started.
+    t =     0.00s Start Test at 2026-12-29 09:21:37.694
+    t =     0.02s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.61s         Setting up automation session
+    t =     4.14s         Wait for com.example.lumina to idle
+    t =    18.09s Find the Button (First Match)
+    t =    18.95s Get all elements bound by index for: Descendants matching type TextView
+    t =    19.85s Get all elements bound by index for: Descendants matching type TextField
+    t =    20.51s Find the TextField (Element at index 0)
+    t =    21.23s Find the TextField (Element at index 1)
+    t =    21.89s Tap "Ask anything" TextField
+    t =    21.89s     Wait for com.example.lumina to idle
+    t =    21.90s     Find the "Ask anything" TextField
+    t =    22.63s     Check for interrupting elements affecting "Ask anything" TextField
+    t =    23.34s     Synthesize event
+    t =    23.82s     Wait for com.example.lumina to idle
+    t =    32.79s Get number of matches for: Descendants matching type Keyboard
+CHECK ok    the keyboard is up
+    t =    33.78s Get all elements bound by index for: Elements matching predicate 'label == "Model"'
+    t =    35.24s Find the Button (Element at index 0)
+    t =    36.73s Checking existence of `"Model" Button`
+    t =    38.20s Find the "Model" Button
+CHECK ok    the model's name shows in the open box
+    t =    39.47s Type 'hello there' into Application 'com.example.lumina'
+    t =    39.47s     Wait for com.example.lumina to idle
+    t =    39.48s     Find the Application 'com.example.lumina'
+    t =    40.44s     Check for interrupting elements affecting "Lumina" Application
+    t =    41.44s     Synthesize event
+    t =    41.45s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =    42.72s     Wait for com.example.lumina to idle
+    t =    46.91s Get all elements bound by index for: Descendants matching type TextView
+    t =    47.88s Get all elements bound by index for: Descendants matching type TextField
+    t =    49.23s Find the TextField (Element at index 0)
+    t =    50.43s Find the TextField (Element at index 1)
+    t =    51.80s Find the "hello there" TextField
+    t =    52.92s Get all elements bound by index for: Descendants matching type TextView
+    t =    54.88s Get all elements bound by index for: Descendants matching type TextField
+    t =    56.35s Find the TextField (Element at index 0)
+    t =    57.62s Find the TextField (Element at index 1)
+    t =    58.81s Find the "hello there" TextField
+CHECK ok    what's typed is in the box
+    t =    59.98s Tap "Model" Button
+    t =    59.98s     Wait for com.example.lumina to idle
+    t =    59.99s     Find the "Model" Button
+    t =    61.25s     Check for interrupting elements affecting "Model" Button
+    t =    62.46s     Synthesize event
+    t =    62.80s     Wait for com.example.lumina to idle
+    t =    67.83s Requesting snapshot of accessibility hierarchy for app with pid 32814
+    t =    74.07s Requesting snapshot of accessibility hierarchy for app with pid 32814
+    t =    75.53s Get all elements bound by index for: Elements matching predicate 'label == "More models"'
+    t =    76.64s Find the Button (Element at index 0)
+    t =    77.61s Checking existence of `"More models" Button`
+CHECK ok    the model list opens
+    t =    78.57s Get all elements bound by index for: Elements matching predicate 'label == "More models"'
+    t =    79.35s Find the Button (Element at index 0)
+    t =    81.15s Tap "More models" Button
+    t =    81.15s     Wait for com.example.lumina to idle
+    t =    81.16s     Find the "More models" Button
+    t =    82.18s     Check for interrupting elements affecting "More models" Button
+    t =    82.91s     Synthesize event
+    t =    83.37s     Wait for com.example.lumina to idle
+    t =    85.82s Get all elements bound by index for: Elements matching predicate 'label == "Back"'
+    t =    91.35s Find the Button (Element at index 0)
+    t =    92.15s Tap "Back" Button
+    t =    92.16s     Wait for com.example.lumina to idle
+    t =    92.17s     Find the "Back" Button
+    t =    93.08s     Check for interrupting elements affecting "Back" Button
+    t =    94.37s     Synthesize event
+    t =    95.09s     Wait for com.example.lumina to idle
+    t =    97.24s Tap Button (First Match)
+    t =    97.24s     Wait for com.example.lumina to idle
+    t =    97.25s     Find the Button (First Match)
+    t =    97.56s     Check for interrupting elements affecting "Effort, Medium" Button
+    t =    98.10s     Synthesize event
+    t =    98.49s     Wait for com.example.lumina to idle
+    t =   100.92s Tap Button (First Match)
+    t =   100.92s     Wait for com.example.lumina to idle
+    t =   100.93s     Find the Button (First Match)
+    t =   101.43s     Check for interrupting elements affecting "Ultra Brain, Much more room to think, and solves it twice. Slower" Button
+    t =   101.88s     Synthesize event
+    t =   102.27s     Wait for com.example.lumina to idle
+    t =   106.73s Tap Application 'com.example.lumina'[0.90, 0.20]
+    t =   106.73s     Wait for com.example.lumina to idle
+    t =   106.81s     Find the Application 'com.example.lumina'
+    t =   107.38s     Check for interrupting elements affecting "Lumina" Application
+    t =   109.13s     Synthesize event
+    t =   109.14s         Find the Application 'com.example.lumina'
+    t =   110.91s         Find the Application 'com.example.lumina'
+    t =   111.60s         Find the Application 'com.example.lumina'
+    t =   113.83s     Wait for com.example.lumina to idle
+    t =   118.23s Get all elements bound by index for: Elements matching predicate 'label == "More models"'
+    t =   119.94s Checking existence of `"More models" Button`
+CHECK ok    a tap outside closes it
+    t =   122.25s Get all elements bound by index for: Descendants matching type TextView
+    t =   124.07s Get all elements bound by index for: Descendants matching type TextField
+    t =   125.73s Find the TextField (Element at index 0)
+    t =   127.34s Find the TextField (Element at index 1)
+    t =   128.91s Find the "hello there" TextField
+    t =   130.32s Get all elements bound by index for: Descendants matching type TextView
+    t =   130.90s Get all elements bound by index for: Descendants matching type TextField
+    t =   132.53s Find the TextField (Element at index 0)
+    t =   133.88s Find the TextField (Element at index 1)
+    t =   134.92s Find the "hello there" TextField
+CHECK ok    the words are still there
+    t =   136.52s Get all elements bound by index for: Descendants matching type TextView
+    t =   137.97s Get all elements bound by index for: Descendants matching type TextField
+    t =   138.67s Find the TextField (Element at index 0)
+    t =   140.17s Find the TextField (Element at index 1)
+    t =   140.96s Tap "hello there" TextField
+    t =   140.96s     Wait for com.example.lumina to idle
+    t =   141.00s     Find the "hello there" TextField
+    t =   142.41s     Check for interrupting elements affecting "hello there" TextField
+    t =   143.90s     Synthesize event
+    t =   144.25s     Wait for com.example.lumina to idle
+    t =   148.78s Type '' into Application 'com.example.lumina'
+    t =   148.79s     Wait for com.example.lumina to idle
+    t =   148.81s     Find the Application 'com.example.lumina'
+    t =   150.22s     Check for interrupting elements affecting "Lumina" Application
+    t =   151.98s     Synthesize event
+    t =   151.99s         Get number of matches for: Elements containing elements matching predicate 'hasKeyboardFocus == 1'
+    t =   154.18s     Wait for com.example.lumina to idle
+    t =   157.76s Press Application 'com.example.lumina'[0.50, 0.30] for 0.1 seconds, then drag to Application 'com.example.lumina'[0.50, 0.90] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =   157.77s     Wait for com.example.lumina to idle
+    t =   157.79s     Find the Application 'com.example.lumina'
+    t =   159.00s     Check for interrupting elements affecting "Lumina" Application
+    t =   160.84s     Synthesize event
+    t =   160.85s         Find the Application 'com.example.lumina'
+    t =   162.57s         Find the Application 'com.example.lumina'
+    t =   164.55s         Find the Application 'com.example.lumina'
+    t =   166.37s         Find the Application 'com.example.lumina'
+    t =   168.18s         Find the Application 'com.example.lumina'
+    t =   171.13s     Wait for com.example.lumina to idle
+    t =   178.08s Find the Button (First Match)
+    t =   178.63s Find the Button (First Match)
+CHECK ok    the box is one line again
+    t =   179.90s Tear Down
+Test Case '-[Check.Check testBox]' passed (187.306 seconds).
+Test Case '-[Check.Check testCall]' started.
+    t =     0.00s Start Test at 2026-12-29 09:24:45.002
+    t =     0.04s Set Up
+    t =     0.05s Open com.example.lumina
+    t =     0.05s     Launch com.example.lumina
+    t =     0.05s         Terminate com.example.lumina:32814
+    t =     2.46s         Setting up automation session
+    t =     6.42s         Wait for com.example.lumina to idle
+    t =    26.80s Tap Button (First Match)
+    t =    26.80s     Wait for com.example.lumina to idle
+    t =    26.84s     Find the Button (First Match)
+    t =    27.74s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    28.68s     Synthesize event
+    t =    29.10s     Wait for com.example.lumina to idle
+    t =    36.36s Get all elements bound by index for: Elements matching predicate 'label == "Camera"'
+    t =    37.42s Find the Button (Element at index 0)
+    t =    38.31s Checking existence of `"Camera" Button`
+CHECK ok    a call's menu has Camera
+    t =    39.80s Get all elements bound by index for: Elements matching predicate 'label == "Photos"'
+    t =    41.07s Find the Button (Element at index 0)
+    t =    42.30s Checking existence of `"Photos" Button`
+CHECK ok    a call's menu has Photos
+    t =    43.14s Get all elements bound by index for: Elements matching predicate 'label == "Files"'
+    t =    44.09s Find the Button (Element at index 0)
+    t =    45.27s Checking existence of `"Files" Button`
+CHECK ok    a call's menu has Files
+    t =    46.29s Get all elements bound by index for: Elements matching predicate 'label == "Plugins"'
+    t =    47.01s Find the Button (Element at index 0)
+    t =    48.50s Checking existence of `"Plugins" Button`
+CHECK ok    a call's menu has Plugins
+    t =    51.69s Get all elements bound by index for: Elements matching predicate 'label == "Effort"'
+    t =    52.60s Find the Any (Element at index 0)
+    t =    53.68s Find the Any (Element at index 1)
+    t =    54.89s Checking existence of `"Effort" Other`
+CHECK ok    and the slider
+    t =    55.88s Get all elements bound by index for: Elements matching predicate 'label == "Photos"'
+    t =    56.73s Find the Button (Element at index 0)
+    t =    58.31s Tap "Photos" Button
+    t =    58.31s     Wait for com.example.lumina to idle
+    t =    58.41s     Find the "Photos" Button
+    t =    59.38s     Check for interrupting elements affecting "Photos" Button
+    t =    60.52s     Synthesize event
+    t =    61.05s     Wait for com.example.lumina to idle
+    t =    62.50s Waiting 20.0s for "All photos" Button to exist
+    t =    63.65s     Checking `Expect predicate `existsNoRetry == 1` for object "All photos" Button`
+    t =    63.65s         Checking existence of `"All photos" Button`
+CHECK ok    Photos opens on a call
+    t =    66.50s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    68.95s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    71.13s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    74.57s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    76.59s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    78.90s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    80.91s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    83.14s Get all elements bound by index for: Elements matching predicate 'label CONTAINS[c] "Photo" OR label CONTAINS "20"'
+    t =    87.57s Find the Image (Element at index 0)
+    t =    89.94s Find the "PXGGridLayout-Info" Image
+    t =    92.38s Find the Image (Element at index 1)
+    t =    94.55s Find the "PXGGridLayout-Info" Image
+    t =    96.99s Find the Image (Element at index 2)
+    t =   100.46s Find the "PXGGridLayout-Info" Image
+    t =   103.01s Find the Image (Element at index 3)
+    t =   105.23s Find the "PXGGridLayout-Info" Image
+    t =   108.02s Find the Image (Element at index 4)
+    t =   110.20s Find the "PXGGridLayout-Info" Image
+    t =   112.64s Find the Image (Element at index 5)
+    t =   115.45s Find the "PXGGridLayout-Info" Image
+    t =   117.74s Find the Image (Element at index 6)
+    t =   120.27s Find the "PXGGridLayout-Info" Image
+    t =   123.13s Find the Image (Element at index 7)
+    t =   126.02s Find the "PXGGridLayout-Info" Image
+    t =   128.95s Find the Image (Element at index 8)
+    t =   131.37s Find the "PXGGridLayout-Info" Image
+    t =   134.17s Waiting 6.0s for "OK" Button to exist
+    t =   135.23s     Checking `Expect predicate `existsNoRetry == 1` for object "OK" Button`
+    t =   135.24s         Checking existence of `"OK" Button`
+    t =   142.10s Tap "OK" Button[0.50, 0.50]
+    t =   142.11s     Wait for com.example.lumina to idle
+    t =   142.12s     Find the "OK" Button
+    t =   145.89s     Check for interrupting elements affecting "OK" Button
+    t =   147.71s     Synthesize event
+    t =   147.72s         Find the "OK" Button
+    t =   151.72s         Find the "OK" Button
+    t =   156.04s         Find the "OK" Button
+    t =   159.72s     Wait for com.example.lumina to idle
+    t =   167.75s Checking existence of `Button (First Match)`
+CHECK ok    the call goes on
+    t =   168.11s Tear Down
+Test Case '-[Check.Check testCall]' passed (173.710 seconds).
+Test Case '-[Check.Check testMain]' started.
+    t =     0.00s Start Test at 2026-12-29 09:27:38.712
+    t =     0.05s Set Up
+    t =     0.06s Open com.example.lumina
+    t =     0.06s     Launch com.example.lumina
+    t =     0.06s         Terminate com.example.lumina:36947
+    t =     8.07s         Setting up automation session
+    t =    12.31s         Wait for com.example.lumina to idle
+    t =    28.95s Press Application 'com.example.lumina'[0.20, 0.40] for 0.1 seconds, then drag to Application 'com.example.lumina'[0.90, 0.40] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    28.95s     Wait for com.example.lumina to idle
+    t =    28.97s     Find the Application 'com.example.lumina'
+    t =    30.22s     Check for interrupting elements affecting "Lumina" Application
+    t =    31.90s     Synthesize event
+    t =    31.91s         Find the Application 'com.example.lumina'
+    t =    33.37s         Find the Application 'com.example.lumina'
+    t =    34.30s         Find the Application 'com.example.lumina'
+    t =    35.90s         Find the Application 'com.example.lumina'
+    t =    37.46s         Find the Application 'com.example.lumina'
+    t =    39.64s     Wait for com.example.lumina to idle
+    t =    45.57s Get all elements bound by index for: Elements matching predicate 'label == "Settings"'
+    t =    47.40s Find the Button (Element at index 0)
+    t =    49.34s Checking existence of `"Settings" Button`
+    t =    51.01s Find the "Settings" Button
+CHECK ok    the gear is there
+    t =    52.96s Tap "Settings" Button
+    t =    52.96s     Wait for com.example.lumina to idle
+    t =    53.01s     Find the "Settings" Button
+    t =    54.53s     Check for interrupting elements affecting "Settings" Button
+    t =    55.94s     Synthesize event
+    t =    56.29s     Wait for com.example.lumina to idle
+    t =    69.87s Requesting snapshot of accessibility hierarchy for app with pid 40994
+    t =    87.05s Requesting snapshot of accessibility hierarchy for app with pid 40994
+    t =    89.72s Swipe up Application 'com.example.lumina'
+    t =    89.72s     Wait for com.example.lumina to idle
+    t =    89.78s     Find the Application 'com.example.lumina'
+    t =    90.62s     Check for interrupting elements affecting "Lumina" Application
+    t =    92.10s     Synthesize event
+    t =    92.59s     Wait for com.example.lumina to idle
+    t =   101.37s Swipe up Application 'com.example.lumina'
+    t =   101.37s     Wait for com.example.lumina to idle
+    t =   102.25s     Find the Application 'com.example.lumina'
+    t =   103.42s     Check for interrupting elements affecting "Lumina" Application
+    t =   104.22s     Synthesize event
+    t =   104.67s     Wait for com.example.lumina to idle
+    t =   105.46s Swipe up Application 'com.example.lumina'
+    t =   105.46s     Wait for com.example.lumina to idle
+    t =   105.48s     Find the Application 'com.example.lumina'
+    t =   106.25s     Check for interrupting elements affecting "Lumina" Application
+    t =   108.30s     Synthesize event
+    t =   108.80s     Wait for com.example.lumina to idle
+    t =   112.29s Open com.example.lumina
+    t =   112.29s     Launch com.example.lumina
+    t =   112.29s         Terminate com.example.lumina:40994
+    t =   114.81s         Setting up automation session
+    t =   118.15s         Wait for com.example.lumina to idle
+    t =   133.08s Get all elements bound by index for: Elements matching predicate 'label == "Add photos and files"'
+    t =   134.29s Find the Button (Element at index 0)
+    t =   135.50s Find the Button (Element at index 1)
+    t =   136.35s Tap "Add photos and files" Button
+    t =   136.35s     Wait for com.example.lumina to idle
+    t =   136.37s     Find the "Add photos and files" Button
+    t =   137.22s     Check for interrupting elements affecting "Add photos and files" Button
+    t =   137.82s     Synthesize event
+    t =   138.18s     Wait for com.example.lumina to idle
+    t =   143.35s Get all elements bound by index for: Elements matching predicate 'label == "Plugins"'
+    t =   144.88s Find the Button (Element at index 0)
+    t =   146.16s Checking existence of `"Plugins" Button`
+    t =   147.32s Get all elements bound by index for: Elements matching predicate 'label == "Files"'
+    t =   148.42s Find the Button (Element at index 0)
+    t =   149.65s Checking existence of `"Files" Button`
+CHECK ok    Lumina Code has the same menu
+    t =   150.88s Get all elements bound by index for: Elements matching predicate 'label == "Skills"'
+    t =   152.17s Find the Button (Element at index 0)
+    t =   153.43s Tap "Skills" Button
+    t =   153.43s     Wait for com.example.lumina to idle
+    t =   153.45s     Find the "Skills" Button
+    t =   154.58s     Check for interrupting elements affecting "Skills" Button
+    t =   155.66s     Synthesize event
+    t =   156.03s     Wait for com.example.lumina to idle
+    t =   160.03s Open com.example.lumina
+    t =   160.04s     Launch com.example.lumina
+    t =   160.04s         Terminate com.example.lumina:43460
+    t =   163.51s         Setting up automation session
+    t =   167.87s         Wait for com.example.lumina to idle
+    t =   183.55s Get all elements bound by index for: Elements matching predicate 'label == "Show Lumina's screen"'
+    t =   184.88s Find the Button (Element at index 0)
+    t =   185.97s Get all elements bound by index for: Elements matching predicate 'label == "New session"'
+    t =   186.64s Find the Button (Element at index 0)
+    t =   187.54s Find the Button (Element at index 1)
+    t =   188.44s Checking existence of `"Show Lumina's screen" Button`
+    t =   189.27s Checking existence of `"New session" Button`
+    t =   190.13s Find the "Show Lumina's screen" Button
+    t =   190.92s Find the "New session" Button
+    t =   191.79s Find the "Show Lumina's screen" Button
+    t =   192.56s Find the "New session" Button
+    t =   193.27s Find the "Show Lumina's screen" Button
+    t =   194.14s Find the "New session" Button
+CHECK ok    the screen button sits beside the new session one
+    t =   194.91s Get all elements bound by index for: Elements matching predicate 'label == "New session"'
+    t =   195.71s Find the Button (Element at index 0)
+    t =   196.62s Find the Button (Element at index 1)
+CHECK ok    only one new session button
+    t =   197.54s Tap "Show Lumina's screen" Button
+    t =   197.54s     Wait for com.example.lumina to idle
+    t =   197.55s     Find the "Show Lumina's screen" Button
+    t =   198.27s     Check for interrupting elements affecting "Show Lumina's screen" Button
+    t =   198.95s     Synthesize event
+    t =   199.40s     Wait for com.example.lumina to idle
+    t =   206.26s Tear Down
+Test Case '-[Check.Check testMain]' passed (208.173 seconds).
+Test Case '-[Check.Check testMenu]' started.
+    t =     0.00s Start Test at 2026-12-29 09:31:06.887
+    t =     0.03s Set Up
+    t =     0.03s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.04s         Terminate com.example.lumina:45224
+    t =     1.69s         Setting up automation session
+    t =     5.10s         Wait for com.example.lumina to idle
+    t =    20.12s Tap Button (First Match)
+    t =    20.12s     Wait for com.example.lumina to idle
+    t =    20.13s     Find the Button (First Match)
+    t =    21.03s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    21.85s     Synthesize event
+    t =    22.30s     Wait for com.example.lumina to idle
+    t =    28.46s Requesting snapshot of accessibility hierarchy for app with pid 46880
+    t =    43.31s Requesting snapshot of accessibility hierarchy for app with pid 46880
+    t =    45.52s Get all elements bound by index for: Elements matching predicate 'label == "Camera"'
+    t =    46.88s Find the Button (Element at index 0)
+    t =    48.56s Checking existence of `"Camera" Button`
+CHECK ok    the menu has Camera
+    t =    49.66s Get all elements bound by index for: Elements matching predicate 'label == "Photos"'
+    t =    51.10s Find the Button (Element at index 0)
+    t =    52.46s Checking existence of `"Photos" Button`
+CHECK ok    the menu has Photos
+    t =    53.92s Get all elements bound by index for: Elements matching predicate 'label == "Files"'
+    t =    55.56s Find the Button (Element at index 0)
+    t =    56.80s Checking existence of `"Files" Button`
+CHECK ok    the menu has Files
+    t =    57.81s Get all elements bound by index for: Elements matching predicate 'label == "Plugins"'
+    t =    58.91s Find the Button (Element at index 0)
+    t =    60.32s Checking existence of `"Plugins" Button`
+CHECK ok    the menu has Plugins
+    t =    61.44s Get all elements bound by index for: Elements matching predicate 'label == "New Lumina Code session"'
+    t =    62.69s Find the Button (Element at index 0)
+    t =    64.04s Checking existence of `"New Lumina Code session" Button`
+CHECK ok    the menu has New Lumina Code session
+    t =    65.10s Get all elements bound by index for: Elements matching predicate 'label == "Effort"'
+    t =    66.18s Find the Any (Element at index 0)
+    t =    67.58s Find the Any (Element at index 1)
+    t =    68.84s Find the "Effort" Other
+CHECK slider (27.0, 592.6666870117188, 282.0, 44.0)
+    t =    70.12s Find the Application 'com.example.lumina'
+    t =    71.18s Find the Application 'com.example.lumina'
+    t =    71.76s Press Application 'com.example.lumina'[0.12, 0.71] for 0.1 seconds, then drag to Application 'com.example.lumina'[0.75, 0.71] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    71.76s     Wait for com.example.lumina to idle
+    t =    71.77s     Find the Application 'com.example.lumina'
+    t =    72.77s     Check for interrupting elements affecting "Lumina" Application
+    t =    74.02s     Synthesize event
+    t =    74.04s         Find the Application 'com.example.lumina'
+    t =    74.88s         Find the Application 'com.example.lumina'
+    t =    76.15s         Find the Application 'com.example.lumina'
+    t =    76.94s         Find the Application 'com.example.lumina'
+    t =    77.67s         Find the Application 'com.example.lumina'
+    t =    79.39s     Wait for com.example.lumina to idle
+    t =    86.63s Get all elements bound by index for: Elements matching predicate 'label == "Effort"'
+    t =    87.92s Find the Any (Element at index 0)
+    t =    89.23s Find the Any (Element at index 1)
+    t =    90.47s Find the "Effort" Other
+CHECK effort now Ultra Brain. Much more room to think, and solves it twice. Slower
+    t =    91.73s Get all elements bound by index for: Elements matching predicate 'label == "Effort"'
+    t =    92.83s Find the Any (Element at index 0)
+    t =    94.17s Find the Any (Element at index 1)
+    t =    95.60s Find the "Effort" Other
+    t =    97.27s Get all elements bound by index for: Elements matching predicate 'label == "Effort"'
+    t =    98.68s Find the Any (Element at index 0)
+    t =    99.87s Find the Any (Element at index 1)
+    t =   101.02s Find the "Effort" Other
+CHECK ok    the slider is at Ultra Brain
+    t =   101.86s Get all elements bound by index for: Elements matching predicate 'label == "Close sidebar"'
+    t =   103.32s Find the Any (Element at index 0)
+    t =   104.99s Get all elements bound by index for: Elements matching predicate 'label == "New companion"'
+CHECK ok    no side panel came out
+    t =   105.75s Get all elements bound by index for: Elements matching predicate 'label == "Plugins"'
+    t =   106.71s Find the Button (Element at index 0)
+    t =   108.16s Tap "Plugins" Button
+    t =   108.16s     Wait for com.example.lumina to idle
+    t =   108.18s     Find the "Plugins" Button
+    t =   109.37s     Check for interrupting elements affecting "Plugins" Button
+    t =   110.32s     Synthesize event
+    t =   110.75s     Wait for com.example.lumina to idle
+    t =   118.41s Requesting snapshot of accessibility hierarchy for app with pid 46880
+    t =   138.53s Requesting snapshot of accessibility hierarchy for app with pid 46880
+    t =   141.68s Checking existence of `"Shuffle" Button`
+CHECK ok    the Plugins page opens
+    t =   143.72s Tap "Shuffle" Button
+    t =   143.72s     Wait for com.example.lumina to idle
+    t =   144.08s     Find the "Shuffle" Button
+    t =   146.46s     Check for interrupting elements affecting "Shuffle" Button
+    t =   148.65s     Synthesize event
+    t =   149.81s     Wait for com.example.lumina to idle
+    t =   153.89s Tap "Pause" Button
+    t =   153.89s     Wait for com.example.lumina to idle
+    t =   153.91s     Find the "Pause" Button
+    t =   156.00s     Check for interrupting elements affecting "Pause" Button
+    t =   158.15s     Synthesize event
+    t =   159.49s     Wait for com.example.lumina to idle
+    t =   161.59s Checking existence of `"Play" Button`
+CHECK ok    the chips pause
+    t =   164.32s Get all elements bound by index for: Elements matching predicate 'label == "Connected"'
+    t =   166.47s Find the Button (Element at index 0)
+    t =   168.61s Tap "Connected" Button[0.50, 0.50]
+    t =   168.61s     Wait for com.example.lumina to idle
+    t =   168.63s     Find the "Connected" Button
+    t =   170.84s     Check for interrupting elements affecting "Connected" Button
+    t =   172.70s     Synthesize event
+    t =   173.35s         Find the "Connected" Button
+    t =   175.83s         Find the "Connected" Button
+    t =   178.13s         Find the "Connected" Button
+    t =   180.18s     Wait for com.example.lumina to idle
+    t =   184.38s Get all elements bound by index for: Elements matching predicate 'label == "All"'
+    t =   185.94s Find the Button (Element at index 0)
+    t =   187.83s Find the Button (Element at index 1)
+    t =   189.45s Tap "All" Button[0.50, 0.50]
+    t =   189.46s     Wait for com.example.lumina to idle
+    t =   189.47s     Find the "All" Button
+    t =   190.94s     Check for interrupting elements affecting "All" Button
+    t =   192.23s     Synthesize event
+    t =   192.66s         Find the "All" Button
+    t =   194.01s         Find the "All" Button
+    t =   195.41s         Find the "All" Button
+    t =   197.40s     Wait for com.example.lumina to idle
+    t =   199.54s Swipe up Application 'com.example.lumina'
+    t =   199.54s     Wait for com.example.lumina to idle
+    t =   199.56s     Find the Application 'com.example.lumina'
+    t =   201.37s     Check for interrupting elements affecting "Lumina" Application
+    t =   203.13s     Synthesize event
+    t =   203.64s     Wait for com.example.lumina to idle
+    t =   209.16s Tap TextField (First Match)
+    t =   209.16s     Wait for com.example.lumina to idle
+    t =   209.29s     Find the TextField (First Match)
+    t =   209.49s     Check for interrupting elements affecting "Search conversations..." TextField
+    t =   210.79s     Synthesize event
+    t =   211.06s         Scroll element to visible
+    t =   211.24s         Find the "Search conversations..." TextField
+    t =   211.87s         Computed hit point {-1, -1} after scrolling to visible
+    t =   211.89s         Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 46880, elementOrHash.elementID: 4488546816.27
+    t =   212.91s     Retrying `Tap TextField (First Match)` (attempt #2)
+    t =   212.91s         Wait for com.example.lumina to idle
+    t =   213.10s         Find the "Search conversations..." TextField
+    t =   213.29s         Check for interrupting elements affecting "Search conversations..." TextField
+    t =   215.28s         Synthesize event
+    t =   215.45s             Scroll element to visible
+    t =   215.46s             Find the "Search conversations..." TextField
+    t =   215.76s             Computed hit point {-1, -1} after scrolling to visible
+    t =   215.77s             Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 46880, elementOrHash.elementID: 4488546816.27
+    t =   216.78s     Retrying `Tap TextField (First Match)` (attempt #3)
+    t =   216.79s         Wait for com.example.lumina to idle
+    t =   216.98s         Find the "Search conversations..." TextField
+    t =   217.25s         Check for interrupting elements affecting "Search conversations..." TextField
+    t =   218.53s         Synthesize event
+    t =   218.86s             Scroll element to visible
+    t =   218.88s             Find the "Search conversations..." TextField
+    t =   219.40s             Computed hit point {-1, -1} after scrolling to visible
+    t =   219.42s             Failed: Failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 46880, elementOrHash.elementID: 4488546816.27
+    t =   219.44s Requesting snapshot of accessibility hierarchy for app with pid 46880
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:119: error: -[Check.Check testMenu] : Failed to failed to scroll to visible (by AX action) TextField, {{-246.0, 267.0}, {228.0, 22.0}}, error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 46880, elementOrHash.elementID: 4488546816.27. (Underlying Error: Error kAXErrorCannotComplete performing AXAction kAXScrollToVisibleAction on element AX element pid: 46880, elementOrHash.elementID: 4488546816.27)
+    t =   229.26s Tear Down
+Test Case '-[Check.Check testMenu]' failed (232.427 seconds).
+Test Case '-[Check.Check testRows]' started.
+    t =     0.00s Start Test at 2026-12-29 09:34:59.315
+    t =     0.03s Set Up
+    t =     0.04s Open com.example.lumina
+    t =     0.04s     Launch com.example.lumina
+    t =     0.04s         Terminate com.example.lumina:46880
+    t =     2.89s         Setting up automation session
+    t =     6.90s         Wait for com.example.lumina to idle
+    t =    23.92s Tap Button (First Match)
+    t =    23.92s     Wait for com.example.lumina to idle
+    t =    23.93s     Find the Button (First Match)
+    t =    24.89s     Check for interrupting elements affecting "Add photos and files" Button
+    t =    26.80s     Synthesize event
+    t =    27.24s     Wait for com.example.lumina to idle
+    t =    30.60s Get all elements bound by index for: Elements matching predicate 'label == "Plugins"'
+    t =    31.79s Find the Button (Element at index 0)
+    t =    33.20s Tap "Plugins" Button
+    t =    33.20s     Wait for com.example.lumina to idle
+    t =    33.23s     Find the "Plugins" Button
+    t =    34.37s     Check for interrupting elements affecting "Plugins" Button
+    t =    35.38s     Synthesize event
+    t =    35.76s     Wait for com.example.lumina to idle
+    t =    42.11s Tap "Pause" Button
+    t =    42.12s     Wait for com.example.lumina to idle
+    t =    42.14s     Find the "Pause" Button
+    t =    44.22s     Check for interrupting elements affecting "Pause" Button
+    t =    45.80s     Synthesize event
+    t =    46.20s     Wait for com.example.lumina to idle
+    t =    49.45s Find the Application 'com.example.lumina'
+    t =    51.33s Find the Application 'com.example.lumina'
+    t =    52.73s Find the "Shuffle" Button
+    t =    54.43s Get all elements bound by index for: Descendants matching type Button
+    t =    61.39s Find the Button (Element at index 0)
+    t =    62.68s Find the Button (Element at index 1)
+    t =    64.38s Find the Button (Element at index 2)
+    t =    65.69s Find the Button (Element at index 3)
+    t =    67.03s Find the Button (Element at index 4)
+    t =    68.83s Find the Button (Element at index 5)
+    t =    70.48s Find the Button (Element at index 6)
+    t =    72.24s Find the "Scheduled, new results" Button
+    t =    74.78s Find the Button (Element at index 7)
+    t =    76.69s Find the "Library" Button
+    t =    80.41s Find the Button (Element at index 8)
+    t =    81.71s Find the Button (Element at index 9)
+    t =    83.23s Find the Button (Element at index 10)
+    t =    84.69s Find the Button (Element at index 11)
+    t =    86.12s Find the Button (Element at index 12)
+    t =    87.96s Find the Button (Element at index 13)
+    t =    90.04s Find the Button (Element at index 14)
+    t =    91.87s Find the Button (Element at index 15)
+    t =    93.49s Find the Button (Element at index 16)
+    t =    94.86s Find the Button (Element at index 17)
+    t =    96.33s Find the Button (Element at index 18)
+    t =    98.02s Find the Button (Element at index 19)
+    t =    99.57s Find the Button (Element at index 20)
+    t =   100.93s Find the Button (Element at index 21)
+    t =   102.92s Find the Button (Element at index 22)
+    t =   104.80s Find the Button (Element at index 23)
+    t =   106.59s Find the Button (Element at index 24)
+    t =   108.55s Find the Button (Element at index 25)
+    t =   110.19s Find the Button (Element at index 26)
+    t =   112.73s Find the Button (Element at index 27)
+    t =   114.74s Find the Button (Element at index 28)
+    t =   116.31s Find the Button (Element at index 29)
+    t =   117.97s Find the Button (Element at index 30)
+    t =   119.55s Find the Button (Element at index 31)
+    t =   122.27s Find the Button (Element at index 32)
+    t =   124.45s Find the Button (Element at index 33)
+    t =   126.50s Find the Button (Element at index 34)
+    t =   128.19s Find the Button (Element at index 35)
+    t =   130.99s Find the Button (Element at index 36)
+    t =   133.92s Find the Button (Element at index 37)
+    t =   137.81s Find the Button (Element at index 38)
+    t =   140.73s Find the Button (Element at index 39)
+    t =   143.41s Find the Button (Element at index 40)
+    t =   146.04s Find the Button (Element at index 41)
+    t =   148.06s Find the Button (Element at index 42)
+    t =   150.40s Find the Button (Element at index 43)
+    t =   152.48s Find the Button (Element at index 44)
+    t =   156.24s Find the Button (Element at index 45)
+    t =   158.52s Find the Button (Element at index 46)
+    t =   161.78s Find the Button (Element at index 47)
+    t =   164.79s Find the Button (Element at index 48)
+    t =   167.68s Find the Button (Element at index 49)
+    t =   170.46s Find the Button (Element at index 50)
+    t =   174.43s Find the Button (Element at index 51)
+    t =   177.39s Find the Button (Element at index 52)
+    t =   181.40s Find the Button (Element at index 53)
+    t =   184.36s Find the Button (Element at index 54)
+    t =   187.02s Find the Button (Element at index 55)
+    t =   189.55s Find the Button (Element at index 56)
+    t =   192.44s Find the Button (Element at index 57)
+    t =   195.54s Find the Button (Element at index 58)
+    t =   198.53s Find the Button (Element at index 59)
+    t =   202.07s Find the Button (Element at index 60)
+    t =   205.86s Find the Button (Element at index 61)
+    t =   208.65s Find the Button (Element at index 62)
+    t =   211.80s Find the Button (Element at index 63)
+    t =   215.06s Find the Button (Element at index 64)
+    t =   218.16s Find the Button (Element at index 65)
+    t =   220.79s Find the Button (Element at index 66)
+    t =   223.38s Find the Button (Element at index 67)
+    t =   226.01s Find the Button (Element at index 68)
+    t =   228.81s Find the Button (Element at index 69)
+    t =   231.92s Find the Button (Element at index 70)
+    t =   233.62s Find the Button (Element at index 71)
+    t =   236.21s Find the Button (Element at index 72)
+    t =   238.82s Find the Button (Element at index 73)
+    t =   243.20s Find the Button (Element at index 74)
+    t =   246.30s Find the Button (Element at index 75)
+    t =   248.74s Find the Button (Element at index 76)
+    t =   251.75s Find the Button (Element at index 77)
+    t =   255.36s Find the Button (Element at index 78)
+    t =   259.14s Find the Button (Element at index 79)
+    t =   263.40s Find the Button (Element at index 80)
+    t =   267.38s Find the Button (Element at index 81)
+    t =   270.06s Find the Button (Element at index 82)
+    t =   273.15s Find the Button (Element at index 83)
+    t =   276.17s Find the Button (Element at index 84)
+    t =   279.22s Find the Button (Element at index 85)
+    t =   281.97s Find the Button (Element at index 86)
+    t =   285.42s Find the Button (Element at index 87)
+    t =   289.82s Find the Button (Element at index 88)
+    t =   294.09s Find the "Plain" Button
+    t =   298.51s Find the Button (Element at index 89)
+    t =   302.89s Find the "Bitly" Button
+    t =   307.31s Find the Button (Element at index 90)
+    t =   312.34s Find the "Runway" Button
+    t =   316.92s Find the Button (Element at index 91)
+    t =   320.90s Find the "invideo" Button
+    t =   324.92s Find the Button (Element at index 92)
+    t =   329.59s Find the "Presentation Coach" Button
+    t =   333.87s Find the Button (Element at index 93)
+    t =   338.88s Find the "PandaDoc" Button
+    t =   344.07s Find the Button (Element at index 94)
+    t =   347.99s Find the "OpenAlex" Button
+    t =   352.52s Find the Button (Element at index 95)
+    t =   356.93s Find the "Netlify" Button
+    t =   361.26s Find the Button (Element at index 96)
+    t =   365.59s Find the "Vocabulary Builder" Button
+    t =   370.00s Find the Button (Element at index 97)
+    t =   374.38s Find the "PlanetScale" Button
+    t =   379.40s Find the Button (Element at index 98)
+    t =   383.38s Find the "Plain" Button
+    t =   386.83s Find the Button (Element at index 99)
+    t =   391.52s Find the "Bitly" Button
+    t =   395.92s Find the Button (Element at index 100)
+    t =   399.59s Find the "Runway" Button
+    t =   403.45s Find the Button (Element at index 101)
+    t =   407.59s Find the "invideo" Button
+    t =   412.28s Find the Button (Element at index 102)
+    t =   416.85s Find the "Presentation Coach" Button
+    t =   422.49s Find the Button (Element at index 103)
+    t =   426.15s Find the "PandaDoc" Button
+    t =   430.65s Find the Button (Element at index 104)
+    t =   435.78s Find the "OpenAlex" Button
+    t =   440.38s Find the Button (Element at index 105)
+    t =   445.84s Find the "Netlify" Button
+    t =   450.44s Find the Button (Element at index 106)
+    t =   455.55s Find the "Vocabulary Builder" Button
+    t =   460.32s Find the Button (Element at index 107)
+    t =   464.90s Find the "PlanetScale" Button
+    t =   469.40s Find the Button (Element at index 108)
+    t =   473.92s Find the "Sentry" Button
+    t =   479.02s Find the Button (Element at index 109)
+    t =   483.88s Find the "Kapwing" Button
+    t =   489.28s Find the Button (Element at index 110)
+    t =   494.04s Find the "Morgen" Button
+    t =   500.00s Find the Button (Element at index 111)
+    t =   505.88s Find the "LaunchDarkly" Button
+    t =   510.80s Find the Button (Element at index 112)
+    t =   516.04s Find the "Week Planner" Button
+    t =   521.59s Find the Button (Element at index 113)
+    t =   527.27s Find the "Prompt Improver" Button
+    t =   531.74s Find the Button (Element at index 114)
+    t =   537.06s Find the "UX Writer" Button
+    t =   541.35s Find the Button (Element at index 115)
+    t =   546.55s Find the "Canva" Button
+    t =   551.82s Find the Button (Element at index 116)
+    t =   556.94s Find the "DeepWiki" Button
+    t =   563.49s Find the Button (Element at index 117)
+    t =   568.76s Find the "CircleCI" Button
+    t =   574.03s Find the Button (Element at index 118)
+    t =   579.42s Find the "Sentry" Button
+    t =   585.27s Find the Button (Element at index 119)
+    t =   591.77s Find the "Kapwing" Button
+    t =   597.45s Find the Button (Element at index 120)
+    t =   603.48s Find the "Morgen" Button
+    t =   609.25s Find the Button (Element at index 121)
+    t =   614.21s Find the "LaunchDarkly" Button
+    t =   620.13s Find the Button (Element at index 122)
+    t =   625.62s Find the "Week Planner" Button
+    t =   632.00s Find the Button (Element at index 123)
+    t =   637.90s Find the "Prompt Improver" Button
+    t =   644.02s Find the Button (Element at index 124)
+    t =   649.86s Find the "UX Writer" Button
+    t =   655.52s Find the Button (Element at index 125)
+    t =   661.45s Find the "Canva" Button
+    t =   665.66s Find the Button (Element at index 126)
+    t =   671.58s Find the "DeepWiki" Button
+    t =   678.10s Find the Button (Element at index 127)
+    t =   684.62s Find the "CircleCI" Button
+    t =   690.42s Find the Button (Element at index 128)
+    t =   696.58s Find the "Lab Report Coach" Button
+    t =   703.25s Find the Button (Element at index 129)
+    t =   710.92s Find the "Readwise" Button
+    t =   717.42s Find the Button (Element at index 130)
+    t =   723.70s Find the "Typesense Cloud" Button
+    t =   729.43s Find the Button (Element at index 131)
+    t =   735.23s Find the "Security Checker" Button
+    t =   742.52s Find the Button (Element at index 132)
+    t =   749.69s Find the "Fact Checker" Button
+    t =   754.89s Find the Button (Element at index 133)
+    t =   761.49s Find the "Resend" Button
+    t =   767.70s Find the Button (Element at index 134)
+    t =   772.87s Find the "Math Tutor" Button
+    t =   778.78s Find the Button (Element at index 135)
+    t =   784.85s Find the "Higgsfield" Button
+    t =   791.07s Find the Button (Element at index 136)
+    t =   797.36s Find the "Langfuse Docs" Button
+    t =   803.57s Find the Button (Element at index 137)
+    t =   810.85s Find the "Spline" Button
+    t =   817.76s Find the Button (Element at index 138)
+    t =   823.84s Find the "Lab Report Coach" Button
+    t =   830.51s Find the Button (Element at index 139)
+    t =   837.29s Find the "Readwise" Button
+    t =   843.16s Find the Button (Element at index 140)
+    t =   849.52s Find the "Typesense Cloud" Button
+    t =   855.62s Find the Button (Element at index 141)
+    t =   861.39s Find the "Security Checker" Button
+    t =   868.64s Find the Button (Element at index 142)
+    t =   875.39s Find the "Fact Checker" Button
+    t =   881.38s Find the Button (Element at index 143)
+    t =   887.69s Find the "Resend" Button
+    t =   894.21s Find the Button (Element at index 144)
+    t =   900.61s Find the "Math Tutor" Button
+    t =   907.07s Find the Button (Element at index 145)
+    t =   912.74s Find the "Higgsfield" Button
+    t =   918.60s Find the Button (Element at index 146)
+    t =   925.41s Find the "Langfuse Docs" Button
+    t =   933.23s Find the Button (Element at index 147)
+    t =   939.94s Find the "Spline" Button
+CHECK rows at [190.0, 214.0, 234.0, 267.0, 320.0]
+CHECK FAIL  three rows  got: [190.0, 214.0, 234.0, 267.0, 320.0]
+/Users/runner/work/lumina-ai/lumina-ai/check/Check.swift:15: error: -[Check.Check testRows] : failed - three rows
+    t =   949.02s Tear Down

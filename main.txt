@@ -1,0 +1,4 @@
+ok    the gear is there
+ok    Lumina Code has the same menu
+ok    the screen button sits beside the new session one
+ok    only one new session button
