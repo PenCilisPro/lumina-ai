@@ -1,4 +1,9 @@
 [
+["washedge.com","WashEdge (US)","Search, filter and compare washing machines on WashEdge, with official US data where certified.","https://washedge.com/mcp"],
+["yardrider.fr","YardRider (France)","French lawn mower comparison: search, filter and compare the models in YardRider's catalogue.","https://yardrider.fr/mcp"],
+["yardrider.com","YardRider (US)","Search, filter and compare lawn mowers in YardRider's catalogue, each with a link to its page.","https://yardrider.com/mcp"],
+["heavenpc.com","HeavenPC (US)","Search, filter and compare server racks in HeavenPC's catalogue, each with a link to its page.","https://heavenpc.com/mcp"],
+["woodroar.com","WoodRoar (US)","Search, filter and compare chainsaws in WoodRoar's catalogue, each with a link to its page.","https://woodroar.com/mcp"],
 ["wirstartenki.de","WirStartenKI","AI Impact Analysis: where AI pays off first, in 15 questions. Book a call with Felix Schmidt.","https://www.wirstartenki.de/mcp/"],
 ["specialneedsusa.com","Special Needs Care Network","Free matching with ABA, special needs school, and speech providers that take your insurance.","https://specialneedsusa.com/api/mcp"],
 ["aikendewit.com","AikenDewit","Read, add and schedule your AikenDewit tasks and today's top three from ChatGPT or Claude.","https://www.aikendewit.com/api/mcp"],
@@ -1446,7 +1451,6 @@
 ["hotelbonnenuit.com","Hôtel Bonne Nuit - Labuan Bajo","Availability, prices and booking with Midtrans payment link for Hôtel Bonne Nuit, Labuan Bajo.","https://hotelbonnenuit.com/wp-json/bonnenuit/v1/mcp"],
 ["videodepartment.org","Video Dept. AI","Plan a video and script with VIDEO DEPT. in Fort Lauderdale, send a brief, book a call with Nikita.","https://agents.videodepartment.org/mcp"],
 ["betteranalyst.com","Better Analyst PDF to Excel","Turn bank statements, invoices, receipts and other PDFs into Excel workbooks.","https://app.betteranalyst.com/api/mcp/connector"],
-["lottiefiles.com","Creator MCP","Hosted motion engine for agents. Builds layers and keyframes, exports MP4, WebM or Lottie.","https://creator.mcp.lottiefiles.com/mcp"],
 ["reulay.com","Reulay","60-second brain resets for people who build with AI: breathing, immersive video and a mindset coach.","https://mcp.reulay.com/mcp"],
 ["magion.com.br","Magion","Fotos, lookbooks e vídeos de moda com IA pelo chat. Fashion photos, lookbooks and videos.","https://studio.magion.com.br/mcp"],
 ["globalpiggy.com","GlobalPiggy","Read-only public content from GlobalPiggy apps: food, produce, billiards, beauty, knowledge.","https://mcp.globalpiggy.com/mcp"],
@@ -1890,10 +1894,5 @@
 ["chirpy.me","Chirpy","Write, design and schedule social posts in your brand's voice and reply to comments.","https://mcp.chirpy.me/mcp"],
 ["mcp.evsproperty.com","EVS Property — Costa del Sol homes","Homes for sale, long-term rentals and new builds on the Costa del Sol and in Málaga, Spain.","https://mcp.evsproperty.com/mcp"],
 ["diveratlas.com","Diver Atlas","Read-only dive-site atlas: search sites, sourced site plates, conditions, suitability checks.","https://www.diveratlas.com/mcp"],
-["wisprs.co","Wisprs","Transcribe audio, video and YouTube links, then search, summarize and export your transcripts.","https://wisprs.co/api/mcp"],
-["audit.domains","audit.domains - Domain Valuation","Deterministic domain name valuation: fair-value interval, scored factors, real comparable sales.","https://audit.domains/mcp"],
-["splusmoney.co.uk","S+ Money CIS Refund Calculator","Estimate a UK CIS construction subcontractor's tax refund for 2025-26 to 2027-28. Free, no sign-in.","https://mcp.splusmoney.co.uk/mcp"],
-["bandfactory.eu","BandFactory","Design custom silicone wristbands in 3D, get exact prices and an order link for bandfactory.eu.","https://mcp.bandfactory.eu/mcp"],
-["hyperhuman.cc","Hyperhuman","Create, personalize and deliver branded workouts and programs from any AI assistant.","https://mcp.hyperhuman.cc/mcp"],
-["sumberkimahill.com","Sumberkima Hill","Free dates, live prices and booking links for villas near Pemuteran and Menjangan, North West Bali.","https://sumberkimahill.com/mcp"]
+["wisprs.co","Wisprs","Transcribe audio, video and YouTube links, then search, summarize and export your transcripts.","https://wisprs.co/api/mcp"]
 ]

@@ -147,7 +147,7 @@ ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -LuminaScreen "$OUT/small-features
 # captured even if a later step runs long.
 mkdir -p "$OUT/duet"
 for theme in lumina-dark midnight light; do
-  for screen in settings settings-appearance attach attach-more attach-model attach-skills slash; do
+  for screen in settings settings-appearance attach attach-more attach-skills attach-ultra models-effort plugins slash; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
   done
@@ -181,18 +181,18 @@ for screen in welcome chat attach; do
 done
 # Chat with a skill installed from the marketplace (the chip above the box)
 shot lumina-dark chat -set.skill frontend-design
-shot lumina-dark library-market
+shot lumina-dark plugins
 
-# Lumina Code: the terminal with a skill on, the + sheet, connectors,
-# skills, the skills marketplace, and the model and effort sheet.
-for screen in code code-add code-connectors code-skills code-market code-model code-vm code-vm-screen; do
+# Lumina Code: the terminal with a skill on, the + menu, and the model and
+# effort sheet.
+for screen in code code-add code-model code-vm code-vm-screen; do
   shot lumina-dark "$screen" -set.codeSkill frontend-design
 done
 shot light code-add -set.codeSkill frontend-design
 
 # Creations (the tab that replaced Bot), a page opened from it, a document,
 # Images inside it, the sidebar with Library and Get Lumina Bot, and Library.
-for screen in creations creations-page creations-doc creations-images library library-images library-image library-connectors library-skills get-bot; do
+for screen in creations creations-page creations-doc creations-images library library-images library-image library-skills get-bot; do
   shot lumina-dark "$screen"
 done
 for screen in creations creations-page drawer library library-images; do

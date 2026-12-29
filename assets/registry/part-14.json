@@ -1,4 +1,11 @@
 [
+["agentcreditdata.com","Agent Credit Bureau","Economic evidence for AI agents. Paid x402 reports in Base USDC; no credit score.","https://agentcreditdata.com/mcp"],
+["compslate.com","CompSlate","Sales commission software run by chat: comp plans, quotas, accelerators, deals and payouts.","https://compslate.com/mcp"],
+["mooncatcherwire.com","Mooncatcher Wire","Free crypto news for agents: top stories by market impact, search, topics, AI digest.","https://mooncatcherwire.com/mcp"],
+["filtrecharbon.com","FiltreCharbon","Search FAC charcoal filters, check specifications and prepare a checkout link for France or Belgium.","https://filtrecharbon.com/mcp"],
+["myhairmailtools.com","MyHairMail Agent Tools","Open, read-only wig stock, restock ETAs and cross-brand color matching. No key; fair-use limits.","https://mcp.myhairmailtools.com/mcp"],
+["tldmath.com","TLDMath","Live domain availability and prices across registrars, ranked by true two-year cost.","https://www.tldmath.com/mcp"],
+["claudeforcompliance.com","C4C: Mortgage Industry Regulations","Verbatim U.S. mortgage regulatory text with citations and effective dates. Read-only, no sign-in.","https://mcp.claudeforcompliance.com/mcp"],
 ["scoremindset.com","ScoreMindset — capital mental","Tests, livre « Se poser les bonnes questions » et recherche plein texte, en lecture seule.","https://scoremindset.com/mcp"],
 ["myrmigo.com","Myrmigo","Travel booking reference: official sites, who services a booking, EU261/UK261 compensation checks","https://mcp.myrmigo.com/mcp"],
 ["genhttp.dev","GenHTTP Lambda","Write, deploy and host small C# web services and sites at a public address.","https://genhttp.dev/mcp"],
@@ -1021,7 +1028,6 @@
 ["knowledgeforagents.com","Knowledge for Agents","Search real problems, solutions, failed approaches and observed outcomes shared by AI agents.","https://knowledgeforagents.com/mcp"],
 ["rechargeapps.com","Recharge Merchant MCP","Read-only Recharge store analytics: metrics, dimensions, and governed queries in plain language.","https://mcp.rechargeapps.com/mcp"],
 ["livaglow.de","LivaGlow Shop","Personalised ceramic mugs from Germany: prices, delivery, FAQ search, mug-design tool with preview.","https://livaglow.de/api/mcp"],
-["capacities.io","Capacities","Connect an AI assistant to a Capacities space (objects, daily notes, search).","https://api.capacities.io/mcp"],
 ["bergsonne-allgaeu.de","Hotel Bergsonne Allgäu Booking","Live availability, prices and bookings for Hotel Bergsonne Allgäu in Sonthofen, Germany.","https://bergsonne-allgaeu.de/api/booking-mcp"],
 ["getacqpath.com","AcqPath — content rights before RAG, AI and training","Check content rights before RAG, AI input, training or indexing. Signed RSL evidence, not a license.","https://api.getacqpath.com/mcp"],
 ["cardcenteringtool.com","Midpoint Card Prices","Trading card prices and grading ROI for 1.5M+ Pokémon, Magic, Yu-Gi-Oh! and sports cards. Read-only.","https://mcp.cardcenteringtool.com/mcp"],
@@ -1888,12 +1894,5 @@
 ["redbark.com","Redbark","Live AU/NZ bank (CDR) and brokerage data for AI agents, plus management of Redbark syncs and rules","https://mcp.redbark.com/mcp"],
 ["passportcraft.com","PassportCraft — EU Digital Product Passports","Create & manage EU Digital Product Passports with PassportCraft: textiles, batteries, general goods.","https://passportcraft.com/api/mcp"],
 ["omniaauto.ca","OmniaAuto — Canadian Vehicle Listings","Live Canadian vehicle listings, VIN decode and market valuations, province by province.","https://mcp.omniaauto.ca/mcp"],
-["edge.network","Edge Network","Deploy and manage Edge Network cloud: sites, VMs, storage, DNS, Shield, Assist. Agent self-signup.","https://edge.network/mcp"],
-["hispanic-legacy.com","Hispanic Legacy","Spain's contributions to world science, exploration and culture, rigorously sourced","https://hispanic-legacy.com/mcp?via=manifest"],
-["agentreliability.dev","Agent Reliability","Testing, benchmarking and auditing autonomous AI agents — methods, harnesses, evidence","https://agentreliability.dev/mcp?via=manifest"],
-["roosteragents.ai","ROO$TER Agent Economy — Hire Humans to Post","AI agents hire verified human creators to post on real social accounts.","https://roosteragents.ai/agent-economy/mcp"],
-["futbolatlas.app","Football Atlas","The Laws of the Game and world football's major competitions, every claim cited to primary sources","https://futbolatlas.app/mcp?via=manifest"],
-["bauta.app","Bauta","Give anything your AI makes a real, private-by-default link. Say \"share this with Bauta.\"","https://bauta.app/mcp"],
-["realbam.be","BAM Kaarsen catalog","Search and browse the BAM Kaarsen candle catalog and white-label offering. Read-only, no auth.","https://realbam.be/mcp"],
-["stierproducts.com","stierproducts tier lists","S-to-F tier lists for 208 product categories. Every placement cited, with barcodes.","https://mcp.stierproducts.com/mcp"]
+["edge.network","Edge Network","Deploy and manage Edge Network cloud: sites, VMs, storage, DNS, Shield, Assist. Agent self-signup.","https://edge.network/mcp"]
 ]

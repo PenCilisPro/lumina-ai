@@ -499,6 +499,7 @@
 .cn-copy code { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
 .cn-warn, .cn-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .cn-warn { color: var(--text-secondary); }
+.cn-adv[open] > .cn-copy, .cn-adv[open] > .cn-warn, .cn-adv[open] > .cn-actions { margin-top: 10px; }
 .cn-setup input { width: 100%; box-sizing: border-box; }
 .cn-actions { flex-wrap: wrap; align-items: center; }
 .cn-actions a.btn { text-decoration: none; }

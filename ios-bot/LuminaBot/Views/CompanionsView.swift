@@ -1,7 +1,12 @@
 import SwiftUI
 
-/// Pick who you talk to, or make your own.
+/// Pick who you talk to, or make your own. In the panel that a swipe right
+/// brings out, or in a sheet from Settings.
 struct CompanionsView: View {
+    /// In the panel: puts it away. Picking someone does too.
+    var onClose: (() -> Void)? = nil
+    /// In the panel: a finger is swiping it, so what's under it isn't pressed.
+    var swiping: () -> Bool = { false }
     @Environment(CompanionStore.self) private var companions
     @Environment(BotSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
@@ -12,9 +17,15 @@ struct CompanionsView: View {
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
+    private func close() { if let onClose { onClose() } else { dismiss() } }
+    private func press(_ act: () -> Void) { if !swiping() { act() } }
+
     var body: some View {
         NavigationStack {
             ScrollView {
+                // Said out loud: in the panel, a scroll view with several
+                // things in it laid them over each other.
+                VStack(spacing: 0) {
                 groupsSection
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
@@ -29,7 +40,7 @@ struct CompanionsView: View {
                     ForEach(companions.all) { c in
                         card(c)
                     }
-                    Button { creating = true } label: {
+                    Button { press { creating = true } } label: {
                         VStack(spacing: 10) {
                             Image(systemName: "plus")
                                 .font(.system(size: 26, weight: .medium))
@@ -49,12 +60,13 @@ struct CompanionsView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
+                }
             }
             .background(AmbientBackground())
             .navigationTitle("Companions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { press(close) } }
             }
             .sheet(isPresented: $creating) { CompanionEditor(companion: nil).sheetBackground() }
             .sheet(item: $editing) { c in CompanionEditor(companion: c).sheetBackground() }
@@ -82,8 +94,10 @@ struct CompanionsView: View {
             ForEach(companions.groups) { g in
                 let active = g.id == companions.activeGroupID
                 Button {
-                    companions.activeGroupID = g.id
-                    dismiss()
+                    press {
+                        companions.activeGroupID = g.id
+                        close()
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         GroupFaces(members: companions.members(of: g), size: 34)
@@ -111,7 +125,7 @@ struct CompanionsView: View {
                     Button(role: .destructive) { companions.deleteGroup(g.id) } label: { Label("Delete", systemImage: "trash") }
                 }
             }
-            Button { creatingGroup = true } label: {
+            Button { press { creatingGroup = true } } label: {
                 Label("New group chat", systemImage: "person.3")
                     .font(.system(size: 15, weight: .semibold))
                     .frame(maxWidth: .infinity)
@@ -126,9 +140,12 @@ struct CompanionsView: View {
     private func card(_ c: Companion) -> some View {
         let active = c.id == companions.activeID && companions.activeGroupID == nil
         return Button {
-            companions.activeID = c.id
-            companions.activeGroupID = nil
-            Notifier.scheduleCheckIns(settings: settings, companion: c)
+            press {
+                companions.activeID = c.id
+                companions.activeGroupID = nil
+                Notifier.scheduleCheckIns(settings: settings, companion: c)
+                onClose?()
+            }
         } label: {
             VStack(spacing: 8) {
                 AvatarView(companion: c, mood: active ? .happy : .idle, size: 92, animate: active)

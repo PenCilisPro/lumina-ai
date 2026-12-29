@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Library, opened from the sidebar: your images, your skills, your
-/// connectors and the skills marketplace (the last three are the same
-/// screens as Lumina Code's + sheet).
+/// Library, opened from the sidebar: your images, your skills, and Plugins
+/// (connectors and the skills marketplace, PluginsView).
 struct LibrarySheet: View {
     @Environment(AuthService.self) private var auth
     @Environment(AppSettings.self) private var settings
@@ -12,13 +11,12 @@ struct LibrarySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var path: [CodeAddRoute]
+    @State private var showPlugins = false
 
     init() {
         var start: [CodeAddRoute] = []
         switch DemoMode.screen {
-        case "library-connectors": start = [.connectors]
         case "library-skills": start = [.skills]
-        case "library-market": start = [.market]
         case "library-images", "library-image": start = [.images]
         default: break
         }
@@ -42,21 +40,10 @@ struct LibrarySheet: View {
                         row("Skills", icon: "square.stack.3d.up",
                             detail: skills.get(settings.codeSkill)?.name ?? String(localized: "Off"))
                     }
-                    NavigationLink(value: CodeAddRoute.connectors) { connectorsRow }
+                    Button { showPlugins = true } label: { pluginsRow }
+                        .buttonStyle(.plain)
                 } footer: {
-                    Text("Skills shape how Lumina Code works. Connectors let Lumina read from your apps, and they're shared with the web, the desktop app and Lumina Bot.")
-                }
-                .listRowBackground(Theme.surface)
-
-                Section {
-                    NavigationLink(value: CodeAddRoute.market) {
-                        row("Browse skills", icon: "arrow.down.circle",
-                            detail: skills.market.isEmpty ? "" : String(localized: "\(skills.market.count) skills"))
-                    }
-                } header: {
-                    Text("Marketplace")
-                } footer: {
-                    Text("Install a skill and it shows up under Skills. Only install ones you trust.")
+                    Text("Skills shape how Lumina answers. Plugins adds more of them, and connects Lumina to your apps on every device.")
                 }
                 .listRowBackground(Theme.surface)
             }
@@ -72,14 +59,13 @@ struct LibrarySheet: View {
             }
             .navigationDestination(for: CodeAddRoute.self) { route in
                 switch route {
-                case .connectors: CodeConnectorsView()
                 case .skills: CodeSkillsView()
-                case .market: SkillMarketView()
                 case .images: LibraryImagesView()
                 }
             }
         }
         .task { await connectors.load(auth: auth) }
+        .sheet(isPresented: $showPlugins) { PluginsView().themedSheet() }
         .presentationBackground(Theme.background)
         .preferredColorScheme(Theme.scheme)
         .tint(Theme.accent)
@@ -123,10 +109,10 @@ struct LibrarySheet: View {
         .frame(minHeight: 44)
     }
 
-    private var connectorsRow: some View {
+    private var pluginsRow: some View {
         HStack(spacing: 12) {
             Icon("square.grid.2x2", size: 19).foregroundStyle(Theme.textSecondary).frame(width: 24)
-            Text("Connectors").font(.system(size: 16)).foregroundStyle(Theme.text)
+            Text("Plugins").font(.system(size: 16)).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
             let on = connectors.connected
             if on.isEmpty {
@@ -140,8 +126,10 @@ struct LibrarySheet: View {
                 }
                 Text(verbatim: "\(connectors.count)").font(.system(size: 15)).foregroundStyle(Theme.muted)
             }
+            Icon("chevron.right", size: 14).foregroundStyle(Theme.muted)
         }
         .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

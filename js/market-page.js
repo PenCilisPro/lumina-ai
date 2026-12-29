@@ -46,9 +46,11 @@
     "scratchpad": ["write"], "chat-stats": ["data"], "rose": ["look"], "safe-shell": ["safety"], "github-flow": ["code"],
     "study-desk": ["learn"], "focus-timer": ["learn", "timer"], "word-goal": ["write"], "creator-kit": ["design", "video"], "writers-desk": ["write"],
     "meeting-kit": ["comms", "users"], "data-desk": ["data"], "launch-kit": ["code", "rocket"], "secret-guard": ["safety"], "ask-first": ["safety"],
-    "forest": ["look"], "ocean": ["look"], "paper": ["look"]
+    "homework-desk": ["learn"], "homework-list": ["learn", "check"], "exam-countdown": ["learn", "timer"], "card-deck": ["learn", "shuffle"],
+    "research-desk": ["search", "search"], "video-studio": ["design", "video"], "language-desk": ["learn", "comms"], "roblox-kit": ["code"],
+    "forest": ["look"], "ocean": ["look"], "paper": ["look"], "midnight": ["look"], "sakura": ["look"], "mint": ["look"]
   };
-  const START = ["connector:google", "plugin:study-desk", "skill:translate", "connector:notion", "skill:quiz", "connector:canva", "connector:github"];
+  const START = ["connector:classroom", "connector:google", "plugin:study-desk", "skill:translate", "connector:notion", "skill:quiz", "connector:canva", "connector:github"];
 
   let tab = "discover", show = "all", query = "", inType = "all";
   let pubShown = PAGE, pUrl = "", pBusy = false;
@@ -314,6 +316,10 @@
     $("mk-search").placeholder = t("Search {n} items", { n: num(own + (pub.info ? pub.info.count : 0)) });
     const n = LM.connectors.list().length + LM.skills.list().length + (desktopPlugins() ? LM.plugins.list().length : 0);
     $("mk-installed-n").textContent = n ? num(n) : "";
+    /* phones: what you have, as a button in the corner */
+    const logos = LM.connectors.list().map(function (c) { return LM.brandIcons.mark(c.catalog_id || c.kind); }).filter(Boolean).slice(0, 3);
+    $("mk-mine").innerHTML = (logos.length ? '<span class="mk-minis">' + logos.map(function (m) { return '<span class="mk-mini">' + m + "</span>"; }).join("") + "</span>" : "") +
+      "<span>" + esc(t("Installed")) + "</span>" + (n ? '<span class="mk-n" data-no-i18n>' + num(n) + "</span>" : "");
   }
 
   /* ---------------- the moving rows of shortcuts ---------------- */
@@ -347,13 +353,116 @@
     topics.forEach(function (c, i) { rails[i % 3].push(c); });
   }
   function paintRails() {
-    /* the second copy fills the gap as a row loops; nobody can land on it */
-    $("mk-rails").innerHTML = rails.map(function (r, i) {
-      return '<div class="mk-rail"><div class="mk-track" style="--d:' + (70 + i * 14) + "s" + (i === 1 ? ";--dir:reverse" : "") + '"><div class="mk-set">' + r.join("") + '</div><div class="mk-set" aria-hidden="true" inert>' + r.join("") + "</div></div></div>";
+    movers.forEach(function (m) { m.stop(); });
+    /* the second copy fills the gap as a row loops: you can press it, but the
+       keyboard and screen readers only meet the first */
+    $("mk-rails").innerHTML = rails.map(function (r) {
+      return '<div class="mk-rail"><div class="mk-track"><div class="mk-set">' + r.join("") + '</div><div class="mk-set" aria-hidden="true">' + r.join("").replace(/<button /g, '<button tabindex="-1" ') + "</div></div></div>";
     }).join("");
+    movers = Array.from($("mk-rails").children).map(function (el, i) { return mover(el, 70 + i * 14, i === 1); });
+  }
+
+  /* One row that drifts by itself and follows a finger, a mouse or a
+     trackpad. The drift is a browser animation, so it costs no script; a drag
+     moves that animation's clock, and a flick runs on until it slows to the
+     drift again. */
+  let movers = [];
+  function still() { return document.documentElement.classList.contains("no-animations") || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function mover(rail, secs, right) {
+    const track = rail.firstElementChild, set = track.firstElementChild, D = secs * 1000;
+    if (!track.animate) { rail.style.overflowX = "auto"; return { sync: function () {}, stop: function () {} }; }
+    const ends = [{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(-50%,0,0)" }];
+    const anim = track.animate(right ? ends.slice().reverse() : ends, { duration: D, iterations: Infinity });
+    let hover = false, keys = false, down = null, moved = false, v = 0, raf = 0;
+
+    const width = function () { return set.offsetWidth || 1; };
+    /* how far along the row is, in pixels from its start */
+    const at = function () { const p = ((anim.currentTime || 0) % D) / D; return (right ? 1 - p : p) * width(); };
+    function go(x) {
+      const w = width(), p = (((x % w) + w) % w) / w;
+      anim.currentTime = (right ? 1 - p : p) * D;
+    }
+    function sync() {
+      if (down || raf || hover || keys || still() || $("mk-rails").classList.contains("is-paused")) anim.pause();
+      else anim.play();
+    }
+    function settle() { cancelAnimationFrame(raf); raf = 0; v = 0; }
+    /* v is in pixels a millisecond; it dies away the way a flicked list does */
+    function fling() {
+      let last = performance.now();
+      const step = function (now) {
+        const dt = Math.min(40, Math.max(0, now - last));
+        last = now;
+        go(at() + v * dt);
+        v *= Math.exp(-dt / 420);
+        if (Math.abs(v) < 0.03) { settle(); sync(); return; }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      sync();
+    }
+
+    rail.addEventListener("pointerdown", function (e) {
+      if (e.button || !e.isPrimary) return;
+      moved = Math.abs(v) > 0.15;              /* a touch that stops a flick isn't a press */
+      settle();
+      down = { id: e.pointerId, x: e.clientX, from: at(), trail: [[e.timeStamp, e.clientX]] };
+      sync();
+    });
+    rail.addEventListener("pointermove", function (e) {
+      if (!down || e.pointerId !== down.id) return;
+      const dx = e.clientX - down.x;
+      if (!down.drag) {
+        if (Math.abs(dx) < 6) return;
+        down.drag = moved = true;
+        rail.classList.add("is-dragging");
+        try { rail.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
+      }
+      go(down.from - dx);
+      down.trail.push([e.timeStamp, e.clientX]);
+      while (down.trail.length > 2 && e.timeStamp - down.trail[0][0] > 90) down.trail.shift();
+    });
+    function up(e) {
+      if (!down || e.pointerId !== down.id) return;
+      const d = down, a = d.trail[0], b = d.trail[d.trail.length - 1], held = e.timeStamp - b[0] > 80;
+      down = null;
+      rail.classList.remove("is-dragging");
+      v = d.drag && !held && b[0] > a[0] ? Math.max(-4, Math.min(4, (a[1] - b[1]) / (b[0] - a[0]))) : 0;
+      if (v && !still()) fling(); else { v = 0; sync(); }
+    }
+    ["pointerup", "pointercancel"].forEach(function (n) { rail.addEventListener(n, up); });
+    /* letting go after a drag must not open what is under the finger */
+    rail.addEventListener("click", function (e) { if (moved && e.detail) { e.stopPropagation(); e.preventDefault(); } moved = false; }, true);
+    rail.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    rail.addEventListener("wheel", function (e) {
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+      e.preventDefault();
+      settle();
+      go(at() + dx);
+      sync();
+    }, { passive: false });
+    rail.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { hover = true; sync(); } });
+    rail.addEventListener("pointerleave", function () { hover = false; sync(); });
+    /* the keyboard: stand still and bring the item into view */
+    rail.addEventListener("focusin", function (e) {
+      rail.scrollLeft = 0;
+      if (!e.target.matches(":focus-visible")) return;
+      keys = true;
+      settle();
+      const x = e.target.offsetLeft - set.offsetLeft, room = 64, view = rail.clientWidth, w = e.target.offsetWidth;
+      const seen = at();
+      if (x < seen + room || x + w > seen + view - room) go(Math.max(0, x - room));
+      sync();
+    });
+    rail.addEventListener("focusout", function () { keys = false; sync(); });
+
+    sync();
+    return { sync: sync, stop: function () { settle(); anim.cancel(); } };
   }
   function setPaused(on) {
     $("mk-rails").classList.toggle("is-paused", on);
+    movers.forEach(function (m) { m.sync(); });
     const b = $("mk-pause"), l = t(on ? "Play the moving rows" : "Pause the moving rows");
     b.setAttribute("aria-label", l); b.title = l;
     b.innerHTML = ico(on ? "play" : "pause");
@@ -382,6 +491,8 @@
     document.querySelector(".mk-panel").inert = false;
     LM.connectors.closed();
     pending = null;
+    /* pressed in a moving row's second copy: the first one is the real one */
+    if (back && back.isConnected && back.closest('.mk-set[aria-hidden]')) back = back.closest(".mk-track").querySelectorAll(".mk-set:first-child > *")[Array.from(back.parentNode.children).indexOf(back)];
     if (back && back.isConnected) back.focus({ preventScroll: true });
     else if (back) { const k = back.getAttribute && (back.getAttribute("data-act") || back.getAttribute("data-open-item")); const n = k && document.querySelector('#mk-list [data-open-item="' + CSS.escape(k) + '"]'); if (n) n.focus({ preventScroll: true }); }
     back = null;
@@ -404,7 +515,8 @@
       if (c.open) f.push([esc(t("Works right away, with no sign-in."))]);
       else if (c.app) f.push([esc(t("Needs an app of your own on their site first. Lumina opens the page and walks you through it."))]);
       else f.push([esc(t("You sign in on the service's own page. Lumina never sees your password."))]);
-      f.push([esc(t(c.kind === "mcp" ? "Lumina only reads until you turn on “Allow actions”." : "Lumina can only read here, never change anything."))]);
+      f.push([esc(t(c.kind === "mcp" && !c.readOnly ? "Lumina only reads until you turn on “Allow actions”." : "Lumina can only read here, never change anything."))]);
+      if (c.key === "classroom") f.push([esc(t("On a school account, your school decides which apps may connect. If Google says it's blocked, only the school's admin can allow it."))]);
       f.push([esc(t("Included with Pro and above."))]);
       openDialog(dialogHtml({
         icon: x.icon, title: x.name, raw: false, meta: esc(t("Connector")) + (c.url ? ' · <span data-no-i18n>' + esc(hostOf(c.url)) + "</span>" : ""),
@@ -577,6 +689,7 @@
       if (on && focus) b.focus();
       $("mk-" + k).hidden = !on;
     });
+    document.querySelector(".mk-panel").classList.toggle("is-installed", tab === "installed");
     $("mk-scroll").scrollTop = 0;
     if (tab === "discover") { paintList(); arrows(); } else paintInstalled();
     address();
@@ -718,6 +831,30 @@
     $("mk-next").addEventListener("click", function () { c.scrollBy({ left: c.clientWidth * 0.7, behavior: "smooth" }); });
     $("mk-pause").addEventListener("click", function () { setPaused(!$("mk-rails").classList.contains("is-paused")); });
     $("mk-shuffle").addEventListener("click", function () { dealRails(); paintRails(); });
+
+    if (window.matchMedia) {
+      matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", function () { movers.forEach(function (m) { m.sync(); }); });
+      /* phones have a title of their own, with the rows' two buttons beside it */
+      const phone = matchMedia("(max-width: 640px)");
+      const lay = function () { (phone.matches ? $("mk-title") : document.querySelector(".mk-bar")).appendChild($("mk-ctl")); arrows(); };
+      phone.addEventListener("change", lay);
+      lay();
+    }
+    /* phones have the search at the bottom: while the keyboard is up, the page
+       is just the part of the screen above it (iOS pans the page instead of
+       shrinking it, which would push the first results out of sight) */
+    const vv = window.visualViewport;
+    if (vv) {
+      const fit = function () {
+        const el = document.querySelector(".mk-panel"), up = document.activeElement === $("mk-search") && window.innerWidth <= 640 && Math.abs(vv.scale - 1) < 0.01 && window.innerHeight - vv.height > 120;
+        el.classList.toggle("has-keyboard", up);
+        el.style.height = up ? Math.round(vv.height) + "px" : "";
+        el.style.top = up ? Math.round(vv.offsetTop) + "px" : "";
+      };
+      vv.addEventListener("resize", fit);
+      vv.addEventListener("scroll", fit);
+      $("mk-search").addEventListener("blur", fit);
+    }
 
     function start() {
       cache = null;

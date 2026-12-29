@@ -51,6 +51,13 @@ enum SelfTest {
         }
         check("accented English isn't written down as Thai", chosen(("Set an alarm for 7:30 tomorrow morning", 0.37), ("Slime Force เธอที่ทาโร", nil), "en-US") == "en-US"
               && chosen(("What should I cook tonight with egg and rice", 0.4), ("ว่าชื่อไอคเธอได้", 0.13), "th-TH") == "en-US")
+        check("nor is English with a strong accent", chosen(("What should I cook tonight with egg and rice", 0.04), ("ชื่อว่า with intro เธอน่าจะ", nil), "en-US") == "en-US"
+              && chosen(("I got a good idea that one", 0.19), ("กระดาษเอส Haywood PDF", 0.1), "th-TH") == "en-US")
+        check("Thai with English words stays Thai", chosen(("Pro Nemo Anton tomorrow", 0.1), ("พรุ่งนี้มี Meeting กับใครตอน 10 โมงอ่ะ", 0.45), "en-US") == "th-TH"
+              && chosen(("Write email", 0.01), ("ช่วยแชร์อีเมลให้หน่อย", 0), "th-TH") == "th-TH")
+        let doubt = SpeechEars.Doubt("What should I say about the pie", sure: 0.6, others: ["What should I say about the price"], in: "en-US", among: ["en-US", "th-TH"])
+        check("the AI is told what unclear words may have been", doubt?.note.contains("about the price") == true && doubt?.thaiAccent == true)
+        check("and nothing when they were clear", SpeechEars.Doubt("Hang up", sure: 0.95, others: ["Get up"], in: "en-US", among: ["en-US", "th-TH"]) == nil)
         check("and Thai is still Thai", chosen(("One can already make up how you bun", 0.2), ("วันนี้กินอะไรดี", nil), "en-US") == "th-TH"
               && chosen(("Email", 0.42), ("ช่วยแชร์อีเมลให้หน่อย", 0.6), "en-US") == "th-TH")
         check("words from before a pause are kept", heard([("Can you", false), ("Can you remind me", false), ("Can you remind me.", true), ("to", false), ("to call mum", false), ("To call mum at six.", true)])

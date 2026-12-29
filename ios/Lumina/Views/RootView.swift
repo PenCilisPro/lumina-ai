@@ -52,6 +52,7 @@ enum AppSheet: Identifiable {
     case changelog
     case taskRun(String)
     case library
+    case plugins
     case getBot
 
     var id: String {
@@ -62,6 +63,7 @@ enum AppSheet: Identifiable {
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
         case .library: return "library"
+        case .plugins: return "plugins"
         case .getBot: return "getBot"
         }
     }
@@ -74,6 +76,9 @@ final class AppRouter {
     var tab: AppTab = .chat
     var sheet: AppSheet? = nil
     var drawerOpen = false
+    /// A finger is dragging, or did just now. The sidebar moves with the finger,
+    /// so without this swiping it away would also open the chat under it.
+    var swiping = false
     /// A call with Lumi is on: the screen stays awake.
     var inCall = false
     /// The same in Lumina Code. One talk at a time: this one ends the chat's.
@@ -89,7 +94,7 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-skills", "attach-ultra", "slash", "models", "models-effort", "models-more", "chat-typing", "anim-ultra": chatID = DemoMode.chatID
         case let s where s.hasPrefix("chat-activity") || s.hasPrefix("chat-file") || s == "chat-command" || s.hasPrefix("call"):
             chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
@@ -97,6 +102,7 @@ final class AppRouter {
         case let s where s.hasPrefix("tasks"): tab = .tasks
         case let s where s.hasPrefix("creations"): tab = .creations
         case let s where s.hasPrefix("library"): sheet = .library
+        case let s where s.hasPrefix("plugins"): sheet = .plugins
         case "get-bot": sheet = .getBot
         case "anim-copy", "anim-tabs": chatID = DemoMode.chatID
         case "anim-chips": tab = .creations
@@ -130,6 +136,7 @@ struct RootView: View {
     @State private var drag: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, as the system's did.
     @State private var keyboardUp = false
+    @GestureState private var fingerMoving = false
     /// And while photos or the camera are open in the keyboard's place.
     private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -165,6 +172,14 @@ struct RootView: View {
             }
             // Drags that start on the tab bar belong to it.
             .simultaneousGesture(drawerSwipe(width: width, tabBarTop: geo.size.height - 90))
+            // Also when scrolling takes the finger over, and the drag never ends.
+            .onChange(of: fingerMoving) { _, moving in
+                guard !moving else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(120))
+                    if !fingerMoving { router.swiping = false }
+                }
+            }
         }
         .environment(router)
         .sheet(item: $router.sheet) { sheet in
@@ -229,10 +244,11 @@ struct RootView: View {
             if tab == .tasks { Task { await tasks.load(auth: auth) } }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.18)) { keyboardUp = true }
+            // On the keyboard's own curve, so the message box travels with it.
+            withAnimation(MenuLook.keyboard(reduceMotion)) { keyboardUp = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.22)) { keyboardUp = false }
+            withAnimation(MenuLook.keyboard(reduceMotion)) { keyboardUp = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openRun)) { note in
             if let id = note.object as? String {
@@ -256,7 +272,7 @@ struct RootView: View {
     // MARK: tabs
 
     /// The tab bar's height with the space around it.
-    private static let barSpace: CGFloat = LiquidTabBar.height + 8
+    private static let barSpace: CGFloat = BarMetrics.height + 8
 
     /// The spaces side by side. Only the one showing takes touches and is
     /// read by VoiceOver; the others wait off screen, keeping their place,
@@ -281,6 +297,7 @@ struct RootView: View {
                             .background { AmbientBackground() }
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { toolbar(t) }
+                            .toolbarColorScheme(t == .code ? .dark : nil, for: .navigationBar)
                     }
                     .frame(width: w)
                     .allowsHitTesting(t == router.tab)
@@ -297,11 +314,7 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if !barAway {
-                LiquidTabBar(tabs: AppTab.allCases,
-                             selected: router.tab,
-                             locked: { !account.canUse(space: space($0)) },
-                             badge: { $0 == .tasks ? tasks.unseen : 0 },
-                             onSelect: { open($0) })
+                LiquidTabBar(items: barItems, selected: router.tab, onSelect: { open($0) })
                     .padding(.horizontal, 14)
                     .padding(.top, 6)
                     .padding(.bottom, 2)
@@ -309,6 +322,13 @@ struct RootView: View {
             }
         }
         .tint(Theme.accent)
+    }
+
+    private var barItems: [BarItem<AppTab>] {
+        AppTab.allCases.map { t in
+            BarItem(tab: t, label: t.label, icon: t.icon, badge: t == .tasks ? tasks.unseen : 0,
+                    locked: !account.canUse(space: space(t)))
+        }
     }
 
     @ViewBuilder private func screen(_ t: AppTab) -> some View {
@@ -334,23 +354,36 @@ struct RootView: View {
     // MARK: navigation bar
 
     /// ☰ · "Trip to Japan · 23% ⌄" · ✎ — on iOS 26 the buttons sit in
-    /// the system's glass, like Mail or Notes.
+    /// the system's glass, like Mail or Notes. Lumina Code's is its
+    /// terminal's title row, with the VM's screen beside ✎.
     @ToolbarContentBuilder private func toolbar(_ t: AppTab) -> some ToolbarContent {
+        // The terminal is dark in every theme, and it reaches up behind this bar.
+        let ink = t == .code ? Color(hex: 0xe8e8ec) : Theme.text
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
                 Icon("line.3.horizontal", size: 22)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(ink)
             }
             .accessibilityLabel("Open menu")
         }
         ToolbarItem(placement: .principal) {
-            spaceMenu(t)
+            if t == .code { CodeTitle() } else { spaceMenu(t) }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if t == .code && code.usesVM {
+                Button { code.command("/screen", settings: settings, auth: auth) } label: {
+                    Icon("display", size: 21)
+                        .foregroundStyle(code.showScreen ? Theme.accent : ink)
+                }
+                .accessibilityLabel("Show Lumina's screen")
+            }
             Button(action: newItem) {
                 Icon("square.and.pencil", size: 21)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(ink)
+                    .opacity(t == .code && code.generating ? 0.4 : 1)
             }
+            // A new session would cut off the reply being written.
+            .disabled(t == .code && code.generating)
             .accessibilityLabel(LocalizedStringKey(t == .code ? "New session" : "New chat"))
         }
     }
@@ -409,20 +442,19 @@ struct RootView: View {
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
         case .library: LibrarySheet()
+        case .plugins: PluginsView()
         case .getBot: GetBotSheet()
         }
     }
 
-    private func showsUsage(_ t: AppTab) -> Bool { t == .chat || t == .code }
+    private func showsUsage(_ t: AppTab) -> Bool { t == .chat }
 
     private func title(_ t: AppTab) -> String {
         switch t {
         case .chat:
             if let c = store.conversation(router.chatID), !c.messages.isEmpty { return c.displayTitle }
             return String(localized: "New chat")
-        case .code:
-            return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
-        case .creations, .tasks:
+        case .code, .creations, .tasks:
             return t.name
         }
     }
@@ -457,8 +489,10 @@ struct RootView: View {
     /// Drags that start on the tab bar (below `tabBarTop`) belong to it.
     private func drawerSwipe(width: CGFloat, tabBarTop: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 18)
+            .updating($fingerMoving) { _, moving, _ in moving = true }
             .onChanged { v in
-                guard v.startLocation.y < tabBarTop else { return }
+                router.swiping = true
+                guard v.startLocation.y < tabBarTop, !EffortLook.held else { return }
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
                 if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
                     drag = v.translation.width

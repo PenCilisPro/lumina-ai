@@ -464,6 +464,9 @@ final class ChatStore {
         if voice {
             system += "\n\nYou're on a voice call right now: the user is talking to you and your reply is read aloud by the phone. Answer in one to three short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks. No emoji, lists, markdown or links. \(Natural.spoken) Don't use the react marker on a call. The to-do markers still work and aren't read aloud. When they ask you to add, remind or schedule something, do it with the markers in this same reply: a to-do marker for their list, or a proposal for Reminders, Calendar, an alarm, a timer, a contact, a text or directions. Proposals wait in the chat with a button, so say it's in the chat for them to tap. A file they ask for goes in its [[file: …]] block as always, after your spoken words; it isn't read aloud, so say it's in the chat. \(HangUp.prompt)"
             system += Self.spokenLanguageNote(language)
+        } else if let said = sinceReply.first?.raw {
+            let note = SpeechEars.note(in: said)
+            if !note.isEmpty { system += "\n\n" + note.trimmingCharacters(in: .whitespaces) }
         }
         if followUp {
             system += "\n\nThey sent their latest message (or messages) while you were still writing your last reply. Answer it now; if there are several, answer them together in one reply, and don't repeat what you already said."
@@ -867,7 +870,7 @@ final class ChatStore {
         }.filter { $0.count >= 3 }
         let words = ["email", "e-mail", "gmail", "inbox", "mail from", "calendar", "drive", "google doc", "spreadsheet",
                      "repo", "issue", "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel",
-                     "dashboard", "invoice", "customer", "my files", "folder", "web search", "search the web", "look up",
+                     "dashboard", "invoice", "customer", "my files", "folder", "homework", "assignment", "การบ้าน", "web search", "search the web", "look up",
                      "latest news", "อีเมล", "เมล", "ปฏิทิน", "ไฟล์", "ค้นหา", "เว็บ"]
             // "Make me a spreadsheet" is for the companion, not for Drive.
             .filter { !FileBlocks.wanted(text) || !["spreadsheet", "ไฟล์"].contains($0) }

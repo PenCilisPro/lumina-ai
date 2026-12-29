@@ -1344,3 +1344,117 @@
 1344|こいぬ
 1345|ひよこ
 1346|テディ
+1347|Homework Planner
+1348|Sorts what's due and says what to start first
+1349|Lab Report Coach
+1350|Builds a lab report from your own data, section by section
+1351|Practice Test Maker
+1352|A test in your exam's style, with an answer key
+1353|History Explainer
+1354|Why things happened, in order, with the people who mattered
+1355|Vocabulary Builder
+1356|Teaches new words with examples, then tests you on them
+1357|Coding Tutor
+1358|Teaches programming with hints before answers
+1359|Presentation Coach
+1360|Practise a class talk and get ready for questions
+1361|Formal Thai Writer
+1362|Letters, reports and requests in correct, polite Thai
+1363|CV Writer
+1364|A clear one-page CV from what you've really done
+1365|Story Writer
+1366|Short stories with a real turn, for the age you choose
+1367|Plain Words
+1368|Turns hard text into words anyone can follow
+1369|Git Helper
+1370|Gets you out of a git mess without losing work
+1371|Spreadsheet Formulas
+1372|Excel and Google Sheets formulas, explained
+1373|Roblox Scripter
+1374|Luau scripts for Roblox Studio that are safe on the server
+1375|Security Checker
+1376|Looks for the holes attackers use most
+1377|Mind Map Planner
+1378|Turns a topic into branches you can draw
+1379|Infographic Planner
+1380|Plans one clear picture from your facts
+1381|Thumbnail Ideas
+1382|Video covers that are honest and easy to read small
+1383|Image Prompt Writer
+1384|Turns an idea into a clear prompt for AI pictures
+1385|Debate Partner
+1386|Argues the other side so you can test your case
+1387|Goal Breakdown
+1388|Turns a big goal into steps you can start today
+1389|Trip Planner
+1390|Day plans that fit your time and budget
+1391|Classes, homework, due dates and grades (read-only)
+1392|Sites, deploys and environment settings
+1393|Mobile app builds, updates and Expo docs
+1394|Build and change web apps by asking
+1395|Small scripts, scheduled jobs and websites
+1396|Security problems found in your code
+1397|HTML, CSS and JavaScript docs. No sign-in
+1398|Stories, epics and iterations
+1399|Your highlights and saved articles
+1400|Documents, notes and tasks
+1401|Notes, daily notes and linked ideas
+1402|To-dos, lists, habits and due dates
+1403|Your daily plan, tasks and calendar
+1404|Calendars, tasks and free time
+1405|Bookings, event types and availability
+1406|Projects, tasks and folders
+1407|Sheets, rows and reports
+1408|Work items, cycles and modules
+1409|Meeting and lecture transcripts
+1410|Meeting recordings, summaries and tasks
+1411|Meeting recordings and transcripts
+1412|Meeting notes, transcripts and actions
+1413|Call notes, transcripts and to-dos
+1414|Edit, caption, translate and dub videos
+1415|Captions and short clips from your videos
+1416|Edit video and audio by editing the text
+1417|Videos with a talking avatar
+1418|Make and edit video, images and audio
+1419|AI images and videos
+1420|AI images and artwork
+1421|3D scenes and models
+1422|Make and export small animations
+1423|Hand-drawn diagrams and whiteboards
+1424|Presentations and slides
+1425|Make forms and read the answers
+1426|Ask questions of your data with SQL
+1427|Keywords, rankings and competitor traffic
+1428|Email campaigns, subscribers and groups
+1429|Events, tickets and orders
+1430|Find people and companies, and reach out
+1431|Search research papers and what they found
+1432|Search the web and read pages as text
+1433|Homework desk
+1434|See what's due, plan tonight and check your work, with Google Classroom and Google Workspace.
+1435|Homework list
+1436|A to-do list beside the chat with due dates. It stays on your computer.
+1437|Exam countdown
+1438|Counts the days to your exams, and asks Lumina for a plan that fits.
+1439|Card deck
+1440|Practise flashcards beside the chat. Cards you miss come back until you know them.
+1441|Research desk
+1442|Find papers, compare what they say and keep your sources straight, with OpenAlex, Consensus and Scite.
+1443|Video studio
+1444|Turn long videos into clips with captions and covers, with Kapwing, Submagic and Descript.
+1445|Language desk
+1446|Practise a language with real talk, corrections and new words, with DeepL and Readwise.
+1447|Roblox kit
+1448|Commands for Roblox Studio: write a script, find a bug and check that players can't cheat.
+1449|Midnight
+1450|An almost black theme with a soft violet accent.
+1451|Sakura
+1452|A light pink theme, like spring blossom.
+1453|Mint
+1454|A fresh light green theme.
+1455|On a school account, your school decides which apps may connect. If Google says it's blocked, only the school's admin can allow it.
+1456|Turn on the Google Classroom API there, then follow the steps below to make an OAuth client and paste its ID and secret here.
+1457|Sign in to Google Cloud with your own Google account, since many schools don't let school accounts make projects. Create or pick a project, then turn on the Google Classroom API.
+1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
+1459|Press Connect, sign in with the account you use in Classroom and tick every box.
+1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.

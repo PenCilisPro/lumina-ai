@@ -12,6 +12,17 @@ struct BotSkill: Identifiable, Hashable {
     let prompt: String
     var id: String { key }
 
+    /// Its place on the Plugins page (PluginTopic).
+    var topic: String {
+        switch key {
+        case "writing": return "write"
+        case "study", "math": return "learn"
+        case "research": return "search"
+        case "code-review": return "code"
+        default: return "think"
+        }
+    }
+
     static let all: [BotSkill] = [
         BotSkill(key: "writing", label: "Writing Assistant", summary: "Drafting, editing and improving text", icon: "pencil.line",
                  prompt: "You are in Writing Assistant mode. Help the user draft and improve text: match the requested tone and format, improve clarity and flow, strengthen word choice, and fix grammar without changing the author's meaning. When editing, briefly note the most important changes and why. Offer alternatives where phrasing could go several ways."),

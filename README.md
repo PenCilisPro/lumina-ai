@@ -468,7 +468,7 @@ tick secret and Web Push keys are generated and stored in the database
 - **Jobs with files.** `[[work: …]]` in a reply becomes a card (`js/bot-work.js`). The job runs in the desktop app or `lumina serve`, inside a folder allowed there (`desktop/lib/remote/agent.js`), with file tools only and no commands. Every change is asked first unless you allow the rest of that job; a delete is always asked, one by one, and goes to the Recycle Bin (`~/.lumina/trash` for `lumina serve`). `desktop/lib/office.js` reads and edits Word, Excel and PowerPoint files in place.
 - Checks: `test/docs.test.js`, `test/bot-files.test.js`, `test/web-page.test.js`, `test/bot-work.test.js`, and the real desktop app with `tools/bot-files-shots.js`.
 
-## Connectors (GitHub, Google Workspace, MCP)
+## Connectors (GitHub, Google Workspace, Google Classroom, MCP)
 
 The Marketplace has two lists. Lumina's own is `CATALOG` in `server/connectors.js`;
 after changing it run `node ios/scripts/gen-connector-catalog.js` (copies for the
@@ -503,6 +503,13 @@ cost again. Every sign-in returns to `/api/connectors/callback`.
    Gmail and Drive read scopes are *restricted*: until Google verifies the
    app (including a security assessment), only test users you add can
    connect, up to 100.
+   **Google Classroom** (`server/classroom.js`) is a sign-in of its own with the
+   same client: enable the Google Classroom API too. It asks for four read-only
+   scopes, has its own tools on the Classroom REST API and is stored as an
+   ordinary `mcp` row, so it needs no migration. Without a client on the server,
+   people paste their own. Schools decide which apps their accounts may connect:
+   for students marked as under 18, Google blocks every app the school's admin
+   hasn't allowed.
 
 Custom MCP servers offer only tools they mark `readOnlyHint` until the
 user turns on Allow actions for that connector.

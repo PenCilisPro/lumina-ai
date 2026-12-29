@@ -20,6 +20,18 @@ test("typing and attaching on a call is the same in both iPhone apps", function 
   assert.equal(read("ios/Lumina/Views/CallMessageRow.swift"), read("ios-bot/LuminaBot/Shared/CallMessageRow.swift"));
 });
 
+test("the menus, the effort slider, the tab bar and the Plugins page are the same in both iPhone apps", function () {
+  for (const f of ["MenuKit", "EffortSlider", "LiquidTabBar", "PluginsPage", "Icon"]) assert.equal(read("ios/Lumina/Views/" + f + ".swift"), read("ios-bot/LuminaBot/Shared/" + f + ".swift"), f);
+});
+
+test("both iPhone apps carry the same line icons, and every icon the code names", function () {
+  const icons = (app) => fs.readdirSync(path.join(__dirname, "..", app, "Assets.xcassets/Icons")).sort();
+  const have = icons("ios/Lumina");
+  assert.deepEqual(have, icons("ios-bot/LuminaBot"));
+  const map = /static let lucide[^=]*= \[([\s\S]*?)\n    \]/.exec(read("ios/Lumina/Views/Icon.swift"))[1];
+  for (const m of map.matchAll(/": "([^"]+)"/g)) assert.ok(have.includes("li-" + m[1] + ".imageset"), m[1]);
+});
+
 test("signing in is the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/SignIn.swift"), read("ios-bot/LuminaBot/Shared/SignIn.swift"));
 });

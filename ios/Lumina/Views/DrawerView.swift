@@ -2,10 +2,9 @@ import SwiftUI
 
 /// The sidebar from the mobile website: brand, New chat, Scheduled, Library,
 /// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
-/// Older), Get Lumina Bot and the account button at the bottom. While Lumina Code is
+/// Older), Get Lumina Bot and the settings button at the bottom. While Lumina Code is
 /// open it lists Code sessions instead, as on the website.
 struct DrawerView: View {
-    @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
     @Environment(CodeStore.self) private var code
     @Environment(AccountState.self) private var account
@@ -17,7 +16,6 @@ struct DrawerView: View {
     @State private var query = ""
     @State private var renaming: Conversation?
     @State private var newTitle = ""
-    @State private var confirmLogout = false
 
     private var isCode: Bool { router.tab == .code }
 
@@ -34,7 +32,7 @@ struct DrawerView: View {
                 }
                 onClose()
             }
-            // Skills, connectors and the skills marketplace. Images moved
+            // Skills and Plugins (connectors and the skills marketplace). Images moved
             // into the Creations tab.
             actionRow("Library", icon: "books.vertical") {
                 open(.library)
@@ -63,9 +61,6 @@ struct DrawerView: View {
             }
             Button("Cancel", role: .cancel) { renaming = nil }
         }
-        .confirmationDialog("Log out of Lumina?", isPresented: $confirmLogout, titleVisibility: .visible) {
-            Button("Log out", role: .destructive) { Task { await auth.signOut() } }
-        }
         .onChange(of: router.tab) { query = "" }
     }
 
@@ -92,7 +87,7 @@ struct DrawerView: View {
 
     private func actionRow(_ title: LocalizedStringKey, icon: String, badge: Int = 0,
                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button { if !router.swiping { action() } } label: {
             HStack(spacing: 14) {
                 Icon(icon, size: 20)
                     .frame(width: 24)
@@ -181,6 +176,7 @@ struct DrawerView: View {
 
     private func row(_ conv: Conversation) -> some View {
         Button {
+            guard !router.swiping else { return }
             if isCode { code.open(conv.id) } else { router.chatID = conv.id; router.tab = .chat }
             onClose()
         } label: {
@@ -221,56 +217,25 @@ struct DrawerView: View {
         }
     }
 
-    /// The account button opens the website's account menu.
+    /// Lumina Bot, and the gear that opens Settings: your account, usage,
+    /// plan, what's new and signing out are all in there.
     private var footer: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.edge).frame(height: 1)
-            getBotRow
-            Menu {
-                Section(auth.email) {
-                    if let pct = account.usedPercent {
-                        Button { open(.usage) } label: {
-                            Label(String(localized: "Usage today") + " · \(pct)%", systemImage: "gauge.with.dots.needle.33percent")
-                        }
-                    }
+            HStack(spacing: 0) {
+                getBotRow
+                Button { open(.settings) } label: {
+                    Icon("gearshape", size: 23)
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Theme.surface))
+                        .contentShape(Circle())
                 }
-                Button { open(.settings) } label: { Label("Settings", systemImage: "gearshape") }
-                Button { open(.usage) } label: { Label("Usage", systemImage: "gauge.with.dots.needle.50percent") }
-                Button { open(.plans(nil)) } label: {
-                    Label(LocalizedStringKey(account.plan == "ultra" ? "Plans" : "Upgrade plan"), systemImage: "arrow.up.circle")
-                }
-                Button { open(.changelog) } label: { Label("What's new", systemImage: "doc.text") }
-                Divider()
-                Button(role: .destructive) { confirmLogout = true } label: {
-                    Label("Log out", systemImage: "rectangle.portrait.and.arrow.right")
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    Text(verbatim: String(auth.displayName.prefix(1)).uppercased())
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Theme.gradient))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: auth.displayName)
-                            .font(.system(size: 16, weight: .semibold))
-                            .lineLimit(1)
-                        if account.loaded && !account.local {
-                            Text(verbatim: account.planInfo.label)
-                                .font(.system(size: 13))
-                                .foregroundStyle(Theme.muted)
-                        }
-                    }
-                    Spacer()
-                    Icon("chevron.up", size: 16)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel(Text("Settings"))
+                .padding(.trailing, 14)
             }
-            .accessibilityLabel("Account")
+            .padding(.vertical, 6)
         }
     }
 
