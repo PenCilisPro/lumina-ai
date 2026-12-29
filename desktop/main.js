@@ -50,7 +50,7 @@ async function handle(req) {
   if (u.pathname.startsWith("/api/")) {
     const headers = {};
     req.headers.forEach(function (v, k) {
-      if (["authorization", "content-type", "accept"].indexOf(k) >= 0) headers[k] = v;
+      if (["authorization", "content-type", "accept", "x-lumina-packed"].indexOf(k) >= 0) headers[k] = v;
     });
     const hasBody = req.method !== "GET" && req.method !== "HEAD";
     try {

@@ -16,8 +16,8 @@
   /* dates and times in the app's language; English follows the computer's own format */
   const locale = function () { return LM.i18n && LM.i18n.lang && LM.i18n.lang !== "en" ? LM.i18n.lang : []; };
   const DAY = 86400000;
-  const HISTORY_CAP = 30;  /* messages the model reads */
-  const STORE_CAP = 300;   /* messages kept per chat */
+  const HISTORY_CAP = 30;  /* messages the model reads on a call and for a check-in; a typed chat sends all that fits (js/context.js) */
+  const STORE_CAP = 1000;  /* messages kept per chat */
   const MAX_MEMBERS = 4;
 
   function uid() {
@@ -457,6 +457,7 @@
      made (`ids`: the ones shown in full) */
   function forModel(m, ids) {
     let body = m.raw || m.content || "";
+    if (m.compact) return "[Summary of this chat up to here. The messages before it were compacted, so rely on this:]\n" + body;
     if (m.files && m.files.length) body = [body, LM.botFiles.history(m.files, ids || {})].filter(Boolean).join("\n");
     if (m.work) body += "\n" + LM.botWork.history(m.work);
     if (!m.replyTo) return body;
@@ -668,11 +669,12 @@
       (o.tagged ? "\n\n" + you + " tagged you (@" + c.name + ") in their latest message, so only you answer this time: answer them directly." : "") +
       (o.voice ? "\n\nThis is a group voice call: your line is read aloud in your own voice right after the others'. Say one or two short spoken sentences, written as normal sentences with punctuation on a single line, with no line breaks, emoji, lists or links. " + SPOKEN + " Don't use the react marker on a call. " + HANG_PROMPT + spokenLanguageNote(o.language) : "");
     const turns = [];
-    const past = o.history.filter(usable).slice(-HISTORY_CAP), ids = LM.botFiles && o.makesFiles !== false ? LM.botFiles.shown(past) : {};
+    /* o.cap: as many as the caller found room for */
+    const past = o.history.filter(usable).slice(-(o.cap || HISTORY_CAP)), ids = LM.botFiles && o.makesFiles !== false ? LM.botFiles.shown(past) : {};
     past.forEach(function (m) {
       const mine = m.role === "assistant" && m.speaker === c.id;
       const who = m.role === "user" ? you : ((o.members.find(function (x) { return x.id === m.speaker; }) || { name: "Companion" }).name);
-      const line = mine ? forModel(m, ids) : "[" + who + "]: " + forModel(m, ids);
+      const line = mine || m.compact ? forModel(m, ids) : "[" + who + "]: " + forModel(m, ids);
       const role = mine ? "assistant" : "user";
       const files = m.role === "user" ? m.attachments || [] : [];
       const last = turns[turns.length - 1];

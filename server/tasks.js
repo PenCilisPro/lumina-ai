@@ -565,6 +565,8 @@ async function tick(headers) {
     });
     /* replies whose function died, and news about finished ones */
     const replyRun = replies.tick();
+    /* now and then: how much each model really holds */
+    const measuring = require("./windows").tick().catch(function (err) { console.warn("[lumina] windows: " + (err && err.message || err)); });
     const due = await db("rpc/lumina_tasks_claim", { method: "POST", body: { lim: PER_TICK } });
     const results = await Promise.all((due || []).map(function (t) {
       return runTask(t, siteUrl).catch(async function (err) {
@@ -574,6 +576,7 @@ async function tick(headers) {
       });
     }));
     const r = await replyRun;
+    await measuring;
     return { status: 200, body: { ran: results.length, ok: results.filter(function (r) { return r.ok; }).length, replies: r.carried, told: r.told } };
   } catch (err) {
     return friendlyDbError(err);

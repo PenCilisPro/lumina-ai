@@ -57,7 +57,7 @@
      -> { text, memorySaved, cut: the server goes on writing it without us } */
   async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
-    const messages = await LM.attach.buildMessages(o.turns);
+    const messages = await LM.attach.buildMessages(o.turns, o.docTokens);
     messages.unshift({ role: "system", content: o.system });
     const out = { text: "", memorySaved: false, cut: false };
     const got = await LM.ai.stream({
@@ -159,6 +159,48 @@
     return id || LM.replies.uuid();
   }
 
+  /* the messages a reply reads: all that the model has room for. On a call and
+     for a check-in only the last few, so that it answers at once. */
+  function fitted(t, o) {
+    return LM.context.fit(t.messages.filter(C.usable), LM.ai.resolveModelId(modelName()), { cap: o && (o.voice || o.checkIn) ? C.HISTORY_CAP : 0, systemChars: 9000, answer: 8192 });
+  }
+  function contextEstimate(t) {
+    return LM.context.estimate(t.messages.filter(C.usable), LM.ai.resolveModelId(modelName()), { systemChars: 9000, answer: 8192 });
+  }
+
+  /* ---------------- /compact ----------------
+     Everything so far becomes a summary for the companion; on screen the chat
+     stays as it is, with a line where it happened (js/ai.js compact). */
+  async function compactChat(focus) {
+    const t = thread();
+    if (!t) return;
+    const was = contextEstimate(t), size = function (e) { return e.parts.messages + e.parts.attachments + e.parts.summary; };
+    if (busy()) { LM.ui.toast(tr("Wait for the reply first."), "warn"); return; }
+    if (size(was) < LM.context.COMPACT_FROM) { LM.ui.toast(tr("Nothing to compact yet."), "warn"); return; }
+    const upTo = t.messages.slice();
+    let mark = null;
+    const err = await floor(function () { return writing(t, t.id, async function (me) {
+      if (shown(t)) { els.thread.insertAdjacentHTML("beforeend", '<div class="bm bm-mark">' + LM.sidepane.workingHtml() + "</div>"); bottom(true); }
+      const f = fitted(t, {}), names = S.isGroup(t) ? function (m) { return m.role === "user" ? "" : "[" + speakerOf(t, m).name + "]: "; } : function () { return ""; };
+      const messages = await LM.attach.buildMessages(C.joinTurns(f.sent.map(function (x) {
+        return { role: x.compact ? "user" : x.role, content: names(x) + C.forModel(x, {}), attachments: x.attachments };
+      })), f.docTokens);
+      const model = LM.ai.resolveModelId(modelName());
+      const text = await LM.ai.compact({ messages: messages, focus: focus, model: model, signal: me.controller.signal });
+      mark = { id: C.uid(), role: "assistant", compact: true, content: text, raw: text, createdAt: Date.now() };
+      mark.was = size(was);
+      mark.now = size(LM.context.estimate([{ role: "user", content: "" }, mark], model));
+    }); });
+    if (mark) {
+      let at = t.messages.length;                /* what you sent meanwhile stays after it */
+      while (at > 0 && upTo.indexOf(t.messages[at - 1]) < 0) at--;
+      t.messages.splice(at, 0, mark);
+      S.save();
+    } else if (err && err !== "stopped") LM.ui.toast(tr("Couldn't compact this chat.") + " " + (err.detail || err.title || ""), "error");
+    if (LM.account) LM.account.refresh();
+    if (shown(t)) render();
+  }
+
   /* One companion answers the end of its chat.
      o: { followUp, checkIn, voice, lang, onText(visible so far) } -> the message
      `again`: an unfinished message to pick up from the server */
@@ -170,7 +212,7 @@
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.voice && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     if (!o.checkIn) await Promise.race([W.load(), later(1500)]);
-    const history = t.messages.filter(C.usable).slice(-C.HISTORY_CAP), inFull = F.shown(history);
+    const fits = fitted(t, o), history = fits.sent, inFull = F.shown(history);
     const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
     const lives = !o.voice && !o.checkIn;
     m.streaming = true;
@@ -184,7 +226,7 @@
       const r = await send({
         system: [C.systemPrompt(t, { todos: S.data.todos, connectors: connectors, canReact: C.canReact(t.messages), work: W.state() }), skill,
           o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.voice ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
-        turns: C.joinTurns(history.map(function (x) { return { role: x.role, content: C.forModel(x, inFull), attachments: x.attachments }; })),
+        turns: C.joinTurns(history.map(function (x) { return { role: x.compact ? "user" : x.role, content: C.forModel(x, inFull), attachments: x.attachments }; })), docTokens: fits.docTokens,
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
         room: room(t, said), connectors: connectors, voice: !!o.voice, memory: o.voice || o.checkIn ? "read" : true, signal: me.controller.signal,
         onStatus: function (s, info) { m.lookingUp = s === "searching_web" ? "web" : s === "reading_page" ? host(info.url) : ""; if (s === "page_done" && info.title) noteRead(m, info); if (/^(search|page)_done$/.test(s)) m.web = true; updateRow(t, m); },
@@ -281,7 +323,7 @@
       const c = q.queue[i];
       /* one of them makes the file, not all four */
       const makes = !g.messages.slice(g.messages.indexOf(asked)).some(function (x) { return x.files && x.files.length; });
-      const req = C.groupRequest(c, { members: members, group: g, makesFiles: makes, you: userName(), history: g.messages, voice: !!o.voice, language: o.lang,
+      const req = C.groupRequest(c, { members: members, group: g, makesFiles: makes, you: userName(), history: g.messages, cap: fitted(g, o).sent.length, voice: !!o.voice, language: o.lang,
         tagged: q.tagged.length > 0, canReact: C.canReact(g.messages) });
       const m = { id: C.uid(), role: "assistant", speaker: c.id, content: "", createdAt: Date.now(), streaming: true };
       if (o.voice) m.voice = true;
@@ -467,6 +509,8 @@
     const rest = S.isGroup(t) ? null : ui.skills.consume(text);
     if (rest !== null) { text = rest; els.input.value = text; }
     if (ui.tray.busy()) { LM.ui.toast(tr("Still reading your files. One moment."), "warn"); return; }
+    const short = /^\/compact(?:\s+([\s\S]*))?$/i.exec(text);
+    if (short && !ui.tray.count()) { els.input.value = ""; autoGrow(); compactChat((short[1] || "").trim()); return; }
     if (!text && !ui.tray.count()) { autoGrow(); return; }
     if (ui.mic) ui.mic.stop();
     ui.micBase = null;
@@ -595,6 +639,7 @@
   function refresh() {
     const t = thread();
     if (!t || !els.view) return;
+    if (ui.ring) ui.ring.paint();
     const typed = !!els.input.value.trim() || !!(ui.tray && ui.tray.count());
     els.composer.classList.toggle("generating", working || !!run);
     /* always Send: stopping a reply is in the ⋯ menu */
@@ -668,6 +713,7 @@
   function messageEl(t, m, frozen) {
     const el = document.createElement("div");
     el.dataset.id = m.id;
+    if (m.compact) { el.className = "bm bm-mark"; el.innerHTML = LM.sidepane.markHtml(m); return el; }
     if (m.checkIn) {
       el.className = "bm bm-brief";
       el.innerHTML = "<span>" + icon(m.checkIn === "evening" ? "moon" : "sun") + esc(m.content) + "</span>";
@@ -1158,7 +1204,8 @@
     place();
     wide.addEventListener("change", place);
 
-    ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return S.isGroup(thread()); } });
+    ui.skills = LM.skillsUI.create({ section: "bot", mount: id("bot-attach"), input: els.input, chip: id("bot-skill-chip"), slashHost: els.composer, busy: function () { return S.isGroup(thread()); },
+      commands: [{ id: "compact", description: tr("Swap the older messages for a summary, to free up context"), run: function () { compactChat(""); } }] });
     ui.tray = LM.attach.create({ mount: id("bot-attach"), tray: id("bot-attach-tray"), input: els.input, dropZone: els.chat, onChange: function () { ui.typedAt = Date.now(); refresh(); }, extras: [
       { id: "model", top: true, label: tr("Model"), desc: function () { return P.shortModel(modelName()); }, icon: icon("chip"), open: modelMenu },
       ui.skills.extra,
@@ -1167,6 +1214,11 @@
     ] });
 
     ui.effort = effortPicker(id("bot-effort"));
+    ui.ring = LM.sidepane.ring(id("bot-ctx-ring"), {
+      host: els.composer.querySelector(".composer"), tools: "Connector tools",
+      estimate: function () { const t = thread(); return t && t.messages.length ? contextEstimate(t) : null; },
+      compact: function () { compactChat(""); }, busy: busy
+    });
 
     els.chips.addEventListener("click", function (e) {
       const b = e.target.closest("[data-chip]");
@@ -1198,7 +1250,7 @@
     els.more.addEventListener("click", function () { moreMenu(els.more); });
     els.mic.addEventListener("click", toggleMic);
 
-    els.thread.addEventListener("click", threadClick);
+    els.thread.addEventListener("click", function (e) { if (e.target.closest("[data-action='stop']")) stop(); else threadClick(e); });
     els.thread.addEventListener("change", function (e) {
       const sel = e.target.closest("[data-work-place]"), row = sel && sel.closest(".bm[data-id]"), t = thread(), m = row && t.messages.find(function (x) { return x.id === row.dataset.id; });
       if (m && m.work && sel.value) { W.choose(sel.value, m.work); updateRow(t, m); S.save(); }

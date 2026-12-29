@@ -254,7 +254,7 @@
 254|/ {n} tokens 已用
 255|最早的一条消息已不再发送。Lumina 读取最近的 {sent} 条。
 256|最早的 {n} 条消息已不再发送。Lumina 读取最近的 {sent} 条。
-257|Lumina 最多发送最近的 {n} 条消息，以及附件和最新的照片。
+257|每条消息 Lumina 都会读取整个对话。输入 /compact 可以缩短它。
 258|获取更高额度
 259|这是一个没有账户的私有 Lumina 部署，因此消息不计量。
 260|你的套餐
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|上下文
+1462|已用
+1463|tokens
+1464|摘要
+1465|工具
+1466|连接器工具
+1467|剩余空间
+1468|最早的 {n} 条消息不再发送。
+1469|按字数计算，所以是估计值。
+1470|还没有可测量的内容。
+1471|压缩对话
+1472|还没有可压缩的内容。
+1473|用摘要替换较早的消息。也可以输入 /compact。
+1474|用摘要替换较早的消息，腾出上下文空间
+1475|上下文窗口已用 {p}。查看占用情况
+1476|对话已压缩
+1477|显示摘要
+1478|正在压缩对话…
+1479|无法压缩此对话。
+1480|命令和技能
+1481|请先等待回复。
+1482|此对话太长了
+1483|模型在摘要完成前停止了。
+1484|请重试。
+1485|请先停止当前回复。

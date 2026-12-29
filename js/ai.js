@@ -45,14 +45,54 @@
       if (m.error) return false;
       const hasText = typeof m.content === "string" && m.content.trim() !== "";
       return hasText || (m.attachments && m.attachments.length);
-    }).slice(-(LM.config.contextMessages || 30));
+    });
+    /* as much of the chat as the model can hold, newest first; on a call only the
+       last few messages, so that it answers at once */
+    const talking = !!(LM.voice && LM.voice.active());
+    const f = LM.context.fit(history, resolveModelId(conversation.model || settings.ai.defaultModel),
+      { cap: talking ? LM.config.callMessages : 0, systemChars: project.length });
     /* several messages in a row are one turn: some models refuse two */
-    const turns = LM.botCore ? LM.botCore.joinTurns(history.map(function (m) {
-      return { role: m.role, content: m.content, attachments: m.attachments };
-    })) : history;
-    const msgs = await LM.attach.buildMessages(turns);
+    const join = LM.botCore ? LM.botCore.joinTurns : function (l) { return l; };
+    const turns = join(f.sent.map(function (m) {
+      return m.compact ? { role: "user", content: summaryFor(m) } : { role: m.role, content: m.content, attachments: m.attachments };
+    }));
+    const msgs = await LM.attach.buildMessages(turns, f.docTokens);
     if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
+  }
+
+  /* ---------------- /compact ----------------
+     The older messages stay on screen; what the model gets from then on is
+     this summary and what comes after it. */
+  function summaryFor(m) {
+    return "[Summary of this chat up to here. The messages before it were compacted, so rely on this:]\n" + m.content;
+  }
+  function compactAsk(focus) {
+    return "Pause the conversation and write a summary of this whole chat so far. It will replace the messages above, so the chat must be able to go on from it alone.\n" +
+      "- Write it in the language this chat is mostly in.\n" +
+      "- Keep, exactly: what the user wants and prefers, what was decided, names, numbers, dates, links, and any code or text that will be needed again.\n" +
+      "- Keep what matters from attached files and pictures: they won't be readable any more.\n" +
+      "- End with what is still open and the next step.\n" +
+      "- Use short headings and lists, under 900 words. No greeting, no questions, nothing new." +
+      (focus ? "\nPay special attention to: " + focus : "");
+  }
+  /* o: { messages: what the model would have read, focus, model, signal } -> the summary */
+  async function compact(o) {
+    let text = "", broke = false;
+    const messages = o.messages.slice(), last = messages[messages.length - 1], ask = compactAsk(o.focus);
+    if (last && last.role === "user") {
+      messages[messages.length - 1] = { role: "user", content: Array.isArray(last.content)
+        ? last.content.concat({ type: "text", text: ask }) : last.content + "\n\n---\n" + ask };
+    } else messages.push({ role: "user", content: ask });
+    const got = await stream({
+      messages: messages, model: o.model, thinking: "light", temperature: 0.2, maxTokens: 4096, stream: true, plain: true, signal: o.signal,
+      onDelta: function (d) { text += d; },
+      onStatus: function (s) { if (s === "upstream_error") broke = true; }
+    });
+    if (broke || !text.trim() || (got && got.ended === false)) {
+      throw Object.assign(new Error("compact"), { luminaDescribe: { friendly: { title: "The model stopped before the summary was finished.", detail: "Try again." }, tech: "" } });
+    }
+    return text.trim();
   }
 
   function resolveModelId(luminaModelName) {
@@ -121,6 +161,9 @@
         },
         tech: "HTTP " + status + " — " + lumina.code
       };
+    }
+    if (lumina && lumina.code === "chat_too_long") {
+      return { friendly: { title: "This chat is too long", detail: lumina.message }, tech: "HTTP " + status + " — " + lumina.code };
     }
     /* the server's own words: too many replies at once, or busy (server/replies.js) */
     if (lumina && /^(too_many_replies|try_again)$/.test(lumina.code)) {
@@ -197,6 +240,8 @@
     thinkingLabel: thinkingLabel,
     describeError: describeError,
     stream: stream,
+    compact: compact,
+    summaryFor: summaryFor,
     testConnection: testConnection
   };
 })();

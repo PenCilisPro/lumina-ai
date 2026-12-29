@@ -120,24 +120,24 @@ const LUMINA_CONFIG = {
      (NVIDIA free-tier queues can hold requests for a minute or more)   */
   requestTimeout: 180000,
 
-  /* How many recent conversation messages are sent as context          */
-  contextMessages: 30,
+  /* A chat sends as many of its messages as the model can hold. On a call
+     only this many, so that the answer starts at once.                  */
+  callMessages: 30,
 
-  /* Context window per backend model id, in tokens. Shown in the model
-     picker, the Usage sheet and the Lumina Code status bar. These are the
-     limits Lumina plans around; set them to what your NVIDIA endpoint
-     actually accepts if it differs.                                     */
+  /* Context window per backend model id, in tokens. The server measures
+     what NVIDIA's endpoint really takes (server/windows.js) and those
+     numbers are used instead; these are for before the first answer.    */
   contextWindows: {
-    "lumina-comet": 128000,
-    "lumina-aurora": 128000,
-    "lumina-eclipse": 128000,
-    "lumina-flash": 128000,
-    "lumina-aurora-2": 128000,
-    "lumina-eclipse-3": 128000,
-    "lumina-code": 128000,
-    "lumina-code-fast": 128000,
-    "lumina-guard": 128000,
-    default: 128000
+    "lumina-comet": 262144,
+    "lumina-aurora": 262144,
+    "lumina-eclipse": 262144,
+    "lumina-flash": 262144,
+    "lumina-aurora-2": 262144,
+    "lumina-eclipse-3": 262144,
+    "lumina-code": 262144,
+    "lumina-code-fast": 262144,
+    "lumina-guard": 262144,
+    default: 262144
   },
 
   version: "3.65"   /* shown as "Beta 3.6": small update +.05, big update next .0 */

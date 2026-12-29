@@ -254,7 +254,7 @@
 254|đã dùng trên {n} token
 255|Tin nhắn cũ nhất không còn được gửi. Lumina đọc {sent} tin nhắn gần nhất.
 256|{n} tin nhắn cũ nhất không còn được gửi. Lumina đọc {sent} tin nhắn gần nhất.
-257|Lumina gửi tối đa {n} tin nhắn gần nhất, cùng các tệp đính kèm và ảnh mới nhất.
+257|Lumina đọc toàn bộ cuộc trò chuyện này với mỗi tin nhắn. Gõ /compact để rút gọn.
 258|Nhận giới hạn cao hơn
 259|Đây là bản cài đặt Lumina riêng không có tài khoản, nên tin nhắn không bị tính.
 260|Gói của bạn
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|Ngữ cảnh
+1462|đã dùng
+1463|token
+1464|Tóm tắt
+1465|Công cụ
+1466|Công cụ của trình kết nối
+1467|Còn trống
+1468|{n} tin nhắn cũ nhất không còn được gửi.
+1469|Tính theo số chữ nên chỉ là ước lượng.
+1470|Chưa có gì để đo.
+1471|Rút gọn trò chuyện
+1472|Chưa có gì để rút gọn.
+1473|Thay các tin nhắn cũ bằng một bản tóm tắt. Bạn cũng có thể gõ /compact.
+1474|Thay tin nhắn cũ bằng bản tóm tắt để có thêm chỗ
+1475|Đã dùng {p} cửa sổ ngữ cảnh. Xem thứ đang chiếm chỗ
+1476|Đã rút gọn trò chuyện
+1477|Xem bản tóm tắt
+1478|Đang rút gọn trò chuyện…
+1479|Không rút gọn được cuộc trò chuyện này.
+1480|Lệnh và kỹ năng
+1481|Hãy đợi câu trả lời trước.
+1482|Cuộc trò chuyện này quá dài
+1483|Mô hình dừng trước khi tóm tắt xong.
+1484|Thử lại.
+1485|Hãy dừng câu trả lời hiện tại trước.
