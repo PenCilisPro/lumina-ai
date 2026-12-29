@@ -121,5 +121,8 @@
       "source": "/oauth/client.json",
       "destination": "/api/connectors?cimd=1"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }

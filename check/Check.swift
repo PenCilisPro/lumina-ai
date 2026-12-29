@@ -1,0 +1,198 @@
+import XCTest
+
+/// Drives one of the iPhone apps' photo and camera panel with real taps.
+final class Check: XCTestCase {
+    let env = ProcessInfo.processInfo.environment
+    var bot: Bool { env["WHICH"] == "bot" }
+    var out: String { env["OUT"]! }
+    var slow: Double { Double(env["SLOW"] ?? "1")! }
+    var app: XCUIApplication!
+    var log: [String] = []
+
+    func say(_ s: String) { log.append(s); print("CHECK " + s) }
+    func check(_ name: String, _ ok: Bool, _ got: Any = "") {
+        say((ok ? "ok    " : "FAIL  ") + name + (ok ? "" : "  got: \(got)"))
+        if !ok { XCTFail(name) }
+    }
+    func shot(_ name: String) {
+        let d = XCUIScreen.main.screenshot().pngRepresentation
+        try? d.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
+    }
+    func rest(_ s: Double) { Thread.sleep(forTimeInterval: s * slow) }
+
+    var extra: [String] = []
+    func start(_ screen: String, theme: String, thai: Bool = false) {
+        continueAfterFailure = true
+        app = XCUIApplication(bundleIdentifier: env["BUNDLE"]!)
+        app.launchArguments = ["-LuminaDemo", "YES", bot ? "-BotScreen" : "-LuminaScreen", screen, "-set.theme", theme]
+        if thai { app.launchArguments += ["-AppleLanguages", "(th)", "-AppleLocale", "th_TH"] }
+        app.launchArguments += extra
+        app.launch()
+        rest(3)
+    }
+    var plus: XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", ["Add photos and files", "เพิ่มรูปภาพและไฟล์"])).firstMatch }
+    var shut: XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "ปิด"])).firstMatch }
+    var library: XCUIElement { app.buttons["All photos"].firstMatch }
+    var field: XCUIElement {
+        let all = app.textViews.allElementsBoundByIndex + app.textFields.allElementsBoundByIndex
+        return all.first { $0.isHittable } ?? app.textFields.firstMatch
+    }
+    /// Where the message box is: its + (or ×) button.
+    var box: CGRect { (shut.exists && shut.isHittable ? shut : plus).frame }
+    func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    func until(_ what: @autoclosure () -> Bool, _ s: Double = 20) { let end = Date().addingTimeInterval(s); while !what(), Date() < end { Thread.sleep(forTimeInterval: 0.5) } }
+    var chips: Int { app.buttons.matching(identifier: "Remove").count }
+    func row(_ names: String...) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch }
+    var photos: [XCUIElement] {
+        app.images.matching(NSPredicate(format: "label CONTAINS[c] 'Photo' OR label CONTAINS '20'")).allElementsBoundByIndex.filter { $0.frame.minY > 400 && $0.frame.height > 60 }
+    }
+
+    /// Waits for the photos, past Apple's one-time note about private access.
+    func see() {
+        until(photos.count > 2, 60)
+        let ok = app.buttons["OK"].firstMatch
+        if ok.waitForExistence(timeout: 6) { rest(1); shot("apple-note"); press(ok); rest(3) }
+    }
+
+    func done(_ name: String) { try? log.joined(separator: "\n").write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8) }
+
+    func b(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex.first { $0.isHittable } ?? app.buttons[name].firstMatch }
+    func has(_ text: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).allElementsBoundByIndex.contains { $0.isHittable } }
+    func drag(_ from: CGVector, _ to: CGVector, _ hold: Double = 0.05) {
+        app.coordinate(withNormalizedOffset: from).press(forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: to))
+    }
+    func write(_ name: String, _ text: String) { try? text.write(toFile: "\(out)/\(name).txt", atomically: true, encoding: .utf8) }
+    var slider: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Effort'")).firstMatch }
+
+    /// The message box, the model list and the + menu, in the chat.
+    func testBox() {
+        start("chat", theme: "midnight")
+        let low = plus.frame
+        field.tap(); rest(2); shot("box-1-typing")
+        check("the keyboard is up", app.keyboards.count > 0)
+        let chip = b("Model")
+        check("the model's name shows in the open box", chip.exists && chip.isHittable)
+        app.typeText("hello there"); rest(1); shot("box-2-typed")
+        check("what's typed is in the box", (field.value as? String ?? "").contains("hello there"), field.value ?? "")
+        chip.tap(); rest(1.5); shot("models-1")
+        write("models-tree", app.debugDescription)
+        check("the model list opens", b("More models").exists)
+        b("More models").tap(); rest(1); shot("models-2-more"); b("Back").tap(); rest(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Effort'")).firstMatch.tap(); rest(1); shot("models-3-effort")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ultra Brain'")).firstMatch.tap(); rest(1.5); shot("models-4-ultra")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap(); rest(1.5); shot("models-5-closed")
+        check("a tap outside closes it", !b("More models").exists)
+        check("the words are still there", (field.value as? String ?? "").contains("hello there"), field.value ?? "")
+        // Emptying the box lets it close again.
+        field.tap(); rest(1.5)
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)); rest(0.5)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.25)).tap(); rest(1.5); shot("box-3-rest")
+        check("the box is one line again", abs(plus.frame.minY - low.minY) < 4, "\(plus.frame) \(low)")
+        done("box")
+    }
+
+    func testMenu() {
+        start("chat", theme: "light")
+        plus.tap(); rest(1.5); shot("menu-1-light")
+        write("menu-tree", app.debugDescription)
+        for r in bot ? ["Camera", "Photos", "Files", "Plugins", "Lumina's screen"] : ["Camera", "Photos", "Files", "Plugins", "New Lumina Code session"] {
+            check("the menu has \(r)", b(r).exists)
+        }
+        // The slider: a drag to the right end sets Ultra Brain and pulls no side panel out.
+        let track = slider.frame
+        say("slider \(track)")
+        let y = (track.maxY - 14) / app.frame.height, w = app.frame.width
+        drag(CGVector(dx: (track.minX + 20) / w, dy: y), CGVector(dx: (track.maxX - 6) / w, dy: y), 0.1); rest(1.5); shot("menu-2-ultra")
+        say("effort now \(slider.value ?? "?")")
+        check("the slider is at Ultra Brain", (slider.value as? String ?? "").contains("Ultra Brain") || has("Ultra Brain"), slider.value ?? "")
+        check("no side panel came out", !has("Close sidebar") && !has("New companion"))
+        b("Plugins").tap(); rest(3); shot("plugins-1")
+        write("plugins-tree", app.debugDescription)
+        check("the Plugins page opens", app.buttons["Shuffle"].exists)
+        app.buttons["Shuffle"].firstMatch.tap(); rest(1); shot("plugins-2-shuffled")
+        app.buttons["Pause"].firstMatch.tap(); rest(1)
+        check("the chips pause", app.buttons["Play"].exists)
+        app.buttons["Connected"].firstMatch.tap(); rest(1.5); shot("plugins-3-connected")
+        app.buttons["All"].firstMatch.tap(); rest(1)
+        app.swipeUp(); rest(1); shot("plugins-4-scrolled")
+        let find = app.textFields.firstMatch
+        find.tap(); rest(1.5); app.typeText("notion"); rest(1.5); shot("plugins-5-search")
+        check("search finds Notion", has("Notion"))
+        app.buttons["Close"].firstMatch.tap(); rest(2)
+        check("the page closes", !app.buttons["Shuffle"].exists)
+        // Photos still open from the new menu.
+        plus.tap(); rest(1.5); b("Photos").tap()
+        check("Photos opens the panel", library.waitForExistence(timeout: 20)); see(); shot("menu-3-photos")
+        done("menu")
+    }
+
+    func testCall() {
+        start("call", theme: "midnight")
+        plus.tap(); rest(1.5); shot("call-1-menu")
+        for r in ["Camera", "Photos", "Files", "Plugins"] { check("a call's menu has \(r)", b(r).exists) }
+        check("and the slider", slider.exists)
+        b("Photos").tap()
+        check("Photos opens on a call", library.waitForExistence(timeout: 20)); see(); shot("call-2-photos")
+        check("the call goes on", row("End", "End call").exists)
+        done("call")
+    }
+
+    /// Main app: the sidebar, its gear, and Lumina Code's menu.
+    func testMain() throws {
+        try XCTSkipIf(bot)
+        start("chat", theme: "midnight")
+        drag(CGVector(dx: 0.2, dy: 0.4), CGVector(dx: 0.9, dy: 0.4)); rest(1.5); shot("side-1")
+        let gear = b("Settings")
+        check("the gear is there", gear.exists && gear.isHittable)
+        gear.tap(); rest(2); shot("side-2-settings")
+        write("settings-tree", app.debugDescription)
+        app.swipeUp(); app.swipeUp(); app.swipeUp(); rest(1); shot("side-3-settings-end")
+        start("code", theme: "midnight")
+        app.buttons.matching(NSPredicate(format: "label == 'Add photos and files'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(1.5); shot("code-1-menu")
+        check("Lumina Code has the same menu", b("Plugins").exists && b("Files").exists)
+        b("Skills").tap(); rest(1); shot("code-2-skills")
+        done("main")
+    }
+
+    /// Lumina Bot: swiping to the companions, and replying by swiping left.
+    func testBot() throws {
+        try XCTSkipIf(!bot)
+        start("chat", theme: "midnight")
+        shot("bot-1-chat")
+        var panel: Bool { has("New companion") || has("Group chats") || has("GROUP CHATS") || app.navigationBars["Companions"].exists }
+        drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46)); rest(1.5); shot("bot-2-swiped")
+        write("companions-tree", app.debugDescription)
+        check("a swipe right brings out the companions", panel)
+        drag(CGVector(dx: 0.7, dy: 0.5), CGVector(dx: 0.05, dy: 0.5)); rest(1.5); shot("bot-3-back")
+        check("a swipe left puts them away", !panel)
+        drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.42, dy: 0.45), 0.3); rest(1.5)
+        check("a small pull springs back", !panel); shot("bot-4-small-pull")
+        drag(CGVector(dx: 0.3, dy: 0.3), CGVector(dx: 0.95, dy: 0.3)); rest(1.5)
+        check("again, from a message", panel)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap(); rest(1.5)
+        check("a tap beside it closes it", !panel)
+        // Up and down is still scrolling, and left is a reply.
+        app.swipeDown(); rest(1); check("scrolling opens nothing", !panel)
+        let theirs = app.staticTexts.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minX < 60 && $0.frame.minY > 150 && $0.frame.maxY < app.frame.height - 200 && $0.frame.width > 120 }
+        say("companion bubbles \(theirs.count)")
+        if let t = theirs.last {
+            let y = t.frame.midY / app.frame.height
+            drag(CGVector(dx: 0.6, dy: y), CGVector(dx: 0.2, dy: y), 0.05); rest(1.5); shot("bot-5-reply")
+            write("reply-tree", app.debugDescription)
+        }
+        start("home", theme: "light")
+        for t in ["Tasks", "Settings", "Bot"] { let e = b(t); check("the bar has \(t)", e.exists); press(e); rest(1.5); shot("bot-bar-\(t)") }
+        done("bot")
+    }
+
+    /// The clock and battery stay while the photos are open: is anything drawn in that strip?
+    var clock: Bool {
+        guard let im = XCUIScreen.main.screenshot().image.cgImage,
+              let strip = im.cropping(to: CGRect(x: im.width / 12, y: im.height / 45, width: im.width / 5, height: im.height / 45)) else { return false }
+        var px = [UInt8](repeating: 0, count: strip.width * strip.height)
+        let c = CGContext(data: &px, width: strip.width, height: strip.height, bitsPerComponent: 8, bytesPerRow: strip.width,
+                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        c?.draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
+        return Int(px.max() ?? 0) - Int(px.min() ?? 0) > 120
+    }
+}

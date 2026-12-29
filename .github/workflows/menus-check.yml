@@ -1,0 +1,71 @@
+name: Menus check
+on:
+  push:
+    branches: [claude/menus-check]
+permissions:
+  contents: write
+concurrency:
+  group: menus-check
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [main, bot]
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    env:
+      WHICH: ${{ matrix.which }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          brew install xcodegen >/dev/null 2>&1 &
+          if [ "$WHICH" = bot ]; then P=ios-bot/LuminaBot.xcodeproj T=LuminaBot; else P=ios/Lumina.xcodeproj T=Lumina; fi
+          xcodebuild -project $P -target $T -configuration Debug -sdk iphonesimulator -arch "$(uname -m)" \
+            OTHER_SWIFT_FLAGS='$(inherited) -Xfrontend -warn-long-expression-type-checking=1500 -Xfrontend -warn-long-function-bodies=3000' \
+            CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build" build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -60; tail -30 build.log; exit 1; }
+          mkdir -p shots; grep -E "warning:.*(took|milliseconds)|ms to type" build.log | sort -u | tee shots/slow-types.txt | head -40 || true
+          echo "APP=$PWD/build/Debug-iphonesimulator/$T.app" >> "$GITHUB_ENV"
+          wait; cd check && xcodegen
+      - name: Real taps, then recordings
+        run: |
+          mkdir -p shots; export OUT="$PWD/shots"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          U=$(xcrun simctl list devices available -j | python3 -c '
+          import json,re,sys
+          best=None
+          for r,ds in json.load(sys.stdin)["devices"].items():
+              if "iOS" not in r: continue
+              v=tuple(map(int,re.findall(r"\d+",r.split("iOS")[-1])))
+              for d in ds:
+                  n=d["name"]
+                  if n.startswith("iPhone") and "Pro" in n and "Max" not in n:
+                      k=(v,tuple(map(int,re.findall(r"\d+",n))))
+                      if best is None or k>best[0]: best=(k,d["udid"],n,r)
+          print(best[1]); print(best[2:],file=sys.stderr)')
+          xcrun simctl boot $U || true; xcrun simctl bootstatus $U -b
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl status_bar $U override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install $U "$APP"
+          python3 check/pictures.py /tmp/pics && xcrun simctl addmedia $U /tmp/pics/*.png
+          export TEST_RUNNER_OUT="$OUT" TEST_RUNNER_WHICH=$WHICH TEST_RUNNER_BUNDLE=$BUNDLE TEST_RUNNER_SLOW=2
+          cd check
+          xcodebuild build-for-testing -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd > ../shots/build-check.log 2>&1 || { tail -40 ../shots/build-check.log; exit 1; }
+          xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd 2>&1 | tee ../shots/test.log | grep -E "CHECK|error:|Test Case|TEST" || true
+          cd ..
+          S=$([ "$WHICH" = bot ] && echo -BotScreen || echo -LuminaScreen)
+          rec() { xcrun simctl terminate $U $BUNDLE 2>/dev/null || true
+            xcrun simctl io $U recordVideo --codec=h264 --force "shots/$1.mp4" & R=$!; sleep 4
+            xcrun simctl launch $U $BUNDLE -LuminaDemo YES $S "$1" -set.theme "${3:-midnight}" >/dev/null; sleep "$2"; kill -INT $R; sleep 4; }
+          if [ "$WHICH" = bot ]; then rec anim-focus 14; rec anim-plus 14; rec anim-companions 14; else rec anim-focus 14; rec anim-ultra 16; rec plugins 12; fi
+      - name: Keep the pictures
+        if: always()
+        run: |
+          cd shots; git init -q -b shots
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add -A; git commit -qm "Menus check ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "shots:refs/heads/screenshots/claude/menus-check/${{ matrix.which }}"
