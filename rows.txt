@@ -1,0 +1,10 @@
+rows at [214.0, 267.0, 320.0]
+ok    three rows
+ok    a drag moves its row with the finger
+ok    the other rows stay
+ok    the page doesn't move
+ok    a drag opens nothing
+ok    a flick runs on past the finger
+ok    the page scrolls from a row
+ok    it drifts again
+ok    a tap still opens the app

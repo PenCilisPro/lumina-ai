@@ -1,0 +1,12 @@
+Test Case '-[Check.Check testRows]' started.
+CHECK rows at [214.0, 267.0, 320.0]
+CHECK ok    three rows
+CHECK ok    a drag moves its row with the finger
+CHECK ok    the other rows stay
+CHECK ok    the page doesn't move
+CHECK ok    a drag opens nothing
+CHECK ok    a flick runs on past the finger
+CHECK ok    the page scrolls from a row
+CHECK ok    it drifts again
+CHECK ok    a tap still opens the app
+Test Case '-[Check.Check testRows]' passed (240.974 seconds).

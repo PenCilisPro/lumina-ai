@@ -1,0 +1,14 @@
+ok    the menu has Camera
+ok    the menu has Photos
+ok    the menu has Files
+ok    the menu has Plugins
+ok    the menu has New Lumina Code session
+slider (27.0, 592.6666870117188, 282.0, 44.0)
+effort now Ultra Brain. Much more room to think, and solves it twice. Slower
+ok    the slider is at Ultra Brain
+ok    no side panel came out
+ok    the Plugins page opens
+ok    the chips pause
+ok    search finds Notion
+ok    the page closes
+ok    Photos opens the panel

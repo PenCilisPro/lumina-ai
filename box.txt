@@ -1,0 +1,7 @@
+ok    the keyboard is up
+ok    the model's name shows in the open box
+ok    what's typed is in the box
+ok    the model list opens
+ok    a tap outside closes it
+ok    the words are still there
+ok    the box is one line again
