@@ -1,4 +1,10 @@
 [
+["api.isitdownapi.com","Is It Down API (60SecMonitor)","Is this vendor down? Pay-per-call status for 1,400+ SaaS/cloud vendors, up to 25 per call (x402).","https://api.isitdownapi.com/mcp"],
+["api.pulsewatch.us","PulseWatch Vendor Status","Is this vendor down? Pay-per-call status for 1,700+ SaaS/cloud vendors from PulseWatch (x402 USDC).","https://api.pulsewatch.us/mcp"],
+["buildwithgage.com","Gage","Price a building in light-gauge steel framing and start it with the nearest Gage fabricator.","https://buildwithgage.com/mcp"],
+["slsbmb.com","SLSBMB AI","Self-serve AI outbound: prices vs agencies, budget capacity, three playbooks, free contact search","https://slsbmb.com/mcp"],
+["auroraconcierge.com.br","Aurora Concierge","Home care in Osasco and São Paulo, Brazil: book the free nursing assessment or request a proposal.","https://plataforma.auroraconcierge.com.br/api/mcp"],
+["thebrettgroup.com","TBG — The Brett Group","Licensed contractor matching, permit rules and investor loans for Annapolis, Maryland","https://thebrettgroup.com/mcp"],
 ["subpay.ai","Subpay Invoice Reader","Reads invoices and receipts from PDF to JSON and checks the math. $0.04/page via x402.","https://subpay.ai/invoice/mcp"],
 ["mailforbots.com","Mail for Bots","Email inboxes for AI agents: send, reply, read verification codes, human-approved drafts.","https://mailforbots.com/mcp"],
 ["inboxapp.com","Inboxapp","Shared inbox and CRM for your team's DMs on LinkedIn, X, Instagram, WhatsApp, Telegram and email.","https://mcp.inboxapp.com/mcp"],
@@ -1888,12 +1894,5 @@
 ["wapiworld.com","Wapiworld WhatsApp API","Check your WhatsApp numbers, connection status and webhooks, and send a text when you confirm.","https://mcp.wapiworld.com/mcp"],
 ["electronics-architect.com","Electronics Architect","Solve a DC/DC power tree: per-stage current, efficiency, dissipation, thermals, tolerance corners.","https://electronics-architect.com/mcp"],
 ["zabihah.com","Zabihah: Halal Restaurants & Mosques","Find halal restaurants and mosques worldwide, with verified halal status and prayer times.","https://www.zabihah.com/api/mcp"],
-["justautomate.ai","JustAutomate website","JustAutomate, AI agents and process automation agency: site search, pages, workshop price, contact.","https://justautomate.ai/mcp"],
-["agentcreditdata.com","Agent Credit Bureau","Economic evidence for AI agents. Paid x402 reports in Base USDC; no credit score.","https://agentcreditdata.com/mcp"],
-["compslate.com","CompSlate","Sales commission software run by chat: comp plans, quotas, accelerators, deals and payouts.","https://compslate.com/mcp"],
-["mooncatcherwire.com","Mooncatcher Wire","Free crypto news for agents: top stories by market impact, search, topics, AI digest.","https://mooncatcherwire.com/mcp"],
-["filtrecharbon.com","FiltreCharbon","Search FAC charcoal filters, check specifications and prepare a checkout link for France or Belgium.","https://filtrecharbon.com/mcp"],
-["myhairmailtools.com","MyHairMail Agent Tools","Open, read-only wig stock, restock ETAs and cross-brand color matching. No key; fair-use limits.","https://mcp.myhairmailtools.com/mcp"],
-["tldmath.com","TLDMath","Live domain availability and prices across registrars, ranked by true two-year cost.","https://www.tldmath.com/mcp"],
-["claudeforcompliance.com","C4C: Mortgage Industry Regulations","Verbatim U.S. mortgage regulatory text with citations and effective dates. Read-only, no sign-in.","https://mcp.claudeforcompliance.com/mcp"]
+["justautomate.ai","JustAutomate website","JustAutomate, AI agents and process automation agency: site search, pages, workshop price, contact.","https://justautomate.ai/mcp"]
 ]
