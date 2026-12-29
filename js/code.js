@@ -17,6 +17,8 @@
   const MAX_SESSIONS = 100;   // oldest unpinned ones go first
   /* per session; agent sessions in the desktop app hold tool steps too */
   const DESKTOP = !!(LM.agent && LM.agent.available());
+  /* on the web with a VM runner (js/runner.js): tools work, on the VM */
+  const REMOTE = DESKTOP && !!LM.agent.remote;
   const MAX_MESSAGES = DESKTOP ? 400 : 60;
 
   const code = {
@@ -39,7 +41,13 @@
     { cmd: "/usage", args: "", desc: "Show your daily limit, this session and the context window" },
     { cmd: "/compact", args: "[focus]", desc: "Summarize this session to free context" },
     { cmd: "/help", args: "", desc: "Show commands and shortcuts" }
-  ].concat(DESKTOP ? [
+  ].concat(REMOTE ? [
+    { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
+    { cmd: "/computer", args: "", desc: "Check that Lumina's computer is on, and its limits" },
+    { cmd: "/screen", args: "", desc: "Watch Lumina's screen, or take control of it" },
+    { cmd: "/reset", args: "", desc: "Delete all of Lumina Code's files on its computer" },
+    { cmd: "/autocompact", args: "[on|off]", desc: "Compact automatically near the context limit" }
+  ] : DESKTOP ? [
     { cmd: "/folder", args: "", desc: "Choose the project folder" },
     { cmd: "/cd", args: "<path>", desc: "Change the project folder" },
     { cmd: "/permissions", args: "[ask|edits|auto]", desc: "Permission mode (Shift+Tab cycles)" },
@@ -166,8 +174,9 @@
   }
 
   function show(s) {
-    /* a reply still streaming keeps going into its own session */
-    if (code.generating) stop();
+    /* a reply still streaming keeps going into its own session;
+       work on your computer keeps going there and is picked up again later */
+    if (code.generating) { if (code.remoteDetach) code.remoteDetach.abort(); else stop(); }
     code.session = s;
     code.histIdx = -1;
     rememberPrompts();
@@ -176,6 +185,7 @@
     if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
     if (LM.app && LM.app.closeDrawer) LM.app.closeDrawer();
     if (code.visible && !(LM.device && LM.device.mobile)) els.input.focus();
+    reattachRemote(s);
   }
 
   function newSession() {
@@ -420,11 +430,12 @@
     }
 
     if (msg.content) {
-      html += LM.markdown.render(msg.content);
+      html += LM.markdown.render(msg.content, { streaming: !!msg.streaming, dollars: false, study: false });
       if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     }
 
     if (msg.tools && msg.tools.length) html += LM.agent.renderTools(msg.tools);
+    if (msg.steps && msg.steps.length && LM.remotePC) html += LM.remotePC.renderSteps(msg.steps);   /* ran on your computer */
     if (msg.agent && msg.streaming && msg.content && /<tool_call>/.test(msg.raw || "")) {
       html += '<div class="term-thinking">✻ Preparing tool call<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
     }
@@ -513,10 +524,16 @@
   function renderWelcome() {
     if (code.session.messages.length) return;
     const info = DESKTOP ? (LM.agent.info || {}) : null;
-    const where = DESKTOP
+    const where = REMOTE
+      ? (info.cwd ? "Lumina works on its own computer and asks before it changes anything." : "Lumina's computer isn't answering" + (LM.agent.infoError ? ": " + esc(LM.agent.infoError) : "."))
+      : DESKTOP
       ? (info.cwd ? "cwd: " + esc(info.cwd) : 'No folder yet. Type <b>/folder</b> to choose one.')
       : "On the Lumina desktop app, Lumina Code edits files and runs commands on your computer.";
-    const tips = DESKTOP
+    const tips = REMOTE
+      ? ["Ask Lumina Code to build, run or fix something",
+         "<b>/screen</b> shows what Lumina is doing · <b>/reset</b> starts over with no files",
+         "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
+      : DESKTOP
       ? ["Ask Lumina Code to build, fix or explain something in this folder",
          "<b>/github login</b> and <b>/google login</b> connect your accounts",
          "<b>Shift+Tab</b> switches permission mode · <b>Esc</b> stops"]
@@ -698,6 +715,9 @@
       }
     } else if (DESKTOP && desktopCommand(cmd, arg, parts)) {
       /* handled */
+    } else if (LM.plugins && LM.plugins.expand(text)) {
+      /* "/plugin:command args": send the plugin's prompt */
+      send(LM.plugins.expand(text), null, true);
     } else if (LM.skills && LM.skills.get(cmd.slice(1))) {
       /* "/skill-name [message]": turn the skill on, then send the rest */
       const sk = LM.skills.get(cmd.slice(1));
@@ -923,11 +943,123 @@
     return true;
   }
 
+  /* ---------------- your VM's screen (web, with a VM runner) ----------------
+     The runner serves a live viewer of the VM's desktop (runner/public/).
+     It opens docked above the session when you ask (/screen or the monitor
+     button) and on its own when Lumina starts using the screen, so you can
+     watch Lumina's cursor. "Take control" inside it hands you the mouse and
+     keyboard; Lumina waits until you hand it back.                      */
+
+  const screen = { open: false, big: false, loading: false, url: "" };
+
+  function screenEls() {
+    return {
+      panel: document.getElementById("code-screen-panel"),
+      frame: document.getElementById("code-screen-frame"),
+      note: document.getElementById("code-screen-note"),
+      btn: document.getElementById("code-screen"),
+      big: document.getElementById("code-screen-big")
+    };
+  }
+
+  function screenMsg(text) {
+    const e = screenEls();
+    e.frame.innerHTML = '<div class="term-screen-msg">' + esc(text) + '</div>';
+  }
+
+  function setScreenNote(text) {
+    const e = screenEls();
+    if (e.note) e.note.textContent = text || "";
+  }
+
+  async function openScreen(why) {
+    if (!REMOTE) return;
+    const e = screenEls();
+    if (!e.panel) return;
+    e.panel.hidden = false;
+    screen.open = true;
+    e.btn.classList.add("is-live");
+    if (why === "agent") setScreenNote("Lumina is using the screen. You can watch, or take control.");
+    if (screen.url || screen.loading) return;
+    screen.loading = true;
+    screenMsg("Turning on Lumina's screen…");
+    try {
+      const d = await LM.agent.bridge.desktop();
+      if (!d || !d.url || !/^https?:\/\//.test(d.url)) throw new Error("Lumina's computer didn't send its screen.");
+      if (!screen.open) return;   /* closed while it was starting */
+      screen.url = d.url;
+      const f = document.createElement("iframe");
+      f.title = "Lumina's screen";
+      f.src = d.url;
+      f.setAttribute("allow", "clipboard-read; clipboard-write; fullscreen");
+      e.frame.innerHTML = "";
+      e.frame.appendChild(f);
+      if (!why || why === "you") setScreenNote(d.width ? d.width + "×" + d.height : "");
+    } catch (err) {
+      screenMsg(err && err.status === 404
+        ? "Lumina's computer needs an update before it can show its screen."
+        : cleanErr(err));
+    } finally { screen.loading = false; }
+  }
+
+  function closeScreen() {
+    const e = screenEls();
+    if (!e.panel) return;
+    e.panel.hidden = true;
+    e.panel.classList.remove("is-big");
+    e.btn.classList.remove("is-live");
+    e.frame.innerHTML = "";      /* closes the viewer, which hands control back */
+    screen.open = false;
+    screen.big = false;
+    screen.url = "";
+  }
+
+  function initScreen() {
+    const e = screenEls();
+    if (!REMOTE || !e.btn) return;
+    e.btn.addEventListener("click", function () { if (screen.open) closeScreen(); else openScreen("you"); });
+    document.getElementById("code-screen-close").addEventListener("click", closeScreen);
+    e.big.addEventListener("click", function () {
+      screen.big = !screen.big;
+      e.panel.classList.toggle("is-big", screen.big);
+      e.big.setAttribute("aria-label", screen.big ? "Make the screen smaller" : "Make the screen bigger");
+      e.big.title = screen.big ? "Smaller" : "Bigger";
+    });
+    window.addEventListener("lumina:vm-screen", function () { if (!screen.open) openScreen("agent"); });
+    window.addEventListener("lumina:vm-control", function (ev) {
+      const held = !!(ev.detail && ev.detail.held);
+      if (held) sysLine("You have control of the screen, so Lumina is waiting. Press Hand back on the screen when you're done.");
+      setScreenNote(held ? "You have control. Lumina is waiting." : "");
+    });
+    LM.agent.refreshInfo().then(function (i) { e.btn.hidden = !(i && i.screen); });
+  }
+
   /* ---------------- desktop-only commands ---------------- */
 
   function desktopCommand(cmd, arg, parts) {
     const b = LM.agent.bridge;
     const sub = (parts[1] || "").toLowerCase();
+    if (REMOTE) {
+      if (["/folder", "/cd", "/open", "/github", "/google"].indexOf(cmd) >= 0) {
+        sysLine(cmd + " is for the desktop app. Here Lumina Code works on its own computer.");
+        return true;
+      }
+      if (cmd === "/computer" || cmd === "/vm") {   /* /vm: its old name */
+        LM.agent.refreshInfo().then(function (i) {
+          if (!i.cwd) { sysLine("Lumina's computer isn't available: " + (LM.agent.infoError || "no answer")); return; }
+          const l = i.limits || {};
+          sysLine("Lumina's computer is on · " + l.cpus + " CPU · " + l.memory + " memory" +
+            (l.disk ? " · " + l.disk + " disk" : "") + " · commands stop after " + l.maxTimeoutSec + "s · internet " + (i.network === "none" ? "off" : "on") + ".");
+        });
+        return true;
+      }
+      if (cmd === "/screen") { openScreen("you"); return true; }
+      if (cmd === "/reset") {
+        if (sub !== "confirm") { sysLine("This deletes every file Lumina Code made on its computer and stops anything running there. Type /reset confirm to do it."); return true; }
+        b.reset().then(function () { sysLine("Done. Lumina's computer is empty again."); }).catch(function (e) { sysLine(cleanErr(e)); });
+        return true;
+      }
+    }
     if (cmd === "/folder") { pickFolder(); return true; }
     if (cmd === "/cd") {
       if (!arg) { pickFolder(); return true; }
@@ -1071,14 +1203,65 @@
       .slice(-cap));
     /* the skill that is on in Lumina Code */
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    if (skill) msgs.unshift({ role: "system", content: skill });
+    const sys = [skill, talkPrompt()].filter(Boolean).join("\n\n");
+    if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
   }
 
-  async function send(text, carry) {
+  /* ---------------- voice ----------------
+     The same talk bar as Lumina's chat (js/voice.js), in the prompt's place.
+     What you say is sent like a typed prompt; what comes back is read out,
+     code aside. On your computer Lumina works in steps: the text of each one
+     is read once it's written. */
+
+  const TALK_PROMPT = "The user is talking with you out loud and your reply is read aloud. Say what you did or found in one to four short spoken sentences, with no markdown, lists or tables around them. " +
+    "Put any code in a code block: it is shown on the screen and not read out. If you need a decision, ask one short question.";
+  function talkPrompt() { return code.talk ? TALK_PROMPT + (LM.botCore ? " " + LM.botCore.HANG_PROMPT : "") : ""; }
+  code.talkPrompt = talkPrompt;
+
+  function talkHost() {
+    const sess = code.session;
+    return {
+      title: "Lumina Code",
+      hangUp: function (text) { return !!LM.botCore && LM.botCore.hangUp(text); },
+      lang: LM.voice.lastLang(sess.messages),
+      seat: function () { return els.term; },
+      gone: function () { return code.session !== sess; },
+      busy: function () { return code.generating; },
+      stop: stop,
+      send: async function (text, out) {
+        const from = sess.messages.length, me = code.talk = { delta: function (d) { me.said = true; out.delta(d); }, said: false };
+        /* waiting for your OK on the screen: say so, once a request */
+        const asks = new MutationObserver(function (l) {
+          if (l.some(function (m) { return Array.from(m.addedNodes).some(function (n) { return n.classList && n.classList.contains("tl-ask"); }); })) {
+            LM.voice.notice(LM.voice.th() ? "Lumina รอให้คุณกดอนุญาตบนหน้าจอ" : "Lumina needs your OK on the screen.");
+            out.line(LM.voice.th() ? "ต้องกดอนุญาตบนหน้าจอก่อนนะ" : "I need your OK on the screen.");
+          }
+        });
+        asks.observe(els.output, { childList: true, subtree: true });
+        try { await send(text, null, true); }
+        finally { asks.disconnect(); if (code.talk === me) code.talk = null; }
+        const mine = sess.messages.slice(from).filter(function (m) { return m.role === "assistant"; }), last = mine[mine.length - 1];
+        if (!last) return { error: LM.voice.th() ? "ส่งไม่ได้ ดูรายละเอียดบนหน้าจอนะ" : "I couldn't send that. Check the screen for details." };
+        if (last.error && !last.stopped) return { error: String(last.error.title || "Something went wrong.") };
+        /* steps with tools aren't streamed here: read how it ended */
+        if (!me.said && last.content) out.delta(last.content);
+        return {};
+      },
+      onEnd: function () { if (els.voice.offsetParent) els.voice.focus({ preventScroll: true }); }
+    };
+  }
+  function startTalk() {
+    if (code.generating) return;
+    if (LM.account && !LM.account.canModel(activeModelId())) { LM.account.upgrade(); return; }
+    if (code.editing) { cancelEditing(); setInput(""); }
+    LM.voice.start(talkHost());
+  }
+
+  async function send(text, carry, raw) {
     if (code.generating) return;
 
-    if (!carry && text.charAt(0) === "/") { handleCommand(text); return; }
+    if (!carry && !raw && text.charAt(0) === "/") { handleCommand(text); return; }
     if (code.tray.busy()) { sysLine("Still reading your files — one moment."); return; }
 
     /* an edited earlier prompt replaces it and everything after it */
@@ -1102,12 +1285,14 @@
     code.histIdx = -1;
     const sess = code.session;
     const userMsg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    const talk = code.talk;          /* said on the talk bar: the reply is read aloud as it comes */
     const atts = carry || await code.tray.take();
     if (atts.length) userMsg.attachments = atts;
     sess.messages.push(userMsg);
     appendUser(text, userMsg);
     save(sess);
 
+    if (LM.remotePC && LM.remotePC.target()) { await remoteSend(sess, text); return; }
     if (DESKTOP) { await agentSend(sess); return; }
 
     const msg = { role: "assistant", content: "", streaming: true };
@@ -1133,6 +1318,7 @@
             msg.thinkMs = Date.now() - (msg.thinkStart || Date.now());
           }
           msg.content += t;
+          if (talk) talk.delta(t);
           schedule(el, msg);
         },
         onReason: function (t) {
@@ -1182,6 +1368,10 @@
   /* desktop: the model works in steps, using tools (js/agent.js) */
   async function agentSend(sess) {
     if (!(LM.agent.info && LM.agent.info.cwd)) await LM.agent.refreshInfo();
+    if (LM.agent.remote && !LM.agent.info.cwd) {
+      sysLine("Lumina's computer isn't available: " + (LM.agent.infoError || "no answer"));
+      return;
+    }
     if (!LM.agent.info.cwd) {
       sysLine("Choose a project folder first — Lumina Code works inside it.");
       const d = await LM.agent.bridge.pickFolder();
@@ -1231,6 +1421,49 @@
     }
   }
 
+  /* web: "Runs on: <your computer>" sends the prompt there (js/remote.js) */
+  function remoteHooks(sess) {
+    return {
+      sess: sess, output: els.output, appendAssistant: appendAssistant, schedule: schedule,
+      renderInto: renderInto, save: save, sysLine: sysLine
+    };
+  }
+  async function remoteWatch(fn) {
+    code.controller = new AbortController();
+    code.remoteDetach = new AbortController();
+    setGenerating(true);
+    try { await fn(code.controller.signal, code.remoteDetach.signal); }
+    catch (err) { sysLine(cleanErr(err)); }
+    finally {
+      code.controller = null;
+      code.remoteDetach = null;
+      setGenerating(false);
+    }
+  }
+  async function remoteSend(sess, text) {
+    if (!text) { sysLine("Your computer takes text prompts. Attached files stay in this browser."); return; }
+    const last = sess.messages[sess.messages.length - 1];
+    if (last && last.attachments && last.attachments.length) sysLine("Attached files stay in this browser. Your computer gets the text and works with the files in its folder.");
+    await remoteWatch(function (signal, detach) {
+      return LM.remotePC.run(Object.assign(remoteHooks(sess), {
+        text: text, model: activeModelId(), mode: "ask", signal: signal, detach: detach
+      }));
+    });
+    if (code.session === sess) { decorateTurns(); scrollBottom(); }
+  }
+  async function reattachRemote(sess) {
+    if (!LM.remotePC || code.generating) return;
+    let busy = false;
+    try { busy = await LM.remotePC.pending(sess); } catch (e) { return; }
+    if (!busy || code.session !== sess || code.generating) return;
+    sess.messages = sess.messages.filter(function (m) { return !(m.remoteTask === sess.remote.taskId && m.detached); });
+    replay();
+    await remoteWatch(function (signal, detach) {
+      return LM.remotePC.follow(Object.assign(remoteHooks(sess), { taskId: sess.remote.taskId, signal: signal, detach: detach }));
+    });
+    if (code.session === sess) { decorateTurns(); scrollBottom(); }
+  }
+
   function stop() {
     code.userStopped = true;
     if (code.controller) code.controller.abort();
@@ -1261,6 +1494,7 @@
     b.disabled = !code.generating && !canSend();
     b.setAttribute("aria-label", code.generating ? "Stop response" : "Send");
     b.title = code.generating ? "Stop (Esc)" : "Send (Enter)";
+    els.voice.disabled = code.generating;
   }
 
   function autosize() {
@@ -1297,7 +1531,14 @@
     const v = els.input.value;
     const m = /^\/(\S*)$/.exec(v);
     cmdMatches = m ? COMMANDS.filter(function (c) { return c.cmd.indexOf("/" + m[1].toLowerCase()) === 0; }) : [];
-    /* skills follow the commands; a command wins a name clash */
+    /* plugin commands (desktop app), then skills; a built-in command wins a name clash */
+    if (m && LM.plugins) {
+      const pq = m[1].toLowerCase();
+      LM.plugins.commands().forEach(function (c) {
+        if (c.cmd.slice(1).indexOf(pq) !== 0 && c.name.indexOf(pq) !== 0) return;
+        cmdMatches.push({ cmd: c.cmd, args: c.argumentHint, desc: "Plugin · " + c.description, run: false });
+      });
+    }
     if (m && LM.skills) {
       const q = m[1].toLowerCase();
       LM.skills.list().forEach(function (s) {
@@ -1363,6 +1604,7 @@
       input: document.getElementById("code-input"),
       hint: document.getElementById("code-hint"),
       send: document.getElementById("code-send"),
+      voice: document.getElementById("code-voice"),
       clear: document.getElementById("code-clear"),
       cmds: document.getElementById("code-cmds"),
       tagline: document.getElementById("code-tagline"),
@@ -1376,6 +1618,7 @@
       els.mode.addEventListener("click", togglePerm);
       els.mode.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePerm(); } });
     }
+    if (LM.remotePC && LM.remotePC.available()) LM.remotePC.mount(document.getElementById("code-where"));
     const brandMark = document.getElementById("code-lumi");
     if (brandMark) brandMark.innerHTML = lumi("lumi-sm");
 
@@ -1422,6 +1665,7 @@
     if (DESKTOP) LM.agent.refreshInfo().then(function () { if (!code.session.messages.length) renderWelcome(); });
     if (narrow.addEventListener) narrow.addEventListener("change", refreshModel);
     replay();
+    reattachRemote(code.session);   /* work on your computer that was still running */
 
     els.send.addEventListener("click", function () {
       if (code.generating) stop();
@@ -1433,7 +1677,14 @@
       LM.agent.bridge.onComputerStop(function () { if (code.generating) stop(); });
     }
 
+    if (LM.voice && LM.voice.available()) {
+      els.voice.innerHTML = LM.voice.icon;
+      els.voice.hidden = false;
+      els.voice.addEventListener("click", startTalk);
+    }
+
     els.clear.addEventListener("click", function () { handleCommand("/clear"); els.input.focus(); });
+    initScreen();
 
     els.input.addEventListener("input", function () {
       code.histIdx = -1;

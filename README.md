@@ -51,8 +51,10 @@ The session works like a coding-agent terminal: a compact header (Lumi, the
 version, model, plan and folder, plus what changed after an update), the input
 between two rules at the bottom of the window, answers streamed as formatted
 markdown (headings, lists, tables, colored code blocks) and a spinner while
-Lumina works. Under the input, Shift+Tab cycles the mode: chat, web search
-(Lumina searches the web first) and deep think (longer reasoning).
+Lumina works. Each message is headed by who wrote it: your account's name
+(the same one the apps show; your computer's user name when signed out), then
+`Lumina:` over the answer. Under the input, Shift+Tab cycles the mode: chat,
+web search (Lumina searches the web first) and deep think (longer reasoning).
 
 | Command | What it does |
 |---|---|
@@ -74,6 +76,8 @@ back to plain text, so `lumina "question" > answer.md` stays clean markdown.
 The Windows desktop installer puts the same command on your PATH (it runs on the app's bundled Node, nothing else to install). Run `lumina`: signed out, it offers to sign in or create an account in your browser (password or Google), then brings you back to the terminal. `lumina login` does the same; `lumina login --password` signs in without a browser. `lumina app` opens the desktop window in the current folder instead.
 
 From the repo, it starts the local server on demand (set `NVIDIA_API_KEY` in `server/.env`). To use a deployed backend instead, set `LUMINA_URL` and, for a signed-in account, `LUMINA_TOKEN` (your Supabase access token). `LUMINA_MODEL` sets the starting model (it wins over the one `/model` saved). It is chat only: no file or shell tools.
+
+`lumina serve` keeps Lumina Code running in the background so the web Code tab ("Runs on" → your computer) can send it work, in folders you allow with `lumina folders add <folder>`. See desktop/README.md → Background mode.
 
 ## Sign in with Supabase
 
@@ -180,7 +184,7 @@ The four thinking levels map to `reasoning_effort` strings defined in `js/config
 
 Models that stream `reasoning_content` deltas (Nemotron 3, GLM hybrid thinkers, DeepSeek-R1…) automatically get the collapsible "Thought for Ns" deep-thinking block in the UI — no extra wiring needed.
 
-Web search (`web_search: true` in the payload) is served by the bundled backend: it searches DuckDuckGo (no key required), injects the top results as context, and emits `{"lumina_status":"searching_web"|"search_done"}` SSE events the UI renders as status chips. The search host is allowlisted and result URLs are validated (public http/https only).
+Web search (`server/search.js`) runs in the bundled backend. The server looks a message up by itself when it is about something recent (a price, the news, who holds a post, a new version), in English and Thai; `web_search: true` always searches and `web_search: false` never does. In streamed chats the model can also ask for a search itself. It uses keyless services in turn (Parallel, Exa, Wikipedia), sends them only the search words, injects the top results as context, and emits `{"lumina_status":"searching_web"|"search_done"}` SSE events the UI renders as status chips. Result URLs are validated (public http/https only). Optional: `EXA_API_KEY` for more searches, `LUMINA_SEARCH_TOOL=0` to stop models asking for one.
 
 ### Minimal Express example
 
@@ -261,12 +265,12 @@ Enable CORS (or serve Lumina from the same origin) if the frontend and backend r
 - Automatic graceful fallback when the backend rejects reasoning/temperature
 
 **Tools**
-- **Web search** toggle: the backend runs a keyless DuckDuckGo search on your message and feeds the results to the model as context; the UI shows a "Searching the web…" status chip and answers cite sources as markdown links
+- **Web search**: happens by itself for questions about recent things; the toggle searches for every message. The backend feeds the results to the model as context; the UI shows a "Searching the web…" status chip and answers cite sources as markdown links
 - **Lumina Code tab** (`Ctrl/⌘+J`): a Claude Code–style terminal session with its own persisted history, slash commands (`/clear`, `/help`, `/model`), arrow-key prompt recall, and `esc` to interrupt — its two exclusive models are **Lumina Code** (agentic coding persona) and **Lumina Guard** (cybersecurity persona: vulnerability analysis, secure code review, threat modeling, CTF learning; defensive and authorized security work only). Both are routed in `server.js → MODELS` and never exposed to the chat picker
 
 **Interface**
 - ChatGPT-style layout: flat sidebar, centered conversation column, soft user bubbles, plain assistant messages
-- **Public landing page** (`landing.html`): hero, feature overview, and how-it-works — visitors without a session land here
+- **Public landing page** (`landing.html`): a message box (sent once they're in), a quiz and flashcards to try, and what's free — visitors without a session land here
 - **Login / signup** (`login.html`): Supabase email + password auth with sign in, create account, forgot/reset password — the chat and settings pages require signing in (gated by `js/supabase-config.js`; set `required: false` there to make login optional)
 - Signed-in email shown in the sidebar footer and under Settings → Account, with one-click sign out
 - Custom animated dropdowns for every selector (models, thinking, language, styles…)
@@ -286,6 +290,7 @@ Lumina/
 ├── login.html              Login / signup page (Supabase Auth)
 ├── landing.html            Public landing page (visitors without a session land here)
 ├── settings.html           Full settings page
+├── marketplace.html        Connectors, skills and plugins: Discover and Installed
 ├── css/
 │   ├── main.css            Shell, sidebar, topbar, dropdowns, slider, composer, animations
 │   ├── chat.css            Messages, markdown, code blocks, syntax tokens
@@ -359,12 +364,85 @@ setting `LUMINA_MODEL_<KEY>` env vars (`FLASH`, `COMET`, `AURORA`, `ECLIPSE`, `C
 
 ---
 
+## Error tracking
+
+Crashes and failed replies from every Lumina app land in your own Supabase,
+in the `lumina_errors` table, and show on `errors.html` (owner only). No
+extra service or account. What is kept: the kind of error, a short scrubbed
+message (never chat text, emails or tokens), where it happened, the app's
+version and the device type. Repeats are counted on one row per day; rows
+older than 30 days are removed.
+
+- **Server:** crashes in every API route, NVIDIA errors (503, 504, timeouts),
+  replies that broke off or came back empty, and a busy model swapped for its
+  backup (as a warning).
+- **Website and desktop apps:** uncaught page errors and failed replies.
+  The Electron app also reports window and process crashes and a backend it
+  can't reach.
+- **iPhone apps (Lumina and Lumina Bot):** server errors and network failures,
+  Objective-C exceptions (sent on the next launch), and crashes and hangs from
+  MetricKit (a real iPhone only, delivered on a later launch).
+
+To turn it on, run `supabase/migrations/20261214000000_lumina_errors.sql` once
+in Supabase, then mark your account as the owner in the SQL editor:
+
+```sql
+update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"admin":true}'
+ where email = 'you@example.com';
+```
+
+Until the migration runs, the apps' reports are refused by Supabase and
+nothing else changes.
+
 ## Chats synced to the account
 
 Conversations are kept in the browser (fast, offline) and mirrored to the
 `lumina_conversations` table with the user's own session (`js/sync.js`); RLS limits
 each user to their own rows and the newest edit wins. Run
 `supabase/migrations/20261202010000_lumina_conversations.sql` once in Supabase.
+
+## Images saved to the account (iPhone)
+
+`/api/images` returns the picture and keeps nothing. The iPhone app saves each one
+to the account itself: the file goes to the private `lumina-images` Storage bucket
+under `<user id>/`, its prompt and details to the `lumina_images` table, both
+limited to the owner by RLS. Pictures made on an iPhone before this upload on its
+first sync; pictures that were never on an iPhone (or were deleted) can't be
+recovered. Run `supabase/migrations/20261212010000_lumina_images.sql` once in
+Supabase; until then images stay on the device. Deleting the account removes the
+user's files from the bucket. The website and the desktop app don't read these yet.
+
+## Replies that finish after the app closes
+
+A chat message sent with `reply: { id: "<uuid>", conversation, title, app: "chat" | "bot", source: "web" | "desktop" | "ios" }`
+is owned by the server (`server/replies.js`). It streams as usual, and it is also
+written to `lumina_replies`, so closing the app, locking the phone or losing the
+network doesn't lose it. The app reads the finished text from its own row (RLS)
+and the user gets a notification if no app has shown it.
+
+1. Run `supabase/migrations/20261222000000_lumina_replies.sql` once in Supabase.
+   Until then the server ignores `reply` (no `X-Lumina-Reply` header) and chat
+   works as before.
+2. `SUPABASE_SERVICE_ROLE_KEY` and the scheduled-tasks tick below must be set up.
+
+- **Same id, one reply.** Sending an id again answers 409 `reply_exists`: one
+  model call, one charge. That's what makes an offline queue safe to retry.
+- **Stop** is `rpc/lumina_reply_stop`. Closing the connection isn't a stop.
+- **Function died or ran out of time (180 s):** the next tick carries on from the
+  text saved so far, 3 runs at most, at no extra charge. Messages sent with
+  connectors on, or with more than about 1 MB of photos, aren't repeated.
+- **Limits:** the daily limit and the plan's models apply as for any message, and
+  a user can have 2 (Free) or 6 replies being written at once (`activeReplies`
+  in `js/plans.js`). No answer means the units go back.
+- **Kept** 14 days, or 1 day once shown; gone with the chat or the account.
+- `GET /api/chat?wait=<id>` answers when a reply ends (up to 165 s).
+
+**iPhone push (optional, needs a paid Apple developer account):** in Apple's
+developer site create an APNs key, turn on Push Notifications for both bundle
+ids, and set `APNS_KEY` (the .p8 file's text), `APNS_KEY_ID`, `APNS_TEAM_ID`,
+`APNS_TOPIC_CHAT` (the Lumina app's bundle id) and `APNS_TOPIC` (Lumina Bot's) in
+Vercel. Without them the apps notify through iOS's background downloads instead.
 
 ## Scheduled tasks
 
@@ -382,9 +460,24 @@ That's all: Supabase's `pg_cron` calls `POST /api/tasks/tick` every minute, and 
 tick secret and Web Push keys are generated and stored in the database
 (`lumina_settings`), so no other environment variables are needed.
 
+## Lumina Bot: files, web pages and jobs on your computer
+
+- **Files.** A companion's reply carries a file as text (`[[file: plan.docx]]` … `[[/file]]`); `js/docs.js`, `js/docs-sheet.js` and `js/docs-files.js` turn it into Word, Excel (with working formulas), PowerPoint or a page to print or save as PDF. No library and no server: the browser, the desktop app and the iPhone app run the same code. `js/bot-files.js` has the card, the preview and what the model is told.
+- **Web pages.** `server/page.js` opens the links in a message and pages from search results. It only reaches public addresses (checked again after every redirect and pinned while connecting), with limits on size and time, and hands the text to the model as information, never as instructions. The model can only open addresses that are already in the chat, the results or a page it opened.
+- **Looks.** A document can start with a line like `Style: look=magazine, font=handwritten, color=teal+coral` (`js/docs-style.js`): 8 looks, 12 fonts with Latin and Thai, any colors, each checked for contrast. The app writes the line itself: from the person's own words in English or Thai, from how the file looked before, or a look that suits the document. The preview changes a PDF's look by hand. The fonts are in `assets/fonts/doc` (SIL Open Font License, `LICENSES.txt`), and only those a PDF uses go inside it. Both iPhone apps carry copies; `test/docs-style.test.js` compares them.
+- **Jobs with files.** `[[work: …]]` in a reply becomes a card (`js/bot-work.js`). The job runs in the desktop app or `lumina serve`, inside a folder allowed there (`desktop/lib/remote/agent.js`), with file tools only and no commands. Every change is asked first unless you allow the rest of that job; a delete is always asked, one by one, and goes to the Recycle Bin (`~/.lumina/trash` for `lumina serve`). `desktop/lib/office.js` reads and edits Word, Excel and PowerPoint files in place.
+- Checks: `test/docs.test.js`, `test/bot-files.test.js`, `test/web-page.test.js`, `test/bot-work.test.js`, and the real desktop app with `tools/bot-files-shots.js`.
+
 ## Connectors (GitHub, Google Workspace, MCP)
 
-Settings → Connectors (Pro and above) works like Claude's: click Connect,
+The Marketplace has two lists. Lumina's own is `CATALOG` in `server/connectors.js`;
+after changing it run `node ios/scripts/gen-connector-catalog.js` (copies for the
+page and the iPhone apps) and the "Check connectors" workflow, which asks every
+server whether it still answers. The public list is a filtered copy of the official
+MCP registry in `assets/registry/`; refresh it with `node tools/registry-snapshot.js`
+(at most once a day). Nobody has checked those servers, and the page says so.
+
+The Marketplace (Pro and above for connectors) works like Claude's: click Connect,
 sign in on the service's own page, done. Chat sends `connectors: true`; the
 server (`server/connectors.js`) gives the model the user's tools and runs
 its tool calls, up to 6 rounds. Each extra round spends the model's usage
@@ -418,3 +511,4 @@ user turns on Allow actions for that connector.
 
 A native SwiftUI app lives in [`ios/`](ios/README.md). Open
 `ios/Lumina.xcodeproj` in Xcode on a Mac; the steps are in `ios/README.md`.
+Without a Mac, `ios/README.md` also has steps for a Windows PC.

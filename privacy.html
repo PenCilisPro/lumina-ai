@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/phone.css">
   <style>
     body { overflow: auto; }
     .cl { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(48px + env(safe-area-inset-bottom)); }
@@ -47,7 +47,7 @@
   <main class="cl">
     <a class="cl-back lg-card" href="index.html">&larr; Back to Lumina</a>
     <h1>Privacy Policy</h1>
-    <p class="cl-lead">Last updated <time datetime="2026-12-04">December 4, 2026</time>.</p>
+    <p class="cl-lead">Last updated <time datetime="2026-12-25">December 25, 2026</time>.</p>
     <article class="legal lg-card">
 
   <h2>The short version</h2>
@@ -62,21 +62,25 @@
   <ul>
     <li><strong>Account.</strong> Your email address and a password hash, kept by our login provider, Supabase. Your plan (Free, Pro, Max or Ultra) is stored with your account.</li>
     <li><strong>Conversations.</strong> Chats are saved in your browser or app. While you're signed in, they're also saved to your account so they appear on all your devices. Small previews of attached photos are saved with them; full-size photos stay on the device that sent them.</li>
-    <li><strong>Usage.</strong> A count of how much of your daily limit you've used, per day. We don't keep a log of your messages on the server beyond your saved chats.</li>
-    <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription so we can send them.</li>
+    <li><strong>Usage.</strong> A count of how much of your daily limit you've used, per day. We don't keep a log of your messages on the server beyond your saved chats and the replies below.</li>
+    <li><strong>Replies in progress.</strong> So a reply can finish after you close the app, we keep your message while Lumina is answering it, and the reply for up to 14 days, or one day after an app has shown it. This includes replies in Lumina Bot. Deleting a chat that's saved to your account deletes its replies too.</li>
+    <li><strong>Scheduled tasks and notifications.</strong> If you create scheduled tasks, we store their instructions, schedule and results. If you turn on notifications, we store your browser's push subscription, or your iPhone's push token, so we can send them. A notification shows the start of the reply.</li>
     <li><strong>Connectors.</strong> If you connect GitHub, Google Workspace or an MCP server, we store the access token (encrypted) and the account name it belongs to. See "Connectors" below.</li>
-    <li><strong>Images.</strong> Generated images are saved only on your device. The prompt is sent to the image model to make the picture.</li>
+    <li><strong>Images.</strong> Generated images are saved on your device. In the Lumina iPhone app, while you're signed in, they're also saved privately to your account with their prompt and settings, including pictures made earlier on that iPhone, so they appear on your other iPhones. If you delete one, its file is removed from your account, but its prompt and settings stay there, marked as deleted, until you delete your account. The prompt is sent to the image model to make the picture.</li>
+    <li><strong>Your iPhone's features.</strong> Only Lumina Bot on iPhone uses these, and only if you allow them. With Calendar and Reminders on, your next 7 days of events and your open reminders are sent with each message, so your companion can plan around them. Contacts are looked up on your iPhone when you tap a button for it: the names, numbers and email addresses found aren't sent to Lumina or saved in the chat. A text message your companion writes is part of the chat, and you send it yourself from Messages. If you open directions, the place goes to the Maps app. Your companion is told which of these you used, not what was found.</li>
+    <li><strong>Spoken replies.</strong> On the website and in the iPhone apps, when a reply is read aloud in one of Lumina's natural voices, in English or Thai, its words are sent to Lumina's server, turned into sound there and not stored. Only how many seconds were read for you that day is counted, for the daily limit. The desktop app makes them on your own computer. What you say in voice chat is turned into text by your browser's or iPhone's speech service, or on your own device.</li>
     <li><strong>Settings.</strong> Theme, language and similar choices are stored on your device.</li>
     <li><strong>Technical logs.</strong> Our hosting provider keeps short-lived server logs (such as time, IP address and errors) to keep the service running and secure.</li>
+    <li><strong>Error reports.</strong> When something breaks in the website or an app (a crash, or a reply that failed), Lumina records the kind of error, where in the app it happened, the app version and device type, and your account if you're signed in. Never your messages or replies. Reports are kept for 30 days and only the Lumina team can read them.</li>
   </ul>
   <p>We don't use advertising trackers or third-party analytics.</p>
 
   <h2>Who processes your data</h2>
   <ul>
     <li><strong>NVIDIA</strong> runs the AI models (NVIDIA API, build.nvidia.com). Your messages, attachments and connector results are sent there to produce each answer and image.</li>
-    <li><strong>Supabase</strong> hosts accounts, saved chats, usage counts, scheduled tasks and connector tokens.</li>
+    <li><strong>Supabase</strong> hosts accounts, saved chats, images saved by the iPhone app, usage counts, scheduled tasks, connector tokens and error reports.</li>
     <li><strong>Vercel</strong> hosts the website and the server that passes requests to the models.</li>
-    <li><strong>DuckDuckGo</strong> receives your search query (not your account) when you turn on web search.</li>
+    <li><strong>Parallel, Exa and Wikipedia</strong> (web search) receive the words that are looked up, never your account or the rest of the chat. Lumina looks something up when you turn on web search, and by itself when a question is about something recent, like news, prices or a new product. Email addresses, links and phone numbers are taken out first.</li>
     <li><strong>GitHub and Google</strong>, only if you connect them, receive requests made with your token when Lumina uses them for you.</li>
     <li><strong>Your browser's push service</strong> (for example Apple, Google or Mozilla) delivers notifications if you turn them on.</li>
   </ul>
@@ -88,14 +92,14 @@
 
   <h2>How long we keep it</h2>
   <ul>
-    <li>Account, saved chats, scheduled tasks and connectors: until you delete them or your account.</li>
+    <li>Account, saved chats, saved images, scheduled tasks and connectors: until you delete them or your account.</li>
     <li>Deleted chats leave a small marker with no content so your other devices learn about the delete.</li>
     <li>Usage counts (one number per day): kept until you delete your account.</li>
   </ul>
 
   <h2>Your choices and rights</h2>
   <ul>
-    <li><strong>Delete your account</strong> in Settings → Account. This deletes your account, saved chats, usage history, scheduled tasks, push subscriptions and connector tokens.</li>
+    <li><strong>Delete your account</strong> in Settings → Account. This deletes your account, saved chats, saved images, usage history, scheduled tasks, push subscriptions and connector tokens.</li>
     <li><strong>Delete chats</strong> one by one, or all at once in Settings → Data controls.</li>
     <li><strong>Disconnect a connector</strong> in Settings → Connectors.</li>
     <li>Depending on where you live (for example under the GDPR or CCPA), you may have the right to access, correct, export or delete your data, or to object to how we use it. Email <span class="todo">[contact email]</span> and we'll respond within 30 days.</li>
@@ -115,5 +119,6 @@
     </article>
     <p class="legal-links"><a href="terms.html">Terms of Service</a> · <a href="changelog.html">Changelog</a></p>
   </main>
+  <script src="js/updates.js"></script>
 </body>
 </html>

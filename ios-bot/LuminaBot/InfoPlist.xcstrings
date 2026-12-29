@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSContactsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina Bot looks up the person you ask for, to show you their number or fill in a text for you to send. Your contacts stay on this iPhone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina Bot ค้นหาคนที่คุณถามถึง เพื่อแสดงเบอร์ให้คุณดู หรือเขียนข้อความไว้ให้คุณกดส่งเอง รายชื่อของคุณอยู่ใน iPhone เครื่องนี้เท่านั้น"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

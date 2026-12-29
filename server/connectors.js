@@ -53,8 +53,10 @@ const RESULT_CHARS = 12000;
 const LOOP_BUDGET_MS = 42000;   /* Vercel stops the function at 60 s */
 const MCP_PROTOCOL = "2025-06-18";
 
-/* Services with their own remote MCP server. Every URL here was checked to
-   answer as an MCP server. cat: the group it is listed under in Settings.
+/* Services with their own remote MCP server. The first 41 were checked to
+   answer as an MCP server; the 57 added on 2026-12-22 were read on the
+   maker's own site (address and sign-in), and `node tools/check-connectors.js`
+   checks that every one of them answers. cat: the group it is listed under in Settings.
    app:true = the service doesn't let new apps register themselves, so the
    user creates an OAuth app in its developer console first and pastes the
    client ID and secret (Settings walks them through it). open:true = needs
@@ -68,35 +70,103 @@ const CATALOG = [
   { id: "firestore", cat: "dev", label: "Firebase (Firestore)", url: "https://firestore.googleapis.com/mcp", desc: "Firestore databases, collections and documents", color: "#FFA000", app: true },
   { id: "context7", cat: "dev", label: "Context7", url: "https://mcp.context7.com/mcp", desc: "Up-to-date library docs. No sign-in", color: "#10B981", open: true },
   { id: "deepwiki", cat: "dev", label: "DeepWiki", url: "https://mcp.deepwiki.com/mcp", desc: "Ask about any public GitHub repo. No sign-in", color: "#6366F1", open: true },
+  { id: "gitlab", cat: "dev", label: "GitLab", url: "https://gitlab.com/api/v4/mcp", desc: "Projects, issues and merge requests (GitLab.com)", color: "#FC6D26" },
+  { id: "cloudflare", cat: "dev", label: "Cloudflare", url: "https://mcp.cloudflare.com/mcp", desc: "Workers, DNS, logs and the rest of your account", color: "#F38020" },
+  { id: "prisma", cat: "dev", label: "Prisma Postgres", url: "https://mcp.prisma.io/mcp", desc: "Databases, backups and migrations", color: "#2D3748" },
+  { id: "jam", cat: "dev", label: "Jam", url: "https://mcp.jam.dev/mcp", desc: "Bug reports with console logs and network requests", color: "#7C3AED" },
+  { id: "cloudflare-docs", cat: "dev", label: "Cloudflare Docs", url: "https://docs.mcp.cloudflare.com/mcp", desc: "Search Cloudflare's developer docs. No sign-in", color: "#F38020", open: true },
+  { id: "mslearn", cat: "dev", label: "Microsoft Learn", url: "https://learn.microsoft.com/api/mcp", desc: "Microsoft and Azure docs and code samples. No sign-in", color: "#0078D4", open: true },
+  { id: "aws-knowledge", cat: "dev", label: "AWS Knowledge", url: "https://knowledge-mcp.global.api.aws", desc: "AWS docs, guides and regional availability. No sign-in", color: "#FF9900", open: true },
+  { id: "postman", cat: "dev", label: "Postman", url: "https://mcp.postman.com/mcp", desc: "API collections, specs and workspaces", color: "#FF6C37" },
+  { id: "digitalocean", cat: "dev", label: "DigitalOcean", url: "https://mcp.digitalocean.com/mcp", desc: "Droplets, apps, databases and domains", color: "#0080FF" },
+  { id: "railway", cat: "dev", label: "Railway", url: "https://mcp.railway.com", desc: "Projects, services and deployments", color: "#853BCE" },
+  { id: "fly", cat: "dev", label: "Fly.io", url: "https://mcp.fly.io", desc: "Apps, machines and Postgres", color: "#8B5CF6" },
+  { id: "planetscale", cat: "dev", label: "PlanetScale", url: "https://mcp.pscale.dev/mcp/planetscale", desc: "Databases, branches and queries", color: "#6B7280" },
+  { id: "circleci", cat: "dev", label: "CircleCI", url: "https://mcp.circleci.com/v1/mcp", desc: "Build runs, logs and test results", color: "#3FAE6A" },
+  { id: "buildkite", cat: "dev", label: "Buildkite", url: "https://mcp.buildkite.com/mcp", desc: "Pipelines, builds and logs", color: "#14CC80" },
+  { id: "grafana", cat: "dev", label: "Grafana Cloud", url: "https://mcp.grafana.com/mcp", desc: "Dashboards, metrics and logs", color: "#F46800" },
+  { id: "honeycomb", cat: "dev", label: "Honeycomb", url: "https://mcp.honeycomb.io/mcp", desc: "Traces, metrics and service health", color: "#F5A623" },
+  { id: "axiom", cat: "dev", label: "Axiom", url: "https://mcp.axiom.co/mcp", desc: "Search logs and events", color: "#5B8DEF" },
+  { id: "rootly", cat: "dev", label: "Rootly", url: "https://mcp.rootly.com/mcp", desc: "Incidents and on-call schedules", color: "#7748F6" },
+  { id: "launchdarkly", cat: "dev", label: "LaunchDarkly", url: "https://mcp.launchdarkly.com/mcp", desc: "Feature flags and rollouts", color: "#405BFF" },
+  { id: "clerk", cat: "dev", label: "Clerk", url: "https://mcp.clerk.com/mcp", desc: "Sign-in apps, users and domains", color: "#6C47FF" },
+  { id: "workos", cat: "dev", label: "WorkOS", url: "https://mcp.workos.com/mcp", desc: "Organizations, users and single sign-on", color: "#6363F1" },
+  { id: "browserless", cat: "dev", label: "Browserless", url: "https://mcp.browserless.io/mcp", desc: "Open pages, take screenshots and make PDFs", color: "#3B7DDD" },
+  { id: "typesense", cat: "dev", label: "Typesense Cloud", url: "https://cloud.typesense.org/mcp/v1", desc: "Search clusters and collections", color: "#D52783" },
+  { id: "openai-docs", cat: "dev", label: "OpenAI Docs", url: "https://developers.openai.com/mcp", desc: "Search OpenAI's developer docs. No sign-in", color: "#10A37F", open: true },
+  { id: "nuxt", cat: "dev", label: "Nuxt", url: "https://nuxt.com/mcp", desc: "Nuxt docs, modules and guides. No sign-in", color: "#00DC82", open: true },
+  { id: "astro", cat: "dev", label: "Astro Docs", url: "https://mcp.docs.astro.build/mcp", desc: "Search the Astro docs. No sign-in", color: "#BC52EE", open: true },
+  { id: "svelte", cat: "dev", label: "Svelte", url: "https://mcp.svelte.dev/mcp", desc: "Svelte docs and code checks. No sign-in", color: "#FF3E00", open: true },
+  { id: "langfuse-docs", cat: "dev", label: "Langfuse Docs", url: "https://langfuse.com/api/mcp", desc: "Search the Langfuse docs. No sign-in", color: "#E5484D", open: true },
 
   { id: "notion", cat: "productivity", label: "Notion", url: "https://mcp.notion.com/mcp", desc: "Pages, databases and notes", color: "#787774" },
   { id: "airtable", cat: "productivity", label: "Airtable", url: "https://mcp.airtable.com/mcp", desc: "Bases, tables and records", color: "#18BFFF" },
   { id: "dropbox", cat: "productivity", label: "Dropbox", url: "https://mcp.dropbox.com/mcp", desc: "Files and folders", color: "#0061FF" },
   { id: "box", cat: "productivity", label: "Box", url: "https://mcp.box.com", desc: "Files, folders and search", color: "#0075C9", app: true },
+  { id: "granola", cat: "productivity", label: "Granola", url: "https://mcp.granola.ai/mcp", desc: "Meeting notes and transcripts", color: "#2F6B4F" },
+  { id: "evernote", cat: "productivity", label: "Evernote", url: "https://mcp.evernote.com/mcp", desc: "Notes, attachments and tasks", color: "#00A82D" },
+  { id: "raindrop", cat: "productivity", label: "Raindrop.io", url: "https://api.raindrop.io/rest/v2/ai/mcp", desc: "Search and organize your bookmarks", color: "#0B7ED0" },
+  { id: "padlet", cat: "productivity", label: "Padlet", url: "https://mcp.padlet.com/", desc: "Boards and posts for class or teams", color: "#FF4081" },
 
   { id: "linear", cat: "pm", label: "Linear", url: "https://mcp.linear.app/mcp", desc: "Issues, projects and cycles", color: "#5E6AD2" },
   { id: "atlassian", cat: "pm", label: "Jira & Confluence", url: "https://mcp.atlassian.com/v1/mcp", desc: "Issues, pages and spaces", color: "#2684FF" },
   { id: "monday", cat: "pm", label: "monday.com", url: "https://mcp.monday.com/mcp", desc: "Boards, items and updates", color: "#FF3D57" },
   { id: "clickup", cat: "pm", label: "ClickUp", url: "https://mcp.clickup.com/mcp", desc: "Tasks, docs and goals", color: "#7B68EE" },
   { id: "asana", cat: "pm", label: "Asana", url: "https://mcp.asana.com/v2/mcp", desc: "Tasks, projects and portfolios", color: "#F06A6A", app: true },
+  { id: "todoist", cat: "pm", label: "Todoist", url: "https://ai.todoist.net/mcp", desc: "Tasks, projects and due dates", color: "#E44332" },
+  { id: "basecamp", cat: "pm", label: "Basecamp", url: "https://mcp.basecamp.com/mcp", desc: "Projects, to-dos and messages", color: "#1D9A4B" },
+  { id: "anydo", cat: "pm", label: "Any.do", url: "https://mcp.any.do/mcp", desc: "Tasks, lists, reminders and calendar", color: "#0083FF" },
+  { id: "akiflow", cat: "pm", label: "Akiflow", url: "https://mcp.akiflow.com/mcp", desc: "Tasks, calendars and time slots", color: "#AF38F9" },
+  { id: "calendly", cat: "pm", label: "Calendly", url: "https://mcp.calendly.com", desc: "Event types, bookings and availability", color: "#006BFF" },
+  { id: "ifttt", cat: "pm", label: "IFTTT", url: "https://ifttt.com/mcp", desc: "Automations between the apps you use", color: "#6B7280" },
+  { id: "make", cat: "pm", label: "Make", url: "https://mcp.make.com/v2", desc: "Automation scenarios you can run", color: "#6D00CC" },
 
   { id: "slack", cat: "comms", label: "Slack", url: "https://mcp.slack.com/mcp", desc: "Channels, messages and search", color: "#4A154B", app: true },
   { id: "intercom", cat: "comms", label: "Intercom", url: "https://mcp.intercom.com/mcp", desc: "Conversations and contacts", color: "#1F8DED" },
+  { id: "fireflies", cat: "comms", label: "Fireflies.ai", url: "https://api.fireflies.ai/mcp", desc: "Meeting transcripts and summaries", color: "#7B4DFF" },
+  { id: "buffer", cat: "comms", label: "Buffer", url: "https://mcp.buffer.com/mcp", desc: "Plan and schedule social posts", color: "#2C4BFF" },
+  { id: "resend", cat: "comms", label: "Resend", url: "https://mcp.resend.com/mcp", desc: "Emails, contacts and broadcasts", color: "#6B7280" },
+  { id: "plain", cat: "comms", label: "Plain", url: "https://mcp.plain.com/mcp", desc: "Customer support threads", color: "#3E7B62" },
 
-  { id: "figma", cat: "design", label: "Figma", url: "https://mcp.figma.com/mcp", desc: "Designs, components and variables", color: "#F24E1E" },
   { id: "canva", cat: "design", label: "Canva", url: "https://mcp.canva.com/mcp", desc: "Designs and brand assets", color: "#00C4CC" },
   { id: "webflow", cat: "design", label: "Webflow", url: "https://mcp.webflow.com/mcp", desc: "Sites, pages and CMS", color: "#146EF5" },
   { id: "sanity", cat: "design", label: "Sanity", url: "https://mcp.sanity.io", desc: "Content and datasets", color: "#F36458" },
+  { id: "miro", cat: "design", label: "Miro", url: "https://mcp.miro.com/", desc: "Boards, sticky notes and diagrams", color: "#FFD02F" },
+  { id: "elevenlabs", cat: "design", label: "ElevenLabs", url: "https://api.elevenlabs.io/v1/mcp", desc: "Voices, speech, music and sound effects", color: "#6B7280" },
+  { id: "invideo", cat: "design", label: "invideo", url: "https://mcp.invideo.io/mcp", desc: "Make and edit videos", color: "#3E6BFF" },
+  { id: "cloudinary", cat: "design", label: "Cloudinary", url: "https://asset-management.mcp.cloudinary.com/mcp", desc: "Images, videos and files", color: "#3448C5" },
+  { id: "whimsical", cat: "design", label: "Whimsical", url: "https://mcp.whimsical.com/mcp", desc: "Flowcharts, mind maps and wireframes", color: "#A03CD6" },
+  { id: "lucid", cat: "design", label: "Lucid", url: "https://mcp.lucid.app/mcp", desc: "Lucidchart diagrams and Lucidspark boards", color: "#F96B13" },
+  { id: "wix", cat: "design", label: "Wix", url: "https://mcp.wix.com/mcp", desc: "Build and manage Wix sites", color: "#0C6EFC" },
 
   { id: "posthog", cat: "data", label: "PostHog", url: "https://mcp.posthog.com/mcp", desc: "Product analytics and flags", color: "#F54E00" },
   { id: "amplitude", cat: "data", label: "Amplitude", url: "https://mcp.amplitude.com/mcp", desc: "Charts, events and cohorts", color: "#1E61F0" },
   { id: "mixpanel", cat: "data", label: "Mixpanel", url: "https://mcp.mixpanel.com/mcp", desc: "Events, funnels and reports", color: "#7856FF" },
+  { id: "typeform", cat: "data", label: "Typeform", url: "https://api.typeform.com/mcp", desc: "Forms and their answers", color: "#7A5C61" },
+  { id: "jotform", cat: "data", label: "Jotform", url: "https://mcp.jotform.com", desc: "Forms and submissions", color: "#FF6100" },
+  { id: "ahrefs", cat: "data", label: "Ahrefs", url: "https://api.ahrefs.com/mcp/mcp", desc: "Backlinks, keywords and search traffic", color: "#054ADA" },
 
   { id: "stripe", cat: "business", label: "Stripe", url: "https://mcp.stripe.com", desc: "Customers, payments and invoices", color: "#635BFF" },
   { id: "hubspot", cat: "business", label: "HubSpot", url: "https://mcp.hubspot.com/", desc: "Contacts, companies and deals", color: "#FF7A59", app: true },
   { id: "attio", cat: "business", label: "Attio", url: "https://mcp.attio.com/mcp", desc: "CRM records and lists", color: "#4B6BFB" },
+  { id: "klaviyo", cat: "business", label: "Klaviyo", url: "https://mcp.klaviyo.com/mcp", desc: "Email campaigns, flows and reports", color: "#7A8B69" },
+  { id: "close", cat: "business", label: "Close", url: "https://mcp.close.com/mcp", desc: "Leads, calls and sales pipeline", color: "#4364F7" },
+  { id: "pandadoc", cat: "business", label: "PandaDoc", url: "https://mcp.pandadoc.com/v1/mcp", desc: "Proposals, quotes and contracts", color: "#24856B" },
+  { id: "shippo", cat: "business", label: "Shippo", url: "https://mcp.shippo.com", desc: "Shipping rates, labels and tracking", color: "#4B9C3C" },
+  { id: "bitly", cat: "business", label: "Bitly", url: "https://api-ssl.bitly.com/v4/mcp", desc: "Short links, QR codes and clicks", color: "#EE6123" },
+  { id: "porkbun", cat: "business", label: "Porkbun", url: "https://mcp.porkbun.com/mcp", desc: "Domains, DNS and hosting", color: "#EF7878" },
 
-  { id: "exa", cat: "search", label: "Exa", url: "https://mcp.exa.ai/mcp", desc: "Web search built for AI. No sign-in", color: "#3B82F6", open: true }
+  { id: "exa", cat: "search", label: "Exa", url: "https://mcp.exa.ai/mcp", desc: "Web search built for AI. No sign-in", color: "#3B82F6", open: true },
+  { id: "coingecko", cat: "search", label: "CoinGecko", url: "https://mcp.api.coingecko.com/mcp", desc: "Crypto prices, markets and coin data. No sign-in", color: "#8DC63F", open: true },
+  { id: "kiwi", cat: "search", label: "Kiwi.com", url: "https://mcp.kiwi.com", desc: "Search flights and fares. No sign-in", color: "#00A991", open: true },
+  { id: "tavily", cat: "search", label: "Tavily", url: "https://mcp.tavily.com/mcp/", desc: "Web search and page reading", color: "#468BFF" },
+  { id: "apify", cat: "search", label: "Apify", url: "https://mcp.apify.com", desc: "Collect data from websites", color: "#97D700" },
+  { id: "zyte", cat: "search", label: "Zyte", url: "https://mcp.zyte.com/v1/mcp", desc: "Fetch pages and pull out their data", color: "#B02CCE" },
+  { id: "deepl", cat: "search", label: "DeepL", url: "https://mcp.deepl.com/v1/mcp", desc: "Translate and rephrase text", color: "#0F6FB5" },
+  { id: "wolfram", cat: "search", label: "Wolfram", url: "https://agenttools.wolfram.com/mcp", desc: "Maths, science and curated facts. No sign-in", color: "#DD1100", open: true },
+  { id: "openalex", cat: "search", label: "OpenAlex", url: "https://mcp.openalex.org/mcp", desc: "Research papers, citations and authors", color: "#C5403B" },
+  { id: "scite", cat: "search", label: "Scite", url: "https://api.scite.ai/mcp", desc: "What research papers say about a claim", color: "#2C7BE5" },
+  { id: "trivago", cat: "search", label: "trivago", url: "https://mcp.trivago.com/mcp", desc: "Compare hotels and prices. No sign-in", color: "#E32851", open: true }
 ];
 
 /* ---------------- config ---------------- */
@@ -119,6 +189,18 @@ function publicOrigin(headers) {
   return proto + "://" + host;
 }
 function callbackUrl(headers) { return publicOrigin(headers) + "/api/connectors/callback"; }
+/* Lumina's Client ID Metadata Document (served at /oauth/client.json, see vercel.json) */
+function cimdUrl(headers) { return publicOrigin(headers) + "/oauth/client.json"; }
+function clientMetadata(headers) {
+  const o = publicOrigin(headers);
+  return {
+    client_id: cimdUrl(headers), client_name: "Lumina AI", client_uri: o,
+    logo_uri: o + "/assets/icons/icon-192.png",
+    redirect_uris: [callbackUrl(headers)],
+    grant_types: ["authorization_code", "refresh_token"], response_types: ["code"],
+    token_endpoint_auth_method: "none"
+  };
+}
 
 /* ---------------- encryption ---------------- */
 
@@ -250,7 +332,7 @@ async function access(row) {
     accessCache.set(row.id, { token: s.access, exp: s.exp ? s.exp - 120000 : Date.now() + 10 * 60000 });
     return s.access;
   }
-  if (!s.refresh) throw new Error(row.label + " sign-in expired. Reconnect it in Settings → Connectors.");
+  if (!s.refresh) throw new Error(row.label + " sign-in expired. Reconnect it under Connectors.");
   let tok;
   try {
     tok = await tokenRequest(s.token_url, {
@@ -259,7 +341,7 @@ async function access(row) {
       client_secret: s.client_secret || (row.kind === "google" ? googleClient().secret : row.kind === "github" ? githubApp().secret : "")
     }, row.kind !== "mcp");
   } catch (e) {
-    throw new Error(row.label + " sign-in expired. Reconnect it in Settings → Connectors.");
+    throw new Error(row.label + " sign-in expired. Reconnect it under Connectors.");
   }
   if (!tok.refresh_token) tok.refresh_token = s.refresh;
   const next = oauthSecret(tok, s);
@@ -399,13 +481,26 @@ function toolSummary(tools) {
 
 /* ---------------- MCP sign-in (OAuth 2.1 as the MCP spec describes) ---------------- */
 
+/* GET a JSON document. Redirects are followed by hand (at most 3 hops) so every hop
+   passes the same public-address check: monday.com and PostHog move their
+   .well-known documents to another host. */
 async function getJSON(url) {
-  const bad = await checkPublicUrl(url);
-  if (bad) return null;
   try {
-    const r = await fetch(url, { headers: { Accept: "application/json", "MCP-Protocol-Version": MCP_PROTOCOL }, redirect: "error", signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return null;
-    return await r.json();
+    for (let hop = 0; hop <= 3; hop++) {
+      const bad = await checkPublicUrl(url);
+      if (bad) return null;
+      const r = await fetch(url, { headers: { Accept: "application/json", "MCP-Protocol-Version": MCP_PROTOCOL }, redirect: "manual", signal: AbortSignal.timeout(10000) });
+      if (r.status >= 300 && r.status < 400) {
+        const loc = r.headers.get("location");
+        if (!loc) return null;
+        url = new URL(loc, url).toString();
+        if (!/^https:/i.test(url)) return null;
+        continue;
+      }
+      if (!r.ok) return null;
+      return await r.json();
+    }
+    return null;
   } catch (e) { return null; }
 }
 
@@ -418,8 +513,22 @@ function wellKnown(base, name) {
   return out;
 }
 
+/* Some services (Clerk, Firestore) let anyone connect and see the list of
+   tools, and only ask for a sign-in when a tool is used. Saved like that, a
+   connection looks fine and then fails every time. So for a service in our
+   own list that isn't marked open, see whether it has a sign-in to offer. */
+async function offersSignIn(mcpUrl) {
+  const entry = CATALOG.find(function (c) { return c.url === mcpUrl; });
+  if (!entry || entry.open) return false;
+  for (const url of wellKnown(mcpUrl, "oauth-protected-resource")) {
+    const prm = await getJSON(url);
+    if (prm && Array.isArray(prm.authorization_servers) && prm.authorization_servers.length) return true;
+  }
+  return false;
+}
+
 /* -> { authorize, token, client_id, client_secret, scope, resource } */
-async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app) {
+async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app, cimdUrl) {
   const resource = (function () { const u = new URL(mcpUrl); u.hash = ""; return u.toString(); })();
   /* 1. protected-resource metadata (RFC 9728): which server signs us in */
   let prm = null;
@@ -443,7 +552,17 @@ async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app) {
   if (as.code_challenge_methods_supported && as.code_challenge_methods_supported.indexOf("S256") < 0) {
     throw new Error("This server's sign-in doesn't support PKCE, so Lumina can't use it safely.");
   }
-  /* 3. dynamic client registration (RFC 7591): Lumina introduces itself */
+  /* 3a. Client ID Metadata Document: Lumina's client ID is the address of a page that
+     describes it, so nothing has to be registered. Vercel only accepts apps this way. */
+  const scopes = (prm && prm.scopes_supported) || [];
+  let res = resource;
+  try { if (prm && prm.resource && new URL(prm.resource).origin === new URL(mcpUrl).origin) res = prm.resource; } catch (e) { /* keep ours */ }
+  if (!app && cimdUrl && as.client_id_metadata_document_supported === true && /^https:\/\//.test(cimdUrl)) {
+    const bad0 = await checkPublicUrl(as.authorization_endpoint) || await checkPublicUrl(as.token_endpoint);
+    if (bad0) throw new Error(bad0);
+    return { authorize: as.authorization_endpoint, token: as.token_endpoint, client_id: cimdUrl, client_secret: "", scope: scopes.join(" "), resource: res };
+  }
+  /* 3b. dynamic client registration (RFC 7591): Lumina introduces itself */
   if (!as.registration_endpoint && !app) {
     const e = new Error("This service doesn't let new apps register themselves, so you create an app in its developer console first.");
     e.code = "app_required";
@@ -464,10 +583,6 @@ async function discoverOAuth(mcpUrl, wwwAuth, redirectUri, app) {
   }).catch(function () { return null; });
   const client = reg && reg.ok ? await reg.json().catch(function () { return null; }) : null;
   if (!client || !client.client_id) throw new Error("This server didn't accept Lumina as an app (" + (reg ? reg.status : "no answer") + ").");
-  const scopes = (prm && prm.scopes_supported) || [];
-  /* the server's own name for itself (RFC 9728), if it's on the same host */
-  let res = resource;
-  try { if (prm && prm.resource && new URL(prm.resource).origin === new URL(mcpUrl).origin) res = prm.resource; } catch (e) { /* keep ours */ }
   return {
     authorize: as.authorization_endpoint, token: as.token_endpoint,
     client_id: client.client_id, client_secret: client.client_secret || "",
@@ -596,6 +711,8 @@ function hostLabel(url) { try { return new URL(url).hostname.replace(/^(www|mcp|
 /* ---------------- /api/connectors ---------------- */
 
 async function api(method, query, body, authHeader, headers) {
+  /* public: the page an OAuth server reads to learn who Lumina is */
+  if (method === "GET" && query.get("cimd") === "1") return { status: 200, body: clientMetadata(headers) };
   if (method === "GET" && !enabled()) {
     return { status: 200, body: { enabled: false, connectors: [], catalog: [] } };
   }
@@ -690,6 +807,7 @@ async function api(method, query, body, authHeader, headers) {
       try {
         const s = await mcpSession({ url: url, headers: token ? { Authorization: "Bearer " + token } : {}, trusted: false });
         const tools = await s.listTools();
+        if (!token && await offersSignIn(url)) throw Object.assign(new Error("It needs a sign-in."), { status: 401, wwwAuth: "" });
         const row = await insertRow({ user_id: account.id, kind: "mcp", label: label, url: url, account: toolSummary(tools), secret: seal(token) }, replaceFor("mcp", url));
         return { status: 200, body: { connector: publicView(row) } };
       } catch (e) {
@@ -698,7 +816,7 @@ async function api(method, query, body, authHeader, headers) {
         let o;
         const mine = readApp(body.app);
         if (mine && mine.error) return fail(400, mine.error);
-        try { o = await discoverOAuth(url, e.wwwAuth, redirectUri, mine && mine.secret ? mine : null); }
+        try { o = await discoverOAuth(url, e.wwwAuth, redirectUri, mine && mine.secret ? mine : null, cimdUrl(headers)); }
         catch (err) { return fail(err.code === "app_required" ? 409 : 400, err.code === "app_required" ? err.message : "Couldn't start the sign-in: " + (err.message || err), err.code); }
         const p = pkce();
         const u = new URL(o.authorize);
@@ -732,7 +850,7 @@ function page(title, text, link) {
     "<body style='font:16px system-ui;background:#212121;color:#eee;display:grid;place-items:center;min-height:90vh;text-align:center;padding:16px'><div>" +
     "<h1 style='font-size:22px'>" + esc(title) + "</h1><p style='color:#bbb;max-width:420px'>" + esc(text) + "</p>" +
     (link ? "<p><a style='display:inline-block;background:#fff;color:#111;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600' href='" + esc(link.href) + "'>" + esc(link.text) + "</a></p>" : "") +
-    "<p><a style='color:#8ab4ff' href='/settings.html#sec-connectors'>Back to Lumina</a></p></div>" +
+    "<p><a style='color:#8ab4ff' href='/marketplace.html?tab=installed'>Back to Lumina</a></p></div>" +
     "<script>try{if(window.opener){window.opener.postMessage('lumina-connectors',location.origin);" + (ok ? "setTimeout(function(){window.close()},900);" : "") + "}}catch(e){}</script>";
 }
 
@@ -742,7 +860,7 @@ async function callback(query, headers) {
   if (query.get("error")) {
     return { status: 200, html: page("Not connected", query.get("error") === "access_denied" ? "You cancelled the sign-in. You can close this window." : "The service said: " + String(query.get("error_description") || query.get("error")).slice(0, 200)) };
   }
-  if (!st) return { status: 400, html: page("Link expired", "Start again from Settings → Connectors.") };
+  if (!st) return { status: 400, html: page("Link expired", "Start again from Connectors in Lumina.") };
   const code = String(query.get("code") || "");
   const redirectUri = callbackUrl(headers);
   try {
@@ -797,7 +915,7 @@ async function callback(query, headers) {
     }
   } catch (e) {
     console.warn("[lumina] connector callback (" + st.k + "): " + (e && e.message));
-    return { status: 400, html: page("Not connected", "The sign-in didn't finish: " + String(e.message || e).slice(0, 200) + " Try again from Settings → Connectors.") };
+    return { status: 400, html: page("Not connected", "The sign-in didn't finish: " + String(e.message || e).slice(0, 200) + " Try again from Connectors in Lumina.") };
   }
   return { status: 400, html: page("Not connected", "Unknown sign-in.") };
 }
@@ -882,6 +1000,13 @@ async function chatWithTools(o) {
   const kit = await loadTools(account);
   if (!kit.count) return false;
 
+  if (o.search) {
+    const run = kit.run;
+    kit.tools = kit.tools.concat(require("./search").TOOL);
+    kit.labels = Object.assign({ web_search: "Web search" }, kit.labels);
+    kit.run = function (name, args) { return name === "web_search" ? o.search(args.query) : run(name, args); };
+  }
+
   const res = o.res;
   const stream = !!o.payload.stream;
   const send = function (obj) { if (stream) res.write("data: " + JSON.stringify(obj) + "\n\n"); };
@@ -941,6 +1066,7 @@ async function chatWithTools(o) {
       let args = {};
       try { args = JSON.parse((c.function && c.function.arguments) || "{}") || {}; } catch (e) { args = {}; }
       const out = await kit.run(name, args);
+      send({ lumina_status: "tool_done", tool: kit.labels[name] || name });
       messages.push({ role: "tool", tool_call_id: c.id, content: out || "(empty result)" });
     }
   }
@@ -964,5 +1090,6 @@ async function chatWithTools(o) {
 
 module.exports = {
   api: api, callback: callback, chatWithTools: chatWithTools, enabled: enabled, CATALOG: CATALOG,
-  _seal: seal, _open: open, _sealState: sealState, _openState: openState, _checkPublicUrl: checkPublicUrl
+  _seal: seal, _open: open, _sealState: sealState, _openState: openState, _checkPublicUrl: checkPublicUrl,
+  _getJSON: getJSON, _discoverOAuth: discoverOAuth, _clientMetadata: clientMetadata
 };

@@ -12,7 +12,11 @@ import SwiftUI
 struct EffortSlider: View {
     @Binding var effort: Effort
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
     @State private var dragging = false
     /// Set each time Extra High is reached; drives the one-time burst.
     @State private var burst: Date?
@@ -46,8 +50,8 @@ struct EffortSlider: View {
                 .padding(.top, 10)
         }
         .padding(.vertical, 8)
-        .sensoryFeedback(.selection, trigger: effort)
-        .sensoryFeedback(.impact(weight: .heavy), trigger: burst)
+        .haptic(.selection, trigger: effort)
+        .haptic(.impact(weight: .heavy), trigger: burst)
         .onChange(of: effort) { old, new in
             if new == levels.last, old != new { burst = .now }
         }
@@ -193,9 +197,12 @@ struct EffortSlider: View {
     private var knob: some View {
         TimelineView(.animation(paused: !isMax || reduceMotion)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
-            let glow = isMax && !reduceMotion ? 0.06 * (1 - cos(2 * .pi * t / 1.8)) : 0
+            let turn: Double = 2 * Double.pi * t / 1.8
+            let glow: Double = isMax && !reduceMotion ? 0.06 * (1 - cos(turn)) : 0
+            let knobWidth: CGFloat = dragging ? h + 10 : h - 6
+            let knobHeight: CGFloat = dragging ? h + 4 : h - 6
             KnobGlass(lifted: dragging)
-                .frame(width: dragging ? h + 10 : h - 6, height: dragging ? h + 4 : h - 6)
+                .frame(width: knobWidth, height: knobHeight)
                 .overlay {
                     if isMax {
                         Capsule()

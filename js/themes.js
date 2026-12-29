@@ -33,7 +33,7 @@
     root.setAttribute("data-custom-theme", a.theme === "custom" ? "true" : "false");
 
     root.setAttribute("data-accent", a.accent || "blue");
-    root.setAttribute("data-bg", a.background || "gradient");
+    root.setAttribute("data-bg", a.background || "solid");
     root.setAttribute("data-msgstyle", a.messageStyle || "bubbles");
     root.setAttribute("data-sidebar", a.sidebarStyle || "glass");
     root.setAttribute("data-fontsize", a.fontSize || "medium");
@@ -41,6 +41,9 @@
 
     root.classList.toggle("lumina-compact", a.density === "compact");
     root.classList.toggle("no-animations", !s.general.animations);
+
+    /* a plugin's theme (desktop app, js/plugins.js) goes on top */
+    if (LM.plugins && LM.plugins.applyTheme) LM.plugins.applyTheme();
   }
 
   function set(patch) {

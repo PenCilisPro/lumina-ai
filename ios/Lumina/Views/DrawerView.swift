@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The sidebar from the mobile website: brand, New chat, Scheduled, Images,
+/// The sidebar from the mobile website: brand, New chat, Scheduled, Library,
 /// search, chats grouped (Pinned / Today / Yesterday / Previous 7 days /
-/// Older), and the account button at the bottom. While Lumina Code is
+/// Older), Get Lumina Bot and the account button at the bottom. While Lumina Code is
 /// open it lists Code sessions instead, as on the website.
 struct DrawerView: View {
     @Environment(AuthService.self) private var auth
@@ -34,11 +34,10 @@ struct DrawerView: View {
                 }
                 onClose()
             }
-            actionRow("Images", icon: "photo.on.rectangle") {
-                if account.canUse(space: "images") { router.sheet = .images } else {
-                    router.upgrade(String(localized: "Images is included with Pro and above."))
-                }
-                onClose()
+            // Skills, connectors and the skills marketplace. Images moved
+            // into the Creations tab.
+            actionRow("Library", icon: "books.vertical") {
+                open(.library)
             }
             searchField
             list
@@ -47,15 +46,15 @@ struct DrawerView: View {
         .foregroundStyle(Theme.text)
         .frame(maxHeight: .infinity, alignment: .top)
         // A flat sidebar, a step darker than the chat, with a hairline edge.
+        // Its shadow is RootView's: it has to go when the drawer closes.
         .background {
             Theme.app
                 .overlay(alignment: .trailing) { Rectangle().fill(Theme.edge).frame(width: 1) }
-                .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 18, x: 6)
                 .ignoresSafeArea()
         }
         .alert(LocalizedStringKey(isCode ? "Rename session" : "Rename chat"),
                isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Title", text: $newTitle)
+            TextField("Title", text: $newTitle, prompt: .hint("Title"))
             Button("Save") {
                 if let r = renaming {
                     if isCode { code.rename(r.id, to: newTitle) } else { store.rename(r.id, to: newTitle) }
@@ -122,7 +121,8 @@ struct DrawerView: View {
             Icon("magnifyingglass", size: 19)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 24)
-            TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query)
+            TextField(LocalizedStringKey(isCode ? "Search sessions..." : "Search conversations..."), text: $query,
+                      prompt: .hint(isCode ? "Search sessions..." : "Search conversations..."))
                 .font(.system(size: 16))
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -225,6 +225,7 @@ struct DrawerView: View {
     private var footer: some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.edge).frame(height: 1)
+            getBotRow
             Menu {
                 Section(auth.email) {
                     if let pct = account.usedPercent {
@@ -271,6 +272,31 @@ struct DrawerView: View {
             }
             .accessibilityLabel("Account")
         }
+    }
+
+    /// Lumina Bot left the tab bar for its own app; this is the way to it.
+    private var getBotRow: some View {
+        Button { open(.getBot) } label: {
+            HStack(spacing: 12) {
+                Icon("face.smiling", size: 19)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Get Lumina Bot")
+                        .font(.system(size: 15, weight: .medium))
+                    Text("Now its own app")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                Icon("arrow.up.right.square", size: 16)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func open(_ sheet: AppSheet) {

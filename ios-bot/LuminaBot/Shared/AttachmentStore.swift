@@ -235,7 +235,9 @@ enum AttachmentStore {
     /// "Read 1 image with Lumina Vision · Read menu.pdf (3 pages)"
     static func describeReaders(_ message: ChatMessage?, payload: [[String: Any]]) -> String? {
         guard let message, message.hasAttachments else { return nil }
-        let sent = (payload.last?["content"] as? [[String: Any]])?.filter { ($0["type"] as? String) == "image_url" }.count ?? 0
+        let content = payload.last?["content"] as? [[String: Any]]
+        let images: [[String: Any]] = content?.filter { ($0["type"] as? String) == "image_url" } ?? []
+        let sent: Int = images.count
         var bits: [String] = []
         if sent > 0 { bits.append("Read \(sent) \(sent == 1 ? "image" : "images") with Lumina Vision") }
         for a in message.files { bits.append("Read \(a.name) (\(a.detail))") }

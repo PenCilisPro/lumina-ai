@@ -113,6 +113,9 @@
   /* how many scheduled tasks a plan may keep (running or paused) */
   function taskLimit(plan) { return PLANS[normalize(plan)].tasks; }
 
+  /* how many replies may be written at the same time (server/replies.js) */
+  function activeReplies(plan) { return normalize(plan) === "free" ? 2 : 6; }
+
   /* usage resets at 00:00 UTC */
   function nextReset(now) {
     const d = new Date(now || Date.now());
@@ -129,6 +132,7 @@
     canUseSpace: canUseSpace,
     cheapestFor: cheapestFor,
     taskLimit: taskLimit,
+    activeReplies: activeReplies,
     nextReset: nextReset
   };
 

@@ -167,7 +167,9 @@
 
   /* ---------------- store ---------------- */
 
-  function builtins() { return LM.skillsBuiltin || []; }
+  /* built in, plus the skills of plugins that are on (desktop app, js/plugins.js);
+     both are read-only here */
+  function builtins() { return (LM.skillsBuiltin || []).concat(LM.plugins && LM.plugins.skills ? LM.plugins.skills() : []); }
   function list() { return builtins().concat(load()); }
   function get(id) {
     if (!id) return null;
@@ -213,6 +215,10 @@
     list: list, get: get, add: add, remove: remove, parse: parse, slug: slug,
     fromFile: fromFile, fromUrl: fromUrl, fromZip: fromZip, resolveUrl: resolveUrl,
     promptFor: promptFor, onChange: onChange,
+    /* plugins changed: tell whoever lists skills */
+    notify: function () { listeners.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } }); },
+    /* js/plugins.js reads Claude plugin zips with these */
+    zip: { entries: zipEntries, text: zipText },
     MAX_PROMPT: MAX_PROMPT
   };
 })();

@@ -9,15 +9,27 @@ struct ChatView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(AppRouter.self) private var router
+    @Environment(SkillStore.self) private var skills
+    @Environment(ConnectorStore.self) private var connectors
 
     @State private var draft = ""
     @State private var attachments: [Attachment] = []
     @State private var attachTrigger: AttachSource?
+    /// Photos or the camera, under the message box or the call.
+    @State private var panel = AttachPanel()
+    /// A photo picked on a call is being read.
+    @State private var attaching = false
     /// Per session, like the website's pills.
     @State private var webSearch = false
     @State private var deepThink = false
     @State private var editingID: String?
     @State private var sendCount = 0
+    /// A call with Lumi, if one is on, and the chat it belongs to.
+    @State private var call: LumiCall?
+    @State private var callChat: String?
+    @Environment(ImagesStore.self) private var images
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var conversation: Conversation? { store.conversation(router.chatID) }
     private var isStreamingHere: Bool { router.chatID != nil && store.streamingID == router.chatID }
@@ -28,22 +40,45 @@ struct ChatView: View {
             if let conversation, !conversation.messages.isEmpty {
                 messageList(conversation)
             } else {
-                WelcomeView(onPrompt: { prompt, source in
+                WelcomeView(name: auth.firstName, onPrompt: { prompt, source in
                     draft = prompt
                     if let source { attachTrigger = source }
                 })
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tapClosesAttachPanel()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger,
-                         webSearch: $webSearch, deepThink: $deepThink,
-                         model: model, onModel: setModel,
-                         context: conversation.map { ContextEstimate($0.messages) },
-                         isStreaming: store.isStreaming, editing: editingID != nil,
-                         onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() })
+            if let call {
+                CallBar(call: call, draft: $draft, attachments: $attachments, attaching: $attaching, panel: panel,
+                        writing: store.isStreaming, onSend: { sayOnCall($0, files: $1, typed: $2) }, onEnd: endCall)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger, panel: panel,
+                             webSearch: $webSearch, deepThink: $deepThink,
+                             model: model, onModel: setModel,
+                             context: conversation.map { ContextEstimate($0.messages) },
+                             isStreaming: store.isStreaming, editing: editingID != nil,
+                             onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() },
+                             onCall: startCall, lastWritten: lastWritten)
+            }
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: sendCount)
+        // A reply to something said on the call: Lumi reads it out.
+        .onChange(of: store.isStreaming) { _, on in
+            guard !on, let call, let last = store.conversation(callChat)?.messages.last, last.role == .assistant else { return }
+            call.reply(last.error?.title ?? last.content)
+        }
+        // iOS stops the microphone in the background, so the call ends there.
+        .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
+        .onChange(of: router.codeTalk) { _, on in if on { endCall() } }
+        .onAppear {
+            // So the first call or mic tap doesn't wait for the voice list.
+            VoiceCatalog.warm()
+            if DemoMode.screen.hasPrefix("call") { startCall() }
+        }
+        .haptic(.impact(weight: .light), trigger: sendCount)
+        // Which connectors the account has, so replies can use them.
+        .task { if !connectors.loaded && account.canUse(space: "connectors") { await connectors.load(auth: auth) } }
         .onChange(of: account.plan) { _, _ in
             // A plan without the chosen model falls back to one it has.
             if !account.canUse(model: LuminaModel.named(settings.defaultModel).id),
@@ -52,7 +87,10 @@ struct ChatView: View {
             }
         }
         .onChange(of: router.chatID) {
+            AttachDock.shared.close()
+            if call != nil && router.chatID != callChat { endCall() }
             if editingID != nil { cancelEdit() }
+            ReadAloud.shared.stop()
             AttachmentStore.remove(attachments.map(\.id))
             attachments = []
         }
@@ -71,7 +109,9 @@ struct ChatView: View {
                                     thinkingNote: settings.effort.label + (deepThink ? " · Deep Think" : ""),
                                     onEdit: m.role == .user && !store.isStreaming ? { startEdit(m) } : nil,
                                     onRegenerate: m.role == .assistant && !store.isStreaming ? { regenerate(m.id) } : nil,
-                                    onUpgrade: { router.upgrade() })
+                                    onUpgrade: { router.upgrade() },
+                                    pendingCommand: isStreamingHere && m.id == store.streamingMessageID ? store.pendingCommand : nil,
+                                    onCommand: { store.answerCommand($0, always: $1) })
                             .id(m.id)
                             .opacity(editingID != nil && isAfterEdit(m, in: conv) ? 0.45 : 1)
                             .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
@@ -95,7 +135,20 @@ struct ChatView: View {
             .onChange(of: conv.messages.last?.content) {
                 if isStreamingHere { proxy.scrollTo("bottom", anchor: .bottom) }
             }
+            .onChange(of: thingsShown(conv)) {
+                if isStreamingHere { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
+            }
         }
+    }
+
+    /// Rows, files and a command waiting for Allow in the latest reply: each
+    /// makes it taller, so the chat follows.
+    private func thingsShown(_ conv: Conversation) -> Int {
+        let last = conv.messages.last
+        let steps: Int = last?.steps?.count ?? 0
+        let made: Int = last?.made?.count ?? 0
+        let waiting: Int = store.pendingCommand == nil ? 0 : 1
+        return steps + made + waiting
     }
 
     private func isAfterEdit(_ m: ChatMessage, in conv: Conversation) -> Bool {
@@ -108,7 +161,72 @@ struct ChatView: View {
 
     private var options: ConversationStore.Options {
         ConversationStore.Options(model: model, effort: settings.effort, webSearch: webSearch,
-                                  deepThink: deepThink, systemPrompt: settings.systemPromptText)
+                                  deepThink: deepThink,
+                                  systemPrompt: settings.systemPromptText(installed: skills.get(settings.skill)),
+                                  connectors: useConnectors,
+                                  tools: .of(account),
+                                  images: images)
+    }
+
+    // MARK: - Calls
+
+    private var lastWritten: String? { conversation?.messages.last { $0.role == .user }?.content }
+
+    private func startCall() {
+        guard call == nil, !store.isStreaming else { return }
+        hideKeyboard()
+        ReadAloud.shared.stop()
+        let c = LumiCall(language: VoiceLanguage.preferred(recent: lastWritten))
+        c.onUtterance = { said($0) }
+        c.onHangUp = { endCall() }
+        let auth = auth
+        c.token = { try? await auth.validAccessToken() }
+        callChat = router.chatID
+        router.inCall = true
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) { call = c }
+        Task { await c.start() }
+    }
+
+    private func endCall() {
+        guard let c = call else { return }
+        c.end()
+        if store.streamingID != nil && store.streamingID == callChat { store.stop() }
+        router.inCall = false
+        withAnimation(.spring(duration: 0.35, bounce: 0)) { call = nil }
+    }
+
+    /// A photo with nothing typed goes with what you say about it.
+    private func said(_ text: String) {
+        guard draft.isEmpty, attaching || !attachments.isEmpty else { sayOnCall(text); return }
+        Task {
+            for _ in 0..<50 where attaching { try? await Task.sleep(for: .milliseconds(200)) }
+            guard call?.phase == .thinking else { return }
+            let files = attachments
+            attachments = []
+            sayOnCall(text, files: files)
+        }
+    }
+
+    /// What you said goes into the chat like a message. Calls want quick
+    /// answers, so they skip Deep Think and slow models.
+    private func sayOnCall(_ text: String, files: [Attachment] = [], typed: Bool = false) {
+        var o = options
+        o.voice = true
+        o.typed = typed
+        o.deepThink = false
+        o.connectors = false
+        o.effort = .low
+        if LuminaModel.named(o.model).id.hasPrefix("lumina-eclipse") || !account.canUse(model: LuminaModel.named(o.model).id) {
+            o.model = LuminaModel.named("lumina-flash").name
+        }
+        router.chatID = store.send(text: text, attachments: files, to: router.chatID, options: o, auth: auth, account: account)
+        callChat = router.chatID
+    }
+
+    /// The same switch as Lumina Code (Library → Connectors → "Use in chats
+    /// and Lumina Code"), on a plan that has connectors, with one connected.
+    private var useConnectors: Bool {
+        settings.codeConnectors && account.canUse(space: "connectors") && connectors.count > 0
     }
 
     private func setModel(_ name: String) {
@@ -125,6 +243,7 @@ struct ChatView: View {
             return
         }
         if let editingID, let id = router.chatID {
+            ReadAloud.shared.stop()
             store.edit(editingID, in: id, text: text, options: options, auth: auth, account: account)
             self.editingID = nil
         } else {
@@ -148,16 +267,19 @@ struct ChatView: View {
 
     private func regenerate(_ messageID: String) {
         guard let id = router.chatID else { return }
+        ReadAloud.shared.stop()
         store.regenerate(messageID, in: id, options: options, auth: auth, account: account)
     }
 }
 
 // MARK: - Welcome
 
-/// The empty chat: the logo, the typed time-of-day greeting and four
-/// suggestion cards in two columns.
+/// The empty chat, the same page as the website's: the glass moon, a hello,
+/// one big line, and a few quick starts right above the message box.
 struct WelcomeView: View {
+    var name: String?
     let onPrompt: (_ prompt: String, _ source: AttachSource?) -> Void
+    @Environment(\.locale) private var locale
 
     private struct Chip: Identifiable {
         let title: LocalizedStringKey
@@ -170,49 +292,59 @@ struct WelcomeView: View {
     private let chips: [Chip] = [
         Chip(title: "Ask about a photo", icon: "photo", prompt: "What's in this photo?", source: .photos),
         Chip(title: "Summarize a PDF", icon: "doc.text", prompt: "Summarize this PDF in five bullet points.", source: .files),
-        Chip(title: "Explain something simply", icon: "lightbulb", prompt: "Explain quantum computing simply"),
         Chip(title: "Make a study plan", icon: "book.closed", prompt: "Create a study plan")
     ]
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer(minLength: 20)
-            VStack(spacing: 16) {
-                LuminaLogo(size: 40)
-                GreetingView()
-            }
-            .padding(.horizontal, 24)
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(chips) { chip in
-                    Button { onPrompt(chip.prompt, chip.source) } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Icon(chip.icon, size: 22)
-                                .foregroundStyle(Theme.textSecondary)
-                                .frame(width: 22, height: 22, alignment: .leading)
-                            Spacer(minLength: 8)
-                            Text(chip.title)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Theme.text)
-                                .multilineTextAlignment(.leading)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 96)
-                        .card(radius: 18)
-                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        GeometryReader { room in
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                VStack(spacing: 0) {
+                    // with the keyboard up the line comes first, then the quick starts
+                    if room.size.height > 340 {
+                        Image("GlassMoon")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 56)
+                            .padding(.bottom, 18)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(PressableStyle())
+                    if let name {
+                        Text("Hi \(name)")
+                            .font(DisplayFont.font(18, locale: locale))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                            .padding(.bottom, 4)
+                    }
+                    GreetingView()
+                }
+                .padding(.horizontal, 20)
+                Spacer(minLength: 0)
+                if room.size.height > 260 {
+                    FlowLayout(spacing: 8) {
+                        ForEach(chips) { chip in
+                            Button { onPrompt(chip.prompt, chip.source) } label: {
+                                HStack(spacing: 8) {
+                                    Icon(chip.icon, size: 18).foregroundStyle(Theme.textSecondary)
+                                    Text(chip.title)
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(Theme.text)
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, 15)
+                                .frame(height: 44)
+                                .background(Theme.surface, in: Capsule())
+                                .contentShape(Capsule())
+                            }
+                            .buttonStyle(PressableStyle())
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
                 }
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: 520)
-            Spacer(minLength: 20)
+            .frame(width: room.size.width, height: room.size.height)
         }
-        .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { hideKeyboard() }
     }
@@ -222,7 +354,10 @@ struct WelcomeView: View {
 /// letter is laid out from the start (the rest are clear) so the text
 /// never jumps while it types.
 struct GreetingView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
+    @Environment(\.locale) private var locale
     @State private var shown = 0
     @State private var line = GreetingView.lineForNow()
 
@@ -246,8 +381,8 @@ struct GreetingView: View {
         let chars = Array(line)
         let visible = reduceMotion ? chars.count : shown
         Text(Self.attributed(chars, visible: visible))
-            .font(.system(size: 27, weight: .semibold))
-            .tracking(-0.2)
+            .font(DisplayFont.font(33, locale: locale))
+            .tracking(DisplayFont.tracking(33, locale: locale))
             .multilineTextAlignment(.center)
             .accessibilityLabel(line)
             .task(id: line) {
@@ -282,9 +417,10 @@ struct FlowLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
-        let width = rows.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? width, height: height)
+        let heights: CGFloat = rows.reduce(CGFloat(0)) { $0 + $1.height }
+        let gaps: CGFloat = spacing * CGFloat(max(0, rows.count - 1))
+        let widest: CGFloat = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? widest, height: heights + gaps)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

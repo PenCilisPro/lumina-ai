@@ -110,6 +110,24 @@ final class TasksService {
     }
 
     func load(auth: AuthService) async {
+        if DemoMode.isOn {
+            // Screenshot mode: two sample tasks and a result, nothing fetched.
+            let now = Date()
+            let iso = ISO8601DateFormatter()
+            tasks = [
+                LuminaTask(["id": "demo-news", "title": "Morning AI news", "prompt": "Summarize today's top AI news in five bullet points.",
+                            "model": "lumina-flash", "schedule": "daily", "at_time": "08:00", "enabled": true,
+                            "next_run_at": iso.string(from: now.addingTimeInterval(14 * 3600)),
+                            "last_run_at": iso.string(from: now.addingTimeInterval(-10 * 3600))]),
+                LuminaTask(["id": "demo-gym", "title": "Weekly workout plan", "prompt": "Make a plan for this week's workouts.",
+                            "model": "lumina-comet", "schedule": "weekly", "weekday": 1, "at_time": "19:30", "enabled": false])
+            ]
+            runs = [TaskRun(["id": "demo-run", "task_id": "demo-news", "status": "ok", "seen": false,
+                             "started_at": iso.string(from: now.addingTimeInterval(-10 * 3600)), "output": "1. …"])]
+            limit = 5
+            loaded = true
+            return
+        }
         do {
             let d = try await call("GET", auth: auth)
             tasks = (d["tasks"] as? [[String: Any]] ?? []).map(LuminaTask.init)

@@ -1,19 +1,18 @@
 import SwiftUI
 import Combine
 
-/// The Luminas: the tabs of the system tab bar, the website's space
-/// switcher, and the sidebar's Scheduled / Images rows.
+/// The Luminas: the tabs of the system tab bar and the space switcher.
+/// Lumina Bot is its own app now (ios-bot/), so it isn't a tab here.
 enum AppTab: String, CaseIterable, Identifiable {
-    case chat, code, bot, tasks, images
+    case chat, code, creations, tasks
     var id: Self { self }
 
     var label: LocalizedStringKey {
         switch self {
         case .chat: return "Chat"
         case .code: return "Code"
-        case .bot: return "Bot"
+        case .creations: return "Creations"
         case .tasks: return "Schedule"
-        case .images: return "Images"
         }
     }
 
@@ -21,9 +20,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "Lumina"
         case .code: return "Lumina Code"
-        case .bot: return "Lumina Bot"
+        case .creations: return "Lumina Creations"
         case .tasks: return String(localized: "Scheduled")
-        case .images: return String(localized: "Images")
         }
     }
 
@@ -31,9 +29,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "Chat, search, photos and PDFs"
         case .code: return "Terminal for building and debugging"
-        case .bot: return "Characters you text like people"
+        case .creations: return "Pages, code, documents and images Lumina made"
         case .tasks: return "Tasks that run on their own"
-        case .images: return "Turn a description into a picture"
         }
     }
 
@@ -41,9 +38,8 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .chat: return "bubble.left"
         case .code: return "apple.terminal"
-        case .bot: return "face.smiling"
+        case .creations: return "square.on.circle"
         case .tasks: return "clock"
-        case .images: return "photo.on.rectangle"
         }
     }
 }
@@ -55,7 +51,8 @@ enum AppSheet: Identifiable {
     case plans(String?)
     case changelog
     case taskRun(String)
-    case images
+    case library
+    case getBot
 
     var id: String {
         switch self {
@@ -64,7 +61,8 @@ enum AppSheet: Identifiable {
         case .plans(let r): return "plans" + (r ?? "")
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
-        case .images: return "images"
+        case .library: return "library"
+        case .getBot: return "getBot"
         }
     }
 }
@@ -76,15 +74,33 @@ final class AppRouter {
     var tab: AppTab = .chat
     var sheet: AppSheet? = nil
     var drawerOpen = false
+    /// A call with Lumi is on: the screen stays awake.
+    var inCall = false
+    /// The same in Lumina Code. One talk at a time: this one ends the chat's.
+    var codeTalk = false
     /// Open chat (nil = new chat).
     var chatID: String? = nil
+    /// A picture to make again or change, picked from Library or Creations;
+    /// the Images composer takes its prompt and clears this.
+    var imageDraft: GeneratedImage? = nil
+    /// With imageDraft: generate it again right away instead of just filling in.
+    var imageDraftRun = false
 
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "attach", "models": chatID = DemoMode.chatID
+        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case let s where s.hasPrefix("chat-activity") || s.hasPrefix("chat-file") || s == "chat-command" || s.hasPrefix("call"):
+            chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
-        case "settings": sheet = .settings
+        case let s where s.hasPrefix("settings"): sheet = .settings
+        case let s where s.hasPrefix("tasks"): tab = .tasks
+        case let s where s.hasPrefix("creations"): tab = .creations
+        case let s where s.hasPrefix("library"): sheet = .library
+        case "get-bot": sheet = .getBot
+        case "anim-copy", "anim-tabs": chatID = DemoMode.chatID
+        case "anim-chips": tab = .creations
+        case let s where s.hasPrefix("code"): tab = .code
         default: break
         }
     }
@@ -92,25 +108,32 @@ final class AppRouter {
     func upgrade(_ reason: String? = nil) { sheet = .plans(reason) }
 }
 
-/// Signed-in shell, built from the system's own pieces so it looks and
-/// behaves like every other iPhone app: a TabView (Liquid Glass tab bar
-/// on iOS 26, the standard bar before), a NavigationStack per space with
-/// a toolbar (☰, the space switcher, ✎), and Lumina's sidebar that
-/// slides in from the left (tap ☰ or swipe right).
+/// Signed-in shell: the four spaces side by side, each a NavigationStack
+/// with a toolbar (☰, the space switcher, ✎). Picking a space in Lumina's
+/// tab bar (LiquidTabBar) shows it at once, as in Lumina Bot. Lumina's
+/// sidebar slides in from the left (tap ☰ or swipe right).
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(ConversationStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(AccountState.self) private var account
     @Environment(CodeStore.self) private var code
-    @Environment(BotStore.self) private var bots
     @Environment(TasksService.self) private var tasks
     @Environment(ImagesStore.self) private var images
     @Environment(SyncService.self) private var sync
+    @Environment(MemoryStore.self) private var memory
+    @Environment(SkillStore.self) private var skills
+    @Environment(ConnectorStore.self) private var connectors
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var router = AppRouter()
     @State private var drag: CGFloat = 0
+    /// The tab bar steps aside while the keyboard is up, as the system's did.
+    @State private var keyboardUp = false
+    /// And while photos or the camera are open in the keyboard's place.
+    private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
 
     var body: some View {
         GeometryReader { geo in
@@ -119,12 +142,21 @@ struct RootView: View {
             let progress = 1 + offset / width     // 0 closed … 1 open
 
             ZStack(alignment: .leading) {
-                tabView
+                pager
 
                 Color.black.opacity(0.5 * progress)
                     .ignoresSafeArea()
                     .allowsHitTesting(router.drawerOpen)
                     .onTapGesture { setDrawer(false) }
+
+                // the drawer's shadow, gone once it's closed: at the edge of
+                // the screen it would show as a grey strip
+                Theme.app
+                    .frame(width: width)
+                    .shadow(color: .black.opacity((Theme.isDark ? 0.35 : 0.1) * progress), radius: 18, x: 6)
+                    .offset(x: offset)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
 
                 DrawerView(onClose: { setDrawer(false) })
                     .frame(width: width)
@@ -134,7 +166,6 @@ struct RootView: View {
             // Drags that start on the tab bar belong to it.
             .simultaneousGesture(drawerSwipe(width: width, tabBarTop: geo.size.height - 90))
         }
-        .id(settings.theme + settings.accent)
         .environment(router)
         .sheet(item: $router.sheet) { sheet in
             sheetView(sheet)
@@ -143,17 +174,33 @@ struct RootView: View {
                 .environment(settings)
                 .environment(account)
                 .environment(code)
-                .environment(bots)
+                .environment(skills)
+                .environment(connectors)
                 .environment(tasks)
                 .environment(images)
                 .environment(sync)
+                .environment(memory)
                 .environment(router)
-                .preferredColorScheme(Theme.scheme)
+                .themedSheet()
+        }
+        .modifier(ReplyLifecycle(router: router))
+        .task { await playTabsDemo() }
+        .task {
+            #if DEBUG
+            if DemoMode.screen == "selftest" { await SelfTest.run() }
+            #endif
+            guard DemoMode.screen == "icon-live" else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            try? await UIApplication.shared.setAlternateIconName("AppIcon-Lumi")
         }
         .task {
+            // Read aloud uses the natural voices, for signed-in people.
+            let auth = auth
+            ReadAloud.shared.token = { try? await auth.validAccessToken() }
             await account.refresh(auth: auth)
             await sync.start(store: store, auth: auth)
             await tasks.load(auth: auth)
+            await images.startSync(auth: auth)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -161,6 +208,7 @@ struct RootView: View {
                     await account.refresh(auth: auth)
                     await sync.sync()
                     await tasks.load(auth: auth)
+                    await images.syncNow()
                 }
             } else if phase == .background {
                 sync.flush()
@@ -172,8 +220,19 @@ struct RootView: View {
         .onChange(of: code.generating) { _, on in
             if !on { Task { await account.refresh(auth: auth) } }
         }
+        // Settings › General › Keep screen on while replying.
+        .onChange(of: router.inCall || router.codeTalk || settings.keepAwake && (store.isStreaming || code.generating), initial: true) { _, awake in
+            UIApplication.shared.isIdleTimerDisabled = awake
+        }
         .onChange(of: router.tab) { _, tab in
+            AttachDock.shared.close()
             if tab == .tasks { Task { await tasks.load(auth: auth) } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.18)) { keyboardUp = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.22)) { keyboardUp = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openRun)) { note in
             if let id = note.object as? String {
@@ -196,46 +255,79 @@ struct RootView: View {
 
     // MARK: tabs
 
-    /// The system tab bar. Spaces the plan doesn't include show a lock and
-    /// open the plans sheet instead of switching.
-    private var tabView: some View {
-        TabView(selection: tabSelection) {
-            // Images opens from the sidebar as a sheet, not from the tab bar.
-            ForEach(AppTab.allCases.filter { $0 != .images }) { t in
-                NavigationStack {
-                    screen(t)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background { AmbientBackground() }
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar { toolbar }
-                }
-                .tabItem {
-                    Label { Text(t.label) } icon: {
-                        account.canUse(space: space(t)) ? Icons.image(t.icon) : Image(systemName: "lock")
+    /// The tab bar's height with the space around it.
+    private static let barSpace: CGFloat = LiquidTabBar.height + 8
+
+    /// The spaces side by side. Only the one showing takes touches and is
+    /// read by VoiceOver; the others wait off screen, keeping their place,
+    /// as the system tab view did. Switching is instant, like Lumina Bot's:
+    /// sliding four whole screens across made the bar feel heavy.
+    private var pager: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let index = CGFloat(AppTab.allCases.firstIndex(of: router.tab) ?? 0)
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases) { t in
+                    NavigationStack {
+                        screen(t)
+                            // Room for the tab bar, so the composer and lists end above it.
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                Color.clear
+                                    .frame(height: barAway ? 0 : Self.barSpace)
+                                    .allowsHitTesting(false)
+                            }
+                            .keyboardCoversPanel()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background { AmbientBackground() }
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { toolbar(t) }
                     }
+                    .frame(width: w)
+                    .allowsHitTesting(t == router.tab)
+                    .accessibilityHidden(t != router.tab)
                 }
-                .badge(t == .tasks ? tasks.unseen : 0)
-                .tag(t)
+            }
+            .frame(width: w, alignment: .leading)
+            // Never slides, whatever animation the change came in with.
+            .animation(nil) { $0.offset(x: -index * w) }
+        }
+        .background { AmbientBackground() }
+        .overlay(alignment: .bottom) {
+            if !barAway { BarFade() }
+        }
+        .overlay(alignment: .bottom) {
+            if !barAway {
+                LiquidTabBar(tabs: AppTab.allCases,
+                             selected: router.tab,
+                             locked: { !account.canUse(space: space($0)) },
+                             badge: { $0 == .tasks ? tasks.unseen : 0 },
+                             onSelect: { open($0) })
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                    .transition(.opacity.combined(with: .offset(y: 12)))
             }
         }
         .tint(Theme.accent)
-        .modifier(MinimizeTabBarOnScroll())
-    }
-
-    private var tabSelection: Binding<AppTab> {
-        Binding(
-            get: { router.tab },
-            set: { t in open(t) }
-        )
     }
 
     @ViewBuilder private func screen(_ t: AppTab) -> some View {
         switch t {
         case .chat: ChatView()
         case .code: CodeView()
-        case .bot: BotView()
+        case .creations: CreationsView()
         case .tasks: TasksView()
-        case .images: ImagesView()
+        }
+    }
+
+    /// Screen recordings (ios/scripts/animations.sh): visit every tab and back,
+    /// so the tab bar's sliding highlight shows.
+    private func playTabsDemo() async {
+        guard DemoMode.screen == "anim-tabs" else { return }
+        try? await Task.sleep(for: .seconds(2.5))
+        for t in [AppTab.code, .creations, .tasks, .creations, .code, .chat] {
+            router.tab = t   // as a tap does: the bar animates its own lens
+            try? await Task.sleep(for: .seconds(1.1))
         }
     }
 
@@ -243,7 +335,7 @@ struct RootView: View {
 
     /// ☰ · "Trip to Japan · 23% ⌄" · ✎ — on iOS 26 the buttons sit in
     /// the system's glass, like Mail or Notes.
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ToolbarContentBuilder private func toolbar(_ t: AppTab) -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button { setDrawer(true) } label: {
                 Icon("line.3.horizontal", size: 22)
@@ -252,20 +344,20 @@ struct RootView: View {
             .accessibilityLabel("Open menu")
         }
         ToolbarItem(placement: .principal) {
-            spaceMenu
+            spaceMenu(t)
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button(action: newItem) {
                 Icon("square.and.pencil", size: 21)
                     .foregroundStyle(Theme.text)
             }
-            .accessibilityLabel(LocalizedStringKey(router.tab == .code ? "New session" : "New chat"))
+            .accessibilityLabel(LocalizedStringKey(t == .code ? "New session" : "New chat"))
         }
     }
 
     /// The open chat's name and today's usage, with ⌄: switches between
-    /// Lumina, Code, Bot, Scheduled and Images.
-    private var spaceMenu: some View {
+    /// Lumina, Code, Creations and Scheduled.
+    private func spaceMenu(_ page: AppTab) -> some View {
         Menu {
             ForEach(AppTab.allCases) { t in
                 Button {
@@ -274,17 +366,17 @@ struct RootView: View {
                     Label {
                         Text(verbatim: t.name + (account.canUse(space: space(t)) ? "" : " 🔒"))
                     } icon: {
-                        router.tab == t ? Icons.image("checkmark") : Icons.image(t.icon)
+                        page == t ? Icons.image("checkmark") : Icons.image(t.icon)
                     }
                 }
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: title)
+                Text(verbatim: title(page))
                     .font(.headline)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                if showsUsage, let pct = account.usedPercent {
+                if showsUsage(page), let pct = account.usedPercent {
                     Text(verbatim: "· \(pct)%")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Theme.muted)
@@ -316,28 +408,29 @@ struct RootView: View {
         case .plans(let reason): PlansSheet(reason: reason)
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
-        case .images: ImagesSheet()
+        case .library: LibrarySheet()
+        case .getBot: GetBotSheet()
         }
     }
 
-    private var showsUsage: Bool { router.tab == .chat || router.tab == .code }
+    private func showsUsage(_ t: AppTab) -> Bool { t == .chat || t == .code }
 
-    private var title: String {
-        switch router.tab {
+    private func title(_ t: AppTab) -> String {
+        switch t {
         case .chat:
             if let c = store.conversation(router.chatID), !c.messages.isEmpty { return c.displayTitle }
             return String(localized: "New chat")
         case .code:
             return code.current.messages.isEmpty ? String(localized: "New session") : code.current.title
-        case .bot, .tasks, .images:
-            return router.tab.name
+        case .creations, .tasks:
+            return t.name
         }
     }
 
     /// ✎ in the navigation bar: a new chat, or a new Code session.
     private func newItem() {
         switch router.tab {
-        case .chat, .bot, .tasks, .images:
+        case .chat, .creations, .tasks:
             if router.tab != .chat { router.tab = .chat }
             router.chatID = nil
         case .code:
@@ -353,7 +446,7 @@ struct RootView: View {
     }
 
     private func setDrawer(_ open: Bool) {
-        if open { hideKeyboard() }
+        if open { hideKeyboard(); AttachDock.shared.close() }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
             router.drawerOpen = open
             drag = 0
@@ -383,47 +476,16 @@ struct RootView: View {
     }
 }
 
-/// iOS 26: the tab bar shrinks while you scroll down and comes back when
-/// you scroll up, as in Music and News.
-private struct MinimizeTabBarOnScroll: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
-    }
-}
-
 func space(_ t: AppTab) -> String {
     switch t {
     case .chat: return "chat"
     case .code: return "code"
-    case .bot: return "bot"
+    // Everyone can see what Lumina made; making images is still Pro.
+    case .creations: return "chat"
     case .tasks: return "tasks"
-    case .images: return "images"
     }
 }
 
 func hideKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-}
-
-/// Images, opened from the sidebar now that it isn't in the tab bar.
-private struct ImagesSheet: View {
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ImagesView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { AmbientBackground() }
-                .navigationTitle("Images")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
-                }
-        }
-        .tint(Theme.accent)
-    }
 }

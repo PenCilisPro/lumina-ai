@@ -5,6 +5,12 @@ enum StreamEvent {
     case reasoning(String)
     /// Server progress, e.g. "searching_web", "search_done", "upstream_error".
     case status(String)
+    /// The same server progress with everything it said, for the activity
+    /// rows (what was searched and found, which connector was used).
+    case activity(String, [String: Any])
+    /// A piece of a function call (only when `tools` were sent): the first
+    /// piece for an index has its id and name, the rest add to `arguments`.
+    case toolCall(index: Int, id: String?, name: String?, arguments: String)
 }
 
 /// Talks to the Lumina backend: the same /api/chat, /api/usage and
@@ -29,9 +35,15 @@ enum LuminaAPI {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let data: Data, response: URLResponse
+        do { (data, response) = try await URLSession.shared.data(for: req) }
+        catch { ErrorReporter.requestFailed(path, error: error); throw error }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw APIError.from(status: status, data: data) }
+        guard (200..<300).contains(status) else {
+            let err = APIError.from(status: status, data: data)
+            ErrorReporter.requestFailed(path, error: err)
+            throw err
+        }
         return data
     }
 
@@ -41,7 +53,11 @@ enum LuminaAPI {
 
     /// POST /api/chat, streamed. `messages` already holds the system prompt.
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
-                           webSearch: Bool = false, deepThink: Bool = false,
+                           webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                           memory: ChatMemory = .off,
+                           tools: [[String: Any]]? = nil, chatTools: Bool = false,
+                           maxTokens: Int = LuminaConfig.maxTokens,
+                           reply: ReplyTicket? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -58,15 +74,31 @@ enum LuminaAPI {
                         "messages": messages,
                         "stream": true,
                         "temperature": 0.7,
-                        "max_tokens": LuminaConfig.maxTokens,
+                        "max_tokens": maxTokens,
                         "reasoning_effort": effort.rawValue
                     ]
                     if webSearch { body["web_search"] = true }
                     if deepThink { body["deep_think"] = true }
+                    if connectors { body["connectors"] = true }
+                    // Memory across chats (MemoryStore): the server adds the
+                    // saved facts unless the account turned memory off.
+                    if tools == nil || chatTools, let m = memory.bodyValue { body["memory"] = m }
+                    // Lumina Code on your VM (RunnerClient): the tools go to the
+                    // model as function calling, like the desktop agent.
+                    // `chatTools`: an ordinary chat that also has tools this app
+                    // runs itself (ChatAgent), so persona and memory stay on.
+                    if let tools, !tools.isEmpty { body[chatTools ? "chat_tools" : "agent"] = true; body["tools"] = tools }
+                    // The server owns this reply (ServerReplies).
+                    if let reply { body["reply"] = reply.body }
                     req.httpBody = try JSONSerialization.data(withJSONObject: body)
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    if reply != nil {
+                        let owned = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "X-Lumina-Reply") != nil
+                        if owned { continuation.yield(.status("reply_owned")) }
+                        else if status == 200 { continuation.yield(.status("reply_plain")) }
+                    }
                     guard (200..<300).contains(status) else {
                         var data = Data()
                         for try await byte in bytes {
@@ -80,12 +112,15 @@ enum LuminaAPI {
                     for try await line in bytes.lines {
                         guard line.hasPrefix("data:") else { continue }
                         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                        if payload == "[DONE]", reply != nil { continuation.yield(.status("reply_end")) }
                         if payload.isEmpty || payload == "[DONE]" { continue }
                         guard let data = payload.data(using: .utf8),
                               let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { continue }
 
                         if let s = json["lumina_status"] as? String {
+                            if s == "upstream_error" { ErrorReporter.upstreamError(model: model) }
                             continuation.yield(.status(s))
+                            continuation.yield(.activity(s, json))
                         }
                         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String, !gotText {
                             throw APIError(status: 0, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
@@ -99,10 +134,26 @@ enum LuminaAPI {
                                 gotText = true
                                 continuation.yield(.text(c))
                             }
+                            if let calls = delta["tool_calls"] as? [[String: Any]] {
+                                gotText = true
+                                for (k, c) in calls.enumerated() {
+                                    let fn = c["function"] as? [String: Any]
+                                    var args = (fn?["arguments"] as? String) ?? ""
+                                    if let obj = fn?["arguments"] as? [String: Any],
+                                       let d = try? JSONSerialization.data(withJSONObject: obj) {
+                                        args = String(decoding: d, as: UTF8.self)
+                                    }
+                                    continuation.yield(.toolCall(index: (c["index"] as? Int) ?? k,
+                                                                 id: c["id"] as? String,
+                                                                 name: fn?["name"] as? String,
+                                                                 arguments: args))
+                                }
+                            }
                         }
                     }
                     continuation.finish()
                 } catch {
+                    if !Task.isCancelled { ErrorReporter.requestFailed("chat \(model)", error: error) }
                     continuation.finish(throwing: error)
                 }
             }
@@ -119,15 +170,24 @@ struct ReplyResult {
     var reasoning = ""
     var thinkMs: Int? = nil
     var upstreamError = false
+    /// The server saved something new to memory from this message.
+    var memoryUpdated = false
     var error: Error? = nil
     var cancelled = false
+    /// Replies the server owns (ServerReplies): the text is the server's
+    /// copy; it was cut short there; or there was no connection to send it.
+    var fromServer = false
+    var cut = false
+    var waiting = false
 }
 
 enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
-                    webSearch: Bool = false, deepThink: Bool = false, auth: AuthService,
+                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                    memory: ChatMemory = .off, reply: ReplyTicket? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
+                    onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var r = ReplyResult()
         var thinkStart: Date? = nil
@@ -135,7 +195,8 @@ enum ReplyRunner {
         do {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
-                                              webSearch: webSearch, deepThink: deepThink, token: token)
+                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors,
+                                              memory: memory, reply: reply, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
@@ -146,7 +207,12 @@ enum ReplyRunner {
                     r.reasoning += t
                 case .status(let s):
                     if s == "upstream_error" { r.upstreamError = true }
+                    if s == "memory_updated" { r.memoryUpdated = true }
                     onStatus(s)
+                case .activity(let s, let info):
+                    onActivity(s, info)
+                case .toolCall:
+                    break   // only sent with tools; RunnerAgent handles those
                 }
                 if Date().timeIntervalSince(lastFlush) > 0.05 {
                     lastFlush = Date()

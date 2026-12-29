@@ -9,7 +9,7 @@ const env = load();
 const { mock, plans } = env;
 const chat = env.handler("chat.js");
 const usage = env.handler("usage.js");
-const health = env.handler("health.js");
+const health = env.handler("usage.js");    /* /api/health is rewritten to it */
 
 const MSG = [{ role: "user", content: "hi" }];
 

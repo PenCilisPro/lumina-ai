@@ -183,6 +183,30 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* "Memory updated": the reply saved something to Settings → Memory */
+.msg-memory, .msg-content a.msg-memory {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.msg-memory:hover, .msg-content a.msg-memory:hover { color: var(--text-primary); background: var(--bg-hover); text-decoration: none; }
+.msg-memory svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* full-size image viewer */
 .img-viewer {
   position: fixed;
@@ -266,6 +290,11 @@
   border-radius: var(--radius-sm);
   display: block;
   margin: 0.6em 0;
+}
+
+.msg-content a.md-img-link {
+  display: inline-block;
+  margin: 0.4em 0;
 }
 
 .msg-content code {
@@ -495,6 +524,32 @@
   font-style: italic;
 }
 
+/* a reply waiting for a connection, or going on without this page */
+.reply-wait, .reply-notify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.reply-wait { margin-top: 6px; }
+.reply-notify { justify-content: center; padding: 8px 12px 0; }
+.reply-wait[hidden], .reply-notify[hidden] { display: none; }
+.msg-wait-btn {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  padding: 5px 13px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.msg-wait-btn:hover { background: var(--bg-hover); }
+.msg-wait-btn.on { border-color: var(--accent-primary); }
+
 /* ================= error cards ================= */
 
 .msg-error {
@@ -530,3 +585,22 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ---------------- Share (js/share.js) ---------------- */
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 40px; padding: 0 10px; }
+@media (max-width: 860px) { .share-btn { padding: 0; } }
+.share-btn[hidden] { display: none; }
+.share-btn-label { font-size: 13.5px; font-weight: 550; }
+.modal-body .share-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+.modal-input.share-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+/* Stop sits on the reply being written; the round button always sends */
+.msg-stop {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  min-height: 32px; padding: 0 14px 0 10px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: none; color: var(--text-secondary);
+  font: 500 13px/1 var(--font-sans); cursor: pointer;
+}
+.msg-stop:hover { background: var(--bg-hover); color: var(--text-primary); }
+.msg-stop .icon { width: 16px; height: 16px; }

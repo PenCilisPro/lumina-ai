@@ -3,6 +3,9 @@
      lumina              interactive session
      lumina "question"   one answer, then exit
      lumina login|logout sign in to your Lumina account (browser, or --password)
+     lumina serve        keep Lumina Code running in the background, so your
+                         phone or the web can send it work in allowed folders
+     lumina folders      list / add / remove the folders it may work in
    Backend, first match wins: LUMINA_URL; this repo's local server (started on
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
    Shipped with the desktop app as resources/cli (run by its bundled Node).
@@ -24,9 +27,9 @@ const DIR = path.join(os.homedir(), ".lumina");
 const AUTH_FILE = path.join(DIR, "auth.json");
 const SETTINGS_FILE = path.join(DIR, "settings.json");
 const HISTORY_FILE = path.join(DIR, "history.jsonl");
-const VERSION = "1.1";
+const VERSION = "1.2";
 /* what changed in this version; shown once on the first start after an update */
-const NEWS = "a compact start screen, modes on shift+tab and the input between two rules";
+const NEWS = "each message now shows who wrote it: your name, then Lumina";
 const DOCS_URL = "https://github.com/PenCilisPro/lumina-ai#lumina-command-cmd-powershell-any-terminal";
 
 /* models the CLI offers in /model; the server decides what each plan may use */
@@ -133,9 +136,9 @@ function browserLogin(signup) {
   });
 }
 
-async function token() {
+async function token(always) {
   if (process.env.LUMINA_TOKEN) return process.env.LUMINA_TOKEN;
-  if (local) return "";
+  if (local && !always) return "";
   let a;
   try { a = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8")); } catch (e) { return ""; }
   if (a.expires_at - 60 < Date.now() / 1000) {
@@ -452,7 +455,7 @@ function Renderer() {
   this.started = false; this.lastBlank = true;
 }
 Renderer.prototype.width = function () { return cols() - 3; };
-Renderer.prototype.prefix = function (first) { return first && !this.started ? paint(BLUE, G.dot) + " " : "  "; };
+Renderer.prototype.prefix = function (first) { return first && !this.started && !this.labelled ? paint(BLUE, G.dot) + " " : "  "; };
 Renderer.prototype.clearLive = function () {
   if (!this.live) return;
   write((this.live > 1 ? "\x1b[" + (this.live - 1) + "A" : "") + "\r\x1b[J");
@@ -515,7 +518,7 @@ const STATUS = {
   tool: function (d) { return "Using " + (d.tool || "a connector"); },
   tools_done: "Writing the answer"
 };
-function Spinner() { this.timer = null; }
+function Spinner(indent) { this.timer = null; this.indent = indent || ""; }
 Spinner.prototype.start = function (label) {
   this.label = label; this.t0 = Date.now(); this.i = 0;
   write("\x1b[?25l");
@@ -528,7 +531,8 @@ Spinner.prototype.tick = function () {
   const frame = G.spin[Math.floor(this.i / 2) % G.spin.length];
   this.i++;
   const s = paint(c, frame + " " + this.label + "…") + dim(" (" + sec + "s" + (TTY ? " · esc to interrupt" : "") + ")");
-  write("\r\x1b[2K" + (strw(s) > cols() - 2 ? fit(s, cols() - 2) : s));
+  const w = cols() - 2 - this.indent.length;
+  write("\r\x1b[2K" + this.indent + (strw(s) > w ? fit(s, w) : s));
 };
 Spinner.prototype.stop = function () {
   if (!this.timer) return;
@@ -1003,11 +1007,31 @@ function readInput() {
 }
 
 /* the submitted message, kept in the scrollback above Lumina's answer */
+/* Each turn is headed by who wrote it: your name, then "Lumina". */
+let userName = "";
+function speaker(name, color) { return BOLD + paint(color, fit(name, 32).replace(/\s+$/, "") + ":") + R + "\n"; }
+
+/* The account's display name, as the apps show it (js/account.js):
+   full_name, then name, then the part of the email before the @. It is
+   read from the sign-in token, so it needs no extra request. Signed out
+   or on the local server: the computer's user name. */
+function nameFrom(t, info) {
+  let m = {}, email = info && info.email || "";
+  try {
+    const p = JSON.parse(Buffer.from(String(t).split(".")[1], "base64url").toString("utf8"));
+    m = p.user_metadata || {};
+    email = email || p.email || "";
+  } catch (e) { /* no token or not a JWT */ }
+  const n = String(m.full_name || m.name || (email ? email.split("@")[0] : "")).replace(/[\x00-\x1f\x7f]/g, "").trim();
+  if (n) return n;
+  try { return os.userInfo().username || "You"; } catch (e) { return "You"; }
+}
+
 function echo(t) {
   const W = cols() - 1;
-  let out = "";
-  t.split("\n").forEach(function (line, i) {
-    out += wrap([{ t: line, s: rgb(SOFT) }], W, i === 0 ? paint(BLUE, G.prompt) + " " : "  ", "  ").join("\n") + "\n";
+  let out = speaker(userName || "You", SKY);
+  t.split("\n").forEach(function (line) {
+    out += wrap([{ t: line, s: rgb(SOFT) }], W, "  ", "  ").join("\n") + "\n";
   });
   write(out);
 }
@@ -1020,8 +1044,10 @@ const fail = function (t) { note(paint(RED, G.cross + " " + t)); };
 
 async function respond(history) {
   const ctrl = new AbortController();
-  const sp = new Spinner(), md = new Renderer();
+  const sp = new Spinner("  "), md = new Renderer();
+  md.labelled = true;
   let got = "", thinkT0 = 0, first = true;
+  write(speaker("Lumina", PURPLE));
   onKey = function (str, key) {
     if (key.name === "escape" || (key.ctrl && key.name === "c")) { ctrl.abort(); return; }
     if (key.name === "return" || key.name === "paste-start" || key.name === "paste-end") return;
@@ -1092,6 +1118,9 @@ function helpText() {
     ["ctrl+l", "clear the screen"],
     ["ctrl+c", "clear what you typed · press twice to exit"]
   ].forEach(function (s) { note(paint(SKY, s[0] + " ".repeat(12 - s[0].length)) + s[1]); });
+  write("\n  " + paint(PURPLE, "Outside a session") + "\n");
+  note(paint(SKY, "lumina serve") + "   keeps Lumina Code running for your phone or the web");
+  note(paint(SKY, "lumina folders") + " lists the folders it may work in");
 }
 
 async function setModel(id) {
@@ -1155,11 +1184,13 @@ async function runCommand(line, history) {
       if (local) return note(dim("The local server doesn't need a sign-in."));
       await browserLogin(false);
       acct = await account(await token());
+      userName = nameFrom(await token(), acct);
       fitModelToPlan(acct);
       return ok("Signed in" + (acct.email ? " as " + acct.email : "") + "." + (planDefault ? " Using " + modelLabel(MODEL) + ", the model on the Free plan." : ""));
     case "/logout":
       try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ }
       acct = {};
+      userName = nameFrom("", {});
       return ok("Signed out. Type /login to sign in again.");
     default:
       return fail("Unknown command " + parts[0] + ". Type /help to see the commands.");
@@ -1182,6 +1213,7 @@ async function session() {
     t = await token();
   }
   acct = await account(t);
+  userName = nameFrom(t, acct);
   fitModelToPlan(acct);
   startScreen(acct);
   const history = [];
@@ -1252,6 +1284,20 @@ async function main() {
     return;
   }
   if (args[0] === "logout") { try { fs.unlinkSync(AUTH_FILE); } catch (e) { /* already out */ } console.log("Signed out."); return; }
+  if (args[0] === "serve" || args[0] === "folders") {
+    /* Lumina Code in the background: desktop/lib/remote (shipped next to this file as lib/) */
+    const lib = [path.join(__dirname, "lib", "remote", "cli.js"), path.join(__dirname, "..", "desktop", "lib", "remote", "cli.js")]
+      .find(function (f) { return fs.existsSync(f); });
+    if (!lib) throw new Error("This copy of lumina has no background mode.");
+    const r = require(lib);
+    if (args[0] === "folders") return void (process.exitCode = r.foldersCommand(args.slice(1)));
+    return r.serve(args.slice(1), {
+      token: function () { return token(true); },
+      backend: (process.env.LUMINA_URL || HOSTED).replace(/\/+$/, ""),
+      supabaseFiles: [path.join(__dirname, "supabase-config.js"), path.join(__dirname, "..", "js", "supabase-config.js")],
+      dim: dim
+    });
+  }
   await ensureBackend();
   const once = args.join(" ").trim();
   if (once) return oneShot(once);
@@ -1259,6 +1305,10 @@ async function main() {
 }
 
 function done(code) { restoreTerminal(); if (child) child.kill(); process.exit(code); }
-process.on("SIGINT", function () { done(130); });
-process.stdout.on("error", function (e) { if (e.code === "EPIPE") done(0); });   /* piped into head and friends */
-main().then(function () { done(0); }, function (e) { restoreTerminal(); console.error("Error: " + e.message); done(1); });
+if (require.main === module) {
+  process.on("SIGINT", function () { done(130); });
+  process.stdout.on("error", function (e) { if (e.code === "EPIPE") done(0); });   /* piped into head and friends */
+  main().then(function () { done(0); }, function (e) { restoreTerminal(); console.error("Error: " + e.message); done(1); });
+} else {
+  module.exports = { cpw: cpw, strw: strw, fit: fit, wrap: wrap, mdLine: mdLine, nameFrom: nameFrom };   /* for test/cli.test.js */
+}

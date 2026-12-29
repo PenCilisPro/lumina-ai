@@ -78,6 +78,8 @@
       '<div class="conv-item' + active + '" data-id="' + conv.id + '" role="button" tabindex="0" aria-label="' + title + '">' +
         pin +
         '<span class="conv-title">' + title + "</span>" +
+        (src !== CHAT_SRC ? "" : LM.chat.isRunning(conv.id) ? '<span class="conv-live" role="img" aria-label="Lumina is replying" title="Lumina is replying"></span>'
+          : LM.chat.isFresh(conv.id) ? '<span class="conv-new" role="img" aria-label="New reply" title="New reply"></span>' : "") +
         snippet +
         '<button type="button" class="conv-menu-btn" data-menu="' + conv.id + '" aria-label="Conversation options" aria-haspopup="menu">' +
           '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>' +
@@ -116,17 +118,22 @@
       return;
     }
 
-    if (!convs.length) {
-      list.innerHTML = '<div class="conv-empty">' + src.empty + "</div>";
+    /* chat projects sit on top; their chats are listed under them (js/projects.js) */
+    const projects = src === CHAT_SRC && LM.projects
+      ? LM.projects.sidebarHtml(function (c) { return convItemHtml(c, "", src); }) : "";
+    const loose = projects ? convs.filter(function (c) { return !LM.projects.inProject(c); }) : convs;
+
+    if (!loose.length) {
+      list.innerHTML = projects + (convs.length ? "" : '<div class="conv-empty">' + src.empty + "</div>");
       return;
     }
 
     const groups = {};
-    convs.forEach(function (c) {
+    loose.forEach(function (c) {
       const b = bucketOf(c);
       (groups[b] = groups[b] || []).push(c);
     });
-    let html = "";
+    let html = projects;
     BUCKET_ORDER.forEach(function (b) {
       if (!groups[b] || !groups[b].length) return;
       html += '<div class="conv-group-label">' + b + "</div>";
@@ -160,6 +167,13 @@
       '<button type="button" role="menuitem" data-act="pin">' +
         '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>' +
         (conv.pinned ? "Unpin" : "Pin") + "</button>" +
+      (src === CHAT_SRC && LM.projects ? '<button type="button" role="menuitem" data-act="project">' +
+        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>' +
+        (LM.projects.projectOf(conv) ? "Move to another project" : "Move to project") + "</button>" : "") +
+      (src === CHAT_SRC && LM.share && LM.share.available() && LM.share.shareable(conv)
+        ? '<button type="button" role="menuitem" data-act="share">' +
+          '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> Share</button>'
+        : "") +
       '<button type="button" role="menuitem" class="danger" data-act="delete">' +
         '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Delete</button>';
 
@@ -177,9 +191,12 @@
       if (!btn) return;
       e.stopPropagation();
       const act = btn.dataset.act;
+      const rect = menuEl.getBoundingClientRect();
       closeMenu();
       if (act === "rename") renameConversation(conv, src);
       else if (act === "pin") togglePin(conv, src);
+      else if (act === "project") LM.projects.openMoveMenu(conv, { left: rect.left, top: rect.top - 6, bottom: rect.top - 6 });
+      else if (act === "share") LM.share.share(conv);
       else if (act === "delete") deleteConversation(conv, src);
     });
 
@@ -427,7 +444,8 @@
     if (title === null) return;
     const pct = LM.account && LM.account.usedPct && !LM.account.state.local ? LM.account.usedPct() : null;
     btn.querySelector(".top-title-name").textContent = title || "Untitled";
-    btn.querySelector(".top-title-pct").textContent = pct === null ? "" : "· " + pct + "%";
+    /* a new chat's bar stays quiet until there's something to count */
+    btn.querySelector(".top-title-pct").textContent = pct === null || (v === "chat" && !pct) ? "" : "· " + pct + "%";
   }
 
   function renderSpaceMenu() {
@@ -478,13 +496,6 @@
     const tabs = Array.prototype.slice.call(bar.querySelectorAll(".tab"));
     let drag = null;
     let swallowClick = false;
-    function tabAt(x) {
-      for (let i = 0; i < tabs.length; i++) {
-        const r = tabs[i].getBoundingClientRect();
-        if (x >= r.left && x < r.right) return i;
-      }
-      return x < tabs[0].getBoundingClientRect().left ? 0 : tabs.length - 1;
-    }
     bar.addEventListener("pointerdown", function (e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       const r = bar.getBoundingClientRect();
@@ -497,12 +508,16 @@
         drag.active = true;
         try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         bar.classList.add("dragging");
+        /* a short glide to the finger, then it stays glued to it */
+        setTimeout(function () { if (drag && drag.active) bar.classList.add("following"); }, 140);
       }
       /* pill centred under the finger, kept inside the bar */
       const max = drag.slot * (tabs.length - 1);
       const x = Math.max(0, Math.min(max, e.clientX - drag.left - drag.slot / 2));
       pill.style.transform = "translateX(" + x + "px) scale(1.06)";
-      const i = tabAt(e.clientX);
+      /* slot widths measured when the finger went down: nothing is measured
+         while it moves */
+      const i = Math.max(0, Math.min(tabs.length - 1, Math.floor((e.clientX - drag.left) / drag.slot)));
       if (i !== drag.i) {
         drag.i = i;
         tabs.forEach(function (t, k) { t.classList.toggle("hover", k === i); });
@@ -516,13 +531,14 @@
       if (!d.active) return;
       swallowClick = true;
       setTimeout(function () { swallowClick = false; }, 350);
-      bar.classList.remove("dragging");
+      const v = !cancelled && d.i >= 0 ? tabs[d.i].dataset.view : null;
+      /* point the highlight at its new tab before letting go of the finger's
+         position, so it slides on from there instead of starting back */
+      if (v && !(LM.account && !LM.account.canSpace(v))) bar.style.setProperty("--tab-i", String(TAB_ORDER.indexOf(v)));
+      bar.classList.remove("dragging", "following");
       tabs.forEach(function (t) { t.classList.remove("hover"); });
       pill.style.transform = "";
-      if (!cancelled && d.i >= 0) {
-        const v = tabs[d.i].dataset.view;
-        if (v !== (document.body.dataset.view || "chat")) switchView(v);
-      }
+      if (v && v !== (document.body.dataset.view || "chat")) switchView(v);
       renderTabbar();
     }
     bar.addEventListener("pointerup", function (e) { endDrag(e, false); });
@@ -647,6 +663,7 @@
       els.sidebar.inert = document.querySelector(".app").classList.contains("side-collapsed") && window.innerWidth > 860;
     }, 150));
     els.overlay.addEventListener("click", closeDrawer);
+    document.getElementById("sidebar-close").addEventListener("click", closeDrawer);
     initDrawerSwipe();
 
     els.search.addEventListener("input", ui.debounce(refreshSidebar, 200));
@@ -740,6 +757,7 @@
     }
     if (els.spaceOpts) renderSpaceMenu(); else renderTabbar();
     renderTopTitle();
+    if (LM.share) LM.share.refresh();
     /* the sidebar follows the space: Code has its own history */
     if ((prev === "code") !== (v === "code")) { els.search.value = ""; refreshSidebar(); }
     if (v === "code") {

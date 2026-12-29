@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Your VM's screen · Lumina</title>
+<link rel="stylesheet" href="/desktop.css">
+<script type="module" src="/desktop.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="state" id="state" role="status" aria-live="polite">
+      <span class="dot" id="dot"></span><span id="stateText">Connecting to your VM…</span>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="kbd" type="button" hidden aria-label="Show keyboard">Keyboard</button>
+      <button class="primary" id="take" type="button" disabled>Take control</button>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <div class="screen" id="screen"></div>
+    <div class="overlay" id="overlay" aria-hidden="true">
+      <div class="lumi" id="lumi">
+        <svg class="arrow" viewBox="0 0 24 24" width="26" height="26"><path d="M5.38 3.32 L18.12 10.88 Q19.5 11.7 17.95 12.08 L13.87 13.06 Q12.9 13.3 13.38 14.18 L16.22 19.35 Q16.8 20.4 15.74 20.96 L14.86 21.44 Q13.8 22 13.23 20.94 L10.38 15.68 Q9.9 14.8 9.12 15.42 L5.25 18.5 Q4 19.5 4 17.9 L4 4.1 Q4 2.5 5.38 3.32Z"/></svg>
+        <span class="tag" id="lumiTag">Lumina</span>
+      </div>
+      <div class="ripple" id="ripple"></div>
+    </div>
+    <div class="note" id="note" hidden></div>
+  </main>
+  <textarea id="keys" class="keys" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Type on your VM"></textarea>
+</body>
+</html>

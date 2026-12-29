@@ -7,8 +7,18 @@ import Foundation
 /// The anon key is a publishable key (the website ships the same one in
 /// js/supabase-config.js). Never put the service-role key in the app.
 enum LuminaConfig {
-    static let backendURL = URL(string: "https://lumina-ai-sooty-nine.vercel.app")!
-    static let supabaseURL = URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
+    static let backendURL = local("LuminaBackend", "") ?? URL(string: "https://lumina-ai-sooty-nine.vercel.app")!
+    static let supabaseURL = local("LuminaBackend", "/supa") ?? URL(string: "https://ifluozcvuwlmhrljyfte.supabase.co")!
+
+    /// The live check (tools/offline-check.js) points a debug build at a
+    /// stand-in server with a launch argument. Release builds never look.
+    private static func local(_ key: String, _ path: String) -> URL? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: key).flatMap { URL(string: $0 + path) }
+        #else
+        return nil
+        #endif
+    }
     /// Where Supabase sends "Continue with Google" back to. List it in
     /// Supabase → Authentication → URL Configuration → Redirect URLs.
     static let authCallbackScheme = "lumina"
@@ -18,11 +28,19 @@ enum LuminaConfig {
     /// How many recent messages are sent as context (js/config.js).
     static let contextMessages = 30
     static let maxTokens = 4096
+    /// A reply with a file in it (Core/FileBlocks.swift), like the main app's ChatAgent.
+    static let fileTokens = 8192
     static let contextWindow = 128_000
 
     /// Checkout links for the Upgrade buttons (js/config.js → billing).
     /// Empty = "Checkout opens soon", as on the website.
     static let checkout: [String: String] = ["pro": "", "max": "", "ultra": ""]
+
+    /// The runner for Lumina Code and Lumina Bot: PenCil's Windows PC
+    /// (runner/pc, reached through Tailscale Funnel). nil = Code is chat-only.
+    /// Only the accounts listed on the runner can use it, and only while
+    /// the PC is on.
+    static let runnerURL: URL? = URL(string: "https://lumina.tail0cfb36.ts.net")
 }
 
 /// Chat models. Mirrors js/config.js (models, moreModels, legacyModels,
@@ -79,7 +97,7 @@ struct CodeModel: Identifiable, Hashable {
 
     static let all: [CodeModel] = [
         CodeModel(key: "code", name: "Lumina Code 1.0", id: "lumina-code",
-                  summary: "Build, debug, refactor and explain code", tagline: "agentic coding assistant",
+                  summary: "Build, debug, refactor and explain code", tagline: "builds, fixes and explains code",
                   placeholder: "Ask Lumina Code…"),
         CodeModel(key: "fast", name: "Lumina Code Fast 1.0", id: "lumina-code-fast",
                   summary: "Quicker answers for small edits and questions", tagline: "fast coding assistant",

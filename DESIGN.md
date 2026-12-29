@@ -8,6 +8,7 @@ colors:
   graphite-app: "#171717"
   graphite-surface: "#212121"
   graphite-bubble: "#2f2f2f"
+  my-bubble: "#2c4a7a"
   graphite-composer: "#303030"
   graphite-elevated: "rgba(255, 255, 255, 0.055)"
   graphite-hover: "rgba(255, 255, 255, 0.09)"
@@ -16,23 +17,24 @@ colors:
   graphite-code: "#0d0d0d"
   text-primary: "#ececec"
   text-secondary: "#b4b4b4"
-  text-muted: "#9b9b9b"
+  text-muted: "#a3a3a3"
   paper-app: "#f9f9f9"
   paper-surface: "#ffffff"
   paper-bubble: "#f0f0f0"
+  my-bubble-light: "#dce9fd"
   ink-primary: "#0d0d0d"
   ink-secondary: "#5d5d5d"
-  ink-muted: "#8f8f8f"
+  ink-muted: "#696969"
   danger: "#f87171"
   ok: "#34d399"
   warn: "#fbbf24"
 typography:
   hero:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
-    fontSize: "clamp(36px, 6vw, 60px)"
+    fontSize: "clamp(40px, 5.2vw, 72px)"
     fontWeight: 600
-    lineHeight: 1.06
-    letterSpacing: "-0.03em"
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
   display:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "28px"
@@ -41,10 +43,10 @@ typography:
     letterSpacing: "-0.01em"
   headline:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
-    fontSize: "clamp(26px, 3.4vw, 34px)"
+    fontSize: "clamp(30px, 3.8vw, 48px)"
     fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
+    lineHeight: 1.1
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI Variable Text\", \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
     fontSize: "17px"
@@ -167,7 +169,7 @@ components:
     rounded: "{rounded.control}"
     size: "40px"
   user-bubble:
-    backgroundColor: "{colors.graphite-bubble}"
+    backgroundColor: "{colors.my-bubble}"
     textColor: "{colors.text-primary}"
     typography: "{typography.body-message}"
     rounded: "{rounded.bubble}"
@@ -208,6 +210,31 @@ Theme choice is a user setting, not an identity: Lumina Dark (default), Midnight
 - Pills and circles for controls; soft 8-28px radii for surfaces.
 - Mobile-first composer: 16px input, safe-area insets, tools collapse to 36px icons under 560px.
 
+## One look
+
+Lumina is one product on four screens: the website, the desktop app, the main iPhone app and Lumina Bot. They share one set of colours, one kind of bubble, one tab bar and one vocabulary. When a screen needs something new, change it here first, then everywhere (Dec 2026).
+
+- **Colours:** the five themes have the same values on every platform. `css/themes.css` holds them for the web and desktop, `Theme.swift` for both iPhone apps (one file, copied into each app). `test/one-look.test.js` fails when they drift apart.
+- **Bubbles:** your own message is the accent mixed into the page: 42% in dark themes, 18% in light. That is `--bubble` on the web and `Theme.bubble` on iPhone. A companion's bubble is neutral grey (`Theme.surface`). Only group chats add a faint wash of each companion's own colour, so you can tell who is speaking. Lumina's own answers have no bubble.
+- **Quiet text:** placeholders, times and captions use the muted role and are at least 4.5:1 on the page, on cards and in the message box, in every theme. On iPhone, set a text box's hint with `Theme.placeholder`; the system's default is about 2:1 here.
+- **Tab bar (phones):** a floating capsule, 58 high, 76 per tab, centred, icons only, with a soft pill behind the current one. It is a solid raised colour, never see-through, so a photo behind it can't tint it. The page fades out underneath it and lists end above it. Icons are near-black in light and white in dark, never the accent. Screen readers still get each name.
+- **Header (phones):** the page's flat colour, a round 44px button on each side, the title between them.
+- **Page titles in Lumina Bot:** Tasks and You both use the large left title.
+- **Words:** the place where Lumina runs commands is "Lumina's computer". People never see VM, runner, sandbox, agentic or a server's address.
+- **One job, one place:** an action appears once on a screen. A companion is large only on an empty chat; once you're talking it sits small in the header.
+
+## The front door
+
+What someone sees before they're in: `landing.html` and `th.html`, `login.html`, the desktop app's sign-in, and the signed-out screen of both iPhone apps (Dec 2026). It is the one place with a picture, and the picture is always the app icon's glass moon at night.
+
+- **The night panel** (`css/stage.css`): `assets/night-moon.webp`, cropped close so the crescent runs off the edge, on `#070916`, the picture's own edge colour. It is night in every theme; the pieces standing on it (your bubble, Lumina's answer) are the app's own surfaces in the visitor's theme. 28px radius. The same panel is on the front page and beside the sign-in form. This is the only fixed colour outside the Code tab, and the only place the moon is more than a mark: don't use it inside the app.
+- **Front page:** the first screen is the same page as the app's own home (see Home): the glass moon, one big line, a sentence, one message box, three quick starts, all centred on the plain page colour, with the top edge of the night showing under it. No split layout, no picture beside the headline. The message box is the main button. What's typed there stays in the browser (`lumina.firstMessage`), is shown on the sign-in page and is sent once they're in. Then the night plays as the page is scrolled, then what's free and what isn't, and one way in. English and Thai change together. Examples are made up; claims are not.
+- **Home** (`index.html`, `#welcome`): a new chat is a clean page. The moon (60px), "Hi" and their first name if the account has one, the time-of-day line at 42px, the composer a step larger than in a chat, four quick starts. The context pane and the usage number wait until there's a message to count, unless they're asked for.
+- **The scrolling night** (`js/landing.js`, `#run`): the night is a rounded card at the foot of the first screen and opens to the whole window on its way up. It stays pinned while four beats pass: a photo solved, a quiz, flashcards, an answer with its sources. Each beat is held for a while and handed over like a chat moving up, and the moon travels to a new place for each. The quiz and the flashcards are the app's own (`js/study.js`), not pictures of them. Four small moons that fill show how far along it is, and jump. Scrolling is never taken over: no snapping, no captured wheel. With reduced motion, or in a very low window, the same beats are a plain list. This is the front page's one piece of scroll motion; don't add another.
+- **Signing in:** no card and no tabs. One 376px column: title, Google, then email, then the password on a second step (the browser's Back returns to the email). 52px pill fields and buttons, the main one inverted. Errors sit under the field they're about. "Sign in" and "Create account" are two modes with a switch under the form, because Supabase doesn't say whether an email has an account.
+- **Desktop app:** opens on sign-in, never on the front page.
+- **iPhone:** the launch screen's moon opens into the same picture, full screen (Lumi in Lumina Bot), with Google and email under it; email opens a sheet with the website's steps. `SignIn.swift` is one file, copied into each app.
+
 ## Colors
 
 A near-achromatic shell with one cool brand pair held in reserve.
@@ -222,7 +249,8 @@ A near-achromatic shell with one cool brand pair held in reserve.
 ### Neutral
 - **Graphite App** (`graphite-app`): sidebar and page base behind the main column.
 - **Graphite Surface** (`graphite-surface`): the main chat column, menus, popovers, modals, attachment chips.
-- **Graphite Bubble** (`graphite-bubble`): the user's message bubble.
+- **Graphite Bubble** (`graphite-bubble`): companions' bubbles, cards and grouped rows on iPhone.
+- **My Bubble** (`my-bubble`): your own message, the accent at 42% over the page (18% in light, `my-bubble-light`). It follows the accent setting.
 - **Graphite Composer** (`graphite-composer`): the composer body; deliberately one step lighter than the surface so the input reads as the object on screen.
 - **Elevated / Hover** (`graphite-elevated`, `graphite-hover`): translucent white overlays for active nav rows, inline code, secondary buttons (elevated) and every hover state (hover).
 - **Hairline / Strong Hairline** (`graphite-border`, `graphite-border-strong`): dividers, pill outlines, menu edges; the strong step for focused composer, open pills and form fields.
@@ -234,7 +262,7 @@ A near-achromatic shell with one cool brand pair held in reserve.
 - **Danger** (`danger`), **OK** (`ok`), **Warn** (`warn`): used as tints (12-24% fills, 35-50% borders) for error chips, the destructive button, toast edges, the edit banner, and the attachment budget meter when it runs high. Never as large solid fields.
 
 ### Named Rules
-**The Three Moments Rule.** The brand gradient appears only on the moon mark, the send button, and live state (the streaming dot and the thinking-level fill). Focus and toggled state use the plain accent at tint strength. Every other surface, icon, and heading stays graphite.
+**The Three Moments Rule.** The brand gradient appears only on the moon mark, the send button, and live state (the streaming dot and the thinking-level fill). Focus, toggled state and your own bubble use the plain accent at tint strength. Every other surface, icon, and heading stays graphite.
 
 **The No Gradient Type Rule.** Text is always a flat colour. The `.grad-text` hook inherits colour on purpose; do not reintroduce `background-clip: text`.
 
@@ -242,16 +270,17 @@ A near-achromatic shell with one cool brand pair held in reserve.
 
 ## Typography
 
-**Display Font:** system UI stack (ui-sans-serif, -apple-system, Segoe UI Variable Text, Roboto, Helvetica Neue, Arial)
+**Display Font:** Figtree, with Anuphan for Thai (`--font-display`, self-hosted in `assets/fonts`, both SIL OFL). Greetings, front page and sign-in headlines only, at weight 450 to 500: size carries the emphasis, not weight. Other scripts fall through to the system's own.  
+**Interface Font:** system UI stack (ui-sans-serif, -apple-system, Segoe UI Variable Text, Roboto, Helvetica Neue, Arial)
 **Body Font:** the same stack
 **Label/Mono Font:** JetBrains Mono (with Fira Code, Cascadia Code, Consolas fallbacks) for code, inline code and the Lumina Code terminal
 
 **Character:** One native family at every size, so the app feels like part of the device. Hierarchy comes from weight (400 / 500 / 600 / 700) and tone, with tight negative tracking only on the large landing and welcome headings.
 
 ### Hierarchy
-- **Hero** (600, clamp(36px, 6vw, 60px), 1.06, -0.03em): landing hero headline only.
+- **Hero** (600, clamp(40px, 5.2vw, 72px), 1.04, -0.035em; Thai clamp(34px, 4.3vw, 58px), 1.32, no tracking): the front page headline only.
 - **Display** (600, 28px, 1.2, -0.01em; 24px under 760px): the empty-chat "What can I help with?" heading.
-- **Headline** (600, clamp(26px, 3.4vw, 34px), 1.15, -0.02em): landing section titles.
+- **Headline** (600, clamp(30px, 3.8vw, 48px), 1.1, -0.03em): front page section titles.
 - **Title** (600, 17px): the top-bar model picker, page and modal titles, landing feature terms; 16px for the model picker on phones.
 - **Body (message)** (400, 16px x font scale, 1.7): assistant answers; user bubbles at 1.55. Markdown headings inside answers scale by em (1.5 / 1.3 / 1.16) at 700.
 - **Body (UI)** (500, 14px): sidebar rows, conversation titles, menus at 13.5px, buttons at 600.
@@ -271,7 +300,7 @@ On wide screens an empty chat centres heading, composer and suggestion chips as 
 
 Spacing runs on a 4px base with 6/8/10/12/16/24/32 as the working steps; sidebar rows breathe at 8-10px, message rows at 12px vertical with 14px gaps. Every edge that meets a device bezel adds `env(safe-area-inset-*)`: top bar top, sidebar footer bottom, composer area bottom, landing nav and footer.
 
-The landing page is one centred column (max 1120px nav, 760px hero, 880px features) with a live replica of the chat screen as its picture and features set as a ruled two-column definition list that stacks under 700px.
+The front page and the sign-in page are described under "The front door".
 
 ## Elevation & Depth
 
@@ -281,7 +310,7 @@ Flat by default, with depth carried by tonal steps (app → surface → composer
 - **Pop** (`box-shadow: 0 12px 36px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.18)`): dropdown menus, the thinking popover, context menu, modal card, toast. Lighter in the light theme.
 - **Soft** (`box-shadow: 0 10px 34px rgba(0,0,0,0.35)`): the off-canvas sidebar drawer on mobile.
 - **Composer** (dark: `0 0 0 1px rgba(255,255,255,0.02)`; light: `0 4px 16px -6px rgba(0,0,0,0.12)`): the composer's own edge, from `--composer-shadow`.
-- **Picture** (`box-shadow: 0 30px 80px -40px rgba(0,0,0,0.55), 0 2px 10px rgba(0,0,0,0.08)`): the landing page's product replica only.
+- **Stage reply** (`box-shadow: 0 24px 60px -24px rgba(0,0,0,0.7)`): the answer card on the night panel only.
 - **Focus ring** (`box-shadow: 0 0 0 3px` accent at 22%): auth form fields on focus.
 
 ### Named Rules
@@ -334,8 +363,14 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 
 ### Messages
 - **Assistant:** no avatar, no bubble; full-width 16px/1.7 text in a 768px column, action buttons (32px, 8px radius, muted) always visible underneath.
-- **User:** right-aligned bubble in `graphite-bubble`, 22px radius, max min(76%, 560px). Attached images sit above it at 168px tall (120px when several), 16px radius, zoom cursor.
+- **User:** right-aligned bubble in `my-bubble`, 22px radius, max min(76%, 560px). Attached images sit above it at 168px tall (120px when several), 16px radius, zoom cursor.
 - **Streaming:** a 9px gradient dot pulsing beside a 14.5px secondary status line.
+
+### Study cards and quizzes (`css/study.css`)
+- **Frame:** one hairline card on the page colour, 20px radius, 12-16px padding; title and count on top, a 4px progress track filled in secondary text.
+- **Flashcard:** two faces in one grid cell, so it is as tall as the longer side; it turns over in 420ms, or at once under reduced motion. "Show answer", then "Again" and "Got it".
+- **Quiz:** 50px option rows with a round letter (ก ข ค ง for Thai questions). After a tap, green and red mark right and wrong with an icon as well as the colour, and the reason follows.
+- **Formulas:** KaTeX at 1.1em; a formula wider than the screen scrolls by itself, never the page.
 
 ### Inputs / Fields
 - **Style:** elevated overlay fill, strong hairline, 8-12px radius, 10-14px padding.
@@ -346,9 +381,24 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 
 - **Lumina switcher** (top bar, `#space-btn`): the product name with a chevron opens a three-row menu (Lumina, Lumina Code, Lumina Bot), each an outlined 36px icon tile, a name and one line of description. Spaces the plan doesn't include carry an outlined plan badge ("Pro") instead of being hidden. This replaced the sidebar's Chat / Code / Bot rows.
 - **Model + effort picker** (`js/picker.js`, `css/picker.css`): one control, two views. Main view: effort label in the accent colour, the model name as a link to the model list, a four-stop pill slider (white knob, stop dots, brand-gradient fill at 22% opacity: this is the "thinking-level fill" moment of the Three Moments Rule), the level description, and a reset button that appears only off the default. In chat it sits in the composer beside send and shows the short name ("Aurora 1.0 Medium"); in Lumina Code it is the status-bar label, reskinned by `.mp-term`.
-- **Account menu** (sidebar footer): the footer row is a button (avatar, name, "· Plan", chevron) that opens an upward menu: email, Settings, Keyboard shortcuts, Usage, Upgrade plan, Install app, Log out. Only items that work are listed.
+- **Account menu** (sidebar footer): the footer row is a button (avatar, name, "· Plan", chevron) that opens an upward menu: email, Settings, Marketplace, Keyboard shortcuts, Usage, Upgrade plan, Install app, Log out. Only items that work are listed.
 - **Sheets** (`css/account.css`): Usage, Plans and Keyboard shortcuts open in a native `<dialog>` (22px radius, Pop shadow; bottom sheet under 560px). Plans is a four-card grid; Pro is marked with an accent-tinted border, the current plan with an elevated fill.
 - **Welcome line**: typed in once per empty chat, one line per time of day, characters already laid out so nothing reflows; zero-width accent caret that fades after typing. Reduced motion shows it whole.
+
+### Marketplace and Settings (`css/market.css`, `css/settings.css`)
+
+Both are one large panel on `--bg-app`: 24px radius, 1px `--border`, the title (17px, weight 600) top left and a round Close top right. On phones the panel fills the screen.
+- **Marketplace** (`marketplace.html`, `js/market-page.js`): Discover and Installed in a pill switch, search on the right. Discover has three slow rows of shortcut pills (they stop on hover, on keyboard focus, with Pause, and don't move at all under reduced motion), filter pills, then groups of items in three columns (two under 1120px, one under 640px). An item is a 40px icon tile, a name, a line or two of quiet text and one outlined pill button, over a hairline.
+- **Name groups for what they are.** Lumina has no usage numbers, so there is no "Most used". Counts are counted, never rounded up.
+- **The public list** (servers nobody at Lumina has checked) stays under Lumina's own list, behind a rule, with the amber "Not checked by Lumina" flag. Its button says Review, never Connect, and opens who runs the server first. Strangers' words are shown as plain text and never translated.
+- **Settings**: icon and label rows on the left, one section at a time on the right. Browsing and managing add-ons happens in the Marketplace, so Settings only links there. When an update is ready, the About row says so.
+
+### Phones (`css/phone.css`)
+
+`js/mobile.js` sets `<html data-ui="phone">` on phones and tablets. It is the desktop shell tuned for one thumb, and it looks like the iPhone apps. It replaced Liquid Glass (`css/glass.css`: colour orbs behind see-through panels), which made the phone website look like a different product.
+- **Touch:** every row and action is at least 44px tall (40px for icon actions under an answer and the composer's tools).
+- **Empty chat:** the greeting sits in the open space and the four suggestions form a 2x2 grid just above the composer.
+- **Settings:** grouped lists on a raised card, 52px rows, 20px radius.
 
 ## Do's and Don'ts
 
@@ -358,11 +408,12 @@ A borderless dropdown in the top bar left: 17px/600 model name with a chevron (1
 - **Do** build every new screen from the role variables in `css/themes.css` so all themes and accent palettes keep working.
 - **Do** make phone text fields at least 16px and pad every bezel-facing edge with `env(safe-area-inset-*)`.
 - **Do** collapse composer tools to 36px icon circles under 560px rather than letting the composer grow a third row.
-- **Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers).
+- **Do** keep shadows for floating layers (menus, popovers, dialogs, toasts, drawers, the phone tab bar).
 
 ### Don't:
 - **Don't** put gradient fills on text, headings, icons or ordinary buttons; the primary button is inverted text colour, not the gradient.
 - **Don't** add glow halos or blurred colour orbs behind content.
 - **Don't** reintroduce a themed visual world in place of the standard layout without asking the owner.
 - **Don't** hard-code hex values in component CSS; the Lumina Code terminal's fixed dark palette is the one deliberate exception.
+- **Don't** give phones a second look: no colour orbs, shine or see-through panels.
 - **Don't** load a web display font; the system UI stack is the identity.

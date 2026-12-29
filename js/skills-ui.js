@@ -15,8 +15,21 @@
     const s = LM.storage.getSettings()[section];
     return (s && s.skill) || "";
   }
+  /* skills a space offers on top of the installed ones: Lumina Bot has the
+     iPhone app's seven, taken from the marketplace (js/market.js) */
+  const EXTRA = { bot: ["writing", "study", "research", "brainstorm", "math", "code-review", "grok"] };
+  function extras(section) {
+    return (EXTRA[section] || []).map(function (id) { return LM.market && LM.market.SKILLS.find(function (s) { return s.id === id; }); })
+      .filter(function (s) { return s && s.prompt; })
+      .map(function (s) { return { id: s.id, name: s.label, description: s.desc, prompt: s.prompt, builtin: true }; });
+  }
+  function find(section, id) { return (LM.skills && LM.skills.get(id)) || extras(section).find(function (s) { return s.id === id; }) || null; }
+  function all(section) {
+    const mine = LM.skills ? LM.skills.list() : [];
+    return extras(section).filter(function (s) { return !mine.some(function (m) { return m.id === s.id; }); }).concat(mine);
+  }
   /* the skill that is on in a space, or null (a removed skill counts as none) */
-  function activeOf(section) { return LM.skills ? LM.skills.get(keyOf(section)) : null; }
+  function activeOf(section) { return find(section, keyOf(section)); }
   function promptFor(section) {
     const s = activeOf(section);
     return s ? LM.skills.promptFor(s) : "";
@@ -57,15 +70,14 @@
 
     function paintPop() {
       const cur = keyOf(o.section);
-      const all = LM.skills ? LM.skills.list() : [];
-      const opts = [{ id: "", name: "No skill", description: "Use none" }].concat(all);
+      const opts = [{ id: "", name: "No skill", description: "Use none" }].concat(all(o.section));
       pop.innerHTML = '<p class="skill-pop-head">Skills</p>' + opts.map(function (s) {
         const on = s.id === cur || (!s.id && !cur);
         return '<button type="button" role="menuitemradio" class="skill-opt' + (on ? " on" : "") + '" aria-checked="' + on + '" data-skill="' + esc(s.id) + '">' +
           '<span class="skill-opt-text"><span class="skill-opt-name">' + esc(s.name) + (s.id ? ' <i>/' + esc(s.id) + "</i>" : "") + "</span>" +
           (s.description ? '<small>' + esc(s.description) + "</small>" : "") + "</span>" +
           '<svg class="amt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>';
-      }).join("") + '<a class="skill-pop-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+      }).join("") + '<a class="skill-pop-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
     }
     function setPop(open) {
       if (open && o.busy && o.busy()) return;
@@ -120,7 +132,7 @@
       const m = /^\/([^\s/]*)$/.exec(o.input.value);
       if (!m || (o.busy && o.busy())) { closeSlash(); return; }
       const q = m[1].toLowerCase();
-      slash.items = (LM.skills ? LM.skills.list() : []).filter(function (s) {
+      slash.items = all(o.section).filter(function (s) {
         return !q || s.id.indexOf(q) === 0 || s.name.toLowerCase().indexOf(q) >= 0;
       });
       slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
@@ -128,7 +140,7 @@
       html += slash.items.length ? slash.items.map(function (s, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + i + '"><span class="slash-name">/' + esc(s.id) + '</span><span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
       }).join("") : '<p class="slash-empty">No skill matches “/' + esc(q) + '”.</p>';
-      html += '<a class="slash-more" href="settings.html#sec-skills">Install or manage skills…</a>';
+      html += '<a class="slash-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
       slash.el.innerHTML = html;
       slash.el.hidden = false;
       paintSlash();
@@ -171,7 +183,7 @@
     /* "/name your message" typed whole: turn the skill on and return the rest (null = not a skill) */
     ui.consume = function (text) {
       const m = /^\/([a-z0-9:-]+)(?:\s+([\s\S]*))?$/i.exec(text);
-      const s = m && LM.skills ? LM.skills.get(m[1].toLowerCase()) : null;
+      const s = m ? find(o.section, m[1].toLowerCase()) : null;
       if (!s) return null;
       set(s.id);
       closeSlash();

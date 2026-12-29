@@ -85,6 +85,23 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// "Read 1 image with Lumina Vision · Read menu.pdf (3 pages)"
     var via: String? = nil
     var attachments: [Attachment]?
+    /// Lumina saved something to memory from the message before this reply
+    /// (the same field as js/chat.js, so it syncs with the website).
+    var memoryUpdated: Bool? = nil
+    /// The server's id for this reply, and "sent" or "queued" until it has
+    /// its answer (js/chat.js): any device can fill it in.
+    var replyId: String? = nil
+    var pending: String? = nil
+    /// The server gave up before the end.
+    var cut: Bool? = nil
+    /// What Lumina did for this reply: searches, commands, files made.
+    var steps: [ActivityStep]? = nil
+    /// Files and images made in this reply.
+    var made: [MadeFile]? = nil
+
+    /// Said aloud while talking to Lumi: shown with a small voice icon
+    /// before its first word (the same field as js/chat.js).
+    var voice: Bool? = nil
 
     init(role: Role, content: String, attachments: [Attachment]? = nil) {
         id = newID()
@@ -96,7 +113,8 @@ struct ChatMessage: Codable, Identifiable, Equatable {
 
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
-        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments
+        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, steps, made
+        case replyId, pending, cut, voice
     }
 
     init(from decoder: Decoder) throws {
@@ -112,6 +130,13 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         stopped = try? c.decode(Bool.self, forKey: .stopped)
         via = try? c.decode(String.self, forKey: .via)
         attachments = try? c.decode([Attachment].self, forKey: .attachments)
+        memoryUpdated = try? c.decode(Bool.self, forKey: .memoryUpdated)
+        replyId = try? c.decode(String.self, forKey: .replyId)
+        pending = try? c.decode(String.self, forKey: .pending)
+        cut = try? c.decode(Bool.self, forKey: .cut)
+        voice = try? c.decode(Bool.self, forKey: .voice)
+        steps = try? c.decode([ActivityStep].self, forKey: .steps)
+        made = try? c.decode([MadeFile].self, forKey: .made)
     }
 
     var text: String { content }
@@ -130,6 +155,9 @@ struct Conversation: Codable, Identifiable, Equatable {
     var model: String? = nil
     var pinned: Bool
     var messages: [ChatMessage]
+    /// Chat project this chat belongs to (set on web/desktop). Kept so an
+    /// edit on iPhone doesn't take the chat out of its project.
+    var projectId: String? = nil
 
     init(id: String = newID(), title: String) {
         self.id = id
@@ -140,7 +168,7 @@ struct Conversation: Codable, Identifiable, Equatable {
         messages = []
     }
 
-    enum CodingKeys: String, CodingKey { case id, title, createdAt, updatedAt, model, pinned, messages }
+    enum CodingKeys: String, CodingKey { case id, title, createdAt, updatedAt, model, pinned, messages, projectId }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -151,6 +179,7 @@ struct Conversation: Codable, Identifiable, Equatable {
         model = try? c.decode(String.self, forKey: .model)
         pinned = (try? c.decode(Bool.self, forKey: .pinned)) ?? false
         messages = (try? c.decode([ChatMessage].self, forKey: .messages)) ?? []
+        projectId = try? c.decode(String.self, forKey: .projectId)
     }
 
     var updatedDate: Date { Date(millis: updatedAt) }

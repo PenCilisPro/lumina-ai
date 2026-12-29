@@ -38,8 +38,16 @@ const LUMINA_CONFIG = {
     chatUrl: "/api/chat",
     testUrl: "/api/health",
     usageUrl: "/api/usage",
-    deleteAccountUrl: "/api/account/delete"
+    deleteAccountUrl: "/api/account/delete",
+    shareUrl: "/api/share"
   },
+
+  /* ------------------------------------------------------------------
+   * RUNNER — your own VM for Lumina Code on the web (runner/SETUP.md).
+   * Empty = the web Code tab is chat-only. On Vercel, set the env var
+   * LUMINA_RUNNER_URL instead; the build writes it here.
+   * ------------------------------------------------------------------ */
+  runnerUrl: "",
 
   /* ------------------------------------------------------------------
    * BILLING — checkout links for the Upgrade buttons (js/plans.js has
@@ -166,7 +174,7 @@ LUMINA_CONFIG.codeModels = {
     name: "Lumina Code 1.0",
     id: "lumina-code",
     desc: "Build, debug, refactor and explain code",
-    tagline: "agentic coding assistant",
+    tagline: "builds, fixes and explains code",
     placeholder: "Ask Lumina Code to build, debug, or explain…",
     placeholderShort: "Ask Lumina Code…"
   },

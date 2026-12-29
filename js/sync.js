@@ -108,9 +108,8 @@
 
   /* ---------------- pull ---------------- */
 
-  function generatingId() {
-    return LM.chat && LM.chat.generating && LM.chat.conversation ? LM.chat.conversation.id : null;
-  }
+  /* a reply is being written into this chat on this page */
+  function busy(id) { return !!(LM.chat && LM.chat.isRunning && LM.chat.isRunning(id)); }
 
   async function pull() {
     if (disabled || !uid) return;
@@ -121,7 +120,7 @@
       let removedOpen = false;
       let changedOpen = false;
       const openId = LM.chat && LM.chat.conversation ? LM.chat.conversation.id : null;
-      const busyId = generatingId();
+      let hold = null;   /* rows passed over because a reply is running: read again next time */
       /* small overlap on the first page so a write that landed in the same
          instant as the last pull isn't missed (applying twice is harmless) */
       let since = st.cursor ? new Date(new Date(st.cursor).getTime() - 5000).toISOString() : null;
@@ -133,7 +132,7 @@
           "&order=synced_at.asc&limit=200");
         for (const row of rows) {
           const id = row.id;
-          if (id === busyId) continue;          /* its newer version is about to be pushed */
+          if (busy(id)) { hold = hold || row.synced_at; continue; }
           const remoteAt = Number(row.updated_at) || 0;
           const local = LM.storage.getConversation(id);
           const localAt = local ? (local.updatedAt || 0) : 0;
@@ -165,13 +164,17 @@
         since = st.cursor;
         op = "gt";
       }
+      if (hold) st.cursor = hold;
       saveState();
       if (touched.length && LM.app) {
         LM.app.refreshSidebar();
         if (removedOpen && LM.chat) LM.chat.newChat();
-        else if (changedOpen && LM.chat && !LM.chat.generating && document.body.dataset.view === "chat") LM.chat.openConversation(openId);
+        else if (changedOpen && LM.chat && !busy(openId) && document.body.dataset.view === "chat") LM.chat.openConversation(openId);
       }
-    })().catch(stop).finally(function () { pulling = null; });
+    })().catch(stop).finally(function () {
+      pulling = null;
+      if (LM.chat && LM.chat.resume) LM.chat.resume();   /* replies that finished on the server */
+    });
     return pulling;
   }
 
@@ -184,7 +187,7 @@
       if (st.pushed[c.id] >= at) return;
       const data = JSON.parse(JSON.stringify(c));
       delete data.updatedAt;
-      (data.messages || []).forEach(function (m) { delete m.streaming; });
+      (data.messages || []).forEach(function (m) { delete m.streaming; delete m.statusText; delete m.connectionLost; });
       const size = JSON.stringify(data).length;
       if (size > MAX_ROW_CHARS) {
         if (!warnedSize) { warnedSize = true; console.warn("[lumina] a chat is too large to sync and stays on this device: " + c.id); }
@@ -256,7 +259,11 @@
     if (started || !LM.auth || !LM.auth.isConfigured() || !LM.storage) return;
     let s = null;
     try { s = await LM.auth.getSession(); } catch (e) { s = null; }
-    if (!s || !s.user || !s.access_token) return;
+    if (!s || !s.user || !s.access_token) {
+      /* opened offline with a sign-in that needs renewing: start once it can be */
+      window.addEventListener("online", function () { start(); }, { once: true });
+      return;
+    }
     started = true;
     uid = s.user.id;
     token = s.access_token;
@@ -265,6 +272,7 @@
     if (st.owner && st.owner !== uid) {
       /* another account used this device: its chats stay in its account */
       LM.storage.forgetLocal();
+      if (LM.replies) LM.replies.box.clear();
       st = { owner: uid, cursor: null, pushed: {} };
       if (LM.chat) LM.chat.newChat();
       if (LM.app) LM.app.refreshSidebar();

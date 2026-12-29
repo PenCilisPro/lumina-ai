@@ -14,6 +14,9 @@ struct ConnectorInfo: Identifiable, Hashable {
     let color: String
     /// A logo in Assets.xcassets/Connectors; otherwise a coloured letter.
     let hasLogo: Bool
+    /// The service doesn't let apps register themselves, so the user makes an
+    /// app in its developer console first. That's done on the website.
+    var needsApp = false
 }
 
 /// A connector on the user's account, as GET /api/connectors lists it.
@@ -41,6 +44,23 @@ final class ConnectorStore {
     var error: String? = nil
     /// A sign-in page to show in Safari.
     var signInURL: URL? = nil
+    /// Whether the server has its own GitHub App and Google client. Without
+    /// them, GitHub and Google are set up on the website (paste a token or
+    /// your own app), which the phone can't do.
+    var githubReady = false
+    var googleReady = false
+
+    /// Connectors that need something made on the website first.
+    func needsSetup(_ info: ConnectorInfo) -> Bool {
+        switch info.kind {
+        case "github": return !githubReady
+        case "google": return !googleReady
+        default: return info.needsApp
+        }
+    }
+
+    /// Settings → Connectors on the website, where those are set up.
+    static let setupURL = URL(string: LuminaConfig.backendURL.absoluteString + "/settings.html#sec-connectors")!
 
     func row(for info: ConnectorInfo) -> ConnectedRow? {
         if info.kind == "mcp" { return rows.first { $0.kind == "mcp" && $0.url == info.url } }
@@ -67,6 +87,8 @@ final class ConnectorStore {
             let token = try await auth.validAccessToken()
             let j = LuminaAPI.json(try await LuminaAPI.request("GET", "api/connectors", token: token))
             serverReady = j["enabled"] as? Bool ?? false
+            githubReady = (j["github"] as? String) == "oauth"
+            googleReady = j["google"] as? Bool ?? false
             let raw = try JSONSerialization.data(withJSONObject: j["connectors"] ?? [Any]())
             rows = (try? JSONDecoder().decode([ConnectedRow].self, from: raw)) ?? []
             error = nil

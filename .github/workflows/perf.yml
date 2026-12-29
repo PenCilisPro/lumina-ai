@@ -1,0 +1,46 @@
+# How fast Lumina feels on a slowed-down phone (tools/perf.js), before and
+# after: main and this branch are measured in the same run, so the two sets
+# of numbers come from the same machine. Screenshots and numbers are kept on
+# screenshots/perf-<branch>. Nothing real is signed in to and no model is called.
+name: Speed check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["speed/**"]
+
+permissions:
+  contents: write   # to keep the results on screenshots/perf-<branch>
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - name: Measure main
+        run: |
+          git worktree add ../base origin/main
+          node tools/perf.js ../base out/before
+      - name: Measure this branch
+        run: node tools/perf.js . out/after
+      - name: Keep the results on screenshots/perf-${{ github.ref_name }}
+        if: always()
+        run: |
+          cd out
+          git init -q -b shots
+          # pictures only: no Vercel deployment for this branch
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Speed check for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            "shots:refs/heads/screenshots/perf-${{ github.ref_name }}"

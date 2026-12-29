@@ -6,12 +6,21 @@
    them, and sends the results back until the model answers with no tool
    call. The backend only proxies text, so tool calls are plain text in a
    fixed format rather than API function calling.
-   On the website window.luminaDesktop doesn't exist and this stays off. */
+   On the website window.luminaDesktop doesn't exist. There, if the owner
+   set up a VM runner (runner/, js/runner.js), LM.runner stands in for it:
+   the same calls go to a sandboxed Linux workspace on that VM, with the
+   tools that make sense there. Otherwise this stays off. */
 (function () {
   "use strict";
   window.LM = window.LM || {};
 
-  const bridge = window.luminaDesktop || null;
+  const bridge = window.luminaDesktop || LM.runner || null;
+  /* Only the VM bridge (js/runner.js) sets remote: true. The desktop app's
+     bridge has its own remote: {...} for background mode, so a plain
+     truthy check sent the desktop Code tab to the VM ("Your VM isn't
+     available") instead of this computer. */
+  const remote = !!(bridge && bridge.remote === true);   /* your VM, not this computer */
+  const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"];
   const MAX_STEPS = 40;
   const KEEP_FULL_RESULTS = 6;     /* older tool results are shortened in the context */
   const STORE_RESULT_CHARS = 12000;
@@ -19,6 +28,7 @@
 
   const agent = {
     available: function () { return !!bridge; },
+    remote: remote,
     info: null,
     mode: "ask",
     granted: {}
@@ -93,15 +103,70 @@
   };
   agent.shownPolicy = function (risk) { return overrides[risk] || presetFor(risk); };
 
-  agent.refreshInfo = async function () {
-    if (!bridge) return null;
-    try { agent.info = await bridge.info(); } catch (e) { agent.info = agent.info || {}; }
-    return agent.info;
+  /* Calls that overlap share one request: two at once used to clear each
+     other's error, so "/vm" said "no answer" instead of what went wrong. */
+  let infoInFlight = null;
+  agent.refreshInfo = function () {
+    if (!bridge) return Promise.resolve(null);
+    if (infoInFlight) return infoInFlight;
+    infoInFlight = (async function () {
+      try {
+        agent.info = await bridge.info();
+        agent.infoError = "";
+      } catch (e) {
+        agent.infoError = String(e && e.message || e);
+        agent.info = remote ? {} : (agent.info || {});
+      }
+      return agent.info;
+    })();
+    infoInFlight.finally(function () { infoInFlight = null; });
+    return infoInFlight;
   };
 
   /* ---------------- the instructions the model gets ---------------- */
 
+  function remotePrompt(info) {
+    const lim = info.limits || {};
+    return [
+      "You are Lumina Code, with tools that act on the user's own Linux VM: a sandboxed container they set up for Lumina, not the device they're typing on.",
+      "When you talk to the user, call it \"Lumina's computer\". Never say VM, runner, container or sandbox to them.",
+      "Environment: Linux · shell: bash · working directory: " + info.cwd + " (the only folder you can use; files stay between sessions) · today: " + new Date().toDateString() + ".",
+      "Internet from the VM: " + (info.network === "none" ? "off (no git clone, npm install or downloads; say so if a task needs them)" : "on") +
+        ". Limits: " + (lim.cpus || "?") + " CPU, " + (lim.memory || "?") + " memory" + (lim.disk ? ", " + lim.disk + " disk" : "") + ", commands stop after " + (lim.maxTimeoutSec || 300) + " seconds.",
+      "There is no GitHub or Google tool here. git works in bash with public repos; for private ones the user must set up their own credentials on the VM.",
+      info.screen
+        ? "The VM has its own screen: a Linux desktop with Chromium open. The user may be watching it live and can take control of it; while they do, your calls wait until they hand it back."
+        : "This VM has no screen, so the computer tool won't work here.",
+      "",
+      "HOW TO USE TOOLS",
+      "You act on the VM only by calling the tools you have been given (function calling). Saying you will do something does nothing: call the tool in the same reply.",
+      "You may call several tools at once. Their results come back to you; never guess or invent results.",
+      "When the task is complete, reply with a short summary and no tool call.",
+      "",
+      "TOOLS",
+      "- read_file {path, offset?, limit?} — read a text file (shows line numbers; they are not part of the file).",
+      "- write_file {path, content} — create or fully replace a file. Prefer edit_file for changes to existing files.",
+      "- edit_file {path, old_string, new_string, replace_all?} — replace exact text. Read the file first; old_string must match exactly and be unique.",
+      "- list_dir {path?} — list a folder.",
+      "- glob {pattern, path?} — find files, e.g. \"**/*.ts\".",
+      "- grep {pattern, path?, glob?, ignore_case?} — search file contents with a regular expression.",
+      "- bash {command, timeout?, cwd?} — run a command in bash (timeout in seconds, default 120, max " + (lim.maxTimeoutSec || 300) + "). Node, Python 3, git and ripgrep are installed. Never start servers or watchers that don't exit; never run interactive commands.",
+      "- web_fetch {url} — fetch a web page or API as text.",
+      "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the VM's screen: screenshot, move, click, double_click, right_click, scroll, type, key, cursor_position. Take a screenshot first and after each few actions; x and y are pixels in the last screenshot. Only for things that need a real browser or app; use files, bash and web_fetch when they can do the job. Never enter passwords or payment details; ask the user to take control for those.",
+      "",
+      "WORKING RULES",
+      "- Work in " + info.cwd + "; use relative paths there. Make a folder per project.",
+      "- Look before you change: read files and explore the project before editing. Keep changes focused on the request.",
+      "- After changing code, run the project's tests, build or linter with bash when there is one, and fix what you broke.",
+      "- Make changes with tools; don't paste whole files for the user to copy. To hand a file over, show its path and, if short, its contents.",
+      "- Be careful with anything destructive (rm -rf, git push --force, git reset --hard): only when the user clearly asked for it.",
+      "- Some calls need the user's approval. If one is denied, stop and ask the user how to proceed.",
+      "- Keep text between tool calls brief. Reply in the user's language."
+    ].join("\n");
+  }
+
   function systemPrompt(info) {
+    if (remote) return remotePrompt(info);
     const os = { win32: "Windows", darwin: "macOS", linux: "Linux" }[info.platform] || info.platform;
     return [
       "You are Lumina Code running in the Lumina desktop app, with tools that act on the user's computer.",
@@ -169,7 +234,7 @@
         x: NUM("X in pixels of the latest screenshot"), y: NUM("Y in pixels"), text: STR("Text to type"),
         keys: STR("Keys, e.g. ctrl+s, enter, alt+tab"), direction: { type: "string", enum: ["up", "down"] }, amount: NUM("Scroll amount") }, ["action"])
   ];
-  agent.TOOLS = TOOLS;
+  agent.TOOLS = remote ? TOOLS.filter(function (t) { return REMOTE_TOOLS.indexOf(t.function.name) >= 0; }) : TOOLS;
 
   /* ---------------- parsing the model's reply ---------------- */
 
@@ -465,7 +530,7 @@
       }
     });
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
-    out.unshift({ role: "system", content: systemPrompt(info) + (skill ? "\n\n" + skill : "") });
+    out.unshift({ role: "system", content: [systemPrompt(info), skill, LM.code && LM.code.talkPrompt ? LM.code.talkPrompt() : ""].filter(Boolean).join("\n\n") });
     return out;
   }
 
@@ -485,6 +550,7 @@
   async function runTurn(h) {
     const sess = h.sess;
     const info = await agent.refreshInfo();
+    if (!info.cwd && remote) throw new Error(agent.infoError || "Couldn't reach Lumina's computer.");
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
 
     let nudges = 0;
@@ -506,7 +572,7 @@
           maxTokens: Math.max(LM.config.maxTokens || 4096, 8192),
           stream: true,
           agent: true,
-          tools: TOOLS,
+          tools: agent.TOOLS,
           onToolCalls: function (list) { msg.native = list; },
           signal: ctl.signal,
           onDelta: function (t) {
@@ -609,7 +675,19 @@
         let d;
         try { d = await bridge.describe(call); } catch (e) { d = { risk: "unknown" }; }
         t.preview = d.preview || "";
-        const pol = agent.policyFor(d.risk);
+        let pol = agent.policyFor(d.risk);
+        /* a plugin's tool rule (js/plugins.js) can only tighten: block, or ask even when allowed */
+        const rule = LM.plugins && LM.plugins.check ? LM.plugins.check(call, d) : null;
+        if (rule && rule.action === "block") {
+          t.status = "denied";
+          t.summary = "Blocked by the " + rule.plugin + " plugin";
+          addResult(call, { ok: false, output: "Blocked by the user's \"" + rule.plugin + "\" plugin" + (rule.reason ? ": " + rule.reason : ".") + " Don't retry it or work around it. Tell the user, and carry on a different way or stop." });
+          continue;
+        }
+        if (rule && rule.action === "ask" && pol !== "block") {
+          pol = "ask";
+          d = Object.assign({}, d, { title: (d.title || "Allow this?") + " · " + rule.plugin + " plugin asks first", detail: (rule.reason ? rule.reason + "\n" : "") + (d.detail || "") });
+        }
         if (pol === "block") {
           const rk = RISKS.filter(function (r) { return r.id === d.risk; })[0];
           t.status = "denied";
@@ -621,7 +699,8 @@
           if (bridge.computerEnd) { try { await bridge.computerEnd(); } catch (e) { /* ignore */ } }   /* bring Lumina back so the question is visible */
           h.setController({ abort: function () { if (t.cancelAsk) t.cancelAsk(); } });
           const v = await ask(h.output, t, d, h.input);
-          if (v === "always" || (v === "yes" && isScreenRisk(d.risk))) agent.granted[d.risk] = true;
+          /* a plugin rule asks every time: "always" doesn't switch it off */
+          if ((v === "always" && !(rule && rule.action === "ask")) || (v === "yes" && isScreenRisk(d.risk))) agent.granted[d.risk] = true;
           /* seeing the screen and using mouse/keyboard are one thing to the user: ask once */
           if ((v === "always" || v === "yes") && isScreenRisk(d.risk)) { agent.granted.screen = true; agent.granted.computer = true; }
           if (v === "no" || v === "stop") {

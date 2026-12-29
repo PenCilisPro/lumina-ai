@@ -88,6 +88,9 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// "Read 1 image with Lumina Vision · Read menu.pdf (3 pages)"
     var via: String? = nil
     var attachments: [Attachment]?
+    /// Lumina saved something to memory from the message before this reply
+    /// (the same field as js/chat.js, so it syncs with the website).
+    var memoryUpdated: Bool? = nil
 
     init(role: Role, content: String, attachments: [Attachment]? = nil) {
         id = newID()
@@ -99,7 +102,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
 
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
-        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments
+        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated
     }
 
     init(from decoder: Decoder) throws {
@@ -115,6 +118,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         stopped = try? c.decode(Bool.self, forKey: .stopped)
         via = try? c.decode(String.self, forKey: .via)
         attachments = try? c.decode([Attachment].self, forKey: .attachments)
+        memoryUpdated = try? c.decode(Bool.self, forKey: .memoryUpdated)
     }
 
     var text: String { content }

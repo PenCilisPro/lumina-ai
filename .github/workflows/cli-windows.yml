@@ -1,0 +1,38 @@
+# Runs the `lumina` terminal command in a real Windows console (ConPTY):
+# the header, names over each message, streamed markdown, Shift+Tab, the
+# slash menu, Thai text, and the plain glyphs used by the old console host.
+# Screens are saved as the "lumina-cli-windows" artifact.
+name: CLI on Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "bin/lumina.js"
+      - "test/cli/**"
+      - "test/cli.test.js"
+      - ".github/workflows/cli-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pywinpty pyte pillow
+      - run: node --test test/cli.test.js
+      - run: python test/cli/win_pty.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumina-cli-windows
+          path: cli-screens/

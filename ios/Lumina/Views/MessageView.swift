@@ -15,7 +15,17 @@ struct MessageView: View {
     var onRegenerate: (() -> Void)? = nil
     var onUpgrade: (() -> Void)? = nil
 
+    /// A command in this reply waiting for Allow.
+    var pendingCommand: ActivityStep? = nil
+    var onCommand: (_ allow: Bool, _ always: Bool) -> Void = { _, _ in }
+
     @State private var copied = 0
+    @State private var showMemory = false
+    @Environment(AuthService.self) private var auth
+    @Environment(MemoryStore.self) private var memory
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
         if message.role == .user {
@@ -25,15 +35,29 @@ struct MessageView: View {
         }
     }
 
+    private var voiceIcon: some View {
+        Image(systemName: "waveform")
+            .font(.system(size: 13 * AppSettings.shared.textScale, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .accessibilityLabel(Text("Voice"))
+    }
+
+    /// What you said aloud starts with a small voice icon.
+    private func voiced(_ text: Text) -> Text {
+        guard message.voice == true else { return text }
+        return Text(Image(systemName: "waveform")).font(.system(size: 13 * AppSettings.shared.textScale, weight: .semibold))
+            .foregroundColor(Theme.muted) + Text(verbatim: " ") + text
+    }
+
     private var userBubble: some View {
         HStack {
             Spacer(minLength: 56)
             VStack(alignment: .trailing, spacing: 8) {
                 MessageAttachments(message: message)
                 if !message.content.isEmpty {
-                    Text(message.content)
-                        .font(.system(size: 16))
-                        .lineSpacing(5)
+                    voiced(Text(message.content))
+                        .font(.system(size: 16 * AppSettings.shared.textScale))
+                        .lineSpacing(5 * AppSettings.shared.textScale)
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
                         .padding(.horizontal, 16)
@@ -73,7 +97,8 @@ struct MessageView: View {
                            startOpen: isStreaming && message.content.isEmpty)
             }
 
-            if isStreaming && message.content.isEmpty && (message.reasoning ?? "").isEmpty {
+            // Under rows, the row itself shows that it's still going.
+            if isStreaming && message.content.isEmpty && (message.reasoning ?? "").isEmpty && (message.steps ?? []).isEmpty {
                 if let statusText {
                     StatusPulse(text: statusText, note: nil)
                 } else {
@@ -81,12 +106,28 @@ struct MessageView: View {
                 }
             }
 
-            if !message.content.isEmpty {
-                MarkdownText(message.content)
-                    .font(.system(size: 16))
-                    .lineSpacing(8)
-                    .foregroundStyle(Theme.text)
+            ForEach(pieces) { piece in
+                if !piece.steps.isEmpty {
+                    ActivityRow(steps: piece.steps, live: isStreaming && piece.last,
+                                startOpen: DemoMode.screen == "chat-activity-open")
+                }
+                if !piece.text.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        // Before the reply's first word, when it was read aloud.
+                        if message.voice == true && piece.id == pieces.first(where: { !$0.text.isEmpty })?.id {
+                            voiceIcon
+                        }
+                        MarkdownText(piece.text)
+                            .font(.system(size: 16 * AppSettings.shared.textScale))
+                            .lineSpacing(8 * AppSettings.shared.textScale)
+                            .foregroundStyle(Theme.text)
+                    }
+                }
             }
+
+            if let pendingCommand { CommandApproval(command: pendingCommand.subject, onAnswer: onCommand) }
+
+            ForEach(message.made ?? []) { MadeFileCard(file: $0) }
 
             if message.stopped == true && !isStreaming && message.error == nil {
                 Text("Generation stopped.")
@@ -94,26 +135,123 @@ struct MessageView: View {
                     .foregroundStyle(Theme.muted)
             }
 
+            if message.cut == true && !isStreaming {
+                Text("This reply was cut short.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
+
+            if message.pending != nil && !isStreaming { PendingReplyNote(message: message) }
+
             if let error = message.error {
                 ErrorCard(error: error, onUpgrade: onUpgrade, onRetry: onRegenerate)
             }
 
-            if !isStreaming && !message.content.isEmpty { actions }
+            if message.memoryUpdated == true && !isStreaming { memoryNote }
+
+            if !isStreaming && message.pending == nil && !message.content.isEmpty { actions }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $showMemory) {
+            NavigationStack { MemorySettings(showsClose: true) }
+                .environment(auth)
+                .environment(memory)
+                .themedSheet()
+        }
+    }
+
+    /// The reply in order: what Lumina did, then what it said after it.
+    private struct Piece: Identifiable {
+        let id: Int
+        var steps: [ActivityStep] = []
+        var text = ""
+        /// Nothing comes after its steps yet.
+        var last = false
+    }
+
+    private var pieces: [Piece] {
+        let steps = message.steps ?? []
+        guard !steps.isEmpty else { return [Piece(id: 0, text: message.content)] }
+        let text = Array(message.content)
+        var out: [Piece] = []
+        func say(to end: Int, from start: Int) {
+            guard end > start else { return }
+            let t = String(text[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !t.isEmpty else { return }
+            if out.isEmpty { out.append(Piece(id: 0)) }
+            out[out.count - 1].text += (out[out.count - 1].text.isEmpty ? "" : "\n\n") + t
+        }
+        var from = 0
+        for s in steps {
+            let at = min(max(s.at, from), text.count)
+            say(to: at, from: from)
+            from = at
+            if out.isEmpty || !out[out.count - 1].text.isEmpty { out.append(Piece(id: out.count)) }
+            out[out.count - 1].steps.append(s)
+        }
+        say(to: text.count, from: from)
+        if out[out.count - 1].text.isEmpty { out[out.count - 1].last = true }
+        return out
+    }
+
+    /// "Memory updated" (js/chat.js .msg-memory): Lumina saved something
+    /// from the message before this reply. Opens Settings › Memory.
+    private var memoryNote: some View {
+        Button { showMemory = true } label: {
+            HStack(spacing: 6) {
+                Icon("lightbulb", size: 14)
+                Text("Memory updated")
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Theme.surface))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows what Lumina remembers")
+    }
+
+    /// Screen recordings (ios/scripts/animations.sh): copy twice, letting
+    /// the tick turn back into the copy icon in between.
+    private func playCopyDemo() async {
+        guard DemoMode.screen == "anim-copy" else { return }
+        for wait in [2.5, 2.8] {
+            try? await Task.sleep(for: .seconds(wait))
+            if Task.isCancelled { return }
+            withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
+        }
     }
 
     private var actions: some View {
         HStack(spacing: 22) {
             Button {
                 UIPasteboard.general.string = message.content
-                withAnimation(.snappy) { copied += 1 }
+                withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
             } label: {
-                Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 19)
-                    .id(copied > 0)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                // Copy turns into a tick for 1.5 s, then back.
+                ZStack {
+                    Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 19)
+                        .id(copied > 0)
+                        .transition(.iconSwap(reduceMotion: reduceMotion))
+                }
+                .foregroundStyle(copied > 0 ? Theme.accent : Theme.muted)
             }
-            .accessibilityLabel("Copy response")
+            .accessibilityLabel(LocalizedStringKey(copied > 0 ? "Copied" : "Copy response"))
+            .task { await playCopyDemo() }
+            .task(id: copied) {
+                guard copied > 0 else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied = 0 }
+            }
+            let reading = ReadAloud.shared.messageID == message.id || DemoMode.screen == "read-aloud"
+            Button {
+                ReadAloud.shared.toggle(message.id, text: message.content)
+            } label: {
+                Icon(reading ? "stop.circle" : "speaker.wave.2", size: 19)
+                    .foregroundStyle(reading ? Theme.accent : Theme.muted)
+            }
+            .accessibilityLabel(LocalizedStringKey(reading ? "Stop reading" : "Read aloud"))
             ShareLink(item: message.content) {
                 Icon("square.and.arrow.up", size: 19)
             }
@@ -127,7 +265,7 @@ struct MessageView: View {
         .foregroundStyle(Theme.muted)
         .buttonStyle(.plain)
         .padding(.leading, 2)
-        .sensoryFeedback(.success, trigger: copied)
+        .haptic(.success, trigger: copied) { _, new in new > 0 }
     }
 }
 
@@ -157,13 +295,56 @@ struct ThinkBlock: View {
             .buttonStyle(.plain)
             if isOpen {
                 Text(verbatim: reasoning)
-                    .font(.system(size: 14, design: mono ? .monospaced : .default))
+                    .font(.system(size: 14 * AppSettings.shared.textScale, design: mono ? .monospaced : .default))
                     .foregroundStyle(Theme.textSecondary)
                     .textSelection(.enabled)
                     .padding(.leading, 12)
                     .overlay(alignment: .leading) { Rectangle().fill(Theme.edge).frame(width: 2) }
             }
         }
+    }
+}
+
+/// A command Lumina wants to run on your computer: nothing runs until you
+/// tap Allow.
+struct CommandApproval: View {
+    let command: String
+    let onAnswer: (_ allow: Bool, _ always: Bool) -> Void
+
+    private var isLong: Bool { command.count > 480 || command.split(separator: "\n").count > 12 }
+
+    private var script: some View {
+        Text(verbatim: command)
+            .font(.system(size: 13, design: .monospaced))
+            .foregroundStyle(Theme.text)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // All of it, wrapped: nobody should allow a command they can't
+            // read to the end. Long scripts scroll, with the bar showing.
+            if isLong {
+                ScrollView { script }
+                    .frame(height: 240)
+                    .scrollIndicators(.visible)
+            } else {
+                script
+            }
+            HStack(spacing: 8) {
+                Button("Allow") { onAnswer(true, false) }.buttonStyle(PrimaryButtonStyle())
+                Button("Not now") { onAnswer(false, false) }.buttonStyle(GhostButtonStyle())
+                Spacer(minLength: 0)
+                Button("Always in this chat") { onAnswer(true, true) }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .card(radius: 18)
     }
 }
 

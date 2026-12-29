@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The companion's screen: the avatar on top (large when the chat is new,
-/// small once you're talking), today's card, the conversation and the
-/// message box.
+/// The companion's screen. An empty chat is a quiet hello: the companion,
+/// one line, what's on today and two suggestions. Once you're talking, the
+/// companion sits small in the header and the chat gets the whole screen.
 struct HomeView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -10,69 +10,212 @@ struct HomeView: View {
     @Environment(CompanionStore.self) private var companions
     @Environment(TodoStore.self) private var todos
     @Environment(ChatStore.self) private var chat
+    @Environment(NavState.self) private var nav
 
-    @State private var draft = ""
-    @State private var attachments: [Attachment] = DemoMode.screen == "attach" ? DemoMode.attachments() : []
+    @State private var draft = DemoMode.screen == "slash" ? "/" : ""
+    /// The mic beside Send types what you say into the box; nothing sends on its own.
+    @State private var dictation = Dictation()
+    @State private var draftBeforeDictation = ""
+    @State private var attachments: [Attachment] = ["attach", "group-attach"].contains(DemoMode.screen) ? DemoMode.attachments() : []
     @State private var attaching = false
     @State private var attachTrigger: AttachSource? = nil
-    @State private var showAdd = ["attach", "connectors", "skills", "models"].contains(DemoMode.screen)
-    @State private var pendingSource: AttachSource? = nil
+    /// Photos or the camera, under the message box.
+    @State private var panel = AttachPanel()
+    /// The + menu above the message box, like the main Lumina app's.
+    @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills", "attach-thinking", "attach-thinking-max", "group-thinking"].contains(DemoMode.screen)
+    /// Connectors, Skills or Model, opened from the + menu in a sheet.
+    @State private var addRoute: AddRoute? = {
+        switch DemoMode.screen {
+        case "connectors": return .connectors
+        case "skills": return .skills
+        case "models": return .models
+        default: return nil
+        }
+    }()
     @State private var connectors = ConnectorStore()
-    @State private var calling = DemoMode.screen == "call"
+    /// The talk under way, if any. The chat owns it, so it starts and ends
+    /// only when asked, not when SwiftUI redraws the bar.
+    @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
-    @State private var showCompanions = DemoMode.screen == "companions" || DemoMode.screen == "companion-edit"
+    @State private var showCompanions = ["companions", "group-edit"].contains(DemoMode.screen)
+        || DemoMode.screen.hasPrefix("companion-")
     @State private var cheer = false
+    /// The message held down, with its menu open.
+    @State private var selected: BotMessage? = nil
+    /// The message you're replying to, shown above the composer.
+    @State private var replying: BotMessage.Quote? = nil
+    @State private var reporting: BotMessage? = nil
+    /// Your message being changed, with its words in the box.
+    @State private var editing: BotMessage? = nil
+    /// What was in the box before you started changing a message.
+    @State private var draftBeforeEdit = ""
+    /// Search over every chat (ChatSearchView), and the row a result opens.
+    @State private var searching = DemoMode.screen == "search"
+    @State private var jump: String? = nil
+    @State private var found: String? = nil
+    /// A call's transcript, opened from its row in the chat.
+    /// The one-time "Meet Lumi" hello.
+    @State private var meetLumi = false
+    @State private var openCall: CallRef? = DemoMode.screen == "call-transcript-sheet" ? CallRef(id: "demo-call") : nil
+    @State private var showHistory = ["group-history", "group-transcript"].contains(DemoMode.screen)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Bumped on each send, for the arrow's little hop.
+    @State private var sendBounce = 0
 
-    private var companion: Companion { companions.active }
-    private var messages: [BotMessage] { chat.messages(companion.id) }
+    struct CallRef: Identifiable { let id: String }
 
-    var body: some View {
-        ZStack {
-            AmbientBackground()
-            VStack(spacing: 0) {
-                header
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 14) {
-                            if messages.isEmpty {
-                                stage(size: 210)
-                                TodayCard(onBrief: { checkIn("morning") })
-                                    .padding(.horizontal, 16)
-                            } else {
-                                stage(size: 118)
-                                ForEach(messages) { m in
-                                    MessageRow(message: m, companion: companion,
-                                               onRetry: { chat.retry(companion: companion, settings: settings, todos: todos,
-                                                                     auth: auth, account: account) })
-                                        .id(m.id)
-                                }
-                            }
-                            Color.clear.frame(height: 4).id("bottom")
-                        }
-                        .padding(.bottom, 8)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: messages.isEmpty)
-                    }
-                    .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: messages.last?.text) { _, _ in
-                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
-                    }
-                    .onChange(of: messages.count) { _, _ in
-                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
-                    }
-                    .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
-                }
-                if !chat.generating && !focused { chips }
-                composer
+    /// The chat, with each call's lines folded into one row.
+    private enum ChatItem: Identifiable {
+        case message(BotMessage)
+        case call(String, [BotMessage])
+        var id: String {
+            switch self {
+            case .message(let m): return m.id
+            case .call(let id, _): return "call-" + id
             }
         }
-        .foregroundStyle(Theme.text)
-        .fullScreenCover(isPresented: $calling) {
-            CallView(companion: companion)
-                .environment(auth)
-                .environment(settings)
-                .environment(account)
-                .environment(todos)
+    }
+
+    private var items: [ChatItem] {
+        var out: [ChatItem] = []
+        var at: [String: Int] = [:]
+        for m in messages {
+            guard let c = m.call else { out.append(.message(m)); continue }
+            if let i = at[c], case .call(_, let lines) = out[i] {
+                out[i] = .call(c, lines + [m])
+            } else {
+                at[c] = out.count
+                out.append(.call(c, [m]))
+            }
+        }
+        return out
+    }
+
+    /// In a group, "@No" at the end of what you're typing: the "No".
+    private var mentionQuery: String? {
+        guard group != nil, let r = draft.range(of: #"(?:^|\s)@([^\s@]*)$"#, options: .regularExpression) else { return nil }
+        let token = draft[r].trimmingCharacters(in: .whitespaces)
+        return String(token.dropFirst())
+    }
+
+    private var mentionMatches: [Companion] {
+        guard let q = mentionQuery?.lowercased() else { return [] }
+        return members.filter { q.isEmpty || $0.name.lowercased().hasPrefix(q) }
+    }
+
+    private func insertMention(_ c: Companion) {
+        guard let q = mentionQuery else { return }
+        draft = String(draft.dropLast(q.count + 1)) + "@" + c.name + " "
+        Feedback.tap()
+    }
+
+    private var companion: Companion { companions.active }
+    /// A group chat, when one is picked instead of a single companion.
+    private var group: BotGroup? { companions.activeGroup }
+    private var members: [Companion] {
+        guard let group else { return [] }
+        return companions.members(of: group)
+    }
+    private var threadID: String { group?.id ?? companion.id }
+    private var messages: [BotMessage] { chat.messages(threadID) }
+    private var title: String { group?.name ?? companion.name }
+
+    /// The voice button: talk here in the chat.
+    private func startTalking() {
+        guard talk == nil else { return }
+        dictation.cancel()
+        focused = false
+        if menuOpen { closeMenu() }
+        if editing != nil { cancelEdit() }
+        Feedback.tap(.medium)
+        let call = VoiceCall(companionID: members.first?.id ?? companion.id, language: settings.resolvedCallLanguage,
+                             auto: true, autoLanguages: settings.autoLanguages)
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = call }
+    }
+
+    private func endTalking() {
+        guard let call = talk else { return }
+        call.end()
+        LiveCall.shared.end()
+        UIApplication.shared.isIdleTimerDisabled = false
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle) { talk = nil }
+    }
+
+    /// Siri, the Action Button or the Control Center button: call Lumi.
+    private func startLumiCall() {
+        // Behind the Face ID lock the call waits until you've unlocked.
+        guard !AppLock.shared.locked else { LumiCallBridge.pendingStart = true; return }
+        LumiCallBridge.pendingStart = false
+        guard talk == nil else { return }
+        let before = threadID, tab = nav.tab
+        nav.tab = .bot
+        companions.activeGroupID = nil
+        if companions.all.contains(where: { $0.id == "lumi" }) { companions.activeID = "lumi" }
+        guard before != threadID || tab != .bot else { startTalking(); return }
+        // Once the switch to Lumi's chat is done: changing chats ends a talk.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            startTalking()
+        }
+    }
+
+    private func speaker(of m: BotMessage) -> Companion {
+        if let id = m.speaker, let c = (members.first { $0.id == id } ?? companions.all.first { $0.id == id }) { return c }
+        return companion
+    }
+
+    private func name(for q: BotMessage.Quote) -> String {
+        q.role == .user ? String(localized: "You") : (q.name ?? companion.name)
+    }
+
+    var body: some View {
+        screen
+        .sheet(item: $reporting) { m in
+            let who = speaker(of: m)
+            ReportSheet(message: m, companionName: who.name) { reason, note in
+                try await chat.report(m.id, in: threadID, companion: who, reason: reason, note: note,
+                                      model: settings.model, auth: auth)
+            }
+            .presentationDetents([.large])
+            .sheetBackground()
+        }
+        .sheet(item: $openCall) { ref in
+            CallTranscriptView(callID: ref.id, thread: threadID, companion: companion, members: members)
                 .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .sheet(isPresented: $showHistory) {
+            CallHistoryView(thread: threadID, companion: companion, members: members)
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .sheet(isPresented: Binding(get: { chat.showScreen }, set: { chat.showScreen = $0 })) {
+            VMScreenSheet(note: chat.screenNote,
+                          load: { try await RunnerClient.desktop(token: try await auth.validAccessToken()) }) {
+                EmptyView()
+            }
+        }
+        .task { demoSetup() }
+        .task {
+            // Say hello once, when Lumi is the one you're talking to.
+            if LumiCharacter.shouldIntroduce && group == nil && companion.id == LumiCharacter.id {
+                try? await Task.sleep(for: .milliseconds(DemoMode.isOn ? 300 : 900))
+                meetLumi = true
+            }
+        }
+        .task {
+            // "Hey Siri, talk to Lumi" that opened the app from cold.
+            if LumiCallBridge.pendingStart { startLumiCall() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: LumiCallBridge.startCall)) { _ in startLumiCall() }
+        .sheet(isPresented: $meetLumi, onDismiss: LumiCharacter.markMet) {
+            MeetLumiView(lumi: Companion.presets[0]) { meetLumi = false }
+                .presentationDetents([.large])
+                .sheetBackground()
         }
         .sheet(isPresented: $showCompanions) {
             CompanionsView()
@@ -89,7 +232,189 @@ struct HomeView: View {
         }
     }
 
+    /// The chat itself. Apart from `body` and its sheets, so the compiler
+    /// gets two shorter expressions instead of one it gives up on.
+    private var screen: some View {
+        ZStack {
+            AmbientBackground()
+            VStack(spacing: 0) {
+                header
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        // Lazy: only the rows on screen are built, so a long chat
+                        // stays quick, and a streaming reply redraws one row.
+                        LazyVStack(spacing: 14) {
+                            if messages.isEmpty {
+                                hello
+                                if group == nil {
+                                    TodayCard { nav.tab = .tasks }
+                                        .padding(.horizontal, 16)
+                                        .padding(.top, 10)
+                                }
+                            } else {
+                                ForEach(items) { item in
+                                  switch item {
+                                  case .call(let id, let lines):
+                                    CallRow(record: CallLog.shared.record(id), lines: lines) {
+                                        focused = false
+                                        openCall = CallRef(id: id)
+                                    }
+                                    .id(item.id)
+                                    .background { foundMark(item.id) }
+                                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                                  case .message(let m): messageRow(m)
+                                  }
+                                }
+                            }
+                            Color.clear.frame(height: 4).id("bottom")
+                        }
+                        .padding(.bottom, 8)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                        // Tap anywhere that isn't a button or a message to put the keyboard away.
+                        .onTapGesture { focused = false }
+                        .animation(Motion.settle, value: messages.isEmpty)
+                        // A new bubble rises in and settles, on the same curve as the scroll.
+                        .animation(reduceMotion ? nil : Motion.settle, value: messages.count)
+                    }
+                    .scrollDismissesKeyboard(.immediately)
+                    // A reply lands whole, so scroll once, on the same curve as
+                    // the bubble growing, rather than chasing every word.
+                    .onChange(of: messages.last?.text.isEmpty) { _, _ in
+                        toBottom(proxy, Motion.reveal)
+                    }
+                    .onChange(of: messages.count) { _, _ in
+                        toBottom(proxy, Motion.settle)
+                    }
+                    .onChange(of: panel.isOpen) { _, open in if open { toBottom(proxy, AttachDock.motion) } }
+                    .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+                    // Talking: the bar is taller than the message box, and a
+                    // reply fills in word by word.
+                    .onChange(of: talk == nil) { _, _ in toBottom(proxy, Motion.settle) }
+                    .onChange(of: messages.last?.text) { _, _ in if talk != nil { toBottom(proxy, Motion.reveal) } }
+                    .task(id: jump) { await show(jump, proxy) }
+                }
+                if messages.isEmpty && !focused && !panel.isOpen && group == nil { chips }
+                talkOrType
+                // Taps here keep the keyboard up; anywhere else puts it away.
+                .keepsKeyboard("composer")
+            }
+            if let m = selected {
+                MessageActionsOverlay(message: m, speaker: m.role == .assistant ? speaker(of: m) : nil,
+                                      onReact: { e in
+                                          chat.react(e, message: m.id, in: threadID)
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                      },
+                                      onReply: {
+                                          withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+                                          startReply(to: m)
+                                      },
+                                      onReport: {
+                                          selected = nil
+                                          reporting = m
+                                      },
+                                      onEdit: editAction(m),
+                                      onRedo: redoAction(m),
+                                      onClose: { withAnimation(.easeOut(duration: 0.2)) { selected = nil } })
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+        }
+        .foregroundStyle(Theme.text)
+    }
+
+    /// The talk bar while you're talking, else the message box and what
+    /// sits on it.
+    private var talkOrType: some View {
+        VStack(spacing: 0) {
+            if let talk {
+                TalkBar(companion: companion, group: group, members: members, call: talk, draft: $draft,
+                        attachments: $attachments, attaching: $attaching, panel: panel, onEnd: endTalking)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else {
+                if !mentionMatches.isEmpty { mentionBar }
+                if editing != nil {
+                    EditBar { cancelEdit() }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if let q = replying {
+                    ReplyBar(quote: q, name: name(for: q)) { withAnimation { replying = nil } }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                composer
+                AttachPanelSlot(panel: panel, side: 12)
+            }
+        }
+    }
+
+    private func messageRow(_ m: BotMessage) -> some View {
+        MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
+                   quoteName: m.replyTo.map(name(for:)),
+                   lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                   writing: m.id == messages.last(where: { $0.role == .assistant })?.id ? chat.writingFile : nil,
+                   onRetry: retry,
+                   onProposal: { pid, accept in
+                       chat.resolve(pid, message: m.id, companion: companion.id, accept: accept, auth: auth,
+                                    model: settings.model)
+                   },
+                   onWatch: { chat.showScreen = true },
+                   demoSwipe: DemoMode.screen == "swipe-reply" && m.id == messages.last(where: { $0.role == .assistant })?.id,
+                   onSwipeReply: { startReply(to: m) },
+                   onLongPress: {
+                       focused = false
+                       Feedback.tap(.medium)
+                       withAnimation(.spring(duration: 0.3)) { selected = m }
+                   },
+                   onDoubleTap: {
+                       Feedback.tap(.medium)
+                       withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                           chat.react("❤️", message: m.id, in: threadID)
+                       }
+                   },
+                   reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
+                   waitsForConnection: m.queued == true && !chat.generating,
+                   lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id, threadID: threadID)
+            .equatable()
+            .id(m.id)
+            .background { foundMark(m.id) }
+            .opacity(fades(m) ? 0.45 : 1)
+            .transition(rowTransition(m))
+    }
+
     // MARK: - Parts
+
+    /// Scrolls to the newest message. Asked again on the next frame, because
+    /// the lazy list hasn't laid out a row that was just added (a sent message
+    /// could stay below the screen until the reply arrived).
+    private func toBottom(_ proxy: ScrollViewProxy, _ curve: Animation) {
+        // A search result is being shown further up.
+        guard jump == nil else { return }
+        let anim = reduceMotion ? nil : curve
+        withAnimation(anim) { proxy.scrollTo("bottom", anchor: .bottom) }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(40))
+            withAnimation(anim) { proxy.scrollTo("bottom", anchor: .bottom) }
+        }
+    }
+
+    /// Yours rises from the composer; a companion's fades and grows in.
+    private func rowTransition(_ m: BotMessage) -> AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        if m.role == .user {
+            // A short rise and fade, no bounce: big moves and springy scales
+            // looked jumpy next to the scroll.
+            return .asymmetric(insertion: .modifier(active: Rise(y: 18, scale: 0.97, anchor: .bottomTrailing, opacity: 0),
+                                                    identity: Rise(y: 0, scale: 1, anchor: .bottomTrailing, opacity: 1)),
+                               removal: .opacity)
+        }
+        return .asymmetric(insertion: .modifier(active: Rise(y: 8, scale: 0.98, anchor: .topLeading, opacity: 0),
+                                                identity: Rise(y: 0, scale: 1, anchor: .topLeading, opacity: 1)),
+                           removal: .opacity)
+    }
 
     private var mood: Mood {
         if chat.generating { return chat.talking ? .talking : .thinking }
@@ -104,7 +429,16 @@ struct HomeView: View {
         HStack(spacing: 10) {
             Button { showCompanions = true } label: {
                 HStack(spacing: 6) {
-                    Text(verbatim: companion.name).font(.system(size: 19, weight: .semibold))
+                    if group != nil {
+                        GroupFaces(members: members, size: 24)
+                    } else if !messages.isEmpty {
+                        // Its face still shows what it's doing: listening, thinking, talking.
+                        AvatarView(companion: companion, mood: mood, size: 36)
+                            .padding(.trailing, 2)
+                            .accessibilityHidden(true)
+                            .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                    }
+                    Text(verbatim: title).font(.system(size: 19, weight: .semibold)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
             }
@@ -117,16 +451,22 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .accessibilityLabel(Text("Today's usage \(p) percent"))
             }
-            Button { calling = true } label: {
-                Image(systemName: "phone").circleButton()
-            }
-            .disabled(chat.generating)
-            .accessibilityLabel(Text("Call \(companion.name)"))
             Menu {
-                Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
-                Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
+                if chat.generating {
+                    Button { chat.stopReply() } label: { Label("Stop response", systemImage: "stop.circle") }
+                    Divider()
+                }
+                if group == nil {
+                    Button { checkIn("morning") } label: { Label("Morning brief", systemImage: "sun.max") }
+                    Button { checkIn("evening") } label: { Label("Evening check-in", systemImage: "moon.stars") }
+                    Divider()
+                }
+                Button { searching = true } label: { Label("Search chats", systemImage: "magnifyingglass") }
+                Button { showHistory = true } label: {
+                    Label("Call history", systemImage: "phone.arrow.down.left")
+                }
                 Divider()
-                Button(role: .destructive) { chat.clear(companion.id) } label: {
+                Button(role: .destructive) { chat.clear(threadID) } label: {
                     Label("Clear this chat", systemImage: "trash")
                 }
             } label: {
@@ -137,29 +477,60 @@ struct HomeView: View {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 4)
+        .animation(reduceMotion ? nil : Motion.settle, value: messages.isEmpty)
+        .sheet(isPresented: $searching) {
+            ChatSearchView { hit in open(hit) }
+                .environment(chat)
+                .environment(companions)
+                .presentationDetents([.large])
+                .sheetBackground()
+        }
+        .onChange(of: threadID) { _, _ in
+            if editing != nil { cancelEdit() }
+            panel.close()
+            endTalking()
+        }
+        // Leaving the chat ends the talk: nothing listens out of sight.
+        .onChange(of: nav.tab) { _, tab in if tab != .bot { endTalking(); panel.close() } }
+        .onChange(of: AppLock.shared.locked) { _, locked in
+            if !locked && LumiCallBridge.pendingStart { startLumiCall() }
+        }
     }
 
-    private func stage(size: CGFloat) -> some View {
-        VStack(spacing: 6) {
-            AvatarView(companion: companion, mood: mood, size: size)
-            Text(mood.caption)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.muted)
-                .contentTransition(.opacity)
-            if messages.isEmpty {
-                Text(greeting)
-                    .font(.system(size: 22, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-                    .padding(.top, 4)
+    /// An empty chat: the companion (or the group's faces) and one line.
+    private var hello: some View {
+        VStack(spacing: 14) {
+            if group != nil {
+                HStack(spacing: -16) {
+                    ForEach(members) { m in
+                        AvatarView(companion: m, mood: groupMood(m), size: 88)
+                    }
+                }
+            } else {
+                AvatarView(companion: companion, mood: mood, size: 132)
             }
+            Text(greeting)
+                .font(.system(size: 22, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
         }
-        .padding(.top, 4)
+        .padding(.top, 36)
+        .padding(.bottom, 8)
+    }
+
+    /// In a group, the one writing right now talks; the others listen.
+    private func groupMood(_ m: Companion) -> Mood {
+        guard chat.generating else { return mood == .listening ? .listening : .idle }
+        let writing = messages.last?.speaker
+        if writing == m.id { return chat.talking ? .talking : .thinking }
+        return .listening
     }
 
     private var greeting: String {
+        if let group { return String(localized: "\(group.name) is here. Say hi to everyone.") }
         let hour = Calendar.current.component(.hour, from: Date())
         let name = auth.displayName
+        if companion.id == LumiCharacter.id { return LumiCharacter.greeting(name: name) }
         switch hour {
         case 5..<12: return String(localized: "Morning, \(name). What's first?")
         case 12..<18: return String(localized: "Hey \(name), how's the day going?")
@@ -168,20 +539,23 @@ struct HomeView: View {
         }
     }
 
+    /// Two suggestions that fit the time of day. The rest is in the ⋯ menu,
+    /// and what's on your list is in the card above.
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        HStack(spacing: 8) {
+            if Calendar.current.component(.hour, from: Date()) < 17 {
                 chip("Plan my day", "sun.max") { checkIn("morning") }
-                chip("What's on my list?", "checklist") { send(String(localized: "What's on my list?")) }
-                chip("Remind me to…", "bell") {
-                    draft = String(localized: "Remind me to ")
-                    focused = true
-                }
+            } else {
                 chip("How was today?", "moon.stars") { checkIn("evening") }
             }
-            .padding(.horizontal, 16)
+            chip("Remind me to…", "bell") {
+                draft = String(localized: "Remind me to ")
+                focused = true
+            }
         }
-        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 10)
     }
 
     private func chip(_ title: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -195,9 +569,34 @@ struct HomeView: View {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     }
 
+    /// Tag a companion: the group's companions that match what you typed after @.
+    private var mentionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(mentionMatches) { c in
+                    Button { insertMention(c) } label: {
+                        HStack(spacing: 6) {
+                            AvatarView(companion: c, mood: .idle, size: 22, animate: false)
+                            Text(verbatim: "@" + c.name).font(.system(size: 15, weight: .medium))
+                        }
+                        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.surface))
+                        .overlay(Capsule().strokeBorder(Theme.edge))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Tag \(c.name)"))
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 8)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let skill = BotSkill.key(settings.skill) {
+            // Skills only apply to one-to-one chats; group replies don't use them.
+            if group == nil, let skill = BotSkill.key(settings.skill) {
                 Button { settings.skill = "" } label: {
                     HStack(spacing: 6) {
                         Image(systemName: skill.icon).font(.system(size: 12, weight: .semibold))
@@ -220,65 +619,485 @@ struct HomeView: View {
             }
         HStack(alignment: .bottom, spacing: 4) {
             AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         disabled: chat.generating, onTap: { showAdd = true }) {
+                         panel: panel,
+                         onTap: {
+                             if panel.isOpen { panel.close(); return }
+                             // The whole menu doesn't fit above the keyboard on a small iPhone.
+                             if !menuOpen { focused = false }
+                             withAnimation(menuAnimation) { menuOpen.toggle() }
+                         }) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.text)
+                    .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                     .frame(width: 36, height: 36)
+                    .background(Circle().fill(menuOpen ? Theme.hover : Color.clear))
                     .contentShape(Circle())
             }
             .padding(.leading, 5)
             .padding(.bottom, 5)
-            .sheet(isPresented: $showAdd, onDismiss: {
-                if let s = pendingSource { pendingSource = nil; attachTrigger = s }
-            }) {
-                AddToChatSheet(connectors: connectors, attachments: $attachments) { source in
-                    pendingSource = source
-                    showAdd = false
+            .sheet(item: $addRoute) { route in
+                NavigationStack {
+                    Group {
+                        switch route {
+                        case .connectors: ConnectorsView(store: connectors)
+                        case .skills: SkillsView()
+                        case .models: ModelsView()
+                        }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Done") { addRoute = nil }.fontWeight(.semibold)
+                        }
+                    }
                 }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .sheetBackground()
+                .preferredColorScheme(Theme.scheme)
+                .tint(Theme.accent)
                 .environment(auth)
                 .environment(settings)
                 .environment(account)
             }
 
-            TextField(String(localized: "Message \(companion.name)"), text: $draft, axis: .vertical)
+            TextField(String(localized: "Message \(title)"), text: $draft, prompt: .hint("Message \(title)"), axis: .vertical)
             .lineLimit(1...6)
             .focused($focused)
             .font(.system(size: 16))
             .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .submitLabel(.send)
-            .onSubmit { send(draft) }
+            .onSubmit { send(draft); focused = true }
+            .onChange(of: dictation.text) { _, said in
+                guard dictation.listening || !said.isEmpty else { return }
+                let base = draftBeforeDictation.trimmingCharacters(in: .whitespaces)
+                draft = base.isEmpty ? said : base + " " + said
+            }
 
-            Button {
-                if chat.generating { chat.stop() } else { send(draft) }
-            } label: {
-                Image(systemName: chat.generating ? "stop.fill" : "arrow.up")
+            Button { toggleDictation() } label: {
+                Image(systemName: dictation.listening ? "mic.fill" : "mic")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
+                    .symbolEffect(.pulse, isActive: dictation.listening)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PressableStyle())
+            .padding(.vertical, 5)
+            .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
+
+            // With something written it's Send, also while a reply is being
+            // written (stopping one is in the ⋯ menu). With an empty box it's
+            // the voice button.
+            if !canSend {
+                Button(action: startTalking) {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Theme.gradient))
+                        .opacity(chat.generating || chat.pause != nil ? 0.4 : 1)
+                }
+                .buttonStyle(PressableStyle())
+                .disabled(chat.generating || chat.pause != nil)
+                .padding(5)
+                .accessibilityLabel(Text("Talk to \(title)"))
+            } else {
+            Button { send(draft) } label: {
+                Image(systemName: "arrow.up")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
+                    .symbolEffect(.bounce.up, options: .speed(1.4), value: sendBounce)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.gradient))
-                    .opacity(chat.generating || canSend ? 1 : 0.4)
+                    .scaleEffect(canSend ? 1 : 0.9)
+                    .opacity(canSend ? 1 : 0.4)
+                    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.65), value: canSend)
             }
             .buttonStyle(PressableStyle())
             .padding(5)
-            .accessibilityLabel(Text(chat.generating ? "Stop" : "Send"))
+            .accessibilityLabel(Text("Send"))
+            }
         }
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            // A zero-height strip on the box's top edge; the + menu grows up from it.
+            ZStack(alignment: .bottomLeading) {
+                if menuOpen {
+                    AddMenu(connectors: connectors, attachments: attachments, inGroup: group != nil,
+                            onPick: { pick($0) },
+                            onRoute: { route in
+                                closeMenu()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { addRoute = route }
+                            },
+                            onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
+                                closeMenu()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chat.showScreen = true }
+                            } : nil,
+                            onClose: { closeMenu() })
+                    // A tap on Photos opens the panel; it isn't a tap beside it.
+                    .keepsKeyboard("add-menu")
+                    .padding(.bottom, 10)
+                    .transition(menuTransition)
+                } else if slashOpen {
+                    slashMenu
+                        .padding(.bottom, 10)
+                        .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
+                }
+            }
+            .frame(width: AddMenu.width, height: 0, alignment: .bottomLeading)
+            .animation(.easeOut(duration: 0.15), value: slashOpen)
+        }
+        .zIndex(1)
+        .overlay(alignment: .top) {
+            if let problem = dictation.problem {
+                Text(problem)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .glass(Capsule())
+                    .offset(y: -40)
+                    .onTapGesture { dictation.problem = nil }
+            }
+        }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
+        .background {
+            // Tapping anywhere outside the open menu closes it.
+            if menuOpen {
+                Color.black.opacity(0.001)
+                    .frame(width: 3000, height: 3000)
+                    .onTapGesture { closeMenu() }
+            }
+        }
+        .sensoryFeedback(trigger: menuOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
+        .onChange(of: focused) { _, on in if on && menuOpen { closeMenu() } }
+        .onChange(of: draft) { _, _ in chat.typing(canSend, in: threadID) }
+        .onChange(of: attachments.count) { _, _ in chat.typing(canSend, in: threadID) }
+        .onDisappear { dictation.cancel() }
+    }
+
+    // MARK: - + menu
+
+    /// Opening and closing the + menu: a quick spring, or a fade with Reduce Motion.
+    private var menuAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.32, dampingFraction: 0.82)
+    }
+
+    /// The menu grows from the + (bottom left) and leaves at once.
+    private var menuTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        return .asymmetric(
+            insertion: .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
+            removal: .scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity)
+        )
+    }
+
+    private func closeMenu() { withAnimation(menuAnimation) { menuOpen = false } }
+
+    // MARK: - / skills
+
+    /// Skills matching what's typed after a leading "/" (one word), in one-to-one chats.
+    private var slashMatches: [BotSkill] {
+        guard group == nil, draft.hasPrefix("/"), !draft.contains(" "), !draft.contains("\n") else { return [] }
+        let q = String(draft.dropFirst()).lowercased()
+        return q.isEmpty ? BotSkill.all : BotSkill.all.filter { $0.label.lowercased().contains(q) || $0.key.contains(q) }
+    }
+
+    private var slashOpen: Bool { !slashMatches.isEmpty }
+
+    /// Typing / in the box: the skills, narrowed as you type; picking one
+    /// turns it on and clears the /word. Same card as the + menu.
+    private var slashMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Skills")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(Array(slashMatches.enumerated()), id: \.element.id) { i, s in
+                        if i > 0 { AddMenuRowLine() }
+                        AddSkillRow(skill: s) { draft = "" }
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(CGFloat(slashMatches.count) * 48.5, 290))
+        }
+        .padding(.vertical, 8)
+        .frame(width: AddMenu.width)
+        .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
+    }
+
+    /// Camera, Photos or Files: close the menu, then open the picker.
+    private func pick(_ source: AttachSource) {
+        closeMenu()
+        // Photos and the camera come up as the menu goes; the file picker waits for it.
+        guard source == .files else { attachTrigger = source; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
+    }
+
+    private func toggleDictation() {
+        if dictation.listening { dictation.stop(); return }
+        draftBeforeDictation = draft
+        dictation.problem = nil
+        let langs = settings.listeningLanguages
+        let preferred = settings.resolvedCallLanguage
+        Task { await dictation.start(languages: langs, preferred: preferred) }
     }
 
     // MARK: - Actions
 
+    /// Quote a message above the composer (hold menu's Reply, or a swipe left).
+    private func startReply(to m: BotMessage) {
+        if editing != nil { cancelEdit() }
+        let who: String? = m.role == .assistant ? speaker(of: m).name : nil
+        withAnimation(.spring(duration: 0.3)) {
+            replying = .init(id: m.id, role: m.role, text: String(m.text.prefix(200)), name: who)
+        }
+        focused = true
+    }
+
+    // MARK: - Edit, redo and search
+
+    /// Your words go back in the box; what was there comes back after.
+    private func startEdit(_ m: BotMessage) {
+        draftBeforeEdit = draft
+        withAnimation(.spring(duration: 0.3)) {
+            replying = nil
+            editing = m
+        }
+        draft = m.text
+        focused = true
+    }
+
+    private func cancelEdit() {
+        withAnimation(.easeOut(duration: 0.2)) { editing = nil }
+        draft = draftBeforeEdit
+        draftBeforeEdit = ""
+    }
+
+    /// Send while changing a message: the message changes and its reply is
+    /// written again. The same words close the edit and change nothing.
+    private func finishEdit(_ m: BotMessage, _ t: String) {
+        let files = attachments
+        // The chat moved on while you were typing (a call, Siri): keep your words.
+        guard chat.canEdit(m.id, in: threadID) else {
+            withAnimation(.easeOut(duration: 0.2)) { editing = nil }
+            return
+        }
+        cancelEdit()
+        guard t != m.text || !files.isEmpty else { return }
+        attachments = []
+        Feedback.tap(.light)
+        sendBounce += 1
+        if let group {
+            chat.editGroup(m.id, text: t, adding: files, group: group, members: members, settings: settings, todos: todos,
+                           auth: auth, account: account)
+        } else {
+            chat.edit(m.id, text: t, adding: files, companion: companion, settings: settings, todos: todos,
+                      auth: auth, account: account)
+        }
+    }
+
+    private func redo(_ m: BotMessage) {
+        if editing != nil { cancelEdit() }
+        if let group {
+            chat.redoGroup(m.id, group: group, members: members, settings: settings, todos: todos, auth: auth, account: account)
+        } else {
+            chat.redo(m.id, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        }
+    }
+
+    /// Edit and Try again in the hold menu, where they apply.
+    private func editAction(_ m: BotMessage) -> (() -> Void)? {
+        guard chat.canEdit(m.id, in: threadID) else { return nil }
+        return {
+            withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+            startEdit(m)
+        }
+    }
+
+    private func redoAction(_ m: BotMessage) -> (() -> Void)? {
+        guard chat.canRedo(m.id, in: threadID) else { return nil }
+        return {
+            withAnimation(.easeOut(duration: 0.2)) { selected = nil }
+            redo(m)
+        }
+    }
+
+    /// While you change a message, the replies it will replace are dimmed.
+    private func fades(_ m: BotMessage) -> Bool {
+        guard editing != nil, m.role == .assistant else { return false }
+        return chat.canRedo(m.id, in: threadID)
+    }
+
+    private func open(_ hit: ChatHit) {
+        searching = false
+        focused = false
+        if hit.isGroup {
+            companions.activeGroupID = hit.thread
+        } else {
+            companions.activeGroupID = nil
+            companions.activeID = hit.thread
+        }
+        jump = hit.message.call.map { "call-" + $0 } ?? hit.message.id
+    }
+
+    /// Scroll to a search result once the sheet is gone and the right chat is
+    /// on screen, and tint the row for a moment.
+    private func show(_ id: String?, _ proxy: ScrollViewProxy) async {
+        guard let id else { return }
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+        // Twice, like toBottom: the lazy list only knows a far row's place
+        // once the rows around it have been laid out.
+        proxy.scrollTo(id, anchor: .center)
+        try? await Task.sleep(for: .milliseconds(80))
+        withAnimation(reduceMotion ? nil : Motion.settle) {
+            proxy.scrollTo(id, anchor: .center)
+            found = id
+        }
+        try? await Task.sleep(for: .seconds(1.8))
+        withAnimation(.easeOut(duration: 0.5)) { found = nil }
+        jump = nil
+    }
+
+    @ViewBuilder private func foundMark(_ id: String) -> some View {
+        if found == id {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Theme.accent.opacity(0.16))
+                .padding(.horizontal, 6)
+                .padding(.vertical, -6)
+                .transition(.opacity)
+        }
+    }
+
     private func send(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty || !attachments.isEmpty, !chat.generating, !attaching else { return }
+        if let m = editing {
+            guard !attaching, !t.isEmpty || m.hasAttachments || !attachments.isEmpty else { return }
+            dictation.cancel()
+            finishEdit(m, t)
+            return
+        }
+        // While a reply is being written this still sends: the message waits
+        // in the chat and the next reply answers it.
+        guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
+        panel.close()
         let files = attachments
+        let quote = replying
+        dictation.cancel()
+        Feedback.tap(.light)
+        sendBounce += 1
         draft = ""
+        draftBeforeDictation = ""
         attachments = []
-        chat.send(t, attachments: files, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        replying = nil
+        if let group {
+            chat.sendGroup(t, attachments: files, group: group, members: members, replyTo: quote,
+                           settings: settings, auth: auth, account: account)
+        } else {
+            chat.send(t, attachments: files, replyTo: quote, companion: companion, settings: settings, todos: todos,
+                      auth: auth, account: account)
+        }
+    }
+
+    private func retry() {
+        if let group {
+            chat.retryGroup(group: group, members: members, settings: settings, auth: auth, account: account)
+        } else {
+            chat.retry(companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+        }
+    }
+
+    /// Screenshot mode opens the menu, the reply bar or the report sheet.
+    private func demoSetup() {
+        guard DemoMode.isOn else { return }
+        let lastReply = messages.last { $0.role == .assistant }
+        switch DemoMode.screen {
+        case "message-actions", "emoji-picker": selected = lastReply
+        case "message-actions-mine": selected = messages.last { $0.role == .user }
+        case "edit-message":
+            if let m = messages.last(where: { $0.role == .user }) { startEdit(m) }
+        case "edit-demo":
+            // Change what you said, then ask for another version of the reply.
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                guard let m = messages.last(where: { $0.role == .user }) else { return }
+                startEdit(m)
+                try? await Task.sleep(for: .seconds(1.4))
+                draft = "ugh ok. also remind me to buy a gift for dad before the weekend"
+                try? await Task.sleep(for: .seconds(1.2))
+                send(draft)
+                focused = false
+                try? await Task.sleep(for: .seconds(4.5))
+                if let r = messages.last, r.role == .assistant { redo(r) }
+            }
+        case "search-jump":
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                if let hit = ChatSearch.find("istanbul", in: chat.threads, companions: companions).first { open(hit) }
+            }
+        case "report": reporting = lastReply
+        case "group-mention": draft = "@"
+        case "composer-mic":
+            draftBeforeDictation = ""
+            dictation.demo("remind me to call mum at six")
+        case "call", "call-thai", "call-auto", "call-added", "call-quiet", "call-loud", "call-island", "call-ringing", "group-call": startTalking()
+        #if DEBUG
+        case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
+        #endif
+        case "icon-live":
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                try? await UIApplication.shared.setAlternateIconName("AppIcon-Frosted")
+            }
+        case "send-queue":
+            // Two in a row, then another while the reply is still being written.
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                sendBounce += 1
+                chat.demoSend("ok im up", to: threadID, more: true)
+                try? await Task.sleep(for: .seconds(0.8))
+                sendBounce += 1
+                chat.demoSend("what should I do first today?", to: threadID)
+                try? await Task.sleep(for: .seconds(1.0))
+                draft = "also skip the gym?"
+                try? await Task.sleep(for: .seconds(0.7))
+                draft = ""
+                sendBounce += 1
+                chat.demoSend("also skip the gym?", to: threadID)
+            }
+        case "search-demo":
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                sendBounce += 1
+                chat.demoSend("can u pull up the sonnet 5.6 benchmarks", to: threadID,
+                              answer: "Sonnet 5.6 is out, Anthropic shipped it this month. Their announcement has the benchmark table, and it's a clear step up from 5.5 on coding and agent tasks. Want the link?",
+                              searching: true)
+            }
+        case "send-demo":
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                draft = "what should I do first today?"
+                try? await Task.sleep(for: .seconds(0.8))
+                draft = ""
+                sendBounce += 1
+                chat.demoSend("what should I do first today?", to: threadID)
+            }
+        case "reply-compose":
+            if let m = lastReply {
+                replying = .init(id: m.id, role: .assistant, text: String(m.text.prefix(200)), name: group == nil ? nil : speaker(of: m).name)
+            }
+        default: break
+        }
     }
 
     private func checkIn(_ kind: String) {
@@ -287,52 +1106,53 @@ struct HomeView: View {
     }
 }
 
-/// What's on today, shown before the first message.
+/// What's on today, shown before the first message. Tap it to open Tasks.
 private struct TodayCard: View {
     @Environment(TodoStore.self) private var todos
-    @Environment(BotSettings.self) private var settings
-    let onBrief: () -> Void
+    let onOpen: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Today").font(.system(size: 15, weight: .semibold))
-                Spacer()
-                if let next = settings.nextCheckIn() {
-                    Label(next.date.formatted(date: .omitted, time: .shortened),
-                          systemImage: next.kind == "morning" ? "sun.max" : "moon.stars")
-                        .font(.system(size: 13))
+        let due = todos.overdue + todos.today
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Today").font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    if due.count > 3 {
+                        Text(verbatim: "\(due.count)")
+                            .font(.system(size: 13, weight: .medium)).monospacedDigit()
+                            .foregroundStyle(Theme.muted)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.muted)
-                        .accessibilityLabel(Text("Next check-in at \(next.date.formatted(date: .omitted, time: .shortened))"))
                 }
-            }
-            let items = Array((todos.overdue + todos.today).prefix(3))
-            if items.isEmpty {
-                Text("Nothing due today. Tell me what's on your mind and I'll keep track of it.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                ForEach(items) { item in
-                    HStack(spacing: 10) {
-                        Image(systemName: "circle")
-                            .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.accent)
-                        Text(verbatim: item.title).font(.system(size: 15)).lineLimit(1)
-                        Spacer()
-                        if let d = item.dueText {
-                            Text(verbatim: d)
-                                .font(.system(size: 13))
-                                .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.muted)
+                if due.isEmpty {
+                    Text("Nothing due today.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(due.prefix(3)) { item in
+                        HStack(spacing: 10) {
+                            Image(systemName: "circle")
+                                .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.accent)
+                            Text(verbatim: item.title).font(.system(size: 15)).lineLimit(1)
+                            Spacer()
+                            if let d = item.dueText {
+                                Text(verbatim: d)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.muted)
+                            }
                         }
                     }
                 }
             }
-            Button(action: onBrief) {
-                Label("Plan my day", systemImage: "sparkles")
-            }
-            .buttonStyle(PrimaryButtonStyle())
+            .padding(16)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .padding(16)
-        .card()
+        .buttonStyle(PressableStyle())
+        .accessibilityHint(Text("Opens Tasks"))
     }
 }
 
@@ -341,8 +1161,65 @@ private struct TodayCard: View {
 /// a retry.
 struct MessageRow: View {
     let message: BotMessage
+    /// Who wrote it (in a group, the companion who spoke).
     let companion: Companion
+    /// Group chats show each companion's name over its line.
+    var showName = false
+    /// Who wrote the message this one replies to.
+    var quoteName: String? = nil
+    /// The server is searching the web for this reply.
+    var lookingUp = false
+    /// The file being written in this reply.
+    var writing: String? = nil
     var onRetry: () -> Void = {}
+    /// Add (true) or Not now (false) on a proposed calendar event,
+    /// reminder, alarm or timer.
+    var onProposal: (String, Bool) -> Void = { _, _ in }
+    /// Watch on a screen task: open the VM's live screen.
+    var onWatch: () -> Void = {}
+    /// Screenshot mode: show this one pulled to the left.
+    var demoSwipe = false
+    /// Swipe a message left to reply to it.
+    var onSwipeReply: (() -> Void)? = nil
+    /// Hold a message for reactions, Reply, Copy and Report.
+    var onLongPress: (() -> Void)? = nil
+    /// Double-tap a message to heart it.
+    var onDoubleTap: (() -> Void)? = nil
+    /// The companion who reacted to your message, for its badge.
+    var reactorName: String? = nil
+    /// Messages here wait for a connection, not for the reply before them.
+    var waitsForConnection = false
+    /// The newest of the messages that wait: it says so for all of them.
+    var lastWaiting = false
+    var threadID = ""
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The bubble's hold gesture: only on finished, error-free messages.
+    private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
+    /// "@Nova" in the accent colour, light enough to read on your bubble.
+    static func tagged(_ text: String) -> AttributedString {
+        var a = AttributedString(text)
+        guard text.contains("@") else { return a }
+        var from = text.startIndex
+        while let r = text.range(of: #"@[\p{L}\p{N}]+"#, options: .regularExpression, range: from..<text.endIndex) {
+            if let lo = AttributedString.Index(r.lowerBound, within: a), let hi = AttributedString.Index(r.upperBound, within: a) {
+                a[lo..<hi].foregroundColor = Theme.onBubble
+                a[lo..<hi].font = .system(size: 16, weight: .semibold)
+            }
+            from = r.upperBound
+        }
+        return a
+    }
+
+    /// What was said aloud starts with a small voice icon.
+    private func voiced(_ text: Text) -> Text {
+        guard message.voice == true else { return text }
+        return Text(Image(systemName: "waveform")).font(.system(size: 13, weight: .semibold))
+            .foregroundColor(Theme.muted) + Text(verbatim: " ") + text
+    }
+
+    private var swipeable: Bool { onSwipeReply != nil && message.error == nil && !message.text.isEmpty }
 
     var body: some View {
         if message.checkIn != nil {
@@ -358,39 +1235,122 @@ struct MessageRow: View {
             HStack {
                 Spacer(minLength: 56)
                 VStack(alignment: .trailing, spacing: 6) {
+                    if let q = message.replyTo {
+                        QuoteView(quote: q, name: quoteName ?? "")
+                    }
                     if let files = message.attachments, !files.isEmpty {
                         BotAttachments(attachments: files)
                     }
                     if !message.text.isEmpty {
-                        Text(verbatim: message.text)
+                        voiced(Text(Self.tagged(message.text)))
                             .font(.system(size: 16))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
                             .background(Theme.bubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .textSelection(.enabled)
+                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
+                            .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
+                            .overlay(alignment: .bottomLeading) {
+                                if message.reaction != nil || message.botReaction != nil {
+                                    HStack(spacing: 4) {
+                                        if let b = message.botReaction { ReactionBadge(emoji: b, by: reactorName) }
+                                        if let r = message.reaction { ReactionBadge(emoji: r) }
+                                    }
+                                    .offset(x: -10, y: 12)
+                                    .transition(.scale.combined(with: .opacity))
+                                }
+                            }
+                            .padding(.bottom, message.reaction == nil && message.botReaction == nil ? 0 : 10)
+                    }
+                    if message.queued == true && waitsForConnection {
+                        // The last one says it for all of them.
+                        if message.replyId != nil { HeldMessageNote(thread: threadID) }
+                    } else if message.queued == true && lastWaiting {
+                        // Sent while the companion was still answering.
+                        Label(showName ? String(localized: "Waiting for the round to end")
+                                       : String(localized: "\(companion.name) answers this next"),
+                              systemImage: "clock")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                     }
                 }
+                .animation(reduceMotion ? .easeOut(duration: 0.15) : Motion.settle, value: message.queued)
             }
             .padding(.horizontal, 14)
+            .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
         } else {
             HStack(alignment: .top, spacing: 8) {
-                AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
-                    .padding(.top, 2)
+                // One to one, the header already shows who this is.
+                if showName {
+                    AvatarView(companion: companion, mood: .idle, size: 30, animate: false)
+                        .padding(.top, 2)
+                }
                 VStack(alignment: .leading, spacing: 6) {
-                    if !message.text.isEmpty {
-                        Text(verbatim: message.text)
-                            .font(.system(size: 16))
-                            .textSelection(.enabled)
-                    } else if message.error == nil {
-                        TypingDots()
+                    if showName {
+                        Text(verbatim: companion.name)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    if let steps = message.steps, !steps.isEmpty {
+                        ActivityRow(steps: steps, live: message.text.isEmpty && message.error == nil)
+                    }
+                    if !message.text.isEmpty || message.error == nil {
+                        // One bubble: the typing dots while the reply is written,
+                        // then it grows to fit and the whole reply fades up into it.
+                        ZStack(alignment: .topLeading) {
+                            if message.text.isEmpty {
+                                TypingDots()
+                                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+                            } else {
+                                voiced(Text(verbatim: message.text))
+                                    .font(.system(size: 16))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    // The reply is written line by line, top to bottom.
+                                    .transition(reduceMotion ? .opacity : .writeIn)
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(Theme.companionBubble(companion, inGroup: showName),
+                                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .onTapGesture(count: 2) { if holdable { onDoubleTap?() } }
+                        .onLongPressGesture(minimumDuration: 0.35) { if holdable { onLongPress?() } }
+                        .overlay(alignment: .bottomTrailing) {
+                            if let r = message.reaction {
+                                ReactionBadge(emoji: r).offset(x: 10, y: 12)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
+                        .padding(.bottom, message.reaction == nil ? 0 : 10)
+                        .animation(reduceMotion ? .easeOut(duration: 0.2) : Motion.reply(message.text), value: message.text.isEmpty)
+                        if lookingUp && message.text.isEmpty && (message.steps ?? []).isEmpty {
+                            ShimmerLabel(text: String(localized: "Looking it up"), icon: "globe")
+                                .transition(.opacity)
+                        } else if let writing, message.text.isEmpty {
+                            ShimmerLabel(text: String(localized: "Writing \(writing)"), icon: "doc.text")
+                                .transition(.opacity)
+                        }
+                        if message.reported == true {
+                            Label("Reported", systemImage: "flag.fill")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                        }
                     }
                     ForEach(message.notes ?? [], id: \.self) { note in
-                        Label(note, systemImage: note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
+                        Label(note, systemImage: note == ChatStore.memoryNote ? "lightbulb.fill"
+                              : note.hasPrefix(String(localized: "Done: ")) ? "checkmark.circle.fill" : "plus.circle.fill")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(Theme.accent)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(Capsule().fill(Theme.accent.opacity(0.12)))
+                    }
+                    ForEach(message.made ?? []) { MadeFileCard(file: $0, message: message.id, thread: threadID) }
+                    if let job = message.work { WorkCard(job: job, message: message.id) }
+                    ForEach(message.proposals ?? []) { p in
+                        ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) }, onWatch: onWatch)
                     }
                     if let e = message.error {
                         VStack(alignment: .leading, spacing: 6) {
@@ -403,25 +1363,222 @@ struct MessageRow: View {
                         .card(radius: 14)
                     }
                 }
-                Spacer(minLength: 24)
+                Spacer(minLength: 40)
             }
             .padding(.horizontal, 14)
+            .modifier(SwipeToReply(enabled: swipeable, toRight: true, demo: demoSwipe, onReply: { onSwipeReply?() }))
+        }
+    }
+}
+
+/// A group's companions, overlapping, for headers and lists.
+struct GroupFaces: View {
+    let members: [Companion]
+    var size: CGFloat = 28
+
+    var body: some View {
+        HStack(spacing: -size * 0.35) {
+            ForEach(members.prefix(4)) { m in
+                AvatarView(companion: m, mood: .idle, size: size, animate: false)
+                    .background(Circle().fill(Theme.background).padding(-1.5))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A change the companion proposed for the phone. Nothing is added until
+/// you tap Add; the card then shows what happened.
+struct ProposalCard: View {
+    let proposal: DeviceProposal
+    var onAnswer: (Bool) -> Void
+    /// Screen tasks: open the VM's live screen.
+    var onWatch: () -> Void = {}
+
+    var body: some View {
+        if let step = proposal.activity {
+            activity(step)
+        } else {
+            card
+        }
+    }
+
+    /// Once you've tapped Run, the card becomes a row: "Running a command
+    /// 12s", then "Ran a command 46s" with the output inside.
+    private func activity(_ step: ActivityStep) -> some View {
+        // Nothing runs this long: the app was closed while it ran.
+        let live = proposal.status == .working && step.elapsed(at: Date()) < 30 * 60 * 1000
+        return VStack(alignment: .leading, spacing: 8) {
+            ActivityRow(steps: [step], live: live)
+            if live && proposal.kind == .screen {
+                HStack(spacing: 8) {
+                    Button(String(localized: "Watch")) { onWatch() }.buttonStyle(PrimaryButtonStyle())
+                    Button(String(localized: "Stop")) { onAnswer(false) }.buttonStyle(GhostButtonStyle())
+                }
+            } else if proposal.status == .failed {
+                Button(String(localized: "Try again")) { onAnswer(true) }.buttonStyle(GhostButtonStyle())
+            }
+        }
+        .padding(.leading, 2)
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: proposal.icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.accent.opacity(0.14)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: proposal.verb)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .textCase(.uppercase)
+                    Text(verbatim: proposal.headline)
+                        .font(proposal.kind == .vm ? .system(size: 14, weight: .medium, design: .monospaced)
+                                                   : .system(size: 16, weight: .semibold))
+                    Text(verbatim: proposal.when)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            if proposal.kind == .text, let words = proposal.input {
+                // All of it: this is what Messages gets.
+                Text(verbatim: words)
+                    .font(.system(size: 15))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Theme.accent.opacity(0.08)))
+            }
+            if let output = proposal.output, !output.isEmpty {
+                let text = Text(verbatim: output)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                // Short output keeps its own height; long output scrolls.
+                // A flexible frame would always stretch to its full height.
+                Group {
+                    if output.count <= 500 && output.split(separator: "\n", omittingEmptySubsequences: false).count <= 8 {
+                        text
+                    } else {
+                        ScrollView { text }.frame(height: 160)
+                    }
+                }
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.accent.opacity(0.06)))
+            }
+            switch proposal.status {
+            case .pending where proposal.kind == .text:
+                TextStart(proposal: proposal, onAnswer: onAnswer)
+            case .pending:
+                HStack(spacing: 8) {
+                    Button(proposal.action) { onAnswer(true) }
+                        .buttonStyle(PrimaryButtonStyle())
+                    Button(String(localized: "Not now")) { onAnswer(false) }
+                        .buttonStyle(GhostButtonStyle())
+                }
+            case .working:
+                if proposal.kind == .screen {
+                    // Lumi is working on the VM's screen: watch it, or stop it.
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Spacer(minLength: 0)
+                        Button(String(localized: "Watch")) { onWatch() }
+                            .buttonStyle(PrimaryButtonStyle())
+                        Button(String(localized: "Stop")) { onAnswer(false) }
+                            .buttonStyle(GhostButtonStyle())
+                    }
+                    .frame(minHeight: 42)
+                } else if proposal.kind == .shortcut {
+                    // Shortcuts calls back when it finishes; if it never does
+                    // (the app was closed), this lets the card go.
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Running in Shortcuts")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.textSecondary)
+                        Spacer(minLength: 0)
+                        Button(String(localized: "Dismiss")) { onAnswer(false) }
+                            .buttonStyle(GhostButtonStyle())
+                    }
+                    .frame(minHeight: 42)
+                } else {
+                    ProgressView().frame(height: 42)
+                }
+            case .added where proposal.kind == .contact:
+                ContactMatches(name: proposal.title)
+            case .added:
+                Label(addedText, systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+            case .declined:
+                Text(verbatim: proposal.isPhoneTool ? String(localized: "Skipped") : proposal.isRun ? String(localized: "Not run") : String(localized: "Not added"))
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.muted)
+            case .failed:
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: proposal.detail ?? String(localized: "That didn't work."))
+                        .font(.system(size: 13))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.danger)
+                    HStack(spacing: 8) {
+                        Button(String(localized: "Try again")) { onAnswer(true) }
+                            .buttonStyle(GhostButtonStyle())
+                        if proposal.kind == .contact || proposal.detail?.contains(String(localized: "Settings app")) == true {
+                            Button(String(localized: "Open Settings")) {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                            }
+                            .buttonStyle(GhostButtonStyle())
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: 320, alignment: .leading)
+        .card(radius: 16)
+    }
+
+    private var addedText: String {
+        switch proposal.kind {
+        case .event: String(localized: "Added to your calendar")
+        case .reminder: String(localized: "Added to Reminders")
+        case .alarm: String(localized: "Alarm set")
+        case .timer: String(localized: "Timer started")
+        case .vm: proposal.detail.map { String(localized: "Done · ") + $0 } ?? String(localized: "Done")
+        case .shortcut: String(localized: "Shortcut finished")
+        case .screen: String(localized: "Done on Lumina's computer")
+        case .contact: String(localized: "Done")
+        case .text: String(localized: "Sent from Messages")
+        case .directions: String(localized: "Opened in Maps")
         }
     }
 }
 
 /// Three dots that bounce while the reply is on its way.
 private struct TypingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { tl in
+        TimelineView(.animation(paused: reduceMotion)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in
-                    let phase: Double = t * 6 - Double(i) * 0.6
+                    // Each dot lifts and brightens a beat after the one before,
+                    // on a full smooth wave at the screen's frame rate (no flat
+                    // stretches or 30 fps steps, which read as stutter).
+                    let wave = (1 + sin(t * 4.6 - Double(i) * 0.9)) / 2
                     Circle()
                         .fill(Theme.muted)
                         .frame(width: 7, height: 7)
-                        .offset(y: CGFloat(sin(phase)) * -3)
+                        .scaleEffect(reduceMotion ? 1 : 0.85 + 0.25 * wave)
+                        .opacity(reduceMotion ? 0.7 : 0.45 + 0.55 * wave)
+                        .offset(y: reduceMotion ? 0 : CGFloat(wave) * -3)
                 }
             }
             .frame(height: 22)
@@ -452,5 +1609,112 @@ private struct BotAttachments: View {
             ForEach(files) { AttachmentChip(attachment: $0) }
         }
         .fullScreenCover(item: $viewing) { a in ImageViewer(attachment: a) }
+    }
+}
+
+/// Rows compare by what they show, not their closures, so a streaming reply
+/// redraws only its own row instead of the whole chat.
+extension MessageRow: Equatable {
+    static func == (a: MessageRow, b: MessageRow) -> Bool {
+        a.message == b.message && a.companion == b.companion && a.showName == b.showName
+            && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
+            && a.lookingUp == b.lookingUp && a.writing == b.writing && a.waitsForConnection == b.waitsForConnection
+            && a.lastWaiting == b.lastWaiting
+    }
+}
+
+/// The chat's motion: smooth curves with no bounce, so things glide and
+/// settle instead of springing.
+enum Motion {
+    /// Bubbles arriving and the scroll that follows them.
+    static let settle = Animation.smooth(duration: 0.38)
+    /// A reply replacing the typing dots: the bubble grows, the text fades up.
+    static let reveal = Animation.smooth(duration: 0.45)
+    /// The same, a little longer for a long reply, so its lines are written
+    /// in at a steady pace instead of all in one blink.
+    static func reply(_ text: String) -> Animation {
+        .smooth(duration: min(1.1, 0.45 + Double(text.count) / 700))
+    }
+}
+
+/// Shows the text from the top down behind a soft edge, like it's being
+/// written, while it fades up from a light blur.
+struct WriteIn: ViewModifier, Animatable {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+    func body(content: Content) -> some View {
+        let edge: CGFloat = 0.22
+        let solid = min(1, max(0, progress * (1 + edge) - edge))
+        let clear = min(1, max(solid + 0.0001, progress * (1 + edge)))
+        content
+            .mask {
+                LinearGradient(stops: [.init(color: .black, location: solid), .init(color: .clear, location: clear)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .opacity(Double(min(1, 0.35 + progress)))
+            .blur(radius: (1 - progress) * 3)
+            .offset(y: (1 - progress) * 4)
+    }
+}
+
+/// A small status line with a highlight that sweeps across it.
+private struct ShimmerLabel: View {
+    let text: String
+    let icon: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let label = Label(text, systemImage: icon)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Theme.muted)
+        label
+            .overlay {
+                if !reduceMotion {
+                    TimelineView(.animation) { tl in
+                        let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
+                        LinearGradient(colors: [.clear, Theme.text.opacity(0.9), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 60)
+                            .offset(x: CGFloat(t) * 220 - 110)
+                            // As wide as the words, or the mask cuts a long line short.
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .mask(label)
+                    .allowsHitTesting(false)
+                }
+            }
+            .accessibilityLabel(Text(verbatim: text))
+    }
+}
+
+/// Rises a little, grows slightly and fades in.
+struct Rise: ViewModifier {
+    var y: CGFloat
+    var scale: CGFloat
+    var anchor: UnitPoint
+    var opacity: Double
+    func body(content: Content) -> some View {
+        content.scaleEffect(scale, anchor: anchor).offset(y: y).opacity(opacity)
+    }
+}
+
+/// Text that fades up from a soft blur, the way a finished reply appears.
+struct Reveal: ViewModifier {
+    var on: Bool
+    func body(content: Content) -> some View {
+        content.opacity(on ? 1 : 0).blur(radius: on ? 0 : 6).offset(y: on ? 0 : 6)
+    }
+}
+
+extension AnyTransition {
+    static var reveal: AnyTransition {
+        .asymmetric(insertion: .modifier(active: Reveal(on: false), identity: Reveal(on: true)), removal: .opacity)
+    }
+    /// A finished reply arriving: written in from the top (WriteIn).
+    static var writeIn: AnyTransition {
+        .asymmetric(insertion: .modifier(active: WriteIn(progress: 0), identity: WriteIn(progress: 1)), removal: .opacity)
     }
 }

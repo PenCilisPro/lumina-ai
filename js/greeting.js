@@ -52,7 +52,13 @@
        Intl.Segmenter, so Thai, Chinese and Japanese still wrap between
        words; <wbr> marks a break where there's no space. */
     let n = 0;
-    el.innerHTML = '<span class="gt" aria-hidden="true">' + LM.i18n.words(text).map(function (w) {
+    const words = [];
+    LM.i18n.words(text).forEach(function (w) {
+      /* a question mark stays on its word's line */
+      if (words.length && /^[^\p{L}\p{N}\s]+$/u.test(w) && !/\s$/.test(words[words.length - 1])) words[words.length - 1] += w;
+      else words.push(w);
+    });
+    el.innerHTML = '<span class="gt" aria-hidden="true">' + words.map(function (w) {
       if (/^\s+$/.test(w)) return " ";
       return '<span class="gt-w" style="animation-delay:' + (120 + 70 * n++) + 'ms">' + LM.ui.escapeHtml(w) + "</span><wbr>";
     }).join("") + "</span>";
@@ -63,6 +69,16 @@
   document.addEventListener("lumina:i18n", function () {
     if (lastEl && lastEl.isConnected && lastEl.offsetParent !== null) play(lastEl, true);
   });
+
+  /* "Hi Alex" above the line, once the account says who it is. Only a real
+     name: the part of an email before the @ isn't one. */
+  function hi() {
+    const el = document.getElementById("welcome-hi");
+    const name = LM.account && LM.account.state.realName;
+    if (el) el.textContent = name ? LM.i18n.t("Hi {name}", { name: name.trim().split(/\s+/)[0] }) : "";
+  }
+  document.addEventListener("lumina:plan", hi);
+  document.addEventListener("lumina:i18n", hi);
 
   LM.greeting = { play: play, lineFor: lineFor };
 })();

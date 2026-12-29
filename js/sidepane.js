@@ -1,6 +1,7 @@
 /* Lumina AI — side pane (right of Lumina and Lumina Code).
    Shows what the next request would send, split by kind, the way a
-   terminal agent's /context does, and which connectors are on.
+   terminal agent's /context does, which connectors are on, and the side
+   panels of plugins that are on (desktop app, js/plugins.js).
    Desktop widths only; toggled from the top bar and remembered in
    localStorage "lumina.sidepane.v1". Numbers come from LM.context and
    are estimates, so they are shown with "≈".                          */
@@ -20,7 +21,7 @@
     { key: "system", label: "System prompt", color: "var(--text-muted)" }
   ];
 
-  let el = null, btn = null, timer = 0, connFetched = false;
+  let el = null, btn = null, timer = 0, connFetched = false, asked = false;
 
   function view() { return document.body.dataset.view || "chat"; }
   function shown() { const v = view(); return v === "chat" || v === "code"; }
@@ -65,16 +66,21 @@
     if (C.signedOut()) return '<p class="sp-empty">' + esc(tr("Sign in to use connectors.")) + "</p>";
     const list = C.list();
     if (!list.length) {
-      return '<p class="sp-empty">' + esc(tr("Nothing connected yet.")) + '</p><a class="sp-link" href="settings.html#sec-marketplace">' + esc(tr("Browse the marketplace")) + "</a>";
+      return '<p class="sp-empty">' + esc(tr("Nothing connected yet.")) + '</p><a class="sp-link" href="marketplace.html?show=connectors">' + esc(tr("Browse the marketplace")) + "</a>";
     }
     return '<ul class="sp-conn">' + list.map(function (c) {
       return '<li title="' + esc(c.account || "") + '">' + C.iconHtml(c) + '<span data-no-i18n>' + esc(c.label) + "</span></li>";
-    }).join("") + '</ul><a class="sp-link" href="settings.html#sec-connectors">' + esc(tr("Manage connectors")) + "</a>";
+    }).join("") + '</ul><a class="sp-link" href="marketplace.html?tab=installed&amp;type=connectors">' + esc(tr("Manage connectors")) + "</a>";
   }
 
   function render() {
     if (!el) return;
-    const visible = shown() && isOpen();
+    /* a new chat is a clean page: the pane has nothing to say yet, so it waits
+       for the first message unless it's asked for */
+    const chat = document.getElementById("view-chat");
+    const blank = view() === "chat" && !!chat && chat.classList.contains("is-empty");
+    if (!blank) asked = false;
+    const visible = shown() && (blank ? asked : isOpen());
     el.hidden = !visible;
     document.body.classList.toggle("sp-open", visible);
     if (btn) {
@@ -85,6 +91,9 @@
     if (!visible) return;
     el.querySelector("[data-sp-ctx]").innerHTML = contextHtml(estimate());
     el.querySelector("[data-sp-conn]").innerHTML = connectorsHtml();
+    /* plugin panels (desktop app): sealed iframes, kept between renders */
+    const pl = el.querySelector("[data-sp-plugins]");
+    if (pl && LM.plugins) LM.plugins.renderPanels(pl);
   }
 
   /* streaming changes the DOM many times a second: settle first */
@@ -95,7 +104,9 @@
     btn = document.getElementById("side-pane-btn");
     if (!el) return;
     if (btn) btn.addEventListener("click", function () {
-      try { localStorage.setItem(K_OPEN, isOpen() ? "0" : "1"); } catch (e) { /* ignore */ }
+      const to = el.hidden;
+      asked = to;
+      try { localStorage.setItem(K_OPEN, to ? "1" : "0"); } catch (e) { /* ignore */ }
       render();
     });
     /* chat or session changes, view switches, model/skill changes */
@@ -105,12 +116,15 @@
       if (n) obs.observe(n, { childList: true, subtree: true, characterData: true, attributes: id.indexOf("chip") >= 0 });
     });
     new MutationObserver(render).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    const chat = document.getElementById("view-chat");
+    if (chat) new MutationObserver(render).observe(chat, { attributes: true, attributeFilter: ["class"] });
     if (LM.connectors) {
       LM.connectors.onChange(function () { connFetched = true; soon(); });
       LM.connectors.refresh();
-      /* back from Settings → Connectors in another tab */
+      /* back from the Marketplace in another tab */
       document.addEventListener("visibilitychange", function () { if (!document.hidden) LM.connectors.refresh(); });
     }
+    if (LM.plugins) LM.plugins.onChange(render);
     render();
   }
 

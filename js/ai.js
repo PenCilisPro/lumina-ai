@@ -4,7 +4,7 @@
   "use strict";
   window.LM = window.LM || {};
 
-  function buildSystemPrompt(settings) {
+  function buildSystemPrompt(settings, messages) {
     const parts = [];
     if (settings.ai.systemPrompt && settings.ai.systemPrompt.trim()) {
       parts.push(settings.ai.systemPrompt.trim());
@@ -13,6 +13,20 @@
     if (skill) parts.push(LM.skills.promptFor(skill));
     parts.push("Reply in the same language as the user's latest message (for example Thai to Thai). " +
       "Keep code, commands and proper names as they are.");
+    const talking = !!(LM.voice && LM.voice.active());
+    if (!talking) {
+      parts.push("When a formula is needed, write it in LaTeX: \\( … \\) inside a sentence, \\[ … \\] on a line of its own. Write prices and plain numbers as normal text.");
+      const study = LM.study ? LM.study.promptFor(messages) : "";
+      if (study) parts.push(study);
+    }
+    if (talking) {
+      parts.push("The user is talking with you in a voice call and your reply is read aloud. " +
+        "Answer in short, natural spoken sentences (two to four unless they ask for more). " +
+        "No markdown, lists, tables, emoji or links. If code is needed, keep it short; it is shown in the chat." +
+        (LM.botCore ? " " + LM.botCore.HANG_PROMPT : ""));
+      const tasks = LM.voice.taskPrompt ? LM.voice.taskPrompt() : "";
+      if (tasks) parts.push(tasks);
+    }
     if (settings.ai.responseLength === "concise") {
       parts.push("Keep responses concise and to the point.");
     } else if (settings.ai.responseLength === "detailed") {
@@ -24,13 +38,19 @@
   /* System prompt + recent history; attachment handling lives in
      LM.attach.buildMessages (shared with Lumina Code and bots). */
   async function buildPayload(conversation, settings) {
-    const sys = buildSystemPrompt(settings);
+    /* a chat in a project: its instructions and files ride along (js/projects.js) */
+    const project = LM.projects ? LM.projects.systemFor(conversation, resolveModelId(conversation.model || settings.ai.defaultModel)) : "";
+    const sys = [buildSystemPrompt(settings, conversation.messages), project].filter(Boolean).join("\n\n");
     const history = conversation.messages.filter(function (m) {
       if (m.error) return false;
       const hasText = typeof m.content === "string" && m.content.trim() !== "";
       return hasText || (m.attachments && m.attachments.length);
     }).slice(-(LM.config.contextMessages || 30));
-    const msgs = await LM.attach.buildMessages(history);
+    /* several messages in a row are one turn: some models refuse two */
+    const turns = LM.botCore ? LM.botCore.joinTurns(history.map(function (m) {
+      return { role: m.role, content: m.content, attachments: m.attachments };
+    })) : history;
+    const msgs = await LM.attach.buildMessages(turns);
     if (sys) msgs.unshift({ role: "system", content: sys });
     return msgs;
   }
@@ -102,6 +122,13 @@
         tech: "HTTP " + status + " — " + lumina.code
       };
     }
+    /* the server's own words: too many replies at once, or busy (server/replies.js) */
+    if (lumina && /^(too_many_replies|try_again)$/.test(lumina.code)) {
+      return {
+        friendly: { title: lumina.code === "try_again" ? "Lumina is busy" : "Too many replies at once", detail: lumina.message },
+        tech: "HTTP " + status + " — " + lumina.code
+      };
+    }
     const snippet = body.replace(/\s+/g, " ").slice(0, 300);
     let detail = "";
 
@@ -146,7 +173,7 @@
   /* Wrap LM.api.streamChat, enriching errors with friendly descriptions. */
   async function stream(request) {
     try {
-      await LM.api.streamChat(request);
+      return await LM.api.streamChat(request);
     } catch (err) {
       err.luminaDescribe = describeError(err);
       throw err;

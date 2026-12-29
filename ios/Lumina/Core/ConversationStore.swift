@@ -15,8 +15,25 @@ final class ConversationStore {
     private(set) var streamingMessageID: String? = nil
     /// "Searching the web…" while the reply hasn't started.
     private(set) var statusText: String? = nil
+    /// A command waiting for Allow (ChatAgent), shown under its row.
+    private(set) var pendingCommand: ActivityStep? = nil
+    private var commandWaiter: CheckedContinuation<Bool, Never>? = nil
+    /// "Always allow" lasts for this chat, until the app closes.
+    private var commandsAllowedIn: Set<String> = []
     private var streamTask: Task<Void, Never>? = nil
     private var runID = UUID()
+
+    /// The chats are on the device but can't be read yet: iOS started the app
+    /// while the phone is locked. Nothing is saved over them until they are.
+    private(set) var locked = false
+    /// Messages this device still has to send, or is waiting for (Outbox).
+    @ObservationIgnored let outbox = Outbox()
+    @ObservationIgnored var watcher: Task<Void, Never>? = nil
+    @ObservationIgnored var retry: Task<Void, Never>? = nil
+    @ObservationIgnored var retries = 0
+    @ObservationIgnored weak var lastAuth: AuthService?
+    @ObservationIgnored weak var lastAccount: AccountState?
+    @ObservationIgnored weak var lastImages: ImagesStore?
 
     /// Called after every local change (SyncService pushes).
     @ObservationIgnored var onChange: (() -> Void)?
@@ -89,6 +106,8 @@ final class ConversationStore {
     func eraseLocal() {
         stop()
         conversations = []
+        outbox.clear()
+        BackgroundReplies.shared.cancelAll()
         UserDefaults.standard.removeObject(forKey: Self.deletesKey)
         try? FileManager.default.removeItem(at: fileURL)
     }
@@ -101,6 +120,16 @@ final class ConversationStore {
         var webSearch: Bool
         var deepThink: Bool
         var systemPrompt: String
+        /// Let the reply use the account's connectors (as the website's chat does).
+        var connectors = false
+        /// Tools the reply may use if the message asks for one (ChatAgent):
+        /// files always, images and commands when the account has them.
+        var tools = ChatAgent.Abilities()
+        var images: ImagesStore? = nil
+        /// Said on a call: a short answer, to be read aloud.
+        var voice = false
+        /// On a call, but typed: no voice icon on it.
+        var typed = false
     }
 
     /// Sends a message. Creates the conversation when `id` is nil and
@@ -122,7 +151,10 @@ final class ConversationStore {
             let fallback = attachments.first?.name ?? String(localized: "New chat")
             conversations[i].title = makeTitle(from: text, fallback: fallback)
         }
-        conversations[i].messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
+        dropQueued(in: i, auth: auth)   // still waiting to go out: one reply answers both
+        var mine = ChatMessage(role: .user, content: text, attachments: attachments)
+        mine.voice = options.voice && !options.typed ? true : nil
+        conversations[i].messages.append(mine)
         touch(i)
         save()
         startReply(in: convID, options: options, auth: auth, account: account)
@@ -161,24 +193,81 @@ final class ConversationStore {
         startReply(in: id, options: options, auth: auth, account: account)
     }
 
+    /// Allow or Not now on `pendingCommand`.
+    func answerCommand(_ allow: Bool, always: Bool = false) {
+        if allow, always, let id = streamingID { commandsAllowedIn.insert(id) }
+        let w = commandWaiter
+        commandWaiter = nil
+        pendingCommand = nil
+        w?.resume(returning: allow)
+    }
+
+    private func askCommand(_ step: ActivityStep, in convID: String, reply replyID: String) async -> Bool {
+        // "Always in this chat" doesn't cover a reply that read the web: a
+        // page could be what's asking for the command.
+        let steps = index(of: convID).flatMap { i in conversations[i].messages.last { $0.id == replyID }?.steps } ?? []
+        let readWeb = steps.contains { $0.kind == .search || $0.kind == .connector }
+        if commandsAllowedIn.contains(convID), !readWeb { return true }
+        return await withCheckedContinuation { cont in
+            commandWaiter = cont
+            pendingCommand = step
+        }
+    }
+
     func stop() {
+        if let id = streamingMessageID, let reply = message(id)?.replyId, let auth = lastAuth {
+            outbox.remove(reply)
+            ServerReplies.stop(reply, auth: auth)
+        }
+        answerCommand(false)
         streamTask?.cancel()
         streamTask = nil
     }
 
-    private func startReply(in convID: String, options: Options, auth: AuthService, account: AccountState) {
-        stop()
+    /// `again`: a reply that was waiting for a connection.
+    func startReply(in convID: String, options: Options, auth: AuthService, account: AccountState, again: ChatMessage? = nil) {
+        if isStreaming { stop() }
+        lastAuth = auth
+        lastAccount = account
         guard let i = index(of: convID) else { return }
         let history = conversations[i].messages.filter {
             $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
         }.suffix(LuminaConfig.contextMessages)
         var payload = AttachmentStore.buildMessages(Array(history))
-        if !options.systemPrompt.isEmpty { payload.insert(["role": "system", "content": options.systemPrompt], at: 0) }
         let lastUser = conversations[i].messages.last { $0.role == .user }
+        // Files, images and commands, when the message asks for one. Not with
+        // a photo in the chat (the vision model has no tools) or on a call.
+        let hasPhoto = payload.contains { ($0["content"] as? [[String: Any]]) != nil }
+        let useTools = !options.voice && !hasPhoto
+            && ChatAgent.wantsTools(lastUser?.content ?? "", after: history.last { $0.role == .assistant })
+        var system = [options.systemPrompt]
+        if useTools { system += [ChatAgent.prompt(options.tools), ChatAgent.earlier(Array(history)) ?? ""] }
+        if options.voice { system.append(LumiCall.voicePrompt + SpeechEars.note) }
+        let prompt = system.filter { !$0.isEmpty }.joined(separator: "\n\n")
+        if !prompt.isEmpty { payload.insert(["role": "system", "content": prompt], at: 0) }
 
-        var reply = ChatMessage(role: .assistant, content: "")
+        var reply = again ?? ChatMessage(role: .assistant, content: "")
         reply.via = AttachmentStore.describeReaders(lastUser, payload: payload)
-        conversations[i].messages.append(reply)
+        reply.voice = options.voice ? true : nil
+        // The server finishes a reply without the app. Not one that needs the
+        // app itself (files, images, commands) or a call: those run here, and
+        // only wait for a connection.
+        let online = Connectivity.shared.isOnline
+        let runsHere = options.voice || (useTools && online)
+        let ticket = runsHere ? nil : ReplyTicket(id: reply.replyId ?? newID(), conversation: convID, title: conversations[i].title)
+        if runsHere, let old = reply.replyId { outbox.remove(old) }
+        reply.replyId = ticket?.id
+        reply.pending = ticket == nil ? nil : online ? "sent" : "queued"
+        if let m = conversations[i].messages.firstIndex(where: { $0.id == reply.id }) {
+            conversations[i].messages[m] = reply
+        } else {
+            conversations[i].messages.append(reply)
+        }
+        if let ticket {
+            outbox.put(Outbox.Item(id: ticket.id, conversation: convID, message: reply.id, options: options, runsHere: useTools))
+        }
+        save()
+        guard reply.pending != "queued" else { return }
         streamingID = convID
         streamingMessageID = reply.id
         statusText = nil
@@ -188,26 +277,75 @@ final class ConversationStore {
 
         streamTask = Task { [weak self] in
             guard let self else { return }
-            let r = await ReplyRunner.run(
-                messages: payload, model: modelID, effort: options.effort,
-                webSearch: options.webSearch, deepThink: options.deepThink, auth: auth,
-                onStatus: { s in
-                    self.statusText = s == "searching_web" ? String(localized: "Searching the web…") : nil
-                },
-                onProgress: { p in
-                    if !p.text.isEmpty { self.statusText = nil }
-                    self.update(reply.id, in: convID) { m in
-                        m.content = p.text
-                        m.reasoning = p.reasoning.isEmpty ? nil : p.reasoning
-                    }
-                })
+            let onStatus: (String) -> Void = { s in
+                switch s {
+                case "connectors": self.statusText = String(localized: "Checking your connectors…")
+                case "following": self.statusText = String(localized: "Lumina is still writing this. You can close the app.")
+                default: self.statusText = nil
+                }
+            }
+            // Searches and connectors become rows in the reply (Activity.swift).
+            let onActivity: (String, [String: Any]) -> Void = { s, info in
+                self.update(reply.id, in: convID) { m in
+                    var steps = m.steps ?? []
+                    steps.follow(s, info, at: m.content.count)
+                    m.steps = steps.isEmpty ? nil : steps
+                }
+            }
+            let onProgress: (ReplyResult) -> Void = { p in
+                if !p.text.isEmpty { self.statusText = nil }
+                self.update(reply.id, in: convID) { m in
+                    m.content = p.text
+                    m.reasoning = p.reasoning.isEmpty ? nil : p.reasoning
+                }
+            }
+            let r: ReplyResult
+            if useTools {
+                r = await ChatAgent.run(
+                    messages: payload, model: modelID, effort: options.effort,
+                    webSearch: options.webSearch, deepThink: options.deepThink,
+                    said: lastUser?.content ?? "", past: history.flatMap { $0.made ?? [] },
+                    can: options.tools, auth: auth,
+                    hooks: ChatAgent.Hooks(
+                        step: { step in
+                            self.update(reply.id, in: convID) { m in
+                                var steps = m.steps ?? []
+                                if let i = steps.firstIndex(where: { $0.id == step.id }) { steps[i] = step } else { steps.append(step) }
+                                m.steps = steps
+                            }
+                        },
+                        made: { file in self.update(reply.id, in: convID) { $0.made = ($0.made ?? []) + [file] } },
+                        approve: { step in await self.askCommand(step, in: convID, reply: reply.id) },
+                        image: { prompt, aspect in
+                            try await options.images?.generate(prompt: prompt, aspect: aspect, style: .none, auth: auth)
+                        }),
+                    onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
+            } else if let ticket {
+                r = await ReplyRunner.runOwned(
+                    ticket, messages: payload, model: modelID, effort: options.effort,
+                    webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
+                    memory: .use, auth: auth,
+                    onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
+            } else {
+                r = await ReplyRunner.run(
+                    messages: payload, model: modelID, effort: options.effort,
+                    webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
+                    memory: .use, auth: auth,
+                    onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
+            }
+            if r.waiting { self.wait(reply.id, in: convID, run: run); return }
+            if let ticket { self.outbox.remove(ticket.id) }
             self.update(reply.id, in: convID) { m in
+                m.pending = nil
+                if r.cut { m.cut = true }
+                m.steps?.end(r.error == nil && !r.cancelled ? .done : .failed)
                 m.content = r.text
                 m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
                 m.thinkMs = r.thinkMs
+                if r.memoryUpdated { m.memoryUpdated = true }
                 if r.cancelled {
                     m.stopped = true
-                    if r.text.isEmpty {
+                    if r.text.isEmpty && m.steps == nil {
                         m.error = ReplyError(title: String(localized: "Generation stopped"),
                                              detail: String(localized: "You stopped this response before any text was generated."))
                     }
@@ -217,7 +355,7 @@ final class ConversationStore {
                     } else {
                         m.content += "\n\n_(" + String(localized: "Reply interrupted") + ": " + APIError.describe(e) + ")_"
                     }
-                } else if r.text.isEmpty {
+                } else if r.text.isEmpty && (m.made ?? []).isEmpty {
                     m.error = r.upstreamError
                         ? ReplyError(title: String(localized: "The backend reported an error mid-request."),
                                      detail: String(localized: "The AI provider failed while streaming. Try again — you can also regenerate this response."))
@@ -226,19 +364,37 @@ final class ConversationStore {
                 }
             }
             if r.error == nil && !r.cancelled { account.noteMessage(modelID) }
-            self.finish(convID, run: run)
+            self.finish(convID, run: run, fromServer: r.fromServer)
+            if let ticket, !r.cancelled { self.ended(ticket, text: r.text, ok: r.error == nil, leftOnServer: r.fromServer, auth: auth) }
+            self.flushQueue()
         }
     }
 
-    private func finish(_ convID: String, run: UUID) {
-        if runID == run {
-            streamingID = nil
-            streamingMessageID = nil
-            statusText = nil
-            streamTask = nil
-        }
-        if let i = index(of: convID) { touch(i) }
+    private func finish(_ convID: String, run: UUID, fromServer: Bool = false) {
+        endStream(run)
+        if let i = index(of: convID) { if fromServer { settle(i) } else { touch(i) } }
         save()
+    }
+
+    private func endStream(_ run: UUID) {
+        guard runID == run else { return }
+        streamingID = nil
+        streamingMessageID = nil
+        statusText = nil
+        streamTask = nil
+    }
+
+    /// No connection: the message stays here and goes out later.
+    private func wait(_ messageID: String, in convID: String, run: UUID) {
+        endStream(run)
+        update(messageID, in: convID) { m in
+            m.pending = "queued"
+            m.content = ""
+            m.reasoning = nil
+            m.steps = nil
+        }
+        save()
+        retryLater()
     }
 
     // MARK: - Scheduled task results
@@ -294,11 +450,24 @@ final class ConversationStore {
 
     // MARK: - Helpers
 
-    private func index(of id: String) -> Int? { conversations.firstIndex { $0.id == id } }
+    func index(of id: String) -> Int? { conversations.firstIndex { $0.id == id } }
 
     private func touch(_ i: Int) { conversations[i].updatedAt = Date().millis }
 
-    private func update(_ messageID: String, in convID: String, _ change: (inout ChatMessage) -> Void) {
+    /// A reply read from the server: the smallest step forward, so a change
+    /// made on another device since then is newer and wins.
+    func settle(_ i: Int) { conversations[i].updatedAt += 1 }
+
+    func message(_ id: String) -> ChatMessage? {
+        for c in conversations { if let m = c.messages.last(where: { $0.id == id }) { return m } }
+        return nil
+    }
+
+    func removeMessages(in i: Int, where drop: (ChatMessage) -> Bool) {
+        conversations[i].messages.removeAll(where: drop)
+    }
+
+    func update(_ messageID: String, in convID: String, _ change: (inout ChatMessage) -> Void) {
         guard let i = index(of: convID),
               let m = conversations[i].messages.firstIndex(where: { $0.id == messageID }) else { return }
         change(&conversations[i].messages[m])
@@ -316,9 +485,20 @@ final class ConversationStore {
         UserDefaults.standard.set(q.mapValues { NSNumber(value: $0) }, forKey: Self.deletesKey)
     }
 
-    private func load() {
-        if DemoMode.isOn { conversations = DemoMode.conversations; return }
-        if let data = try? Data(contentsOf: fileURL),
+    func load() {
+        if DemoMode.isOn {
+            conversations = DemoMode.conversations
+            if DemoMode.streamsReply, let last = conversation(DemoMode.chatID)?.messages.last {
+                streamingID = DemoMode.chatID
+                streamingMessageID = last.id
+                pendingCommand = last.steps?.last { $0.state == .waiting }
+            }
+            return
+        }
+        let file = try? Data(contentsOf: fileURL)
+        locked = file == nil && FileManager.default.fileExists(atPath: fileURL.path)
+        if locked { return }
+        if let data = file,
            let saved = try? JSONDecoder().decode([Conversation].self, from: data) {
             conversations = saved
             return
@@ -328,12 +508,12 @@ final class ConversationStore {
     }
 
     private func persist() {
-        if DemoMode.isOn { return }
+        if DemoMode.isOn || locked { return }
         guard let data = try? JSONEncoder().encode(conversations) else { return }
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }
 
-    private func save() {
+    func save() {
         persist()
         onChange?()
     }

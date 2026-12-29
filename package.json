@@ -8,13 +8,14 @@
   },
   "scripts": {
     "start": "node server/server.js",
-    "build": "node tools/build.js",
+    "build": "node tools/fetch-voice.js && node tools/build.js",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
   },
   "dependencies": {
+    "onnxruntime-node": "1.31.1",
     "web-push": "^3.6.7"
   }
 }

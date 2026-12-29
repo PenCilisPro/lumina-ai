@@ -91,10 +91,12 @@ test("no model is described as the smartest or most capable (PRODUCT.md)", funct
   }
 });
 
-test("Code Fast runs on GPT-OSS 120B and falls back to the 30B Lightning model", function () {
-  const m = MODELS["lumina-code-fast"];
-  if (!process.env.LUMINA_MODEL_CODE_FAST) assert.equal(m.id, "openai/gpt-oss-120b");
-  assert.equal(m.fallbackId, "nvidia/nemotron-3.5-lightning-30b-a3b");
+test("no model runs on one that NVIDIA switched off or that never answers", function () {
+  const gone = /gpt-oss|kimi-k3|glm-5\.3|bolt-e4b|minimax|step-5/;
+  for (const [key, m] of Object.entries(MODELS)) {
+    if (!process.env["LUMINA_MODEL_" + key.slice(7).toUpperCase().replace(/-/g, "_")]) assert.doesNotMatch(m.id, gone, key);
+    assert.doesNotMatch(m.fallbackId, gone, key + " backup");
+  }
 });
 
 test("every model has a backup upstream that differs from its first choice", function () {

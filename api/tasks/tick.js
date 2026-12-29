@@ -16,9 +16,10 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     shared.sendJSON(res, r.status, r.body);
   } catch (err) {
+    await shared.settle(shared.reportError(err, "api/tasks/tick"));
     shared.sendJSON(res, 500, { error: { message: String(err && err.message || err) } });
   }
 };
 
 module.exports.config = { api: { bodyParser: false } };
-module.exports.maxDuration = 60;
+module.exports.maxDuration = 180;   /* a reply carried on by server/replies.js can take that long */

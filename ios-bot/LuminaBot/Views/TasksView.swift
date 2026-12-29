@@ -1,15 +1,21 @@
 import SwiftUI
 
 /// Your list: overdue, today, upcoming, anytime and done. Items your
-/// companion added carry a small sparkle.
+/// companion added carry a small sparkle. One you've talked about has its own
+/// chat (TaskChatView) and opens it; a plain one opens its editor.
 struct TasksView: View {
     @Environment(TodoStore.self) private var todos
+    @Environment(ChatStore.self) private var chat
+    @Environment(NavState.self) private var nav
+    @State private var showShared = DemoMode.screen == "task-shared"
     @State private var editing: TodoItem? = nil
     @State private var adding = false
 
     var body: some View {
-        NavigationStack {
+        @Bindable var nav = nav
+        NavigationStack(path: $nav.taskPath) {
             List {
+                Group {
                 if todos.items.isEmpty {
                     Section {
                         VStack(spacing: 8) {
@@ -41,16 +47,27 @@ struct TasksView: View {
                         }
                     }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .background(AmbientBackground())
             .navigationTitle("Tasks")
+            .navigationDestination(for: String.self) { TaskChatView(taskID: $0).id($0) }
             .toolbar {
+                // Only once a task has a chat: plain lists stay plain.
+                if chat.threads.keys.contains(where: { $0.hasPrefix("task:") }) {
+                  ToolbarItem(placement: .topBarTrailing) {
+                    Button { showShared = true } label: { Image(systemName: "arrow.left.arrow.right") }
+                        .accessibilityLabel(Text("Shared between tasks"))
+                  }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { adding = true } label: { Image(systemName: "plus") }
                         .accessibilityLabel(Text("Add a to-do"))
                 }
             }
+            .sheet(isPresented: $showShared) { TaskTalkSheet().presentationDetents([.medium, .large]).sheetBackground() }
             .sheet(isPresented: $adding) {
                 TodoEditor(item: nil).presentationDetents([.medium, .large]).sheetBackground()
             }
@@ -59,6 +76,10 @@ struct TasksView: View {
             }
             .task {
                 // Screenshot mode: open a to-do in the editor.
+                if DemoMode.screen == "task-edit" {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    editing = todos.items.first { $0.id == DemoMode.packID }
+                }
                 guard DemoMode.screen == "todo-edit" else { return }
                 try? await Task.sleep(for: .milliseconds(500))
                 editing = todos.items.first { $0.title == "Call the dentist" }
@@ -77,7 +98,9 @@ struct TasksView: View {
     }
 
     private func row(_ item: TodoItem) -> some View {
-        HStack(spacing: 12) {
+        let new = TaskTalk.unseen(item.id, chat)
+        let talked = TaskTalk.hasChat(item.id, chat) || !new.isEmpty
+        return HStack(spacing: 12) {
             Button {
                 withAnimation(.snappy) { todos.toggle(item.id) }
             } label: {
@@ -101,8 +124,27 @@ struct TasksView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(item.isOverdue() ? Theme.danger : Theme.muted)
                 }
+                if let n = new.last, !item.done {
+                    // Another task passed something on since you last looked.
+                    Text("From “\(n.from.title)”: \(n.text)")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
+                }
             }
             Spacer()
+            if item.keepPrivate == true {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityLabel(Text("Private"))
+            }
+            if talked {
+                Image(systemName: new.isEmpty ? "bubble.left" : "bubble.left.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(new.isEmpty ? Theme.muted : Theme.accent)
+                    .accessibilityLabel(Text(new.isEmpty ? "Has a chat" : "New note from another task"))
+            }
             if item.byCompanion {
                 Image(systemName: "sparkles")
                     .font(.system(size: 12))
@@ -111,8 +153,7 @@ struct TasksView: View {
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture { editing = item }
-        .listRowBackground(Theme.elevated)
+        .onTapGesture { if talked { nav.taskPath = [item.id] } else { editing = item } }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { todos.delete(item.id) } label: { Label("Delete", systemImage: "trash") }
         }
@@ -121,6 +162,8 @@ struct TasksView: View {
                 Label(item.done ? "Undo" : "Done", systemImage: item.done ? "arrow.uturn.backward" : "checkmark")
             }
             .tint(Theme.success)
+            Button { nav.taskPath = [item.id] } label: { Label("Talk", systemImage: "bubble.left") }
+                .tint(Theme.accent)
         }
     }
 }
@@ -128,6 +171,8 @@ struct TasksView: View {
 /// Add or edit one to-do.
 struct TodoEditor: View {
     @Environment(TodoStore.self) private var todos
+    @Environment(CompanionStore.self) private var companions
+    @Environment(NavState.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let item: TodoItem?
 
@@ -136,13 +181,27 @@ struct TodoEditor: View {
     @State private var allDay = false
     @State private var due = Date().addingTimeInterval(3600)
     @State private var remind = true
+    @State private var keepPrivate = false
     @FocusState private var focused: Bool
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What needs doing?", text: $title, axis: .vertical)
+                Group {
+                TextField("What needs doing?", text: $title, prompt: .hint("What needs doing?"), axis: .vertical)
                     .focused($focused)
+                if let item, nav.taskPath != [item.id] {
+                    Section {
+                        Button {
+                            save()
+                            nav.tab = .tasks
+                            nav.taskPath = [item.id]
+                        } label: {
+                            Label("Talk to \(companions.active.name) about this", systemImage: "bubble.left")
+                        }
+                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
                 Section {
                     Toggle("Due", isOn: $hasDue.animation())
                     if hasDue {
@@ -156,6 +215,11 @@ struct TodoEditor: View {
                         Text(allDay ? "You'll get a notification at 9:00 that day." : "You'll get a notification at that time.")
                     }
                 }
+                Section {
+                    Toggle("Keep private", isOn: $keepPrivate)
+                } footer: {
+                    Text("Your other tasks can't see it, ask it anything or be told what you say in it.")
+                }
                 if let item {
                     Section {
                         Button("Delete", role: .destructive) {
@@ -164,6 +228,8 @@ struct TodoEditor: View {
                         }
                     }
                 }
+                }
+                .themedRows()
             }
             .scrollContentBackground(.hidden)
             .navigationTitle(item == nil ? "New to-do" : "Edit to-do")
@@ -182,6 +248,7 @@ struct TodoEditor: View {
                     allDay = item.allDay
                     due = item.due ?? due
                     remind = item.remind
+                    keepPrivate = item.keepPrivate == true
                 } else {
                     focused = true
                 }
@@ -197,9 +264,14 @@ struct TodoEditor: View {
             existing.due = d
             existing.allDay = hasDue && allDay
             existing.remind = hasDue && remind
+            existing.keepPrivate = keepPrivate ? true : nil
             todos.update(existing)
         } else {
-            todos.add(title: title, due: d, allDay: hasDue && allDay, remind: hasDue && remind, byCompanion: false)
+            var new = todos.add(title: title, due: d, allDay: hasDue && allDay, remind: hasDue && remind, byCompanion: false)
+            if keepPrivate {
+                new.keepPrivate = true
+                todos.update(new)
+            }
         }
         dismiss()
     }

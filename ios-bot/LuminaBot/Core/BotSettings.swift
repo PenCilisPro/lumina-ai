@@ -3,8 +3,8 @@ import Observation
 
 /// Lumina Bot's settings, saved in UserDefaults.
 /// Defaults: Midnight (pure black) with Lumina's blue-to-violet accent,
-/// Lumina Flash (fast, and the free plan's one model), low thinking effort so the
-/// companion answers like a text, morning brief 08:00, evening check-in 21:00.
+/// Lumina Flash (fast, and the free plan's one model), low thinking effort (until
+/// you move the slider) so the companion answers like a text, a daily check-in at 09:00.
 @MainActor
 @Observable
 final class BotSettings {
@@ -12,15 +12,49 @@ final class BotSettings {
     var accent: String { didSet { save("accent", accent); Theme.apply(theme: theme, accent: accent) } }
     /// A model id from LuminaModel.all.
     var model: String { didSet { save("model", model) } }
+    /// The thinking slider in the + menu.
+    var effort: Effort { didSet { save("effort", effort.rawValue) } }
     /// A BotSkill key from the + sheet, or "" for none.
     var skill: String { didSet { save("skill", skill) } }
     /// Send `connectors: true`, so the server can use the user's connectors.
     var useConnectors: Bool { didSet { save("useConnectors", useConnectors) } }
-    var morningOn: Bool { didSet { save("morningOn", morningOn) } }
+    /// The daily check-in (Core/DailyCheckIn.swift): your companion texts you first, once a day.
+    var checkInOn: Bool { didSet { save("checkInOn", checkInOn) } }
     /// Minutes after midnight.
-    var morningMinutes: Int { didSet { save("morningMinutes", morningMinutes) } }
-    var eveningOn: Bool { didSet { save("eveningOn", eveningOn) } }
-    var eveningMinutes: Int { didSet { save("eveningMinutes", eveningMinutes) } }
+    var checkInMinutes: Int { didSet { save("checkInMinutes", checkInMinutes) } }
+    /// The languages talking listens for, at most three at once (empty:
+    /// the phone's own languages plus English). Whichever you speak, even
+    /// mixed, it follows.
+    var autoLanguages: [String] { didSet { save("autoLanguages", autoLanguages) } }
+
+    // Sound
+    /// How fast companions talk on calls, 0.7 to 1.3 (1 is normal).
+    var voiceSpeed: Double { didSet { save("voiceSpeed", voiceSpeed) } }
+    /// How loud companions talk on calls, 0.2 to 1, on top of the phone's volume.
+    var voiceVolume: Double { didSet { save("voiceVolume", voiceVolume) } }
+    /// A tone when a call connects and when it ends.
+    var callSounds: Bool { didSet { save("callSounds", callSounds) } }
+    /// A soft sound when a reply arrives in a chat.
+    var replySound: Bool { didSet { save("replySound", replySound) } }
+    /// Taps you feel: holding a message, swiping to reply, your turn on a call.
+    var haptics: Bool { didSet { save("haptics", haptics) } }
+
+    /// What talking and the composer's mic listen in now, the language to
+    /// favour first.
+    var listeningLanguages: [String] {
+        SpeechLanguages.listening(saved: autoLanguages, preferred: resolvedCallLanguage, auto: true)
+    }
+
+    /// The language to listen in first: the one you were last heard in, or
+    /// else the first of the phone's own (Settings > General > Language &
+    /// Region) or of the ones picked.
+    var resolvedCallLanguage: String {
+        // Screenshot mode: the Thai call screens.
+        if DemoMode.screen == "call-thai" || DemoMode.screen == "group-call" { return "th-TH" }
+        return SpeechLanguages.likeliest(saved: autoLanguages)
+    }
+
+    var isThaiCall: Bool { resolvedCallLanguage.hasPrefix("th") }
 
     static let themes: [(id: String, name: String)] = [
         ("midnight", "Midnight"), ("lumina-dark", "Dark"), ("light", "Light")
@@ -36,16 +70,34 @@ final class BotSettings {
         theme = d.string(forKey: "set.theme") ?? "midnight"
         accent = d.string(forKey: "set.accent") ?? "blue"
         model = d.string(forKey: "set.model") ?? "lumina-flash"
+        effort = DemoMode.screen == "attach-thinking" ? .high : DemoMode.screen == "attach-thinking-max" ? .xhigh
+            : (d.string(forKey: "set.effort").flatMap(Effort.init) ?? .low)
         skill = DemoMode.isOn ? "study" : (d.string(forKey: "set.skill") ?? "")
         useConnectors = DemoMode.isOn ? true : (d.object(forKey: "set.useConnectors") as? Bool ?? false)
-        morningOn = d.object(forKey: "set.morningOn") as? Bool ?? true
-        morningMinutes = d.object(forKey: "set.morningMinutes") as? Int ?? 8 * 60
-        eveningOn = d.object(forKey: "set.eveningOn") as? Bool ?? true
-        eveningMinutes = d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60
+        // Before the daily check-in there were two fixed nudges, a morning brief and an
+        // evening check-in. The daily check-in replaces both: it's on if
+        // either was, at the morning time if that was on.
+        let oldMorning = d.object(forKey: "set.morningOn") as? Bool
+        let oldEvening = d.object(forKey: "set.eveningOn") as? Bool
+        checkInOn = d.object(forKey: "set.checkInOn") as? Bool
+            ?? ((oldMorning ?? true) || (oldEvening ?? true))
+        checkInMinutes = d.object(forKey: "set.checkInMinutes") as? Int
+            ?? ((oldMorning ?? true) ? (d.object(forKey: "set.morningMinutes") as? Int ?? 9 * 60)
+                : (oldEvening == true ? (d.object(forKey: "set.eveningMinutes") as? Int ?? 21 * 60) : 9 * 60))
+        voiceSpeed = d.object(forKey: "set.voiceSpeed") as? Double ?? 1.0
+        voiceVolume = d.object(forKey: "set.voiceVolume") as? Double ?? 1.0
+        callSounds = d.object(forKey: "set.callSounds") as? Bool ?? true
+        replySound = d.object(forKey: "set.replySound") as? Bool ?? false
+        haptics = d.object(forKey: "set.haptics") as? Bool ?? true
+        autoLanguages = d.stringArray(forKey: "set.autoLanguages") ?? []
         Theme.apply(theme: theme, accent: accent)
     }
 
     var modelInfo: LuminaModel { LuminaModel.all.first { $0.id == model } ?? LuminaModel.named("Lumina Comet 1.0") }
+
+    /// How hard to think about a reply: the slider's level in chats. On a call
+    /// always low, because you're waiting to hear the answer.
+    func effort(onCall: Bool) -> Effort { onCall ? .low : effort }
 
     private func save(_ key: String, _ value: Any) {
         guard !DemoMode.isOn else { return }
@@ -61,17 +113,9 @@ final class BotSettings {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// When the next check-in fires, for the Home card. nil when both are off.
-    func nextCheckIn(after now: Date = Date()) -> (kind: String, date: Date)? {
-        let cal = Calendar.current
-        var best: (String, Date)? = nil
-        for (kind, on, minutes) in [("morning", morningOn, morningMinutes), ("evening", eveningOn, eveningMinutes)] where on {
-            var parts = DateComponents()
-            parts.hour = minutes / 60
-            parts.minute = minutes % 60
-            guard let next = cal.nextDate(after: now, matching: parts, matchingPolicy: .nextTime) else { continue }
-            if best == nil || next < best!.1 { best = (kind, next) }
-        }
-        return best.map { (kind: $0.0, date: $0.1) }
+    /// When the next check-in comes, for the Home card. nil when it's off.
+    func nextCheckIn(after now: Date = Date()) -> Date? {
+        guard checkInOn else { return nil }
+        return DailyCheckIn.nextSlot(minutes: checkInMinutes, after: now)
     }
 }

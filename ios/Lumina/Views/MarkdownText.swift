@@ -124,6 +124,9 @@ struct CodeBlockView: View {
     let language: String
     let code: String
     @State private var copied = 0
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
+    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -135,21 +138,29 @@ struct CodeBlockView: View {
                 Spacer()
                 Button {
                     UIPasteboard.general.string = code
-                    withAnimation(.snappy) { copied += 1 }
+                    withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
                 } label: {
-                    Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 17)
-                        .id(copied > 0)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        .frame(width: 32, height: 32)
-                        .contentShape(Rectangle())
+                    ZStack {
+                        Icon(copied > 0 ? "checkmark" : "doc.on.doc", size: 17)
+                            .id(copied > 0)
+                            .transition(.iconSwap(reduceMotion: reduceMotion))
+                    }
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(copied > 0 ? Theme.accent : Theme.textSecondary)
                 .accessibilityLabel(copied > 0 ? "Copied" : "Copy code")
+                .task {
+                    // Screen recordings (ios/scripts/animations.sh): copy once.
+                    guard DemoMode.screen == "anim-copy" else { return }
+                    try? await Task.sleep(for: .seconds(7.5))
+                    withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
+                }
                 .task(id: copied) {
                     guard copied > 0 else { return }
-                    try? await Task.sleep(for: .seconds(1.6))
-                    withAnimation(.snappy) { copied = 0 }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied = 0 }
                 }
             }
             .padding(.horizontal, 15)
@@ -159,7 +170,7 @@ struct CodeBlockView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(code)
-                    .font(.system(size: 14, design: .monospaced))
+                    .font(.system(size: 14 * AppSettings.shared.textScale, design: .monospaced))
                     .lineSpacing(4)
                     .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
@@ -171,7 +182,7 @@ struct CodeBlockView: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.edge, lineWidth: 1))
-        .sensoryFeedback(.success, trigger: copied)
+        .haptic(.success, trigger: copied)
     }
 }
 
@@ -187,7 +198,7 @@ struct TableBlock: View {
                     GridRow {
                         ForEach(0..<columns, id: \.self) { c in
                             Text(MarkdownText.attributed(c < row.count ? row[c] : ""))
-                                .font(.system(size: 14, weight: r == 0 ? .semibold : .regular))
+                                .font(.system(size: 14 * AppSettings.shared.textScale, weight: r == 0 ? .semibold : .regular))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
                                 .frame(minWidth: 70, alignment: .leading)

@@ -1,0 +1,10 @@
+{
+  "name": "lumina-runner",
+  "private": true,
+  "version": "1.1.0",
+  "description": "Lumina runner: Lumina Code's and Lumina Bot's computer on your VM",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@novnc/novnc": "1.7.0"
+  }
+}

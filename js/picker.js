@@ -12,6 +12,7 @@
      context()         optional: -> LM.context.estimate() result for the open chat
      getModel()    -> value,      onModel(value),
      getEffort()   -> level key,  onEffort(key)
+     defaultEffort     optional: the level the reset button goes back to
    }) -> { refresh(), disable(bool), setOpen(bool), isOpen }            */
 (function () {
   "use strict";
@@ -36,7 +37,7 @@
     const cfg = LM.config;
     const order = cfg.thinkingOrder;
     const levels = cfg.thinkingLevels;
-    const defLevel = cfg.defaults.thinking;
+    const defLevel = opts.defaultEffort || cfg.defaults.thinking;
     const id = "mp" + (++uid);
 
     let open = false;
@@ -57,8 +58,7 @@
           '<section class="mp-view mp-main">' +
             '<div class="mp-top">' +
               '<span class="mp-level" aria-hidden="true"></span>' +
-              '<button type="button" class="mp-reset" title="Reset effort" aria-label="Reset effort to ' +
-                esc(levels[defLevel].label) + '">' + I.reset + "</button>" +
+              '<button type="button" class="mp-reset" title="Reset effort" aria-label="Reset effort">' + I.reset + "</button>" +
             "</div>" +
             '<button type="button" class="mp-model-link" aria-label="Change model">' +
               '<span class="mp-model-name"></span>' + I.right +

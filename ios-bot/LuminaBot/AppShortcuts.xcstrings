@@ -1,0 +1,46 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Call Lumi in ${applicationName}" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โทรหาลูมิใน ${applicationName}"
+          }
+        }
+      }
+    },
+    "Hey Lumi in ${applicationName}" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หวัดดีลูมิใน ${applicationName}"
+          }
+        }
+      }
+    },
+    "Start a call in ${applicationName}" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มโทรใน ${applicationName}"
+          }
+        }
+      }
+    },
+    "Talk to Lumi in ${applicationName}" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุยกับลูมิใน ${applicationName}"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -376,3 +376,971 @@
 376|এখনো কোনো Lumina Code সেশন নেই।
 377|নতুন সেশন (/clear)
 378|নতুন সেশন শুরু করুন
+379|Morning, {name}. What's the one thing for today?
+380|Morning, {name}. The moon's off duty, but I'm not. What's first?
+381|Afternoon, {name}. Anything I can take off your plate?
+382|Hey {name}. How's the day treating you?
+383|Hey {name}, the sky's getting dark. Want to wrap up today?
+384|Evening, {name}. My favourite part of the day. How did it go?
+385|Late one, {name}. What's keeping you up?
+386|Still up, {name}? Me too. I'll keep the light on.
+387|Morning, {name}. What's first?
+388|Hey {name}, how's the day going?
+389|Evening, {name}. Want to wrap up today?
+390|Still up, {name}? I'm here.
+391|Alarm
+392|Timer
+393|Tomorrow
+394|all day
+395|{n} hour
+396|{n} hours
+397|{n} minute
+398|{n} minutes
+399|{n} second
+400|{n} seconds
+401|{n} sec
+402|{n} min
+403|there
+404|Companion
+405|Added: {title}
+406|Done: {title}
+407|Saved to memory
+408|Stopped
+409|You stopped {name} mid-reply.
+410|No reply
+411|{name} went quiet. Try sending that again.
+412|From our call, when you said “{quote}”. Click Add to keep it:
+413|From our call, when you said “{quote}”:
+414|In the chat after the call: {what}
+415|Still reading your files. One moment.
+416|{name} is typing…
+417|typing…
+418|a little moon
+419|always up for a chat
+420|{name} is here. Say hi to everyone.
+421|Daily check-in
+422|Mark done
+423|Mark not done
+424|Nothing due today. Tell me what's on your mind and I'll keep track of it.
+425|Plan my day
+426|Message {name}
+427|Message
+428|Messages
+429|Stop
+430|Send (answered next)
+431|Say hi
+432|Call
+433|You
+434|Tasks
+435|Group chats
+436|No companions match “{q}”.
+437|{name} reacted {emoji}
+438|You reacted {emoji}
+439|React with {emoji}
+440|Calendar event
+441|Opened in your calendar app
+442|Saved as a calendar file
+443|Timer started
+444|Alarm set
+445|Not added
+446|Add
+447|Not now
+448|React
+449|Reply
+450|More
+451|Looking it up
+452|Waiting for the round to end
+453|{name} answers this next
+454|Reported
+455|Try again
+456|{n} lines · Click to read the transcript
+457|{n} lines
+458|More emoji
+459|Copied
+460|Couldn't copy
+461|Report
+462|Reported. Thank you.
+463|Replying to {name}
+464|yourself
+465|Cancel reply
+466|That time has already passed.
+467|Couldn't open your calendar app.
+468|Stop dictating
+469|Dictate
+470|Tag {name}
+471|Delete {name}?
+472|This deletes the whole conversation too.
+473|Clear this chat?
+474|This deletes your conversation with {name} on this computer.
+475|Clear
+476|Morning brief
+477|Morning check-in
+478|Evening check-in
+479|Call history
+480|Clear this chat
+481|{n} reminders are due
+482|Reminder: {title}
+483|Timer done
+484|Lumina wasn't running at that time.
+485|Model
+486|Used when you ask about your apps
+487|Off
+488|What's on my list?
+489|Remind me to
+490|Remind me to…
+491|How was today?
+492|New companion
+493|New group chat
+494|Added by your companion
+495|Add a to-do
+496|Your list is empty
+497|Add something here, or tell your companion "remind me to…" and it lands here.
+498|Edit to-do
+499|New to-do
+500|What needs doing?
+501|When
+502|You'll get a notification at 9:00 that day, if Lumina is open.
+503|You'll get a notification at that time, if Lumina is open.
+504|{model} needs a paid plan.
+505|Back
+506|Last one: {day}
+507|{day}: nothing worth saying, so no message
+508|{day}: skipped, you had just talked
+509|{day}: skipped, Lumina wasn't open at that time
+510|Paused after three you didn't open. Say anything in the chat to start again.
+511|Time
+512|Once a day at most, {name} texts you first, using what Lumina remembers about you and your list. If there's nothing worth saying, it skips the day. It also skips a day you've just talked, and stops after three you didn't open.
+513|Lumina has to be running at that time. Closing the window keeps it in the tray; quitting doesn't.
+514|This page has to be open at that time. The desktop app keeps running in the background, so it works better there.
+515|Turn on notifications
+516|Notifications are blocked. Allow them for Lumina in your browser or system settings.
+517|Automatic
+518|None installed
+519|Hear {name}
+520|Voice and sound
+521|Calls
+522|Call language
+523|Automatic (Thai and English)
+524|Automatic (Thai + English)
+525|English only
+526|Automatic listens for Thai and English and answers in the one you just spoke.
+527|Speaking speed
+528|Voice volume
+529|Voices
+530|These are the voices installed on this computer. On Windows, add more in Settings > Time & language > Speech; the ones named Natural sound best.
+531|Sound
+532|Call sounds
+533|Sound when a reply arrives
+534|Ringtone
+535|Alarms and timers
+536|They ring while Lumina is running, so don't count on one to wake you if this computer sleeps.
+537|No alarms or timers
+538|Ask your companion: "set a timer for 10 minutes".
+539|Privacy
+540|Terms
+541|Your companions are AI, and they can be wrong. Chats, companions and your list stay on this computer; messages go to Lumina's server to get a reply. Memory is kept in your Lumina account.
+542|Clear all chats
+543|Clear all chats?
+544|This deletes every conversation with your companions and groups on this computer. Your companions and to-do list stay.
+545|Flash is quick and on the free plan; bigger models need Pro and use your daily limit faster.
+546|Memory
+547|Use a photo
+548|Change photo
+549|Remove photo
+550|Vibe
+551|Face
+552|Colour
+553|Colour {n}
+554|Couldn't read that picture. Try a JPG or PNG.
+555|The crew
+556|Who's in it ({n} of {max})
+557|Each message you send gets one reply from every companion in the group, in turn, then they wait for you. That's 2 to 4 replies per message, and each one counts toward your daily limit.
+558|Nothing was said on this call.
+559|Nothing was said
+560|No calls yet. Click the phone button at the top of the chat to start one.
+561|Report reply
+562|What's wrong with it?
+563|Harmful or unsafe
+564|Wrong or made up
+565|Rude or inappropriate
+566|Something else
+567|Add details (optional)
+568|The reply, your note and the few messages before it go to the Lumina team to review. It's not sent to {name}, and the chat stays on this computer.
+569|Reports aren't switched on yet. Please try again later.
+570|Couldn't send the report. Please try again.
+571|Hi, I'm Lumi
+572|A little moon who lives in your computer.
+573|I notice the small stuff you tell me and bring it back up later.
+574|Finish something and it's one more star. I keep count.
+575|I'm a night owl, so I'm around when the day gets quiet.
+576|Hi, Lumi
+577|Prefer someone else? Pick another companion or make your own any time.
+578|Due
+579|All day
+580|Remind me
+581|Overdue
+582|Upcoming
+583|Anytime
+584|Search emoji
+585|No emoji found
+586|Recently used
+587|Couldn't load the emoji. Check your connection and try again.
+588|Storage is full, so new messages may not be saved. Clear a chat you don't need.
+589|Glowing quietly
+590|All ears…
+591|Hmm, thinking…
+592|Talking…
+593|One more star!
+594|Up late with you
+595|Here with you
+596|Listening…
+597|Done!
+598|Moonbeam
+599|Pebble
+600|Firefly
+601|Phone line
+602|Smileys
+603|Hearts
+604|People
+605|Animals
+606|Food
+607|Activities
+608|Travel
+609|Objects
+610|Symbols
+611|Classic
+612|Dots
+613|Big eyes
+614|Cat
+615|Joyful
+616|Calm
+617|Wink
+618|Sparkle
+619|In love
+620|Boxy
+621|Wide
+622|Fang
+623|One eye
+624|Lashes
+625|Surprised
+626|Cheeky
+627|Freckles
+628|Serious
+629|Shades
+630|Shy
+631|Moon
+632|The on-device speech model couldn't run. Check your connection and try again.
+633|Couldn't load the speech model. Check your connection and try again.
+634|Lumina can't use the microphone. Check that it's allowed.
+635|Getting the speech model ready. The first time downloads about 80 MB.
+636|Mute
+637|Unmute
+638|End
+639|Companions
+640|New companion or group chat
+641|Search companions
+642|Back to companions
+643|Done
+644|Connectors
+645|That to-do was deleted.
+646|সংযোগ নেই। আপনি আবার অনলাইনে এলে এটি নিজে থেকেই পাঠানো হবে।
+647|পাঠানোর অপেক্ষায়। Lumina নিজে থেকেই চেষ্টা চালিয়ে যাবে।
+648|আপনার অন্য ডিভাইস থেকে পাঠানোর অপেক্ষায়।
+649|পাঠাবেন না
+650|উত্তরটি আনা হচ্ছে…
+651|সংযোগ নেই। Lumina এখনও লিখছে, ফিরে এলে উত্তরটি এখানে পাবেন।
+652|Lumina এখনও লিখছে। আপনি অ্যাপ বন্ধ করতে পারেন।
+653|এই উত্তরটি মাঝপথে কেটে গেছে।
+654|এই উত্তরটি থেমে গেছে
+655|শেষ হওয়ার আগেই Lumina বন্ধ হয়ে গেছে। আবার চেষ্টা করুন।
+656|Lumina এই উত্তরটি শেষ করতে পারেনি
+657|আপনি অফলাইনে আছেন। চ্যাট পড়তে পারবেন, আর অনলাইনে ফিরলে বার্তা পাঠানো হবে।
+658|Lumina বন্ধ থাকলেও উত্তর তৈরি হলে বিজ্ঞপ্তি পেতে চান?
+659|চালু করুন
+660|বিজ্ঞপ্তি চালু আছে।
+661|উত্তর তৈরি হলে আমাকে জানান
+662|Lumina বন্ধ থাকলেও উত্তর সম্পূর্ণ হয়। তৈরি হলে বিজ্ঞপ্তি পান।
+663|iPhone-এ পেতে, Lumina-কে হোম স্ক্রিনে যোগ করুন (শেয়ার, তারপর হোম স্ক্রিনে যোগ করুন) এবং সেখান থেকে খুলুন।
+664|Lumina-র বিজ্ঞপ্তি ব্লক করা আছে। আগে ব্রাউজার বা সিস্টেম সেটিংসে অনুমতি দিন।
+665|Lumina উত্তর দিচ্ছে
+666|নতুন উত্তর
+667|Marketplace
+668|Search the marketplace
+669|Shortcuts
+670|Scroll left
+671|Show
+672|Scroll right
+673|Pause the moving rows
+674|Shuffle the rows
+675|Discover
+676|Installed
+677|Skills
+678|A skill is a saved set of instructions Lumina follows while it's on. Turn one on from the “+” menu in the message box, or type
+679|and its name.
+680|Remember things across chats
+681|Add something to remember, e.g. I'm a student in Bangkok
+682|New memory
+683|Take work from my phone
+684|Keep running in the tray
+685|Start at login
+686|Computer name
+687|Apps & devices
+688|Background & remote
+689|Data & info
+690|Data controls
+691|What's new
+692|গোপনীয়তা নীতি
+693|সেবার শর্তাবলি
+694|Delete account
+695|Permanently deletes your account, your saved chats and usage history. This can't be undone.
+696|Lumina can remember things about you across chats, like your name, your work and how you like answers, so you don't have to repeat them.
+697|Lumina saves useful facts from your chats and uses them in new ones. It never saves passwords, keys, card numbers or health details. Turning this off stops both, on every device; what's saved stays until you delete it.
+698|Saved memories
+699|Nothing saved yet. Tell Lumina about yourself in a chat, or add something here.
+700|Delete all memories
+701|Removes everything Lumina remembers about you. Your chats stay.
+702|Keep Lumina Code running on your computer and send it work from your phone or the web. It only opens folders you allow here.
+703|Checking…
+704|Lumina on your phone, the web and Lumina Bot can send Lumina Code tasks to this computer.
+705|Keep running when I close the window
+706|Lumina stays in the tray (menu bar on a Mac). Quit it from there.
+707|Start Lumina when I sign in to this computer
+708|Opens in the tray, without a window. Off by default.
+709|How this computer appears in “Runs on” on your phone.
+710|Allowed folders
+711|Work sent from your phone can only read, edit and run commands inside these folders. Edits and commands still ask you first, on your phone or here.
+712|Add a folder
+713|Anyone signed in to your Lumina account can send work to this computer, so keep your password safe and turn this off on a shared account.
+714|Your computers
+715|Loading…
+716|To add one, install the Lumina desktop app and turn on “Take work from my phone” here, or run
+717|in a terminal.
+718|Your saved conversations.
+719|Shared links
+720|Chats you've shared. Anyone with a link can read that chat as it was when you shared it. Delete a link to turn it off.
+721|Checking for updates…
+722|Check for updates
+723|Updates download in the background. While Lumina is only in the tray, it restarts into a new version by itself once nothing is running.
+724|All releases
+725|What's new: changelog
+726|your backend
+727|Writing
+728|Studying
+729|Code
+730|Design & media
+731|Files & notes
+732|Tasks & projects
+733|Messages & meetings
+734|Thinking & planning
+735|Search & research
+736|Data & forms
+737|Business
+738|Look & feel
+739|Safety
+740|Plugins
+741|{n} skill
+742|{n} skills
+743|{n} command
+744|{n} commands
+745|Side panel
+746|{n} safety rule
+747|{n} safety rules
+748|Adding…
+749|Connected
+750|Added
+751|Set up
+752|Connect
+753|View
+754|Plugin
+755|Desktop app
+756|Skill by Lumina
+757|Skill by Anthropic
+758|Not checked
+759|Review
+760|Public list
+761|The public list couldn't be loaded.
+762|Not checked by Lumina
+763|These servers are run by other people and come from the official MCP registry. Lumina hasn't tried them, so look at who runs one before you connect.
+764|Searching the public list…
+765|Show more
+766|In Lumina's list
+767|Nothing found
+768|Try another word, or add your own from a link or a file.
+769|Add your own
+770|{n} result
+771|{n} results
+772|Start here
+773|Apps you connect work in every Lumina chat on this account. You can disconnect one at any time.
+774|All
+775|Search {n} items
+776|Play the moving rows
+777|Works right away, with no sign-in.
+778|Needs an app of your own on their site first. Lumina opens the page and walks you through it.
+779|You sign in on the service's own page. Lumina never sees your password.
+780|Lumina only reads until you turn on “Allow actions”.
+781|Lumina can only read here, never change anything.
+782|Included with Pro and above.
+783|Connector
+784|Manage
+785|Turn it on from the “+” menu in the message box, or type / and its name.
+786|Its instructions go to the model with each message while it's on. Nothing runs on your computer.
+787|Read the instructions
+788|Read the instructions on GitHub
+789|Safety rules
+790|Block
+791|Ask first
+792|By {name}
+793|This plugin:
+794|This plugin will:
+795|Plugins work in the Lumina desktop app.
+796|Get the desktop app
+797|আপডেট
+798|{name} added. Type /{cmd}: to use its commands.
+799|{name} added. Its panel is beside your chat.
+800|{name} added.
+801|Couldn't install that.
+802|Connector from the public list
+803|Run by
+804|Address
+805|Lumina hasn't checked this server. The registry only confirmed that its publisher owns {site}.
+806|What Lumina asks it can include words from your chat, and its answers can be wrong or try to mislead Lumina.
+807|If a sign-in page opens, check its address before you type anything. Only connect an account you'd trust them with.
+808|Lumina only uses the tools it calls read-only until you turn on “Allow actions”. You can disconnect it at any time.
+809|Connect anyway
+810|{name} added. Type /{cmd} to use it.
+811|Sign in to connect apps
+812|Connected apps belong to your Lumina account.
+813|Connectors aren't available
+814|Connectors aren't turned on for this server yet.
+815|Nothing connected yet
+816|Connect Google Workspace, Notion, GitHub and more, and Lumina can use them in chat.
+817|Find connectors
+818|Any MCP server
+819|Paste the address of a remote MCP server.
+820|Lumina uses a connected app only when a question needs it, and tells you which one it used. GitHub and Google are read-only. Other apps only offer the tools they mark read-only until you turn on “Allow actions”; then Lumina can make changes there without asking each time.
+821|Plugins work in the Lumina desktop app
+822|They add commands, side panels, themes and safety rules.
+823|No plugins yet
+824|A plugin adds commands, side panels, themes or safety rules in one go.
+825|Find plugins
+826|From a file
+827|A Lumina plugin .json, or a Claude Code plugin .zip.
+828|Choose file…
+829|From a link
+830|Reading…
+831|Fetch
+832|You see what a plugin can do before it's added. Its code never touches your files or your account; shell hooks, local servers and scripts in it are never run.
+833|{name} connected
+834|Connect {name}
+835|Details
+836|Couldn't read that plugin.
+837|Skill removed.
+838|Remove {name}?
+839|Its skills, commands, theme, panel and notes go with it. Connectors you signed in to stay connected.
+840|Paste a link first.
+841|Let Lumina use tools that change things
+842|Sign in first
+843|Connected apps belong to your Lumina account, so sign in to add one.
+844|Your browser blocked the new tab. Use “Reopen” below.
+845|Redirect URL copied. Paste it where the app asks for one.
+846|Something went wrong.
+847|Update ready
+848|New version
+849|Errors, issues and releases
+850|Projects, deployments and logs
+851|Projects, tables and logs (read-only)
+852|Postgres projects and branches
+853|Models, datasets and Spaces
+854|Firestore databases, collections and documents
+855|Up-to-date library docs. No sign-in
+856|Ask about any public GitHub repo. No sign-in
+857|Projects, issues and merge requests (GitLab.com)
+858|Workers, DNS, logs and the rest of your account
+859|Databases, backups and migrations
+860|Bug reports with console logs and network requests
+861|Search Cloudflare's developer docs. No sign-in
+862|Microsoft and Azure docs and code samples. No sign-in
+863|AWS docs, guides and regional availability. No sign-in
+864|API collections, specs and workspaces
+865|Droplets, apps, databases and domains
+866|Projects, services and deployments
+867|Apps, machines and Postgres
+868|Databases, branches and queries
+869|Build runs, logs and test results
+870|Pipelines, builds and logs
+871|Dashboards, metrics and logs
+872|Traces, metrics and service health
+873|Search logs and events
+874|Incidents and on-call schedules
+875|Feature flags and rollouts
+876|Sign-in apps, users and domains
+877|Organizations, users and single sign-on
+878|Open pages, take screenshots and make PDFs
+879|Search clusters and collections
+880|Search OpenAI's developer docs. No sign-in
+881|Nuxt docs, modules and guides. No sign-in
+882|Search the Astro docs. No sign-in
+883|Svelte docs and code checks. No sign-in
+884|Search the Langfuse docs. No sign-in
+885|Pages, databases and notes
+886|Bases, tables and records
+887|Files and folders
+888|Files, folders and search
+889|Meeting notes and transcripts
+890|Notes, attachments and tasks
+891|Search and organize your bookmarks
+892|Boards and posts for class or teams
+893|Issues, projects and cycles
+894|Issues, pages and spaces
+895|Boards, items and updates
+896|Tasks, docs and goals
+897|Tasks, projects and portfolios
+898|Tasks, projects and due dates
+899|Projects, to-dos and messages
+900|Tasks, lists, reminders and calendar
+901|Tasks, calendars and time slots
+902|Event types, bookings and availability
+903|Automations between the apps you use
+904|Automation scenarios you can run
+905|Channels, messages and search
+906|Conversations and contacts
+907|Meeting transcripts and summaries
+908|Plan and schedule social posts
+909|Emails, contacts and broadcasts
+910|Customer support threads
+911|Designs and brand assets
+912|Sites, pages and CMS
+913|Content and datasets
+914|Boards, sticky notes and diagrams
+915|Voices, speech, music and sound effects
+916|Make and edit videos
+917|Images, videos and files
+918|Flowcharts, mind maps and wireframes
+919|Lucidchart diagrams and Lucidspark boards
+920|Build and manage Wix sites
+921|Product analytics and flags
+922|Charts, events and cohorts
+923|Events, funnels and reports
+924|Forms and their answers
+925|Forms and submissions
+926|Backlinks, keywords and search traffic
+927|Customers, payments and invoices
+928|Contacts, companies and deals
+929|CRM records and lists
+930|Email campaigns, flows and reports
+931|Leads, calls and sales pipeline
+932|Proposals, quotes and contracts
+933|Shipping rates, labels and tracking
+934|Short links, QR codes and clicks
+935|Domains, DNS and hosting
+936|Web search built for AI. No sign-in
+937|Crypto prices, markets and coin data. No sign-in
+938|Search flights and fares. No sign-in
+939|Web search and page reading
+940|Collect data from websites
+941|Fetch pages and pull out their data
+942|Translate and rephrase text
+943|Maths, science and curated facts. No sign-in
+944|Research papers, citations and authors
+945|What research papers say about a claim
+946|Compare hotels and prices. No sign-in
+947|Gmail, Drive and Calendar
+948|Repositories, issues and pull requests
+949|Writing Assistant
+950|Drafting, editing and improving text
+951|Doc co-authoring
+952|A structured way to write specs, proposals and decision docs together
+953|Code Reviewer
+954|Frontend design
+955|Distinctive, production-grade interfaces instead of generic ones
+956|Canvas design
+957|Posters and visual art with a design philosophy behind them
+958|Study Coach
+959|Math Tutor
+960|Research Analyst
+961|Brainstorm
+962|Witty mode
+963|Summarizer
+964|Short summaries of long text: the point, then the key details
+965|Translator
+966|Natural translations that keep tone, with notes on tricky phrases
+967|Email Writer
+968|Clear, polite emails and replies that get to the point
+969|Debugger
+970|Finds the root cause of a bug before suggesting a fix
+971|Test Writer
+972|Unit tests that cover edge cases, in your project's framework
+973|SQL Helper
+974|Writes, explains and speeds up SQL queries
+975|Language Partner
+976|Practise a language in conversation, with gentle corrections
+977|Explain Simply
+978|Plain-language explanations with everyday examples
+979|Critical Sparring Partner
+980|Finds the weak spots in your idea, plan or argument
+981|Decision Helper
+982|Lays out options, trade-offs and a clear recommendation
+983|Discernment nudge
+984|Adds a few questions after an answer so you can check it before acting
+985|UX Writer
+986|Button labels, error messages and empty states that read clearly
+987|Flashcard Maker
+988|Turns your notes into question and answer cards
+989|Quiz Me
+990|Asks one question at a time and explains what you missed
+991|Note Taker
+992|Short, calm study notes with the key words picked out
+993|Exam Planner
+994|A day by day revision plan up to your exam
+995|Science Explainer
+996|Physics, chemistry and biology with everyday examples
+997|Essay Feedback
+998|Honest comments on your essay, without rewriting it for you
+999|Proofreader
+1000|Fixes spelling and grammar and leaves your voice alone
+1001|Short Video Script
+1002|Scripts for short videos, with a hook in the first seconds
+1003|Speech Writer
+1004|Talks and presentations that sound like you out loud
+1005|Caption Writer
+1006|Captions and hashtags for posts, in a few tones
+1007|Meeting Notes
+1008|Turns a transcript into decisions, tasks and open questions
+1009|Regex Helper
+1010|Builds, explains and tests regular expressions
+1011|Commit and PR Writer
+1012|Clear commit messages and pull request descriptions
+1013|API Designer
+1014|Plans clean endpoints, errors and data shapes
+1015|Accessibility Checker
+1016|Finds what keeps people from using your page
+1017|Command Line Helper
+1018|The right terminal command, explained before you run it
+1019|Colour Palette
+1020|Colour sets that work together and stay readable
+1021|Slide Designer
+1022|Plans a deck: one message per slide and what to show
+1023|Fact Checker
+1024|Splits a text into claims and says how sure each one is
+1025|Week Planner
+1026|Fits what you need to do into the time you really have
+1027|Interview Coach
+1028|Practice questions with straight feedback on your answers
+1029|Prompt Improver
+1030|Rewrites your request so an AI gets it right first time
+1031|Study desk
+1032|Notes, flashcards and quizzes from whatever you're studying, with Padlet and Notion.
+1033|Focus timer
+1034|A 25-minute timer beside the chat, with a 5-minute break after each round.
+1035|Word goal
+1036|Set a word target for your draft and watch the bar fill as you write.
+1037|Creator kit
+1038|Hooks, scripts and captions for short videos, with Canva, ElevenLabs and Buffer.
+1039|Writer's desk
+1040|Commands that tighten, retitle and check a draft without taking over your voice.
+1041|Meeting kit
+1042|Summaries, tasks and follow-up messages from your meetings, with Fireflies and Granola.
+1043|Data desk
+1044|Ask questions of your database and explain what comes back, with Supabase, Neon and PostHog.
+1045|Launch kit
+1046|Release notes, launch posts and a last check before you ship, with GitHub, Vercel and Sentry.
+1047|Secret guard
+1048|Lumina Code asks before it opens or changes files that usually hold passwords and keys.
+1049|Lumina Code asks before every command and file change, even in auto mode.
+1050|Forest
+1051|A deep green theme with a soft lime accent.
+1052|Ocean
+1053|A dark blue theme with a bright cyan accent.
+1054|Paper
+1055|A warm light theme, easy on the eyes for long reading.
+1056|Scratchpad
+1057|A notes panel beside the chat. Jot things down and drop them into your message.
+1058|Chat stats
+1059|A panel that counts the open chat's messages and words, and offers a recap prompt.
+1060|Rose
+1061|A warm pink and amber theme.
+1062|Safe shell
+1063|Lumina Code stops before dangerous commands, even in auto mode.
+1064|GitHub flow
+1065|Review code, write pull request descriptions and commit messages, with GitHub and Linear connectors.
+1066|Allow actions
+1067|Disconnect
+1068|Custom connector
+1069|ডাউনলোড
+1070|Restart to update
+1071|Reopen
+1072|Paste the server's URL. If it needs you to sign in, its sign-in page opens next. Lumina supports remote MCP servers that use Streamable HTTP.
+1073|Name (optional)
+1074|Server URL
+1075|Use a token instead of signing in
+1076|Steps, redirect URL and other ways
+1077|You have the latest version.
+1078|No skills yet
+1079|Install one below. Skills you add stay in this browser.
+1080|Built in
+1081|From a plugin
+1082|Install a skill
+1083|Install skill
+1084|Review before installing
+1085|These instructions are sent to the model with every message while the skill is on, and they change how Lumina answers. Only install skills from people you trust. Lumina uses the instructions only: scripts and other files in a skill package are not run.
+1086|What it does (shown in the menu)
+1087|Instructions. You can paste a whole SKILL.md here.
+1088|A SKILL.md, or a .zip or .skill package with a SKILL.md inside.
+1089|A GitHub link to a skill (its folder, repository or SKILL.md), or a direct link to a SKILL.md.
+1090|Write or paste one
+1091|Type instructions yourself, or paste a SKILL.md.
+1092|New skill
+1093|Link to a skill
+1094|Link to a plugin
+1095|Adds a side panel, “{name}”, that runs its own code in a sealed box. It can't reach the internet, your files or your account.
+1096|Adds {n}: {list}.
+1097|Adds commands: {list}. Each one only fills in a prompt you send.
+1098|Suggests connectors: {list}. Nothing connects until you sign in to each one yourself.
+1099|Changes Lumina's colours while it's on.
+1100|The panel can read the chat that's open. Only install it if you trust who made it.
+1101|The panel can type into the message box, but only you can press send.
+1102|read-only
+1103|actions allowed
+1104|actions off
+1105|Ultra-compressed replies: fewer tokens, same technical accuracy
+1106|Design, critique, audit and polish frontends with a design director's craft
+1107|{version}-এ আপডেট করতে Lumina রিস্টার্ট করুন
+1108|Lumina {version} ডাউনলোড করুন
+1109|আপডেট হচ্ছে…
+1110|এখন রিস্টার্ট করবেন?
+1111|Lumina এখনও কাজ করছে: একটি কমান্ড চলছে বা একটি উত্তর আসছে। রিস্টার্ট করলে তা থেমে যাবে।
+1112|তবুও রিস্টার্ট করুন
+1113|আপডেট এখনও প্রস্তুত নয়।
+1114|ফ্ল্যাশকার্ড
+1115|কুইজ
+1116|উত্তর দেখুন
+1117|আবার
+1118|মনে আছে
+1119|সব দেখুন
+1120|একটি একটি করে
+1121|{m}টির মধ্যে {n}টি মনে ছিল।
+1122|বাদ পড়া {n}টি অনুশীলন করুন
+1123|{m}টির মধ্যে {n}টি সঠিক।
+1124|ভুল হওয়া {n}টি আবার করুন
+1125|শুরু থেকে
+1126|পরের প্রশ্ন
+1127|আপনার স্কোর দেখুন
+1128|সঠিক
+1129|পুরোপুরি ঠিক নয়
+1130|সঠিক উত্তর
+1131|আপনার উত্তর
+1132|ফ্ল্যাশকার্ড লেখা হচ্ছে… এ পর্যন্ত {n}টি
+1133|কুইজ লেখা হচ্ছে… এ পর্যন্ত {n}টি
+1134|এই বিষয়ে ফ্ল্যাশকার্ড বানাও:
+1135|এই বিষয়ে আমার কুইজ নাও:
+1136|এই ফাইল থেকে ফ্ল্যাশকার্ড বানাও
+1137|এই ফাইল থেকে আমার কুইজ নাও
+1138|ফ্ল্যাশকার্ড বানান
+1139|আমার কুইজ নাও
+1140|কোনো বিষয়, আপনার নোট বা ফাইল থেকে
+1141|উত্তরে ট্যাপ করে দেখুন কেন সেটি সঠিক
+1142|{n}টির মধ্যে পৃষ্ঠা {a}–{b}
+1143|{n}টির মধ্যে পৃষ্ঠা {a}
+1144|Lumina যে পৃষ্ঠাগুলো দেখে
+1145|{name} ফাইলে দেখা হয়েছে: {pages}
+1146|ছবির {n}টি পৃষ্ঠা পড়া হয়নি
+1147|{n}টি ছবি পড়া হয়নি
+1148|এই PDF স্ক্যান করা, তাই রাখার মতো লেখা নেই। এটি একটি মেসেজে যুক্ত করুন: সেখানে Lumina পৃষ্ঠাগুলো দেখতে পারে।
+1149|Lumina এক মেসেজে {n}টি ছবি বা স্ক্যান করা পৃষ্ঠা দেখতে পারে। একটি সরিয়ে আবার যোগ করুন।
+1150|এই Word ফাইল {size}-এর বেশি। ছোট ফাইল দিয়ে চেষ্টা করুন।
+1151|এটি পুরোনো .doc ফাইল অথবা এতে পাসওয়ার্ড আছে। Word-এ খুলে পাসওয়ার্ড ছাড়া .docx হিসেবে সেভ করে সেটি যুক্ত করুন।
+1152|এই ব্রাউজার Word ফাইল খুলতে পারে না। ব্রাউজার আপডেট করুন, অথবা ফাইলটি PDF হিসেবে সেভ করুন।
+1153|এই Word ফাইলটি খুব লম্বা। ভাগ করুন, অথবা দরকারি অংশ পেস্ট করুন।
+1154|এই Word ফাইলটি নষ্ট মনে হচ্ছে, খোলা যাচ্ছে না।
+1155|এই Word ফাইলে শুধু ছবি আছে। PDF হিসেবে সেভ করে যুক্ত করুন: Lumina পৃষ্ঠাগুলো দেখতে পারে।
+1156|এই Word ফাইলে কোনো লেখা নেই।
+1157|প্রজেক্টে টেক্সট, কোড, Word ও PDF ফাইল যোগ করা যায়।
+1158|ছবি, ছোট ভিডিও, mp3, PDF, Word, কোড ও টেক্সট ফাইল
+1159|Try again. This message didn't use any of your limit.
+1160|In the chat: {what}
+1161|Writing {name}
+1162|Reading {site}
+1163|Lumina was closed before this finished.
+1164|It goes to the Recycle Bin, so you can put it back.
+1165|Folder
+1166|Pick a folder
+1167|No folder picked yet
+1168|No computer connected
+1169|{n} steps before this
+1170|Start
+1171|Lumina only works in folders you pick.
+1172|Check again
+1173|Couldn't reach your computer. Try again.
+1174|Allow
+1175|Allow this?
+1176|Allow every search in this job
+1177|Allow every change in this job
+1178|Keep it
+1179|Don't
+1180|Your computer needs the newest Lumina for this. Update it there, then check again.
+1181|In the Lumina app on your computer, open Settings, Background & remote. Turn on “Take work from my phone” and add a folder.
+1182|1 step
+1183|{n} steps
+1184|Open {name}
+1185|Updated
+1186|Download {name}
+1187|Couldn't save {name}.
+1188|Allow pop-ups to open the PDF.
+1189|Print
+1190|1 formula to check
+1191|{n} formulas to check
+1192|Read {x}
+1193|Write {x}
+1194|Change {x}
+1195|Look in {x}
+1196|Find {x}
+1197|Search for {x}
+1198|Make {x}
+1199|Change cells in {x}
+1200|Move {x}
+1201|Delete {x}
+1202|Open {x}
+1203|Look up {x}
+1204|Delete this file?
+1205|Delete this folder and everything in it?
+1206|Make this file?
+1207|Replace this file?
+1208|Change this file?
+1209|Rename this?
+1210|Move this?
+1211|Change these cells?
+1212|Search the web for this?
+1213|Ready to start
+1214|Working
+1215|Waiting for your OK
+1216|Didn't finish
+1217|File moved to the Recycle Bin
+1218|Folder moved to the Recycle Bin
+1219|You said no.
+1220|Lumina-তে সাইন ইন করুন
+1221|আপনার পাসওয়ার্ড দিন
+1222|একটি পাসওয়ার্ড বেছে নিন
+1223|আপনার অ্যাকাউন্ট তৈরি করুন
+1224|পাসওয়ার্ড রিসেট করুন
+1225|নতুন পাসওয়ার্ড বেছে নিন
+1226|আপনার ইনবক্স দেখুন
+1227|আমরা {email} ঠিকানায় একটি নিশ্চিতকরণ লিংক পাঠিয়েছি। অ্যাকাউন্ট তৈরি শেষ করতে সেটি খুলুন।
+1228|{email} ঠিকানায় অ্যাকাউন্ট থাকলে একটি রিসেট লিংক পাঠানো হচ্ছে।
+1229|চালিয়ে যান
+1230|অথবা
+1231|Lumina-তে নতুন?
+1232|আগে থেকেই অ্যাকাউন্ট আছে?
+1233|আবার পাঠান
+1234|সাইন ইনে ফিরে যান
+1235|পাঠানো হয়েছে। পৌঁছাতে এক মিনিট লাগতে পারে।
+1236|একটি সঠিক ইমেল ঠিকানা দিন।
+1237|আপনার পাসওয়ার্ড দিন।
+1238|পাসওয়ার্ডে অন্তত ৮টি অক্ষর ব্যবহার করুন।
+1239|সাইন ইন হয়েছে। Lumina খুলছে…
+1240|সাইন ইন হচ্ছে…
+1241|অ্যাকাউন্ট তৈরি হচ্ছে…
+1242|পাঠানো হচ্ছে…
+1243|এই ইমেলে আপনার আগে থেকেই একটি অ্যাকাউন্ট আছে। তার পাসওয়ার্ড দিয়ে সাইন ইন করুন।
+1244|আপনার প্রথম বার্তা
+1245|চালিয়ে গেলে আপনি এগুলোতে সম্মত হচ্ছেন:
+1246|ইমেল বা পাসওয়ার্ড ভুল।
+1247|আগে আপনার ইমেল নিশ্চিত করুন। ইনবক্স দেখুন।
+1248|অনেক বেশি ইমেল পাঠানো হয়েছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।
+1249|অনেকবার চেষ্টা হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।
+1250|ব্রাউজারে শেষ করুন। বাতিল করতে ক্লিক করুন।
+1251|Google খুলছে…
+1252|Google দিয়ে চালিয়ে যান
+1253|ইমেল দিয়ে চালিয়ে যান
+1254|এই রিসেট লিংকটি ভুল বা মেয়াদোত্তীর্ণ। নিচে নতুন একটি চেয়ে নিন।
+1255|এটি সমাধান করুন, তারপর আমাকে কুইজ দিন।
+1256|এমন দুটি সংখ্যা খুঁজুন যাদের গুণফল 6 এবং যোগফল −5: −2 ও −3।
+1257|পাসওয়ার্ড লুকান
+1258|সালোকসংশ্লেষণ নিয়ে আমাকে কুইজ দিন
+1259|ব্ল্যাক হোল সহজ করে বোঝান
+1260|আমার পরীক্ষার জন্য পড়ার পরিকল্পনা করুন
+1261|হ্যালো, {name}
+1262|চেহারা
+1263|Font
+1264|Color
+1265|Clean
+1266|Bold
+1267|Formal
+1268|Magazine
+1269|Playful
+1270|Elegant
+1271|Study notes
+1272|Official
+1273|Easy to read
+1274|Modern
+1275|Geometric
+1276|Rounded
+1277|Tech
+1278|Serif
+1279|Storybook
+1280|Fashion
+1281|Handwritten
+1282|Calligraphy
+1283|Red
+1284|Coral
+1285|Orange
+1286|Amber
+1287|Green
+1288|Teal
+1289|Sky
+1290|Navy
+1291|Pink
+1292|Burgundy
+1293|Brown
+1294|Charcoal
+1295|Rainbow
+1296|আকৃতি
+1297|নরম
+1298|কোণওয়ালা
+1299|প্রকৃতি
+1300|প্রতিদিনের
+1301|খুশি
+1302|মিষ্টি
+1303|ব্যক্তিত্বময়
+1304|মজার
+1305|উজ্জ্বল
+1306|প্যাস্টেল
+1307|গাঢ় ও নিরপেক্ষ
+1308|গ্রেডিয়েন্ট
+1309|গোলগাল
+1310|বৃত্ত
+1311|ডিম
+1312|ফোঁটা
+1313|হৃদয়
+1314|বর্গক্ষেত্র
+1315|ত্রিভুজ
+1316|হীরা
+1317|ষড়ভুজ
+1318|তারা
+1319|মেঘ
+1320|ফুল
+1321|ভালুক
+1322|খরগোশ
+1323|অ্যাক্সোলটল
+1324|ঝলমলে হাসি
+1325|হাসছে
+1326|তারাভরা চোখ
+1327|দাঁত বের করা হাসি
+1328|নিশ্চিন্ত
+1329|স্বপ্নালু
+1330|ঘুমঘুম
+1331|লজ্জায় লাল
+1332|চুমু
+1333|মুগ্ধ
+1334|চকচকে চোখ
+1335|চশমা
+1336|চালাক
+1337|বাঁকা হাসি
+1338|খিটখিটে
+1339|চিন্তিত
+1340|মাথা ঘোরা
+1341|রোবট
+1342|গোঁফ
+1343|বিড়ালছানা
+1344|কুকুরছানা
+1345|মুরগিছানা
+1346|টেডি

@@ -48,7 +48,18 @@
       autoCompact: false       // desktop: /autocompact — compact a session near the context limit
     },
     bot: {
-      skill: ""                // skill that is on in Lumina Bot ("" = none)
+      skill: "",               // skill that is on in Lumina Bot ("" = none)
+      model: "Lumina Flash 1.5", // like the iPhone app: quick, and on every plan
+      thinking: "light",       // the bot's own thinking slider: light|medium|high|xhigh
+      useConnectors: false,
+      checkIn: "",             // daily check-in: "on" | "off" ("" = on in the desktop app only)
+      checkInMinutes: 540,     // after midnight; 540 = 9:00
+      voiceSpeed: 1,
+      voiceVolume: 1,
+      voices: {},              // companion id -> { en: voiceURI, th: voiceURI }
+      callSounds: true,
+      replySound: false,
+      ringtone: "moonbeam"     // js/bot-sound.js
     }
   };
 
@@ -123,6 +134,9 @@
       conversations = conversations.filter(function (c) {
         return c && typeof c === "object" && c.id && Array.isArray(c.messages);
       });
+      /* nothing is streaming yet: a reply cut off by closing the page is
+         marked `pending` and picked up again by js/chat.js */
+      conversations.forEach(function (c) { c.messages.forEach(function (m) { if (m) { delete m.streaming; delete m.statusText; delete m.connectionLost; } }); });
       const modelNames = Object.keys(LM.config.models);
       const legacy = LM.config.legacyModelNames || {};
 
@@ -186,6 +200,19 @@
       persistConversations();
       changed("save", [conv.id]);
     },
+
+    /* a reply that finished on the server is written into its chat. The
+       smallest possible step forward: a change made on another device since
+       then is newer and wins (js/sync.js). */
+    settleConversation: function (conv) {
+      if (!storage.getConversation(conv.id)) return;
+      conv.updatedAt = (conv.updatedAt || 0) + 1;
+      persistConversations();
+      changed("save", [conv.id]);
+    },
+
+    /* write what's in memory to the device, without counting it as an edit */
+    keep: function () { persistConversations(); },
 
     deleteConversation: function (id) {
       conversations = conversations.filter(function (c) { return c.id !== id; });

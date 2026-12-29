@@ -289,6 +289,17 @@ body[data-view="bot"] .conversation-list { display: none; }
   transition: opacity 0.14s ease;
 }
 
+/* a reply being written in this chat; a finished one you haven't opened */
+.conv-live, .conv-new {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+.conv-live { animation: pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .conv-live { animation: none; } }
+
 .conv-item:hover .conv-menu-btn,
 .conv-menu-btn:focus-visible { opacity: 1; }
 .conv-menu-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -379,6 +390,18 @@ body[data-view="bot"] .topbar-model { display: none; }
   min-height: 0;
 }
 
+/* Chat, Code and Bot share one place. The chat stays laid out behind the
+   other two (unseen and untouchable), so coming back to it is instant and
+   keeps your place, even with hundreds of messages. */
+.main { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.main > .topbar { grid-row: 1; }
+.main > .view-chat, .main > .view-code, .main > .view-bot { grid-area: 2 / 1; min-width: 0; }
+/* content-visibility keeps its styles and layout for next time; where a
+   browser lacks it, the chat is simply hidden as before */
+@supports (content-visibility: hidden) {
+  .main > .view-chat[hidden] { display: flex !important; content-visibility: hidden; }
+}
+
 .view-code {
   flex: 1;
   min-height: 0;
@@ -446,7 +469,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: top left;
 }
@@ -634,7 +657,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 14px 16px 12px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   transform-origin: bottom left;
 }
@@ -693,7 +716,8 @@ body[data-view="bot"] .topbar-model { display: none; }
   position: absolute; left: 16px; right: 16px; bottom: calc(100% + 4px); z-index: 60;
   max-height: min(320px, 50vh); overflow-y: auto;
   padding: 6px; border: 1px solid var(--border); border-radius: 16px;
-  background: var(--bg-elevated); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  /* --bg-elevated is see-through in most themes, so lay it over the page colour */
+  background: linear-gradient(var(--bg-elevated), var(--bg-elevated)), var(--bg-primary); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 .slash-menu[hidden] { display: none; }
 .slash-head { margin: 4px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
@@ -952,17 +976,23 @@ body[data-view="bot"] .topbar-model { display: none; }
   overflow-y: auto;
 }
 
+/* the home page: the glass moon, a hello, one big line, one box */
+.welcome-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.welcome-moon { display: block; width: 60px; height: auto; margin-bottom: 20px; }
+.welcome-hi { min-height: 1.4em; margin: 0 0 4px; font: 500 19px/1.4 var(--font-display); color: var(--text-secondary); }
 .welcome-title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 450;
+  letter-spacing: -0.028em;
+  line-height: 1.14;
   text-align: center;
   /* no text-wrap: balance: with the typed greeting (js/greeting.js,
      one span per letter, changed every few ms) it crashed Chrome's
      renderer on phones whenever the line wrapped */
 }
+html:lang(th) .welcome-title { font-weight: 500; letter-spacing: 0; line-height: 1.4; }
 
 .grad-text { color: inherit; }
 
@@ -979,11 +1009,11 @@ body[data-view="bot"] .topbar-model { display: none; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 16px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: transparent;
+  border: 0;
+  background: var(--bg-hover);
   color: var(--text-secondary);
   font-size: 14px;
   font-family: inherit;
@@ -991,7 +1021,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.suggestion:hover { background: var(--bg-hover); color: var(--text-primary); }
+.suggestion:hover { background: var(--bg-elevated-2, color-mix(in srgb, var(--text-primary) 14%, transparent)); color: var(--text-primary); }
 .suggestion .icon { width: 17px; height: 17px; color: var(--text-muted); }
 
 /* empty chat on wide screens: heading, composer, suggestions centred as one
@@ -999,9 +1029,11 @@ body[data-view="bot"] .topbar-model { display: none; }
 @media (min-width: 761px) {
   .view-chat.is-empty { justify-content: center; padding-bottom: 8vh; }
   .view-chat.is-empty #welcome { display: contents; }
-  .view-chat.is-empty .welcome-title { order: 1; margin-bottom: 24px; padding: 0 16px; }
+  .view-chat.is-empty .welcome-head { order: 1; margin-bottom: 32px; padding: 0 16px; }
   .view-chat.is-empty #composer-area { order: 2; flex-shrink: 0; }
-  .view-chat.is-empty .suggestions { order: 3; margin: 4px auto 0; padding: 0 16px; }
+  .view-chat.is-empty .suggestions { order: 3; margin: 10px auto 0; padding: 0 16px; }
+  .view-chat.is-empty .composer { padding: 12px 14px; border-radius: 32px; }
+  .view-chat.is-empty #composer-input { min-height: 60px; font-size: max(17px, calc(17px * var(--font-scale))); }
   .view-chat.is-empty .composer-disclaimer { display: none; }
 }
 
@@ -1054,7 +1086,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
   animation: ctxIn 0.14s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
@@ -1101,7 +1133,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 
 .modal-card {
   width: min(430px, 94vw);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 22px;
@@ -1154,7 +1186,7 @@ body[data-view="bot"] .topbar-model { display: none; }
   max-width: min(440px, 90vw);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
   font-size: 13.5px;
@@ -1224,7 +1256,7 @@ body[data-view="bot"] .topbar-model { display: none; }
 }
 
 @media (max-width: 760px) {
-  .welcome-title { font-size: 24px; }
+  .welcome-title { font-size: 32px; }
   .suggestions { justify-content: center; }
   .composer-disclaimer { display: none; }
 }
@@ -1320,6 +1352,11 @@ body[data-view="bot"] .topbar-model { display: none; }
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
+/* which scanned pages go: the words are drawn, a real <select> lies on top */
+.att-pages { position: relative; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.att-pages .icon { width: 14px; height: 14px; }
+.att-pages select { position: absolute; inset: -14px -6px -8px; width: calc(100% + 12px); opacity: 0; font-size: 16px; cursor: pointer; }
+.att-pages:has(select:focus-visible) { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 4px; }
 .att-chip.is-error .att-sub { color: var(--danger); white-space: normal; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .att-chip.is-error { height: auto; min-height: 56px; max-width: 300px; }
 
@@ -1421,8 +1458,9 @@ body[data-view="bot"] .topbar-model { display: none; }
   padding: 6px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--bg-menu);
   box-shadow: var(--shadow-pop);
+  overflow-y: auto;
   transform-origin: bottom left;
 }
 .attach-menu-item {
@@ -1448,26 +1486,14 @@ body[data-view="bot"] .topbar-model { display: none; }
 .attach-menu-note { margin: 4px 10px 6px; font-size: 12px; color: var(--text-muted); }
 .attach-menu-wrap.open .attach-btn { background: var(--bg-hover); }
 
-/* bot composer: + on the left of the hint */
-#bot-composer-area .composer-bottom { justify-content: flex-start; }
-#bot-composer-area .bot-hint { flex: 1; min-width: 0; }
-@media (max-width: 560px) { #bot-composer-area .bot-hint { display: none; } #bot-send { margin-left: auto; } }
+/* ================= Lumina Code: tray + button in the terminal =================
+   The "+" and its menu are main Lumina's, font and all; the button only takes
+   its colors from the terminal, which is dark in every theme. */
 
-/* ================= Lumina Code: tray + button in the terminal ================= */
-
-.term-attach { align-self: center; }
-.term-attach .attach-btn {
-  width: 30px;
-  height: 30px;
-  border-color: #3a3a42;
-  background: transparent;
-  color: #c9c9d1;
-}
-.term-attach .attach-btn .icon { width: 16px; height: 16px; color: inherit; }
-.term-attach .attach-btn:hover { background: #26262c; }
-.term-attach .attach-menu { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
-.term-attach .attach-menu-item { color: #e8e8ec; }
-.term-attach .attach-menu-item:hover, .term-attach .attach-menu-item:focus-visible { background: #2a2a31; }
+.term-attach { align-self: center; font-family: var(--font-sans); }
+.term-attach .attach-btn { border-color: #3a3a42; background: transparent; }
+.term-attach .attach-btn .icon { color: #e8e8ec; }
+.term-attach .attach-btn:hover, .term-attach.open .attach-btn { background: #2a2a31; }
 .term-tray { padding: 10px 14px 0; border-top: 1px solid #26262c; }
 .term-tray .att-chip { background: #1b1b20; border-color: #33333a; color: #e8e8ec; }
 .term-tray .att-remove { border-color: #141417; background: #e8e8ec; color: #141417; }
@@ -1590,7 +1616,8 @@ body[data-view="bot"] .topbar-model { display: none; }
     user-select: none;
   }
   /* dragging: the highlight lifts a little and tracks the finger 1:1 */
-  .tabbar.dragging .tab-pill { transition: transform 0.08s linear; background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging .tab-pill { transition: transform 0.14s cubic-bezier(0.32, 0.72, 0, 1); background: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+  .tabbar.dragging.following .tab-pill { transition: none; }
   .tabbar.dragging .tab[aria-current="page"]:not(.hover) { color: var(--text-muted); }
   .tabbar.dragging .tab.hover { color: var(--text-primary); }
   .tabbar.dragging .tab.hover .icon { transform: scale(1.12); }
@@ -1663,7 +1690,8 @@ body[data-view="bot"] .topbar-model { display: none; }
   }
 
   /* make room for the bar; it already sits above the home indicator */
-  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); transition: padding-bottom 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+  /* no transition here: animating it re-lays out the whole chat on every frame as the keyboard opens */
+  .main { padding-bottom: calc(var(--tab-h, 60px) + max(10px, env(safe-area-inset-bottom)) + 6px); }
   #composer-area { padding-bottom: 6px; }
 
   /* typing: the keyboard needs the space */
@@ -1681,13 +1709,6 @@ body[data-view="bot"] .topbar-model { display: none; }
   .space-btn.titled #space-name { display: none; }
   .space-btn.titled .top-title { display: inline-flex; }
 }
-
-:root[data-ui="glass"] .tabbar {
-  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
-  border-color: var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-rim), 0 12px 34px color-mix(in srgb, #000 30%, transparent);
-}
-:root[data-ui="glass"] .tab-pill { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   .tab-pill, .tabbar, .tab .icon { transition: none; }
@@ -1767,3 +1788,28 @@ body[data-view="bot"] .topbar-model { display: none; }
 .sp-toggle[aria-expanded="true"] { color: var(--text-primary); }
 /* only where there is room next to the conversation */
 @media (max-width: 1100px) { .side-pane, .sp-toggle { display: none !important; } }
+
+/* ---------------- desktop app: update ready (js/updates.js) ----------------
+   a small button in the page's top bar; fixed in the corner where a page
+   has no bar. Below dialogs and menus, which start at 60. */
+.upd-corner { flex: none; display: inline-flex; margin-right: 4px; }
+.upd-corner[hidden] { display: none; }
+/* beside the side pane's first heading, level with the top bar */
+.side-pane .upd-corner { align-self: flex-end; position: relative; z-index: 1; margin: -2px 0 -28px; }
+.upd-corner.is-fixed { position: fixed; top: 14px; right: 14px; z-index: 50; margin: 0; }
+.upd-corner-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 10px;
+  border: 0; border-radius: var(--radius-pill); background: var(--text-primary); color: var(--bg-primary);
+  font: 600 13px/1 var(--font-sans); white-space: nowrap; cursor: pointer;
+  transition: background 0.15s ease; animation: updIn 0.25s ease both;
+}
+.upd-corner-btn .icon { width: 15px; height: 15px; }
+.upd-corner-btn:hover { background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-primary)); }
+.upd-corner-btn:disabled { opacity: 0.6; cursor: wait; }
+@keyframes updIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .upd-corner-btn { animation: none; } }
+
+/* plugin side panels (desktop app, js/plugins.js): sealed iframes */
+.sp-plugin { border-top: 1px solid var(--border); padding-top: 14px; }
+.sp-plugin-wrap { border-radius: 10px; overflow: hidden; }
+.sp-plugin-frame { display: block; width: 100%; height: 160px; border: 0; background: transparent; color-scheme: normal; }

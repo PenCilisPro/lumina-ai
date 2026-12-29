@@ -62,8 +62,8 @@
       const len = typeof m.content === "string" ? m.content.length : 0;
       chars += shortened.indexOf(i) >= 0 ? Math.min(len, 1530) : len;
       (m.attachments || []).forEach(function (a) {
-        if (a.kind === "image") {
-          if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN;
+        if (a.kind === "image" || a.from) {        /* a scan: its pages go as pictures */
+          if (!imageSeen) attChars += IMAGE_TOKENS * CHARS_PER_TOKEN * (a.from ? a.to - a.from + 1 : 1);
         } else {
           const guess = a.kind === "pdf" ? (a.pages || 1) * 2500 : (a.lines || 50) * 40;
           const take = Math.max(0, Math.min(guess, DOC_CHAR_BUDGET - docChars));
@@ -71,7 +71,7 @@
           attChars += take;
         }
       });
-      if ((m.attachments || []).some(function (a) { return a.kind === "image"; })) imageSeen = true;
+      if ((m.attachments || []).some(function (a) { return a.kind === "image" || a.from; })) imageSeen = true;
     }
 
     /* an installed skill's instructions ride along with every message */
@@ -84,7 +84,8 @@
       messages: Math.round(chars / CHARS_PER_TOKEN),
       attachments: Math.round(attChars / CHARS_PER_TOKEN),
       skill: sent.length ? Math.round(skillChars / CHARS_PER_TOKEN) : 0,
-      system: sent.length ? SYSTEM_TOKENS : 0,
+      /* opts.systemChars: extra system text, e.g. a chat project's instructions and files */
+      system: sent.length ? SYSTEM_TOKENS + Math.round(((opts && opts.systemChars) || 0) / CHARS_PER_TOKEN) : 0,
       tools: sent.length ? toolTokens(opts) : 0
     };
     const tokens = parts.messages + parts.attachments + parts.skill + parts.system + parts.tools;
