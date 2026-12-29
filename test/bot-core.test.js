@@ -285,7 +285,7 @@ test("every new bot file is served by both servers and kept offline", function (
 /* ---------- the thinking slider ---------- */
 
 test("the thinking slider sets typed chats; calls and the check-in stay quick", function () {
-  ["light", "medium", "high", "xhigh"].forEach(function (k) {
+  ["light", "medium", "high", "xhigh", "ultra"].forEach(function (k) {
     assert.strictEqual(C.effortFor(k, {}), k);
     assert.strictEqual(C.effortFor(k, { voice: true }), "light");
     assert.strictEqual(C.effortFor(k, { daily: true }), "light");

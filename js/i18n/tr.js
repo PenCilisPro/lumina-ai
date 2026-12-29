@@ -297,6 +297,8 @@ LM.i18n.register("tr", {
  "Balanced speed and reasoning": "Hız ve akıl yürütme arasında denge",
  "Deep reasoning for complex tasks": "Karmaşık görevler için derin akıl yürütme",
  "Maximum reasoning effort": "Maksimum akıl yürütme eforu",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Düşünmek için çok daha fazla alan, iki kez çözer. Daha yavaş",
  "Fast everyday conversations": "Hızlı günlük sohbetler",
  "Balanced intelligence, speed, and reasoning": "Zekâ, hız ve akıl yürütme arasında denge",
  "Thinks before it answers": "Yanıtlamadan önce düşünür",

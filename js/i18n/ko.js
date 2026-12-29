@@ -298,6 +298,8 @@ LM.i18n.register("ko", {
  "Balanced speed and reasoning": "속도와 추론의 균형",
  "Deep reasoning for complex tasks": "복잡한 작업을 위한 깊은 추론",
  "Maximum reasoning effort": "최대 추론 강도",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "생각할 여유가 훨씬 많고, 두 번 풉니다. 더 느림",
  "Fast everyday conversations": "빠른 일상 대화",
  "Balanced intelligence, speed, and reasoning": "지능, 속도, 추론의 균형",
  "Thinks before it answers": "답하기 전에 생각합니다",

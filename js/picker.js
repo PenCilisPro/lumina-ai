@@ -1,6 +1,6 @@
 /* Lumina AI — model + effort picker (one control, two views).
    Main view: effort level, the active model (tap to change), and a
-   four-stop effort slider. Models view: the model list. Used by the chat
+   five-stop effort slider. Models view: the model list. Used by the chat
    top bar and the Lumina Code status bar.
 
    LM.ui.modelPicker(mount, {
@@ -71,7 +71,7 @@
                   return '<span class="mp-stop" style="--at:' + (i / (order.length - 1)) + '"></span>';
                 }).join("") +
                 '<div class="mp-knob"></div>' +
-                /* Extra high only: sparks rising off the knob (css/picker.css) */
+                /* Extra High and Ultra Brain: sparks rising off the knob (css/picker.css) */
                 '<div class="mp-sparks" aria-hidden="true">' +
                   [0, 1, 2, 3, 4, 5].map(function (i) { return '<i style="--k:' + i + '"></i>'; }).join("") +
                 "</div>" +
@@ -128,9 +128,11 @@
       slider.setAttribute("aria-valuetext", levels[lv].label);
       mount.querySelectorAll(".mp-stop").forEach(function (s, i) { s.classList.toggle("on", i <= idx); });
 
-      /* top effort: the slider "powers up"; reaching it plays a one-time burst */
-      const max = idx === order.length - 1;
-      if (max && !mount.classList.contains("is-max") && renderedOnce) {
+      /* Extra High: the slider "powers up". Ultra Brain: it burns red, in an aura.
+         Reaching either plays a one-time burst */
+      const ultra = lv === "ultra";
+      const max = ultra || lv === "xhigh";
+      if (max && renderedOnce && !mount.classList.contains(ultra ? "is-ultra" : "is-max")) {
         mount.classList.remove("max-burst");
         void mount.offsetWidth;
         mount.classList.add("max-burst");
@@ -139,6 +141,7 @@
         if (navigator.vibrate) { try { navigator.vibrate([8, 40, 12]); } catch (e) { /* ignore */ } }
       }
       mount.classList.toggle("is-max", max);
+      mount.classList.toggle("is-ultra", ultra);
       renderedOnce = true;
 
       const cur = opts.getModel();

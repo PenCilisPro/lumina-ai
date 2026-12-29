@@ -293,6 +293,8 @@ LM.i18n.register("pt", {
  "Balanced speed and reasoning": "Equilíbrio entre velocidade e raciocínio",
  "Deep reasoning for complex tasks": "Raciocínio profundo para tarefas complexas",
  "Maximum reasoning effort": "Esforço máximo de raciocínio",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Muito mais espaço para pensar, e resolve duas vezes. Mais lento",
  "Fast everyday conversations": "Conversas rápidas do dia a dia",
  "Balanced intelligence, speed, and reasoning": "Equilíbrio entre inteligência, velocidade e raciocínio",
  "Thinks before it answers": "Pensa antes de responder",

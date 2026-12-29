@@ -159,7 +159,7 @@ Content-Type: application/json
   "stream": true,
   "temperature": 0.7,
   "max_tokens": 4096,
-  "reasoning_effort": "medium"      // "low" | "medium" | "high" | "xhigh"
+  "reasoning_effort": "medium"      // "low" | "medium" | "high" | "xhigh" | "ultra"
 }
 ```
 
@@ -180,7 +180,7 @@ data: [DONE]
 **Health check** (optional): `GET /api/health` → `200 { "ok": true }`.
 Without it, Lumina falls back to a tiny chat ping.
 
-The four thinking levels map to `reasoning_effort` strings defined in `js/config.js → thinkingLevels`. If your provider only supports `low|medium|high`, change `xhigh`'s `effort` to `"high"` there. If the backend rejects reasoning or temperature parameters, Lumina retries the request without them automatically.
+The five thinking levels map to `reasoning_effort` strings defined in `js/config.js → thinkingLevels`. If your provider only supports `low|medium|high`, change the `effort` of `xhigh` and `ultra` to `"high"` there. If the backend rejects reasoning or temperature parameters, Lumina retries the request without them automatically.
 
 Models that stream `reasoning_content` deltas (Nemotron 3, GLM hybrid thinkers, DeepSeek-R1…) automatically get the collapsible "Thought for Ns" deep-thinking block in the UI — no extra wiring needed.
 
@@ -204,7 +204,7 @@ app.post("/api/chat", async (req, res) => {
     body: JSON.stringify({
       ...req.body,
       model: { "lumina-flash": "gpt-4o-mini", "lumina-pro": "gpt-4o", "lumina-ultra": "o3" }[req.body.model],
-      reasoning_effort: { low: "low", medium: "medium", high: "high", xhigh: "high" }[req.body.reasoning_effort]
+      reasoning_effort: { low: "low", medium: "medium", high: "high", xhigh: "high", ultra: "high" }[req.body.reasoning_effort]
     })
   });
 

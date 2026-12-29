@@ -25,7 +25,7 @@
     },
     ai: {
       defaultModel: LM.config.defaults.model,
-      thinking: LM.config.defaults.thinking, // light|medium|high|xhigh
+      thinking: LM.config.defaults.thinking, // light|medium|high|xhigh|ultra
       skill: "",                // active skill key from LM.config.skills ("" = none)
       showLegacyModels: false,  // list LM.config.legacyModels in the picker
       temperature: 0.7,
@@ -50,7 +50,7 @@
     bot: {
       skill: "",               // skill that is on in Lumina Bot ("" = none)
       model: "Lumina Flash 1.5", // like the iPhone app: quick, and on every plan
-      thinking: "light",       // the bot's own thinking slider: light|medium|high|xhigh
+      thinking: "light",       // the bot's own thinking slider: light|medium|high|xhigh|ultra
       useConnectors: false,
       checkIn: "",             // daily check-in: "on" | "off" ("" = on in the desktop app only)
       checkInMinutes: 540,     // after midnight; 540 = 9:00

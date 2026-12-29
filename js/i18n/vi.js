@@ -297,6 +297,8 @@ LM.i18n.register("vi", {
  "Balanced speed and reasoning": "Cân bằng giữa tốc độ và suy luận",
  "Deep reasoning for complex tasks": "Suy luận sâu cho nhiệm vụ phức tạp",
  "Maximum reasoning effort": "Nỗ lực suy luận tối đa",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Nhiều chỗ để suy nghĩ hơn hẳn, và giải hai lần. Chậm hơn",
  "Fast everyday conversations": "Trò chuyện hằng ngày nhanh chóng",
  "Balanced intelligence, speed, and reasoning": "Cân bằng giữa trí tuệ, tốc độ và suy luận",
  "Thinks before it answers": "Suy nghĩ trước khi trả lời",

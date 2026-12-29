@@ -298,6 +298,8 @@ LM.i18n.register("hi", {
  "Balanced speed and reasoning": "गति और तर्क का संतुलन",
  "Deep reasoning for complex tasks": "जटिल कामों के लिए गहरा तर्क",
  "Maximum reasoning effort": "अधिकतम तर्क प्रयास",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "सोचने के लिए बहुत ज़्यादा जगह, और दो बार हल करता है। धीमा",
  "Fast everyday conversations": "रोज़मर्रा की तेज़ बातचीत",
  "Balanced intelligence, speed, and reasoning": "बुद्धि, गति और तर्क का संतुलन",
  "Thinks before it answers": "जवाब देने से पहले सोचता है",

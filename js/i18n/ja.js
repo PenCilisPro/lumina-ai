@@ -298,6 +298,8 @@ LM.i18n.register("ja", {
  "Balanced speed and reasoning": "速度と推論のバランス",
  "Deep reasoning for complex tasks": "複雑なタスク向けの深い推論",
  "Maximum reasoning effort": "最大限の推論",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "考える余裕がずっと増え、2回解きます。遅め",
  "Fast everyday conversations": "日常会話をすばやく",
  "Balanced intelligence, speed, and reasoning": "知性、速度、推論のバランス",
  "Thinks before it answers": "答える前に考えます",

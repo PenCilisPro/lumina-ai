@@ -313,17 +313,17 @@ async function run(el) {
   check("Its panel fits in the window", onScreen);
   await p.mouse.move(bar.x + 20, bar.y);
   await p.mouse.down();
-  await p.mouse.move(bar.x + bar.w * 0.36, bar.y, { steps: 5 });
+  await p.mouse.move(bar.x + bar.w * 0.28, bar.y, { steps: 5 });
   const mid = await level();
   await p.mouse.move(bar.x + bar.w - 10, bar.y, { steps: 5 });
   await p.mouse.up();
-  check("Dragging moves it", mid === "Medium" && (await level()) === "Extra High", [mid, await level()]);
+  check("Dragging moves it", mid === "Medium" && (await level()) === "Ultra Brain", [mid, await level()]);
   await sleep(1200);
-  await shot("thinking-extra-high");
+  await shot("thinking-ultra-brain");
   await p.keyboard.press("Escape");
-  check("Extra High is sent", (await asked("and then?")) === "xhigh", last().reasoning_effort);
+  check("Ultra Brain is sent", (await asked("and then?")) === "ultra", last().reasoning_effort);
   check("Nothing failed since", (await p.$$("[data-retry]")).length === 1);
-  check("The chat's own slider didn't move", await p.evaluate(function () { return LM.storage.getSettings().ai.thinking === "medium" && LM.storage.getSettings().bot.thinking === "xhigh"; }));
+  check("The chat's own slider didn't move", await p.evaluate(function () { return LM.storage.getSettings().ai.thinking === "medium" && LM.storage.getSettings().bot.thinking === "ultra"; }));
 
   /* ---- the + menu and skills ---- */
   await p.click("#bot-attach .attach-btn");
@@ -376,7 +376,7 @@ async function run(el) {
   await say("pizza or ramen tonight?");
   await idle();
   t = await texts();
-  check("A group follows the slider too", seen.slice(-3).every(function (x) { return x.reasoning_effort === "xhigh"; }), seen.slice(-3).map(function (x) { return x.reasoning_effort; }));
+  check("A group follows the slider too", seen.slice(-3).every(function (x) { return x.reasoning_effort === "ultra"; }), seen.slice(-3).map(function (x) { return x.reasoning_effort; }));
   check("Everyone answers once, without their own name in front", t.length === 4 && /^PIZZA/.test(t[3]), t);
   await p.fill("#bot-input", "@s");
   check("@ offers names", /@Sage/.test(await p.textContent("#bot-mentions")));
@@ -503,7 +503,7 @@ async function run(el) {
   await sleep(500);
   const after = await store("lumina_bots_v1");
   check("Nothing is lost on a restart", before.bots.length === after.bots.length && before.bots.every(function (b, i) { return b.messages.length === after.bots[i].messages.length; }) && after.groups.length === 1);
-  check("The slider stays where you left it", (await level()) === "Extra High");
+  check("The slider stays where you left it", (await level()) === "Ultra Brain");
   await p.click("#bot-effort .mp-btn");
   await p.click("#bot-effort .mp-reset");
   check("Reset goes back to Low", (await level()) === "Low");

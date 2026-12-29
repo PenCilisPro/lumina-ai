@@ -317,7 +317,7 @@
 }
 
 /* ---------- Extra high: the slider powers up ----------
-   .is-max is set on the picker while the top effort is selected;
+   .is-max is set on the picker at Extra High and Ultra Brain;
    .max-burst plays once at the moment it's reached. Everything is
    transform/opacity (plus one small background-position loop), and the
    global kill switches (Animations off, Reduce motion) silence it.    */
@@ -407,6 +407,34 @@
 }
 .mp.max-burst .mp-knob { animation: mpPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), mpGlow 1.8s ease-in-out 0.5s infinite; }
 .mp.max-burst .mp-level { animation: mpPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); display: inline-block; }
+
+/* ---------- Ultra Brain: all of it burns red, in an aura ----------
+   Added to .is-max. The same reds as the iPhone apps (EffortSlider.swift). */
+.mp.is-ultra { --ultra: #ff5a5f; --ember: #ff2d3d; }
+[data-theme="light"] .mp.is-ultra:not(.mp-term) { --ultra: #d11a2a; }
+.mp.is-ultra .mp-fill {
+  background-image: linear-gradient(90deg, #8f0f1f, #ff2d3d, #ff8a6b, #ff2d3d, #8f0f1f);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--ember) 60%, transparent);
+}
+.mp.is-ultra .mp-knob {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    0 0 0 3px color-mix(in srgb, var(--ember) 45%, transparent),
+    0 0 26px 6px color-mix(in srgb, var(--ember) 70%, transparent);
+}
+.mp.is-ultra .mp-level, .mp.is-ultra .mp-effort { background: none; color: var(--ultra); }
+.mp.is-ultra .mp-sparks i { box-shadow: 0 0 6px 1px color-mix(in srgb, var(--ember) 80%, #fff); }
+.mp.is-ultra .mp-ring { border-color: color-mix(in srgb, var(--ember) 85%, #fff); }
+.mp.is-ultra .mp-slider:focus-visible .mp-track { box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--ember); }
+.mp.is-ultra .mp-panel {
+  border-color: color-mix(in srgb, var(--ember) 45%, var(--border));
+  box-shadow: 0 0 34px 2px color-mix(in srgb, var(--ember) 38%, transparent), var(--shadow-pop);
+}
+/* the message box it belongs to glows too */
+.composer:has(.mp.is-ultra) {
+  border-color: color-mix(in srgb, #ff2d3d 45%, var(--border));
+  box-shadow: 0 0 26px color-mix(in srgb, #ff2d3d 26%, transparent);
+}
 
 @keyframes mpFlow { from { background-position: 0% 0; } to { background-position: 300% 0; } }
 @keyframes mpSweep { 0% { background-position: 150% 0; } 100% { background-position: -100% 0; } }

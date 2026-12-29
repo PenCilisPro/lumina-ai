@@ -21,7 +21,7 @@
 
      GET {backend.testUrl}  (optional) -> 200 { ok: true } used by Test Connection
 
-   To change what "Light/Medium/High/Extra High" send, edit the `effort`
+   To change what "Light/Medium/High/Extra High/Ultra Brain" send, edit the `effort`
    strings in thinkingLevels below.
    ========================================================================== */
 
@@ -144,7 +144,7 @@ const LUMINA_CONFIG = {
 };
 
 /* --------------------------------------------------------------------
- * 4) THINKING LEVELS — the slider's four stops.
+ * 4) THINKING LEVELS — the slider's five stops.
  *    `effort` is the value sent as reasoning_effort. Change the strings
  *    to whatever your backend understands (e.g. map xhigh -> "high"
  *    for an OpenAI-compatible pass-through).
@@ -153,9 +153,11 @@ LUMINA_CONFIG.thinkingLevels = {
   light:  { label: "Low",        effort: "low",    desc: "Fast responses with minimal reasoning" },
   medium: { label: "Medium",     effort: "medium", desc: "Balanced speed and reasoning" },
   high:   { label: "High",       effort: "high",   desc: "Deep reasoning for complex tasks" },
-  xhigh:  { label: "Extra High", effort: "xhigh",  desc: "Maximum reasoning effort" }
+  xhigh:  { label: "Extra High", effort: "xhigh",  desc: "Maximum reasoning effort" },
+  /* no higher model setting exists: this adds room to think and a second go at the answer (ULTRA_TOKENS, EFFORT_PROMPTS in server/shared.js) */
+  ultra:  { label: "Ultra Brain", effort: "ultra", desc: "Much more room to think, and solves it twice. Slower" }
 };
-LUMINA_CONFIG.thinkingOrder = ["light", "medium", "high", "xhigh"];
+LUMINA_CONFIG.thinkingOrder = ["light", "medium", "high", "xhigh", "ultra"];
 
 /* --------------------------------------------------------------------
  * 5) SKILLS — none are built in. People install their own from a file,

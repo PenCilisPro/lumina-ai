@@ -291,6 +291,8 @@ LM.i18n.register("id", {
  "Balanced speed and reasoning": "Seimbang antara kecepatan dan penalaran",
  "Deep reasoning for complex tasks": "Penalaran mendalam untuk tugas kompleks",
  "Maximum reasoning effort": "Upaya penalaran maksimal",
+ "Ultra Brain": "Ultra Brain",
+ "Much more room to think, and solves it twice. Slower": "Ruang berpikir jauh lebih banyak, dan menyelesaikannya dua kali. Lebih lambat",
  "Fast everyday conversations": "Percakapan sehari-hari yang cepat",
  "Balanced intelligence, speed, and reasoning": "Seimbang antara kecerdasan, kecepatan, dan penalaran",
  "Thinks before it answers": "Berpikir sebelum menjawab",

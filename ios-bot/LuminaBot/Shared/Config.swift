@@ -122,8 +122,8 @@ struct CodeModel: Identifiable, Hashable {
 }
 
 /// Thinking effort (js/config.js → thinkingLevels). The raw value is what
-/// is sent as reasoning_effort. Ultra Brain is only on the iPhone apps so
-/// far; what it adds is in server/shared.js (ULTRA_TOKENS).
+/// is sent as reasoning_effort. What Ultra Brain
+/// adds is in server/shared.js (ULTRA_TOKENS).
 enum Effort: String, CaseIterable, Identifiable {
     case low, medium, high, xhigh, ultra
     var id: String { rawValue }
