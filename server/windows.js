@@ -61,7 +61,8 @@ async function save(s) {
 
 /* `gone`: the free service doesn't offer this model (any more), so nobody is sent to it. Looked at again every day. */
 const holds = function (e) { return e && e.gone ? 0 : e && e.window > 0 ? e.window : UNKNOWN; };
-const fresh = function (e, now) { return !!(e && e.at) && now - e.at <= (e.gone ? GONE_MS : FRESH_MS); };
+const missing = function (why) { return /^(?:404|410) /.test(why || ""); };
+const fresh = function (e, now) { return !!(e && e.at) && (e.gone || !missing(e.why)) && now - e.at <= (e.gone ? GONE_MS : FRESH_MS); };
 /* model: NVIDIA's name for it */
 async function of(model) { return holds((await load(Date.now())).models[model]); }
 /* what the apps show: Lumina's id -> tokens, for the first model that is really there */
@@ -184,7 +185,7 @@ async function tick(clock) {
   if (!e.step) {
     try {
       const a = await ask(model);
-      if (/^(?:404|410) /.test(a.why || "")) {
+      if (missing(a.why)) {
         if (++e.tries >= TRIES) Object.assign(e, { gone: true, at: now, why: a.why, tries: 0, log: [] });
       } else { delete e.gone; Object.assign(e, a, { step: 1, tries: 0, log: [] }); }
     }
@@ -193,7 +194,7 @@ async function tick(clock) {
     const top = Math.min(e.says || MOST, MOST), size = Math.round(top * SIZES[e.step - 1]);
     const r = await attempt(model, size);
     e.log = (e.log || []).concat(Object.assign({ asked: size }, r)).slice(-8);
-    if (/^(?:404|410) /.test(r.why || "")) Object.assign(e, { step: 0, tries: 0 });
+    if (missing(r.why)) Object.assign(e, { step: 0, tries: 0 });
     else if (r.ok) Object.assign(e, { window: e.step === 1 ? top : Math.max(r.tokens, UNKNOWN / 2), at: now, ms: r.ms, step: 0, tries: 0 });
     else if (r.limit && r.limit < size) Object.assign(e, { says: r.limit, step: 1, tries: 0 });
     else if (r.busy && ++e.tries < TRIES) { /* the same again next minute */ }
