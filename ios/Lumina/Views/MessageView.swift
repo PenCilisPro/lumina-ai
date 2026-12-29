@@ -28,7 +28,9 @@ struct MessageView: View {
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
 
     var body: some View {
-        if message.role == .user {
+        if message.compact == true {
+            CompactMark(summary: message.content, was: message.was, now: message.now)
+        } else if message.role == .user {
             userBubble
         } else {
             assistantReply

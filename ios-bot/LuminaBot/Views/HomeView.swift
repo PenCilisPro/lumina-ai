@@ -25,6 +25,8 @@ struct HomeView: View {
     @State private var menuOpen = (DemoMode.screen.hasPrefix("attach") || DemoMode.screen == "group-thinking") && DemoMode.screen != "attach-camera-off"
     /// The model list, from the model's name in the message box.
     @State private var modelsOpen = DemoMode.screen.hasPrefix("models")
+    /// What fills the context window, from the ring in the message box.
+    @State private var contextOpen = ["context", "context-thai"].contains(DemoMode.screen)
     /// The + menu was opened from the open message box: it stays open under it.
     @State private var stayOpen = false
     /// Connectors and skills (PluginsView), from the + menu.
@@ -266,6 +268,9 @@ struct HomeView: View {
                                   }
                                 }
                             }
+                            if chat.compacting == threadID {
+                                CompactingRow { chat.stopReply() }.padding(.horizontal, 16).transition(.opacity)
+                            }
                             Color.clear.frame(height: 4).id("bottom")
                         }
                         .padding(.bottom, 8)
@@ -286,6 +291,7 @@ struct HomeView: View {
                     .onChange(of: messages.count) { _, _ in
                         toBottom(proxy, Motion.settle)
                     }
+                    .onChange(of: chat.compacting) { _, _ in toBottom(proxy, Motion.settle) }
                     .onChange(of: panel.isOpen) { _, open in if open { toBottom(proxy, AttachDock.motion) } }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                     // Talking: the bar is taller than the message box, and a
@@ -351,7 +357,15 @@ struct HomeView: View {
         }
     }
 
-    private func messageRow(_ m: BotMessage) -> some View {
+    @ViewBuilder private func messageRow(_ m: BotMessage) -> some View {
+        if m.compact == true {
+            CompactMark(summary: m.raw, was: m.was, now: m.now).padding(.horizontal, 16).id(m.id)
+        } else {
+            bubbleRow(m)
+        }
+    }
+
+    private func bubbleRow(_ m: BotMessage) -> some View {
         MessageRow(message: m, companion: speaker(of: m), showName: group != nil,
                    quoteName: m.replyTo.map(name(for:)),
                    lookingUp: chat.lookingUp && m.id == messages.last(where: { $0.role == .assistant })?.id,
@@ -629,27 +643,33 @@ struct HomeView: View {
         .overlay(alignment: .topLeading) { menus }
         .zIndex(1)
         .overlay(alignment: .top) {
-            if let problem = dictation.problem {
+            if let problem = dictation.problem ?? chat.compactNote {
                 Text(problem)
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .glass(Capsule())
                     .offset(y: -40)
-                    .onTapGesture { dictation.problem = nil }
+                    .onTapGesture { dictation.problem = nil; chat.compactNote = nil }
             }
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
-        .closesMenuOutside(menuOpen || modelsOpen, close: closeMenu)
+        .closesMenuOutside(menuOpen || modelsOpen || contextOpen, close: closeMenu)
         // Out here, so the glass opens up together with what's in it.
         .animation(MenuLook.keyboard(reduceMotion), value: expanded)
         .animation(.easeOut(duration: 0.35), value: settings.effort == .ultra)
-        .sensoryFeedback(trigger: menuOpen || modelsOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
+        .sensoryFeedback(trigger: menuOpen || modelsOpen || contextOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
         .onChange(of: focused) { _, on in if on { closeMenu() } }
         .onChange(of: draft) { _, _ in chat.typing(canSend, in: threadID) }
         .onChange(of: attachments.count) { _, _ in chat.typing(canSend, in: threadID) }
         .onDisappear { dictation.cancel() }
+        // Why /compact did nothing: gone again after a moment.
+        .task(id: chat.compactNote) {
+            guard chat.compactNote != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { chat.compactNote = nil }
+        }
     }
 
     // MARK: - + menu
@@ -671,6 +691,10 @@ struct HomeView: View {
                           onPick: pickModel)
                     .keepsKeyboard("add-menu")
                     .transition(.menuGrow(still: reduceMotion))
+            } else if contextOpen, let context {
+                ContextMenuCard(estimate: context, busy: chat.generating || chat.pause != nil) { closeMenu(); compact("") }
+                    .keepsKeyboard("add-menu")
+                    .transition(.menuGrow(still: reduceMotion))
             } else if slashOpen {
                 slashMenu.transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
             }
@@ -679,10 +703,11 @@ struct HomeView: View {
     }
 
     private func closeMenu() {
-        guard menuOpen || modelsOpen else { return }
+        guard menuOpen || modelsOpen || contextOpen else { return }
         withAnimation(menuAnimation) {
             menuOpen = false
             modelsOpen = false
+            contextOpen = false
         }
     }
 
@@ -698,6 +723,7 @@ struct HomeView: View {
         if !menuOpen { stayOpen = expanded; focused = false }
         withAnimation(menuAnimation) {
             modelsOpen = false
+            contextOpen = false
             menuOpen.toggle()
         }
     }
@@ -707,7 +733,34 @@ struct HomeView: View {
         if !modelsOpen { focused = false }
         withAnimation(menuAnimation) {
             menuOpen = false
+            contextOpen = false
             modelsOpen.toggle()
+        }
+    }
+
+    // MARK: - Context window
+
+    /// What this chat takes of the model's window; nil in an empty chat.
+    private var context: ContextEstimate? {
+        let uses = settings.useConnectors && account.canUse(space: "connectors") ? connectors.count : 0
+        return chat.context(threadID, companion: members.first ?? companion, settings: settings, todos: todos, connectors: uses)
+    }
+
+    private func contextTapped() {
+        panel.close()
+        if !contextOpen { focused = false }
+        withAnimation(menuAnimation) {
+            menuOpen = false
+            modelsOpen = false
+            contextOpen.toggle()
+        }
+    }
+
+    private func compact(_ focus: String) {
+        let names: [String: String] = Dictionary(members.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        withAnimation(reduceMotion ? nil : Motion.settle) {
+            chat.compact(threadID, focus: focus, companion: companion, settings: settings, todos: todos, names: names,
+                         auth: auth, account: account)
         }
     }
 
@@ -748,7 +801,7 @@ struct HomeView: View {
                 }
                 .padding(.vertical, 13)
                 .padding(.leading, expanded ? 16 : 52)
-                .padding(.trailing, expanded ? 16 : 92)
+                .padding(.trailing, expanded ? 16 : context == nil ? 92 : 128)
                 .padding(.bottom, expanded ? 38 : 0)
             HStack(alignment: .bottom, spacing: 4) {
                 AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
@@ -768,6 +821,7 @@ struct HomeView: View {
                     .allowsHitTesting(expanded)
                     .accessibilityHidden(!expanded)
                 Spacer(minLength: 0)
+                if let context { ContextRing(estimate: context, side: 36, action: contextTapped) }
                 micButton
                 sendOrTalk
             }
@@ -817,12 +871,24 @@ struct HomeView: View {
         return q.isEmpty ? BotSkill.all : BotSkill.all.filter { $0.label.lowercased().contains(q) || $0.key.contains(q) }
     }
 
-    private var slashOpen: Bool { !slashMatches.isEmpty }
+    /// /compact is a command, not a skill: only in a chat that has something in it.
+    private var offersCompact: Bool {
+        guard draft.hasPrefix("/"), !messages.isEmpty else { return false }
+        return "/compact".hasPrefix(draft.lowercased())
+    }
+
+    private var slashOpen: Bool { offersCompact || !slashMatches.isEmpty }
 
     /// Typing / in the box: the skills, narrowed as you type; picking one
     /// turns it on and clears the /word.
     private var slashMenu: some View {
-        SlashMenu(count: slashMatches.count) {
+        SlashMenu(count: slashMatches.count + (offersCompact ? 1 : 0)) {
+            if offersCompact {
+                MenuRow(Text(verbatim: "/compact"), icon: "compact", detail: String(localized: "Shorten this chat")) {
+                    draft = ""
+                    compact("")
+                }
+            }
             ForEach(slashMatches) { s in
                 MenuRow(Text(verbatim: s.label), icon: PluginTopic.icon(s.topic), checked: settings.skill == s.key) {
                     settings.skill = s.key
@@ -988,6 +1054,11 @@ struct HomeView: View {
         // in the chat and the next reply answers it.
         guard !t.isEmpty || !attachments.isEmpty, !attaching else { return }
         panel.close()
+        if attachments.isEmpty, let focus = ContextWindow.command(t) {
+            draft = ""
+            compact(focus)
+            return
+        }
         let files = attachments
         let quote = replying
         dictation.cancel()

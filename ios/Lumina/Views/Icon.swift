@@ -69,6 +69,7 @@ enum Icons {
         "display": "monitor",
         "brain": "brain",
         "circle.slash": "circle-slash",
+        "compact": "fold-vertical",
     ]
 
     /// A plain `Image` for places that only take one (tab items, labels).

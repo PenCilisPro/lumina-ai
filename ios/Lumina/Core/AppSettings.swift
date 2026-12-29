@@ -87,12 +87,18 @@ final class AppSettings {
         var parts: [String] = []
         let custom = systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         if !custom.isEmpty { parts.append(custom) }
-        if let installed { parts.append(SkillStore.prompt(for: installed)) }
-        else if let s = Skill.key(skill) { parts.append(s.prompt) }
+        let on = skillPrompt(installed: installed)
+        if !on.isEmpty { parts.append(on) }
         parts.append("Reply in the same language as the user's latest message (for example Thai to Thai). Keep code, commands and proper names as they are.")
         if responseLength == "concise" { parts.append("Keep responses concise and to the point.") }
         if responseLength == "detailed" { parts.append("Give thorough, detailed and well-structured responses.") }
         return parts.joined(separator: "\n\n")
+    }
+
+    /// The instructions of the skill that's on, or "".
+    func skillPrompt(installed: InstalledSkill?) -> String {
+        if let installed { return SkillStore.prompt(for: installed) }
+        return Skill.key(skill)?.prompt ?? ""
     }
 
     func reset() {

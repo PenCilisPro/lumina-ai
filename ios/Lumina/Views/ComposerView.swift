@@ -12,6 +12,7 @@ struct ComposerView: View {
     @Environment(AccountState.self) private var account
     @Environment(AppRouter.self) private var router
     @Environment(SkillStore.self) private var skills
+    @Environment(ConversationStore.self) private var store
 
     @Binding var draft: String
     @Binding var attachments: [Attachment]
@@ -23,7 +24,9 @@ struct ComposerView: View {
     /// The model of the open chat (name).
     let model: String
     let onModel: (String) -> Void
+    /// What the open chat takes of the model's window; nil in a new chat.
     let context: ContextEstimate?
+    let onCompact: () -> Void
     let isStreaming: Bool
     let editing: Bool
     let onCancelEdit: () -> Void
@@ -40,6 +43,7 @@ struct ComposerView: View {
     @State private var busy = false
     @State private var modelsOpen = DemoMode.screen.hasPrefix("models")
     @State private var menuOpen = DemoMode.screen.hasPrefix("attach") && DemoMode.screen != "attach-camera-off"
+    @State private var contextOpen = ["context", "context-thai"].contains(DemoMode.screen)
     /// The + menu was opened from the open message box: it stays open under it.
     @State private var stayOpen = false
     /// Screen recordings only: shows the stop button without a real reply.
@@ -129,8 +133,10 @@ struct ComposerView: View {
                     } else if modelsOpen {
                         ModelMenu(choices: modelChoices, current: LuminaModel.named(model).id,
                                   effort: Binding(get: { settings.effort }, set: { settings.effort = $0 }),
-                                  note: context.map { String(localized: "This chat: ≈\($0.percentText) of \(ContextEstimate.fmt($0.window)) tokens") },
                                   onPick: pickModel)
+                            .transition(.menuGrow(still: reduceMotion))
+                    } else if contextOpen, let context {
+                        ContextMenuCard(estimate: context, busy: streaming) { close(); onCompact() }
                             .transition(.menuGrow(still: reduceMotion))
                     } else if slashOpen {
                         slashMenu.transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
@@ -140,9 +146,9 @@ struct ComposerView: View {
             }
             .zIndex(1)
 
-            Text(verbatim: dictation.problem ?? String(localized: "Lumina can make mistakes. Check important info."))
+            Text(verbatim: problem ?? String(localized: "Lumina can make mistakes. Check important info."))
                 .font(.system(size: 11))
-                .foregroundStyle(dictation.problem == nil ? Theme.muted : Theme.danger)
+                .foregroundStyle(problem == nil ? Theme.muted : Theme.danger)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .opacity(panel.isOpen ? 0 : 1)
@@ -150,7 +156,7 @@ struct ComposerView: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
         .frame(maxWidth: 780)
-        .closesMenuOutside(menuOpen || modelsOpen, close: close)
+        .closesMenuOutside(menuOpen || modelsOpen || contextOpen, close: close)
         // Out here, so the glass opens up together with what's in it.
         .animation(MenuLook.keyboard(reduceMotion), value: expanded)
         .animation(MenuLook.keyboard(reduceMotion), value: focused)
@@ -160,11 +166,17 @@ struct ComposerView: View {
         .animation(Self.spring, value: attachments.count)
         .haptic(.selection, trigger: webSearch)
         .haptic(.selection, trigger: deepThink)
-        .haptic(.impact(weight: .light), trigger: menuOpen || modelsOpen)
+        .haptic(.impact(weight: .light), trigger: menuOpen || modelsOpen || contextOpen)
         .onChange(of: editing) { _, on in if on { focused = true } }
         // What went wrong with the mic is said where the panel would be.
         .onChange(of: dictation.problem) { _, problem in if problem != nil { panel.close() } }
         .onChange(of: focused) { _, on in if on { close() } }
+        // Why /compact did nothing: gone again after a moment.
+        .task(id: store.compactNote) {
+            guard store.compactNote != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { store.compactNote = nil }
+        }
         .task {
             if DemoMode.screen == "welcome-typing" || DemoMode.screen == "chat-typing" { focused = true }
             if DemoMode.screen == "attach-ultra" { settings.effort = .ultra }
@@ -187,7 +199,7 @@ struct ComposerView: View {
                 .onChange(of: draft) { old, new in sendIfReturn(old, new) }
                 .padding(.vertical, 10)
                 .padding(.leading, expanded ? 10 : 52)
-                .padding(.trailing, expanded ? 10 : 96)
+                .padding(.trailing, expanded ? 10 : context == nil ? 96 : 134)
                 .padding(.bottom, expanded ? 44 : 0)
             HStack(alignment: .bottom, spacing: 6) {
                 AttachButton(attachments: $attachments, busy: $busy, trigger: $attachTrigger,
@@ -207,6 +219,10 @@ struct ComposerView: View {
                     .allowsHitTesting(expanded)
                     .accessibilityHidden(!expanded)
                 Spacer(minLength: 0)
+                if let context {
+                    ContextRing(estimate: context, side: 42, action: contextTapped)
+                        .transition(.opacity)
+                }
                 voiceAndSend
             }
             .buttonStyle(.plain)
@@ -218,6 +234,7 @@ struct ComposerView: View {
         if !menuOpen { stayOpen = expanded; focused = false }
         withAnimation(menuAnimation) {
             modelsOpen = false
+            contextOpen = false
             menuOpen.toggle()
         }
     }
@@ -227,9 +244,23 @@ struct ComposerView: View {
         if !modelsOpen { focused = false }
         withAnimation(menuAnimation) {
             menuOpen = false
+            contextOpen = false
             modelsOpen.toggle()
         }
     }
+
+    private func contextTapped() {
+        panel.close()
+        if !contextOpen { focused = false }
+        withAnimation(menuAnimation) {
+            menuOpen = false
+            modelsOpen = false
+            contextOpen.toggle()
+        }
+    }
+
+    /// What went wrong with the mic, or why /compact did nothing.
+    private var problem: String? { dictation.problem ?? store.compactNote }
 
     /// The mic, then send, stop or call.
     private var voiceAndSend: some View {
@@ -299,10 +330,11 @@ struct ComposerView: View {
     // MARK: + menu
 
     private func close() {
-        guard menuOpen || modelsOpen else { return }
+        guard menuOpen || modelsOpen || contextOpen else { return }
         withAnimation(menuAnimation) {
             menuOpen = false
             modelsOpen = false
+            contextOpen = false
         }
     }
 
@@ -387,12 +419,24 @@ struct ComposerView: View {
         return q.isEmpty ? all : all.filter { $0.name.lowercased().contains(q) || $0.id.lowercased().contains(q) }
     }
 
-    private var slashOpen: Bool { !streaming && !slashMatches.isEmpty }
+    /// /compact is a command, not a skill: only in a chat that has something in it.
+    private var offersCompact: Bool {
+        guard let q = slashQuery, context != nil else { return false }
+        return "compact".hasPrefix(q)
+    }
+
+    private var slashOpen: Bool { !streaming && (offersCompact || !slashMatches.isEmpty) }
 
     /// Typing / in the box: your skills, narrowed as you type; picking one
     /// turns it on and clears the /word.
     private var slashMenu: some View {
-        SlashMenu(count: slashMatches.count) {
+        SlashMenu(count: slashMatches.count + (offersCompact ? 1 : 0)) {
+            if offersCompact {
+                MenuRow(Text(verbatim: "/compact"), icon: "compact", detail: String(localized: "Shorten this chat")) {
+                    draft = ""
+                    onCompact()
+                }
+            }
             ForEach(slashMatches) { c in
                 MenuRow(Text(verbatim: c.name), icon: "square.stack.3d.up", checked: c.id == settings.skill) {
                     settings.skill = c.id

@@ -252,10 +252,8 @@ extension ConversationStore {
     /// The same request startReply makes, for a message iOS sends for us.
     private func requestBody(_ item: Outbox.Item, in c: Conversation) -> [String: Any] {
         let upTo = c.messages.prefix { $0.id != item.message }
-        let history = upTo.filter {
-            $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
-        }.suffix(LuminaConfig.contextMessages)
-        var messages = AttachmentStore.buildMessages(Array(history))
+        let fits = ConversationStore.fits(Array(upTo), item.options)
+        var messages = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
         if !item.systemPrompt.isEmpty { messages.insert(["role": "system", "content": item.systemPrompt], at: 0) }
         var body: [String: Any] = [
             "model": LuminaModel.named(item.model).id, "messages": messages, "stream": true, "temperature": 0.7,

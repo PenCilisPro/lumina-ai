@@ -190,6 +190,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.18 (build 21):** long chats are read as far as the model can hold instead of the last 30 messages, a ring in the message box shows what fills that, and /compact swaps the older messages for a summary.
 - **1.17 (build 20):** the switch below is only for Apple's newest speech model; the strong accent setting measured worse than the usual recognizer.
 - **1.16 (build 19):** a switch under Voice and sound tries Apple's newer speech recognition (iOS 26) for English, with a setting for strong accents or the newest model. Off, nothing changes.
 - **1.15 (build 18):** the + menu is the main app's: big Camera, Photos and Files, Plugins, and the effort slider at the bottom, on calls too (`Shared/MenuKit.swift`, `Views/PlusMenu.swift`). The message box opens up when you tap it and shows the model's name, which opens the model list. Connectors and skills are one Plugins page (`Shared/PluginsPage.swift`). A new top effort level, Ultra Brain. The tab bar is the main app's, with a gear for Settings. Swiping right on the chat brings out the companions, so replying to a companion's message is now a swipe left, like your own. The rows of apps on the Plugins page follow your finger.

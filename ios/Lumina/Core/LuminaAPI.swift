@@ -51,9 +51,17 @@ enum LuminaAPI {
         (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
     }
 
+    /// A long chat goes packed: the website takes 4.5 MB at most, and text
+    /// packs to a fraction (server/shared.js readBody).
+    static let packedHeader = "X-Lumina-Packed"
+    static func pack(_ body: Data) -> (data: Data, isPacked: Bool) {
+        guard body.count > 1_000_000, let small = try? (body as NSData).compressed(using: .zlib) as Data else { return (body, false) }
+        return (small, true)
+    }
+
     /// POST /api/chat, streamed. `messages` already holds the system prompt.
     static func streamChat(messages: [[String: Any]], model: String, effort: Effort,
-                           webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                           webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, plain: Bool = false,
                            memory: ChatMemory = .off,
                            tools: [[String: Any]]? = nil, chatTools: Bool = false,
                            maxTokens: Int = LuminaConfig.maxTokens,
@@ -78,6 +86,8 @@ enum LuminaAPI {
                         "reasoning_effort": effort.rawValue
                     ]
                     if webSearch { body["web_search"] = true }
+                    // Only the words asked for: no search, no pages, steadier.
+                    if plain { body["web_search"] = false; body["read_pages"] = false; body["temperature"] = 0.2 }
                     if deepThink { body["deep_think"] = true }
                     if connectors { body["connectors"] = true }
                     // Memory across chats (MemoryStore): the server adds the
@@ -90,7 +100,9 @@ enum LuminaAPI {
                     if let tools, !tools.isEmpty { body[chatTools ? "chat_tools" : "agent"] = true; body["tools"] = tools }
                     // The server owns this reply (ServerReplies).
                     if let reply { body["reply"] = reply.body }
-                    req.httpBody = try JSONSerialization.data(withJSONObject: body)
+                    let packed = pack(try JSONSerialization.data(withJSONObject: body))
+                    req.httpBody = packed.data
+                    if packed.isPacked { req.setValue("1", forHTTPHeaderField: packedHeader) }
 
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -184,7 +196,7 @@ struct ReplyResult {
 enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
-                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
+                    webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, plain: Bool = false,
                     memory: ChatMemory = .off, reply: ReplyTicket? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
@@ -195,7 +207,7 @@ enum ReplyRunner {
         do {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
-                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors,
+                                              webSearch: webSearch, deepThink: deepThink, connectors: connectors, plain: plain,
                                               memory: memory, reply: reply, token: token)
             for try await event in stream {
                 switch event {

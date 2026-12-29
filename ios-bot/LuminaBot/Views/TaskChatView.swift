@@ -43,6 +43,13 @@ struct TaskChatView: View {
                                 .padding(.bottom, 6)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
+                        if let note = chat.compactNote {
+                            Text(verbatim: note).font(.footnote).foregroundStyle(Theme.textSecondary).padding(.bottom, 6)
+                                .task {
+                                    try? await Task.sleep(for: .seconds(5))
+                                    chat.compactNote = nil
+                                }
+                        }
                         composer(item)
                     }
                     .keepsKeyboard("task-composer")
@@ -147,6 +154,8 @@ struct TaskChatView: View {
                             BetweenTasksRow(note: note, task: taskID, companion: companion) { open($0) }
                                 .id(m.id)
                                 .transition(.opacity)
+                        } else if m.compact == true {
+                            CompactMark(summary: m.raw, was: m.was, now: m.now).padding(.horizontal, 16).id(m.id)
                         } else {
                             MessageRow(message: m, companion: companion,
                                        quoteName: m.replyTo.map(name(for:)),
@@ -179,6 +188,7 @@ struct TaskChatView: View {
                                 .transition(.opacity)
                         }
                     }
+                    if chat.compacting == thread { CompactingRow { chat.stopReply() }.padding(.horizontal, 16) }
                     Color.clear.frame(height: 4).id("bottom")
                 }
                 .padding(.vertical, 12)
@@ -270,6 +280,11 @@ struct TaskChatView: View {
 
     private func send(_ item: TodoItem) {
         guard canSend else { return }
+        if let focus = ContextWindow.command(draft) {
+            draft = ""
+            chat.compact(thread, focus: focus, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+            return
+        }
         let quote = replying
         let text = draft
         draft = ""

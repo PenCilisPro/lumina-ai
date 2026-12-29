@@ -25,12 +25,9 @@ enum LuminaConfig {
     static let authCallbackURL = "lumina://auth-callback"
     static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmbHVvemN2dXdsbWhybGp5ZnRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA0OTM3NjcsImV4cCI6MjEwNjA2OTc2N30.neBMOJPUKuLj5OByU0zL_hXKvDKJeqdFpvAqUwO7yeQ"
 
-    /// How many recent messages are sent as context (js/config.js).
-    static let contextMessages = 30
     static let maxTokens = 4096
     /// A reply with a file in it (Core/FileBlocks.swift), like the main app's ChatAgent.
     static let fileTokens = 8192
-    static let contextWindow = 128_000
 
     /// Checkout links for the Upgrade buttons (js/config.js → billing).
     /// Empty = "Checkout opens soon", as on the website.

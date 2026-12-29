@@ -307,14 +307,16 @@ final class BackgroundReplies: NSObject, URLSessionDataDelegate, URLSessionDownl
         var whole = body
         whole["reply"] = t.body
         guard let job = describe(t, sending: true),
-              let data = try? JSONSerialization.data(withJSONObject: whole) else { return }
+              let json = try? JSONSerialization.data(withJSONObject: whole) else { return }
+        let packed = LuminaAPI.pack(json)
         let file = Self.folder.appendingPathComponent(t.id + ".json")
-        do { try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) } catch { return }
+        do { try packed.data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) } catch { return }
         var req = URLRequest(url: LuminaConfig.backendURL.appendingPathComponent("api/chat"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if packed.isPacked { req.setValue("1", forHTTPHeaderField: LuminaAPI.packedHeader) }
         session.uploadTask(with: req, fromFile: file).start(as: job)
     }
 

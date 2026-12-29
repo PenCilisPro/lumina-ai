@@ -9,7 +9,7 @@ import Foundation
 /// opens the screen named by `-BotScreen`: home, chat, tasks, companions,
 /// settings, settings-bottom, settings-device, settings-memory, chat-memory, chat-waiting, device, message-actions, reply,
 /// report, group, group-edit, attach, attach-ultra (Ultra Brain), group-thinking, chat-typing, call-menu, anim-focus, anim-plus and anim-companions (recordings), plugins,
-/// skills, models, call, call-quiet or call-loud (the loudness line), todo-edit, companion-edit, companion-shape, companion-look, companion-colour, looks-shapes, looks-faces, looks-small, settings-siri, live-activity, call-island
+/// skills, models, context, context-ring, context-mark, context-summary, context-working and context-run (the context window and /compact), call, call-quiet or call-loud (the loudness line), todo-edit, companion-edit, companion-shape, companion-look, companion-colour, looks-shapes, looks-faces, looks-small, settings-siri, live-activity, call-island
 /// (a call left running behind the Settings app, to photograph the real compact island),
 /// swipe-reply, group-callrow, group-transcript, group-history, group-mention, settings-sound, composer-mic, group-attach,
 /// screen-task (Lumi working on the VM's screen), vm-screen (the live screen sheet), launch (Lumi waking up after the
@@ -136,6 +136,24 @@ enum DemoMode {
                 BotMessage(role: .assistant, text: "Early one. Bag by the door tonight and you'll thank yourself at 5.", raw: "", createdAt: ago(11)),
                 waiting
             ]
+        }
+        // The context window: a long chat, and the same after /compact.
+        if screen.hasPrefix("context") {
+            var list: [BotMessage] = []
+            for i in 0..<40 {
+                let ask = "What should I do on day \(i + 1) in Chiang Mai? Coffee first, one easy hike, nothing before nine."
+                let plan = String(repeating: "Start at the old town, walk slowly, stop for khao soi, then rest. ", count: 24)
+                list.append(BotMessage(role: .user, text: ask, raw: ask, createdAt: ago(Double(200 - i * 4))))
+                let last = i == 39 ? "Coffee at nine, Doi Suthep before noon, then a slow afternoon." : plan
+                list.append(BotMessage(role: .assistant, text: last, raw: last, createdAt: ago(Double(199 - i * 4))))
+            }
+            guard ["context-mark", "context-summary"].contains(screen) else { return list }
+            let summary = "**The trip:** Chiang Mai, coffee first, one easy hike a day, nothing before nine.\n\n- Day 40: Doi Suthep before noon.\n\n**Still open:** where to stay."
+            var mark = BotMessage(role: .assistant, text: summary, raw: summary, createdAt: ago(1))
+            mark.compact = true
+            mark.was = 17_600
+            mark.now = 45
+            return list + [mark]
         }
         // chat-memory: something you said was saved to memory.
         if screen == "chat-memory" {
