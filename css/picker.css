@@ -434,9 +434,9 @@
   box-shadow: 0 0 34px 2px color-mix(in srgb, var(--ember) 38%, transparent), var(--shadow-pop);
 }
 /* the message box it belongs to glows too */
-.composer.composer.composer:has(.mp.is-ultra) { /* over the phone layout's own border */
-  border-color: color-mix(in srgb, #ff2d3d 45%, var(--border));
-  box-shadow: 0 0 26px color-mix(in srgb, #ff2d3d 26%, transparent);
+.composer:has(.mp.is-ultra) { /* !important: over the phone layout's own border and shadow */
+  border-color: color-mix(in srgb, #ff2d3d 45%, var(--border)) !important;
+  box-shadow: 0 0 26px color-mix(in srgb, #ff2d3d 26%, transparent) !important;
 }
 
 @keyframes mpFlow { from { background-position: 0% 0; } to { background-position: 300% 0; } }
