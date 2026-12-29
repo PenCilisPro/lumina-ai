@@ -82,6 +82,13 @@ final class NewerSpeech {
             kit = found
             state = now
         }
+        // It never says so when it's stuck (seen in the Simulator).
+        Task {
+            try? await Task.sleep(for: .seconds(300))
+            guard mine == turn, state == .loading else { return }
+            turn += 1
+            state = .failed
+        }
     }
 
     /// For a recognizer in this language, when it's on and ready.

@@ -472,7 +472,7 @@ struct SettingsView: View {
         case .off, .loading: return "Getting it ready. This can take a minute the first time."
         case .ready: return "Ready"
         case .unsupported: return "This iPhone can't use this one, so the usual one is listening."
-        case .failed: return "Couldn't download it, so the usual one is listening. Check your connection and turn it off and on."
+        case .failed: return "Couldn't get it ready, so the usual one is listening. Check your connection and turn it off and on."
         }
     }
 
