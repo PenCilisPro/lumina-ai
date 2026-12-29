@@ -131,6 +131,7 @@
       },
       classroom: {
         title: "Create a Google OAuth client for Classroom",
+        site: "Google Cloud", show: true,
         intro: "Google needs an OAuth client from your own Google Cloud project. It's free. Lumina can only read: it can't hand in, post or change anything.",
         link: "https://console.cloud.google.com/apis/library/classroom.googleapis.com",
         linkText: "Open Google Cloud",
@@ -256,14 +257,14 @@
       const short = g.short || "Create the app there and add the redirect URL (under Steps), then paste its client ID and secret here.";
       return '<div class="set-group cn-form cn-setup"><div class="setting-row column">' +
         '<div class="cn-head">' + icon(it.kind, it) + '<div class="info"><h3>Finish connecting ' + esc(g.name) + "</h3><p>" +
-        (g.link ? esc(g.name) + " opened in a new tab. " : "") + esc(short) + "</p></div></div>" +
+        (g.link ? esc(g.site || g.name) + " opened in a new tab. " : "") + esc(short) + "</p></div></div>" +
         '<input type="text" data-f="client_id" autocomplete="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID">' +
         '<input type="password" data-f="client_secret" autocomplete="off" spellcheck="false" placeholder="Client secret" aria-label="Client secret">' +
         '<div class="cn-actions"><button type="button" class="btn btn-primary" data-submit="app:' + esc(key) + '">Connect</button>' +
-        ((setupLink || g.link) ? '<a class="btn" href="' + esc(setupLink || g.link) + '" target="_blank" rel="noopener">Reopen ' + esc(g.name) + "</a>" : "") +
+        ((setupLink || g.link) ? '<a class="btn" href="' + esc(setupLink || g.link) + '" target="_blank" rel="noopener">Reopen ' + esc(g.site || g.name) + "</a>" : "") +
         (g.token ? '<button type="button" class="btn" data-open="github-token">Use a token instead</button>' : "") +
         '<button type="button" class="btn btn-ghost" data-open="">Cancel</button></div>' +
-        '<details class="cn-adv"><summary>Steps, redirect URL and other ways</summary>' +
+        '<details class="cn-adv"' + (g.show ? " open" : "") + '><summary>Steps, redirect URL and other ways</summary>' +
         '<ol class="cn-steps">' + g.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
         '<div class="cn-copy"><span>Redirect URL</span><code>' + esc(redirect()) + '</code><button type="button" class="btn" data-copy>Copy</button></div>' +
         (g.note ? '<p class="cn-warn">' + esc(g.note) + "</p>" : "") +
