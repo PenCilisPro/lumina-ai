@@ -95,7 +95,7 @@
 
   function redirect() { return state.redirect_uri || (location.origin + "/api/connectors/callback"); }
   function siteOrigin() { try { return new URL(redirect()).origin; } catch (e) { return location.origin; } }
-  const SECRET_LINE = "Copy the client ID and generate a client secret, then paste both below.";
+  const SECRET_LINE = "Copy the client ID and generate a client secret, then paste them here.";
 
   function guideFor(key) {
     const it = itemByKey(key) || { label: key === "custom" ? "this service" : key };
