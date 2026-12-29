@@ -35,6 +35,14 @@ struct CodeView: View {
     private static let termText = Color(hex: 0xe8e8ec)
     private static let termDim = Color(hex: 0x8a8a93)
 
+    private static let corner: CGFloat = 24
+
+    /// The clock's strip, above the navigation bar.
+    private static var statusBar: CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return (windows.first(where: \.isKeyWindow) ?? windows.first)?.safeAreaInsets.top ?? 0
+    }
+
     private var model: CodeModel { CodeModel.key(settings.codeModel) }
 
     var body: some View {
@@ -46,7 +54,6 @@ struct CodeView: View {
 
     private var terminal: some View {
         VStack(spacing: 0) {
-            head
             output
                 .tapClosesAttachPanel()
             if let a = code.pendingApproval { approvalCard(a) }
@@ -67,11 +74,22 @@ struct CodeView: View {
             }
             statusBar
         }
-        .background(Self.termBG, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Self.corner, bottomTrailingRadius: Self.corner, style: .continuous))
+        // The terminal reaches up behind the top bar, which is its title
+        // row (CodeTitle), and almost to the edges of the screen.
+        .background {
+            GeometryReader { g in
+                let bar: CGFloat = max(0, g.safeAreaInsets.top - Self.statusBar)
+                RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+                    .fill(Self.termBG)
+                    .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .frame(height: g.size.height + bar)
+                    .offset(y: -bar)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
         .sheet(isPresented: $modelSheet) { CodeModelSheet() }
         .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
@@ -219,49 +237,6 @@ struct CodeView: View {
 
     // MARK: - Pieces
 
-    private var head: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color(hex: 0x2c2c32)).frame(width: 10, height: 10) }
-            }
-            Text(verbatim: "✦ Lumina Code")
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Self.termText)
-                .lineLimit(1)
-                .fixedSize()
-            Text(verbatim: "v1.0 · " + model.tagline)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(Self.termDim)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if code.usesVM {
-                Button {
-                    code.command("/screen", settings: settings, auth: auth)
-                } label: {
-                    Image(systemName: "display")
-                        .font(.system(size: 15))
-                        .foregroundStyle(code.showScreen ? Theme.accent : Self.termDim)
-                        .frame(width: 32, height: 32)
-                }
-                .accessibilityLabel("Show Lumina's screen")
-            }
-            Button {
-                code.command("/clear", settings: settings)
-            } label: {
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Self.termDim)
-                    .frame(width: 32, height: 32)
-            }
-            .disabled(code.generating)
-            .accessibilityLabel("New session")
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 42)
-        .background(Self.termHead)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
-    }
-
     private var output: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -293,7 +268,7 @@ struct CodeView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: "✻ Welcome to Lumina Code")
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .font(.system(size: 15.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
             if code.usesVM {
                 Text("Lumina works on its own computer and asks before it changes anything.")
@@ -303,7 +278,7 @@ struct CodeView: View {
                 Text("Type / for commands · switch models from the status bar below.")
             }
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 14, design: .monospaced))
         .foregroundStyle(Self.termDim)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -315,11 +290,11 @@ struct CodeView: View {
     private func approvalCard(_ a: PendingApproval) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: "? " + a.title)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.system(size: 14.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
             // Short commands keep their own height; long ones scroll.
             let detailText = Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 13.5, design: .monospaced))
                 .foregroundStyle(Color(hex: 0xc8c8d0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
@@ -361,7 +336,7 @@ struct CodeView: View {
             if !activity { Text(verbatim: "ℹ").foregroundStyle(Theme.accent) }
             Text(verbatim: text).foregroundStyle(Color(hex: 0x9a9aa4))
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 14, design: .monospaced))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Self.termHead, in: RoundedRectangle(cornerRadius: 8))
@@ -379,7 +354,7 @@ struct CodeView: View {
                 MessageAttachments(message: m, alignment: .leading)
             }
         }
-        .font(.system(size: 14, design: .monospaced))
+        .font(.system(size: 15.5, design: .monospaced))
     }
 
     private func assistant(_ m: ChatMessage, streaming: Bool) -> some View {
@@ -392,13 +367,13 @@ struct CodeView: View {
             }
             if streaming && m.content.isEmpty && (m.reasoning ?? "").isEmpty {
                 Text(verbatim: "✻ " + String(localized: "Thinking") + "…")
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.system(size: 14.5, design: .monospaced))
                     .foregroundStyle(Self.termDim)
                     .phaseAnimator([0.4, 1.0]) { v, p in v.opacity(p) } animation: { _ in .easeInOut(duration: 0.7) }
             }
             if !m.content.isEmpty {
                 MarkdownText(m.content)
-                    .font(.system(size: 14.5))
+                    .font(.system(size: 16))
                     .lineSpacing(5)
                     .foregroundStyle(Color(hex: 0xd6d6d6))
                 if !streaming { readButton(m) }
@@ -409,7 +384,7 @@ struct CodeView: View {
             if let e = m.error {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: "✗ " + e.title + (e.detail.isEmpty ? "" : " — " + e.detail))
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.system(size: 14.5, design: .monospaced))
                         .foregroundStyle(Color(hex: 0xf8a5a5))
                     if e.action == "upgrade" {
                         Button("See plans") { router.upgrade() }.buttonStyle(PrimaryButtonStyle())
@@ -487,7 +462,7 @@ struct CodeView: View {
                         Spacer()
                         Text(verbatim: c.desc).foregroundStyle(Self.termDim).lineLimit(1)
                     }
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.system(size: 14.5, design: .monospaced))
                     .padding(.horizontal, 12)
                     .frame(height: 36)
                     .contentShape(Rectangle())
@@ -522,7 +497,7 @@ struct CodeView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(height: 36)
             TextField(model.placeholder, text: $input, prompt: Text(verbatim: model.placeholder).foregroundStyle(Self.termDim), axis: .vertical)
-                .font(.system(size: 14.5, design: .monospaced))
+                .font(.system(size: 16, design: .monospaced))
                 .foregroundStyle(Self.termText)
                 .tint(Theme.accent)
                 .lineLimit(1...8)
@@ -597,7 +572,7 @@ struct CodeView: View {
                 .foregroundStyle(Self.termDim)
                 .lineLimit(1)
         }
-        .font(.system(size: 11.5, design: .monospaced))
+        .font(.system(size: 12.5, design: .monospaced))
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Self.termHead)
@@ -637,5 +612,25 @@ struct CodeView: View {
         historyIndex = historyIndex < 0 ? p.count - 1 : max(0, historyIndex - 1)
         input = p[historyIndex]
         focused = true
+    }
+}
+
+/// The terminal's title row. It sits in the top bar, between ☰ and the
+/// buttons, so the terminal has the whole screen under it.
+struct CodeTitle: View {
+    var body: some View {
+        HStack(spacing: 9) {
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color(hex: 0x2c2c32)).frame(width: 9, height: 9) }
+            }
+            Text(verbatim: "✦ Lumina Code")
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Color(hex: 0xe8e8ec))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Lumina Code"))
+        .accessibilityAddTraits(.isHeader)
     }
 }
