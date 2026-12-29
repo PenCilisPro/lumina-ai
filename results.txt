@@ -1,0 +1,37 @@
+ok   computer-dark chat: five stops
+ok   phone-dark chat: five stops
+ok   computer-light chat: five stops
+ok   phone-light chat: five stops
+ok   phone-dark chat: Extra High keeps its own look
+ok   computer-dark chat: Extra High keeps its own look
+ok   phone-light chat: Extra High keeps its own look
+ok   computer-light chat: Extra High keeps its own look
+ok   phone-dark chat: the last stop is Ultra Brain
+ok   phone-dark chat: its name is red
+ok   phone-dark chat: the panel fits
+ok   computer-dark chat: the last stop is Ultra Brain
+ok   computer-dark chat: its name is red
+ok   computer-dark chat: the panel fits
+ok   computer-light chat: the last stop is Ultra Brain
+ok   phone-light chat: the last stop is Ultra Brain
+ok   phone-light chat: its name is red
+ok   computer-light chat: its name is red
+ok   phone-light chat: the panel fits
+ok   computer-light chat: the panel fits
+ok   phone-dark chat: a message sends ultra
+ok   computer-dark chat: a message sends ultra
+ok   phone-light chat: a message sends ultra
+ok   computer-light chat: a message sends ultra
+ok   computer-dark chat: still Ultra Brain after a reload
+ok   phone-dark chat: still Ultra Brain after a reload
+ok   phone-light chat: still Ultra Brain after a reload
+ok   computer-light chat: still Ultra Brain after a reload
+FAIL computer-dark bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting f"
+FAIL phone-dark bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting f"
+FAIL computer-dark: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')"]
+FAIL phone-dark: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')"]
+FAIL phone-light bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting f"
+FAIL computer-light bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    58 × waiting f"
+FAIL phone-light: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')"]
+FAIL computer-light: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')","TypeError: Cannot read properties of undefined (reading 'theme')"]
+28 of 36
