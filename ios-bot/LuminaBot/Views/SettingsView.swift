@@ -464,6 +464,7 @@ struct SettingsView: View {
         } footer: {
             Text("Apple's newer recognition, for English on calls and in the message box. Try both kinds, and turn it off if it's worse. Thai always uses the usual one. If Thai starts coming out as English words, turn this off.")
         }
+        .onAppear { newer.getReady() }
     }
 
     private var newerState: LocalizedStringKey {
