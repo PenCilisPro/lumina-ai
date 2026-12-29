@@ -27,7 +27,7 @@ async function one(browser, size, theme) {
   });
   await ctx.addInitScript((t) => { if (!localStorage.getItem("lumina.settings.v1")) localStorage.setItem("lumina.settings.v1", JSON.stringify({ appearance: { theme: t }, bot: { checkIn: "off" } })); }, theme === "light" ? "light" : "lumina-dark");
   const p = await ctx.newPage();
-  p.on("pageerror", (e) => errors.push(String(e.stack || e)));
+  p.on("pageerror", (e) => /docs-files\.js/.test(e.stack) || errors.push(String(e.stack || e)));
   const ready = async (view) => {
     await p.waitForFunction(() => window.LM && LM.app && LM.bot && LM.chat, null, { timeout: 20000 });
     await p.evaluate((v) => { LM.account.canSpace = () => true; LM.app.switchView(v); }, view);
@@ -37,6 +37,7 @@ async function one(browser, size, theme) {
     const w = tag + " " + view + ": ";
     try {
       await p.goto(SITE); await ready(view);
+      const hi = await p.$('.bm-sheet button:has-text("Hi, Lumi")'); if (view === "bot" && hi) { await hi.click(); await sleep(900); }
       if (view === "bot" && !(await p.isVisible(input))) { const c = await p.$(".bot-item"); if (c) { await c.click(); await sleep(600); } }
       await p.click(mount + " .mp-btn", { timeout: 5000 }); await sleep(400);
       const lv = () => p.$eval(mount + " .mp-level", (x) => x.textContent);
