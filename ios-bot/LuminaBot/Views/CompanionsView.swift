@@ -20,6 +20,9 @@ struct CompanionsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                // Said out loud: in the panel, a scroll view with several
+                // things in it laid them over each other.
+                VStack(spacing: 0) {
                 groupsSection
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
@@ -54,6 +57,7 @@ struct CompanionsView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
+                }
             }
             .background(AmbientBackground())
             .navigationTitle("Companions")

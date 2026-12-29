@@ -326,6 +326,7 @@ private struct PluginRow: View {
                         Text(verbatim: detail).font(.system(size: 14)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 4)
                 button
             }

@@ -148,14 +148,14 @@ struct MenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: big ? 18 : 14) {
+            HStack(spacing: big ? 16 : 14) {
                 if let icon {
                     Icon(icon, size: big ? 25 : 20)
                         .foregroundStyle(Theme.text)
                         .frame(width: big ? 26 : 24)
                 }
                 title
-                    .font(.system(size: big ? 20 : 17))
+                    .font(.system(size: big ? 19 : 17))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -369,6 +369,7 @@ struct ModelMenu: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 6)
                 if checked {
                     Icon("checkmark", size: 19).foregroundStyle(Theme.accent)
