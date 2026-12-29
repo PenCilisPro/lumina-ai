@@ -1,7 +1,10 @@
 import SwiftUI
 
-/// Pick who you talk to, or make your own.
+/// Pick who you talk to, or make your own. In the panel that a swipe right
+/// brings out, or in a sheet from Settings.
 struct CompanionsView: View {
+    /// In the panel: puts it away. Picking someone does too.
+    var onClose: (() -> Void)? = nil
     @Environment(CompanionStore.self) private var companions
     @Environment(BotSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
@@ -11,6 +14,8 @@ struct CompanionsView: View {
     @State private var creatingGroup = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    private func close() { if let onClose { onClose() } else { dismiss() } }
 
     var body: some View {
         NavigationStack {
@@ -54,7 +59,7 @@ struct CompanionsView: View {
             .navigationTitle("Companions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done", action: close) }
             }
             .sheet(isPresented: $creating) { CompanionEditor(companion: nil).sheetBackground() }
             .sheet(item: $editing) { c in CompanionEditor(companion: c).sheetBackground() }
@@ -83,7 +88,7 @@ struct CompanionsView: View {
                 let active = g.id == companions.activeGroupID
                 Button {
                     companions.activeGroupID = g.id
-                    dismiss()
+                    close()
                 } label: {
                     HStack(spacing: 12) {
                         GroupFaces(members: companions.members(of: g), size: 34)
@@ -129,6 +134,7 @@ struct CompanionsView: View {
             companions.activeID = c.id
             companions.activeGroupID = nil
             Notifier.scheduleCheckIns(settings: settings, companion: c)
+            onClose?()
         } label: {
             VStack(spacing: 8) {
                 AvatarView(companion: c, mood: active ? .happy : .idle, size: 92, animate: active)

@@ -11,13 +11,17 @@ import Foundation
 /// chat-activity (searches and commands under way), chat-activity-open (the
 /// rows opened), chat-command (a command waiting for Allow), chat-file-open (that PDF opened), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
-/// call-listening or call-demo (talking with Lumi), drawer, settings, settings-memory, attach or models, or in Lumina Code:
-/// code, code-add (the + menu), code-chat (a finished reply), code-talk (talking), code-connectors, code-skills, code-market
+/// call-listening, call-demo or call-menu (talking with Lumi; the + menu on
+/// a call), drawer, settings, settings-memory, attach (the + menu),
+/// attach-more, attach-skills, attach-ultra (Ultra Brain), models (the model
+/// list), models-effort, models-more, chat-typing, plugins (the marketplace),
+/// plugins-connected or plugins-search, or in Lumina Code:
+/// code, code-add (the + menu), code-chat (a finished reply), code-talk (talking),
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
-/// library-connectors, library-skills,
-/// library-market, or get-bot; for the animation recordings
-/// (ios/scripts/animations.sh), anim-tabs, anim-chips, anim-plus, anim-send
+/// library-skills or get-bot; for the animation recordings
+/// (ios/scripts/animations.sh), anim-tabs, anim-chips, anim-plus, anim-focus
+/// (the message box opening), anim-ultra (up to Ultra Brain), anim-send
 /// or anim-copy, which play the animation a few times on their own; launch
 /// (the start-up splash, ios/scripts/launch.sh; the splash is off on every
 /// other screen); lock (the Face ID lock's cover), lock-live (the same with

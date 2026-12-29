@@ -22,23 +22,20 @@ struct HomeView: View {
     /// Photos or the camera, under the message box.
     @State private var panel = AttachPanel()
     /// The + menu above the message box, like the main Lumina app's.
-    @State private var menuOpen = ["attach", "attach-more", "attach-model", "attach-skills", "attach-thinking", "attach-thinking-max", "group-thinking"].contains(DemoMode.screen)
-    /// Connectors, Skills or Model, opened from the + menu in a sheet.
-    @State private var addRoute: AddRoute? = {
-        switch DemoMode.screen {
-        case "connectors": return .connectors
-        case "skills": return .skills
-        case "models": return .models
-        default: return nil
-        }
-    }()
+    @State private var menuOpen = (DemoMode.screen.hasPrefix("attach") || DemoMode.screen == "group-thinking") && DemoMode.screen != "attach-camera-off"
+    /// The model list, from the model's name in the message box.
+    @State private var modelsOpen = DemoMode.screen.hasPrefix("models")
+    /// The + menu was opened from the open message box: it stays open under it.
+    @State private var stayOpen = false
+    /// Connectors and skills (PluginsView), from the + menu.
+    @State private var showPlugins = DemoMode.screen.hasPrefix("plugins")
+    /// A model your plan doesn't have, tapped in the list.
+    @State private var lockedModel: ModelChoice? = nil
     @State private var connectors = ConnectorStore()
     /// The talk under way, if any. The chat owns it, so it starts and ends
     /// only when asked, not when SwiftUI redraws the bar.
     @State private var talk: VoiceCall? = nil
     @FocusState private var focused: Bool
-    @State private var showCompanions = ["companions", "group-edit"].contains(DemoMode.screen)
-        || DemoMode.screen.hasPrefix("companion-")
     @State private var cheer = false
     /// The message held down, with its menu open.
     @State private var selected: BotMessage? = nil
@@ -125,7 +122,7 @@ struct HomeView: View {
         guard talk == nil else { return }
         dictation.cancel()
         focused = false
-        if menuOpen { closeMenu() }
+        closeMenu()
         if editing != nil { cancelEdit() }
         Feedback.tap(.medium)
         let call = VoiceCall(companionID: members.first?.id ?? companion.id, language: settings.resolvedCallLanguage,
@@ -217,10 +214,13 @@ struct HomeView: View {
                 .presentationDetents([.large])
                 .sheetBackground()
         }
-        .sheet(isPresented: $showCompanions) {
-            CompanionsView()
-                .presentationDetents([.large])
-                .sheetBackground()
+        .sheet(isPresented: $showPlugins) { PluginsView(connectors: connectors) }
+        .alert(Text(verbatim: lockedModel?.name ?? ""),
+               isPresented: Binding(get: { lockedModel != nil }, set: { if !$0 { lockedModel = nil } }),
+               presenting: lockedModel) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { m in
+            Text("Included with \(m.plan ?? "Pro") and above.")
         }
         .onChange(of: chat.generating) { _, now in
             guard !now, chat.finishedAt != nil else { return }
@@ -427,7 +427,7 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Button { showCompanions = true } label: {
+            Button { nav.showCompanions(true) } label: {
                 HStack(spacing: 6) {
                     if group != nil {
                         GroupFaces(members: members, size: 24)
@@ -617,140 +617,16 @@ struct HomeView: View {
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
             }
-        HStack(alignment: .bottom, spacing: 4) {
-            AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
-                         panel: panel,
-                         onTap: {
-                             if panel.isOpen { panel.close(); return }
-                             // The whole menu doesn't fit above the keyboard on a small iPhone.
-                             if !menuOpen { focused = false }
-                             withAnimation(menuAnimation) { menuOpen.toggle() }
-                         }) {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(menuOpen ? Theme.hover : Color.clear))
-                    .contentShape(Circle())
-            }
-            .padding(.leading, 5)
-            .padding(.bottom, 5)
-            .sheet(item: $addRoute) { route in
-                NavigationStack {
-                    Group {
-                        switch route {
-                        case .connectors: ConnectorsView(store: connectors)
-                        case .skills: SkillsView()
-                        case .models: ModelsView()
-                        }
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Done") { addRoute = nil }.fontWeight(.semibold)
-                        }
-                    }
-                }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .sheetBackground()
-                .preferredColorScheme(Theme.scheme)
-                .tint(Theme.accent)
-                .environment(auth)
-                .environment(settings)
-                .environment(account)
-            }
-
-            TextField(String(localized: "Message \(title)"), text: $draft, prompt: .hint("Message \(title)"), axis: .vertical)
-            .lineLimit(1...6)
-            .focused($focused)
-            .font(.system(size: 16))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 10)
-            .submitLabel(.send)
-            .onSubmit { send(draft); focused = true }
-            .onChange(of: dictation.text) { _, said in
-                guard dictation.listening || !said.isEmpty else { return }
-                let base = draftBeforeDictation.trimmingCharacters(in: .whitespaces)
-                draft = base.isEmpty ? said : base + " " + said
-            }
-
-            Button { toggleDictation() } label: {
-                Image(systemName: dictation.listening ? "mic.fill" : "mic")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
-                    .symbolEffect(.pulse, isActive: dictation.listening)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(PressableStyle())
-            .padding(.vertical, 5)
-            .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
-
-            // With something written it's Send, also while a reply is being
-            // written (stopping one is in the ⋯ menu). With an empty box it's
-            // the voice button.
-            if !canSend {
-                Button(action: startTalking) {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(Theme.gradient))
-                        .opacity(chat.generating || chat.pause != nil ? 0.4 : 1)
-                }
-                .buttonStyle(PressableStyle())
-                .disabled(chat.generating || chat.pause != nil)
-                .padding(5)
-                .accessibilityLabel(Text("Talk to \(title)"))
-            } else {
-            Button { send(draft) } label: {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .symbolEffect(.bounce.up, options: .speed(1.4), value: sendBounce)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Theme.gradient))
-                    .scaleEffect(canSend ? 1 : 0.9)
-                    .opacity(canSend ? 1 : 0.4)
-                    .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.65), value: canSend)
-            }
-            .buttonStyle(PressableStyle())
-            .padding(5)
-            .accessibilityLabel(Text("Send"))
-            }
-        }
+            line
         }
         .glass(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(alignment: .topLeading) {
-            // A zero-height strip on the box's top edge; the + menu grows up from it.
-            ZStack(alignment: .bottomLeading) {
-                if menuOpen {
-                    AddMenu(connectors: connectors, attachments: attachments, inGroup: group != nil,
-                            onPick: { pick($0) },
-                            onRoute: { route in
-                                closeMenu()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { addRoute = route }
-                            },
-                            onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? {
-                                closeMenu()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chat.showScreen = true }
-                            } : nil,
-                            onClose: { closeMenu() })
-                    // A tap on Photos opens the panel; it isn't a tap beside it.
-                    .keepsKeyboard("add-menu")
-                    .padding(.bottom, 10)
-                    .transition(menuTransition)
-                } else if slashOpen {
-                    slashMenu
-                        .padding(.bottom, 10)
-                        .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
-                }
+        .background {
+            if settings.effort == .ultra {
+                UltraAura(shape: RoundedRectangle(cornerRadius: 24, style: .continuous), strength: 0.7)
+                    .transition(.opacity)
             }
-            .frame(width: AddMenu.width, height: 0, alignment: .bottomLeading)
-            .animation(.easeOut(duration: 0.15), value: slashOpen)
         }
+        .overlay(alignment: .topLeading) { menus }
         .zIndex(1)
         .overlay(alignment: .top) {
             if let problem = dictation.problem {
@@ -765,16 +641,10 @@ struct HomeView: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
-        .background {
-            // Tapping anywhere outside the open menu closes it.
-            if menuOpen {
-                Color.black.opacity(0.001)
-                    .frame(width: 3000, height: 3000)
-                    .onTapGesture { closeMenu() }
-            }
-        }
-        .sensoryFeedback(trigger: menuOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
-        .onChange(of: focused) { _, on in if on && menuOpen { closeMenu() } }
+        .closesMenuOutside(menuOpen || modelsOpen, close: closeMenu)
+        .animation(.easeOut(duration: 0.35), value: settings.effort == .ultra)
+        .sensoryFeedback(trigger: menuOpen || modelsOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
+        .onChange(of: focused) { _, on in if on { closeMenu() } }
         .onChange(of: draft) { _, _ in chat.typing(canSend, in: threadID) }
         .onChange(of: attachments.count) { _, _ in chat.typing(canSend, in: threadID) }
         .onDisappear { dictation.cancel() }
@@ -782,21 +652,157 @@ struct HomeView: View {
 
     // MARK: - + menu
 
-    /// Opening and closing the + menu: a quick spring, or a fade with Reduce Motion.
-    private var menuAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.32, dampingFraction: 0.82)
+    private var menuAnimation: Animation { MenuLook.motion(reduceMotion) }
+
+    /// What hangs over the message box: the + menu, the models or the / list.
+    private var menus: some View {
+        MenuPerch {
+            if menuOpen {
+                PlusMenu(attachments: attachments,
+                         onPlugins: group == nil ? { after { showPlugins = true } } : nil,
+                         onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? { after { chat.showScreen = true } } : nil,
+                         onPick: { pick($0) })
+                    .transition(.menuGrow(still: reduceMotion))
+            } else if modelsOpen {
+                ModelMenu(choices: modelChoices, current: settings.modelInfo.id,
+                          effort: Binding(get: { settings.effort }, set: { settings.effort = $0 }),
+                          onPick: pickModel)
+                    .keepsKeyboard("add-menu")
+                    .transition(.menuGrow(still: reduceMotion))
+            } else if slashOpen {
+                slashMenu.transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottomLeading)))
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: slashOpen)
     }
 
-    /// The menu grows from the + (bottom left) and leaves at once.
-    private var menuTransition: AnyTransition {
-        if reduceMotion { return .opacity }
-        return .asymmetric(
-            insertion: .scale(scale: 0.6, anchor: .bottomLeading).combined(with: .opacity),
-            removal: .scale(scale: 0.9, anchor: .bottomLeading).combined(with: .opacity)
-        )
+    private func closeMenu() {
+        guard menuOpen || modelsOpen else { return }
+        withAnimation(menuAnimation) {
+            menuOpen = false
+            modelsOpen = false
+        }
     }
 
-    private func closeMenu() { withAnimation(menuAnimation) { menuOpen = false } }
+    /// Closes the menu, then opens something once it has gone.
+    private func after(_ open: @escaping () -> Void) {
+        closeMenu()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: open)
+    }
+
+    private func plusTapped() {
+        if panel.isOpen { panel.close(); return }
+        // The whole menu doesn't fit above the keyboard on a small iPhone.
+        if !menuOpen { stayOpen = expanded; focused = false }
+        withAnimation(menuAnimation) {
+            modelsOpen = false
+            menuOpen.toggle()
+        }
+    }
+
+    private func modelTapped() {
+        panel.close()
+        if !modelsOpen { focused = false }
+        withAnimation(menuAnimation) {
+            menuOpen = false
+            modelsOpen.toggle()
+        }
+    }
+
+    private var modelChoices: [ModelChoice] {
+        BotSettings.models.map { m in
+            ModelChoice(id: m.id, name: m.shortName, summary: m.summary, cost: m.cost, more: m.more,
+                        plan: account.canUse(model: m.id) ? nil : Plans.cheapest(forModel: m.id).label)
+        }
+    }
+
+    private func pickModel(_ m: ModelChoice) {
+        closeMenu()
+        if m.plan == nil { settings.model = m.id } else { lockedModel = m }
+    }
+
+    // MARK: - The message box
+
+    /// The box opened up: while you type, or with something in it.
+    private var expanded: Bool {
+        focused || !draft.isEmpty || !attachments.isEmpty || attaching || editing != nil || modelsOpen || (menuOpen && stayOpen)
+    }
+
+    /// The text and the buttons, as in the main app: one line at rest, and
+    /// when you tap it the text gets the whole width with the buttons under
+    /// it. One text field in both shapes, so opening up keeps the keyboard.
+    private var line: some View {
+        ZStack(alignment: .bottom) {
+            TextField(String(localized: "Message \(title)"), text: $draft, prompt: .hint("Message \(title)"), axis: .vertical)
+                .lineLimit(1...6)
+                .focused($focused)
+                .font(.system(size: 16))
+                .submitLabel(.send)
+                .onSubmit { send(draft); focused = true }
+                .onChange(of: dictation.text) { _, said in
+                    guard dictation.listening || !said.isEmpty else { return }
+                    let base = draftBeforeDictation.trimmingCharacters(in: .whitespaces)
+                    draft = base.isEmpty ? said : base + " " + said
+                }
+                .padding(.vertical, 13)
+                .padding(.leading, expanded ? 16 : 52)
+                .padding(.trailing, expanded ? 16 : 92)
+                .padding(.bottom, expanded ? 38 : 0)
+            HStack(alignment: .bottom, spacing: 4) {
+                AttachButton(attachments: $attachments, busy: $attaching, trigger: $attachTrigger,
+                             panel: panel, onTap: plusTapped) {
+                    Icon("plus", size: 21)
+                        .foregroundStyle(Theme.text)
+                        .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Theme.surface))
+                        .contentShape(Circle())
+                }
+                if expanded {
+                    ModelChip(name: settings.modelInfo.shortName, effort: settings.effort, action: modelTapped)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85, anchor: .leading)))
+                }
+                Spacer(minLength: 0)
+                micButton
+                sendOrTalk
+            }
+            .padding(5)
+        }
+        .animation(MenuLook.keyboard(reduceMotion), value: expanded)
+    }
+
+    private var micButton: some View {
+        Button { toggleDictation() } label: {
+            Icon("mic", size: 20)
+                .foregroundStyle(dictation.listening ? Color.red : Theme.textSecondary)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(dictation.listening ? Color.red.opacity(0.15) : Color.clear))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(Text(dictation.listening ? "Stop dictating" : "Dictate"))
+    }
+
+    /// With something written it's Send, also while a reply is being written
+    /// (stopping one is in the ⋯ menu). With an empty box it's the voice button.
+    private var sendOrTalk: some View {
+        let talks = !canSend
+        let off = talks && (chat.generating || chat.pause != nil)
+        return Button { if talks { startTalking() } else { send(draft) } } label: {
+            Image(systemName: talks ? "waveform" : "arrow.up")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.white)
+                .symbolEffect(.bounce.up, options: .speed(1.4), value: sendBounce)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(Theme.gradient))
+                .opacity(off ? 0.4 : 1)
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(off)
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.65), value: talks)
+        .accessibilityLabel(talks ? Text("Talk to \(title)") : Text("Send"))
+    }
 
     // MARK: - / skills
 
@@ -810,29 +816,16 @@ struct HomeView: View {
     private var slashOpen: Bool { !slashMatches.isEmpty }
 
     /// Typing / in the box: the skills, narrowed as you type; picking one
-    /// turns it on and clears the /word. Same card as the + menu.
+    /// turns it on and clears the /word.
     private var slashMenu: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Skills")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 6)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(slashMatches.enumerated()), id: \.element.id) { i, s in
-                        if i > 0 { AddMenuRowLine() }
-                        AddSkillRow(skill: s) { draft = "" }
-                    }
+        SlashMenu(count: slashMatches.count) {
+            ForEach(slashMatches) { s in
+                MenuRow(Text(verbatim: s.label), icon: PluginTopic.icon(s.topic), checked: settings.skill == s.key) {
+                    settings.skill = s.key
+                    draft = ""
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(CGFloat(slashMatches.count) * 48.5, 290))
         }
-        .padding(.vertical, 8)
-        .frame(width: AddMenu.width)
-        .glass(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .shadow(color: .black.opacity(Theme.isDark ? 0.35 : 0.1), radius: 24, y: 10)
     }
 
     /// Camera, Photos or Files: close the menu, then open the picker.
@@ -1018,6 +1011,37 @@ struct HomeView: View {
     }
 
     /// Screenshot mode opens the menu, the reply bar or the report sheet.
+    /// Screen recordings: the message box, the + menu up to Ultra Brain, or
+    /// the companions coming out, a few times over.
+    private func playDemo() {
+        Task {
+            func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+            await wait(2)
+            for _ in 0..<3 {
+                switch DemoMode.screen {
+                case "anim-focus":
+                    focused = true
+                    await wait(1.8)
+                    focused = false
+                case "anim-plus":
+                    settings.effort = .medium
+                    withAnimation(menuAnimation) { menuOpen = true }
+                    await wait(1)
+                    for level in [Effort.high, .xhigh, .ultra] {
+                        settings.effort = level
+                        await wait(level == .ultra ? 2.6 : 0.8)
+                    }
+                    closeMenu()
+                default:
+                    nav.showCompanions(true)
+                    await wait(1.6)
+                    nav.showCompanions(false)
+                }
+                await wait(1.3)
+            }
+        }
+    }
+
     private func demoSetup() {
         guard DemoMode.isOn else { return }
         let lastReply = messages.last { $0.role == .assistant }
@@ -1047,10 +1071,13 @@ struct HomeView: View {
             }
         case "report": reporting = lastReply
         case "group-mention": draft = "@"
+        case "chat-typing": focused = true
+        case "attach-ultra", "attach-thinking-max": settings.effort = .ultra
+        case "anim-focus", "anim-plus", "anim-companions": playDemo()
         case "composer-mic":
             draftBeforeDictation = ""
             dictation.demo("remind me to call mum at six")
-        case "call", "call-thai", "call-auto", "call-added", "call-quiet", "call-loud", "call-island", "call-ringing", "group-call": startTalking()
+        case "call", "call-thai", "call-auto", "call-added", "call-quiet", "call-loud", "call-island", "call-ringing", "call-menu", "group-call": startTalking()
         #if DEBUG
         case "selftest": SelfTest.run(chat: chat, todos: todos, companions: companions)
         #endif
@@ -1366,7 +1393,7 @@ struct MessageRow: View {
                 Spacer(minLength: 40)
             }
             .padding(.horizontal, 14)
-            .modifier(SwipeToReply(enabled: swipeable, toRight: true, demo: demoSwipe, onReply: { onSwipeReply?() }))
+            .modifier(SwipeToReply(enabled: swipeable, demo: demoSwipe, onReply: { onSwipeReply?() }))
         }
     }
 }

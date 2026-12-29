@@ -173,14 +173,14 @@ fn models_match_node_shared() {
 fn thinking_matches_node_shared() {
     let ids = [models::STEADY_MODEL, "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", models::ULTRA, models::LIGHTNING, "z-ai/glm-5.3-flash", "openai/gpt-oss-120b"];
     let js = format!(
-        "const s=require({});const o=[];for(const t of [false,true])for(const e of ['','low','medium','high','xhigh'])for(const d of [false,true])for(const m of {})o.push(s.thinkingFields(m,s.thinkingLevel(t,e,d)));console.log(JSON.stringify(o))",
+        "const s=require({});const o=[];for(const t of [false,true])for(const e of ['','low','medium','high','xhigh','ultra'])for(const d of [false,true])for(const m of {})o.push(s.thinkingFields(m,s.thinkingLevel(t,e,d)));console.log(JSON.stringify(o))",
         serde_json::to_string(&repo("server/shared.js")).unwrap(), serde_json::to_string(&ids).unwrap()
     );
     let out = std::process::Command::new("node").args(["-e", &js]).output().unwrap();
     let want: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap();
     let mut got = vec![];
     for thinker in [false, true] {
-        for effort in ["", "low", "medium", "high", "xhigh"] {
+        for effort in ["", "low", "medium", "high", "xhigh", "ultra"] {
             for deep in [false, true] {
                 for m in ids {
                     let mut p = serde_json::Map::new();

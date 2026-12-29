@@ -17,6 +17,8 @@ struct ConnectorInfo: Identifiable, Hashable {
     /// The service doesn't let apps register themselves, so the user makes an
     /// app in its developer console first. That's done on the website.
     var needsApp = false
+    /// The catalog's group ("dev", "design"…), for the topics on the Plugins page.
+    var cat = ""
 }
 
 /// A connector on the user's account, as GET /api/connectors lists it.

@@ -445,14 +445,18 @@ const MODELS = {
    request says not to, and those thoughts come first: a "hi" waited for a
    page of them. So each request says how much, from the effort slider:
 
-              Low    Medium   High   Extra High, Deep Thinking
+              Low    Medium   High   Extra High, Ultra Brain, Deep Thinking
      most     off    off      mid    high
      thinkers low    mid      high   high      (Eclipse, Guard, Code's agent)
+
+   Ultra Brain asks for no more than Extra High here: no model has a higher
+   switch. What it adds is room to think (ULTRA_TOKENS) and the instruction
+   to work the answer out twice (EFFORT_PROMPTS.ultra), on every model.
 
    low and mid use a model's own short way of thinking. Where it has none,
    low doesn't think and mid does. Calls and check-ins always ask for Low. */
 function thinkingLevel(thinker, effort, deep) {
-  if (deep || effort === "xhigh") return "high";
+  if (deep || effort === "xhigh" || effort === "ultra") return "high";
   if (thinker) return effort === "low" ? "low" : effort === "high" ? "high" : "mid";
   return effort === "high" ? "mid" : "off";
 }
@@ -484,8 +488,16 @@ const EFFORT_PROMPTS = {
   xhigh:
     "Response effort: EXTRA HIGH. Reason as thoroughly as the problem deserves: break it into " +
     "parts, consider alternative approaches and edge cases, verify each step, and only then " +
-    "give a complete, well-structured answer."
+    "give a complete, well-structured answer.",
+  ultra:
+    "Response effort: ULTRA BRAIN. Take as long as you need before you answer. Work out exactly " +
+    "what is being asked, then solve it twice, by two different routes. Where they disagree, find " +
+    "out which is wrong and why. Look for the case that would break your answer, and fix it. Then " +
+    "write one clear final answer, without telling the story of how you got there."
 };
+/* Thoughts and answer share max_tokens. The apps ask for 4096, and a long
+   think used all of it up before the answer: Ultra Brain gets four times that. */
+const ULTRA_TOKENS = 16000;
 
 /* Vision routing: the chat models above are text-only upstream. Any request
    whose messages carry an image part is sent to this vision-language model
@@ -1206,12 +1218,14 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   if (parsed.max_tokens) payload.max_tokens = parsed.max_tokens;
   /* reasoning spends tokens thinking before it answers: give it room */
   if (!vision && picked.minTokens && (!payload.max_tokens || payload.max_tokens < picked.minTokens)) payload.max_tokens = picked.minTokens;
-  /* OpenAI-style APIs accept low|medium|high; "xhigh" is Lumina's own stop */
+  const ultra = parsed.reasoning_effort === "ultra";
+  if (ultra && (!payload.max_tokens || payload.max_tokens < ULTRA_TOKENS)) payload.max_tokens = ULTRA_TOKENS;
+  /* OpenAI-style APIs accept low|medium|high; "xhigh" and "ultra" are Lumina's own stops */
   if (target.reasoning && parsed.reasoning_effort) {
-    payload.reasoning_effort = parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
+    payload.reasoning_effort = ultra || parsed.reasoning_effort === "xhigh" ? "high" : parsed.reasoning_effort;
   }
   const level = thinkingLevel(target.reasoning || !!parsed.agent, parsed.reasoning_effort, !!parsed.deep_think);
-  if (!parsed.agent && !target.reasoning && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
+  if (!parsed.agent && (!target.reasoning || ultra) && !parsed.deep_think && EFFORT_PROMPTS[parsed.reasoning_effort]) {
     injectSystemPrompt(payload, EFFORT_PROMPTS[parsed.reasoning_effort]);
   }
   /* the desktop agent (js/agent.js) brings its own full instructions: the Code persona's

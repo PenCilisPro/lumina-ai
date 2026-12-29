@@ -224,7 +224,7 @@ ios/scripts/lock-live.sh "$UDID" "$BUNDLE_ID" -BotScreen "$OUT/small-features" |
 # captured even if a later step runs long.
 mkdir -p "$OUT/duet"
 for theme in midnight lumina-dark light; do
-  for screen in settings attach attach-more attach-model attach-skills slash home tasks settings-look settings-sound settings-model settings-bottom; do
+  for screen in settings attach models plugins slash home tasks settings-look settings-sound settings-model settings-bottom; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/duet/${screen}-${theme}.png"
   done
@@ -235,19 +235,19 @@ for theme in midnight light; do
   shot "$theme" meet-lumi
 done
 
-for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach connectors skills models call tasks todo-edit companions companion-edit companion-shape companion-look companion-colour settings settings-device settings-bottom signin; do
+for screen in home chat message-actions emoji-picker reply reply-compose report group group-edit group-call call-thai device runs attach plugins models call tasks todo-edit companions companion-edit companion-shape companion-look companion-colour settings settings-device settings-bottom signin; do
   shot midnight "$screen"
 done
-for screen in home chat message-actions emoji-picker group device companion-shape companion-look companion-colour attach connectors models call tasks settings settings-device settings-bottom; do
+for screen in home chat message-actions emoji-picker group device companion-shape companion-look companion-colour attach plugins models call tasks settings settings-device settings-bottom; do
   shot light "$screen"
 done
 for screen in chat; do
   shot lumina-dark "$screen"
 done
-# The thinking slider in the + menu, at Low, High and Extra High, and in a group.
+# The effort slider in the + menu, at Low and Ultra Brain, and in a group.
 mkdir -p "$OUT/thinking-slider"
 for theme in midnight light; do
-  for screen in attach attach-thinking attach-thinking-max group-thinking; do
+  for screen in attach attach-ultra group-thinking; do
     shot "$theme" "$screen"
     mv "$OUT/${screen}-${theme}.png" "$OUT/thinking-slider/${screen}-${theme}.png"
   done

@@ -19,11 +19,9 @@ struct CodeView: View {
     /// Photos or the camera, under the terminal.
     @State private var panel = AttachPanel()
     @State private var historyIndex = -1
-    /// The + menu, the chat's own (CodeAttachMenu).
+    /// The + menu, the chat's own (PlusMenu).
     @State private var menuOpen = DemoMode.screen == "code-add"
-    @State private var menuPage: CodeAttachMenu.Page = .main
-    @State private var rowHeight: CGFloat = 44
-    @State private var sheet: CodeSheet? = CodeView.demoSheet
+    @State private var modelSheet = DemoMode.screen == "code-model"
     /// A talk with Lumina Code, if one is on, and its session.
     @State private var call: LumiCall?
     @State private var callSession: String?
@@ -31,15 +29,6 @@ struct CodeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
-
-    private static var demoSheet: CodeSheet? {
-        switch DemoMode.screen {
-        case "code-model": return .model
-        case "code-connectors": return .tools(.connectors)
-        case "code-skills", "code-market": return .tools(.skills)
-        default: return nil
-        }
-    }
 
     private static let termBG = Color(hex: 0x131316)
     private static let termHead = Color(hex: 0x17171a)
@@ -71,6 +60,7 @@ struct CodeView: View {
                         writing: code.generating, onSend: { text, files, _ in talk(text, files) },
                         onEnd: endCall, onDark: true)
                     .environment(\.colorScheme, Theme.scheme)
+                    .zIndex(1)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
                 inputRow.zIndex(1)
@@ -83,12 +73,7 @@ struct CodeView: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
         .environment(\.colorScheme, .dark)
-        .sheet(item: $sheet) { s in
-            switch s {
-            case .model: CodeModelSheet()
-            case .tools(let route): CodeToolsSheet(start: route)
-            }
-        }
+        .sheet(isPresented: $modelSheet) { CodeModelSheet() }
         .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
             VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
                 if let a = code.pendingApproval { approvalCard(a) }
@@ -181,34 +166,26 @@ struct CodeView: View {
 
     // MARK: - + menu
 
-    private var menuAnimation: Animation { Motion.pick(Motion.goo, reduceMotion: reduceMotion) }
-
     private func closeMenu() {
         guard menuOpen else { return }
-        withAnimation(menuAnimation) { menuOpen = false }
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen = false }
     }
 
-    /// Lets the menu finish closing before something slides up over it.
-    private func afterMenu(_ open: @escaping () -> Void) {
+    private func pick(_ source: AttachSource) {
         closeMenu()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: open)
+        // Photos and the camera come up as the menu goes; the file picker
+        // waits until it has gone.
+        guard source == .files else { attachTrigger = source; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
     }
 
-    private var attachMenu: some View {
-        CodeAttachMenu(page: $menuPage, imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles,
-                       onPick: { source in
-                           if source == .files { afterMenu { attachTrigger = source } } else { closeMenu(); attachTrigger = source }
-                       },
-                       onSheet: { s in afterMenu { sheet = s } },
-                       onClose: closeMenu)
+    private func plusTapped() {
+        if panel.isOpen { panel.close(); return }
+        if !menuOpen { focused = false }
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen.toggle() }
     }
 
     private var activeSkill: InstalledSkill? { skills.get(settings.codeSkill) }
-
-    private var roomForImages: Int {
-        let images = attachments.filter { $0.kind == .image }.count
-        return max(0, min(AttachmentStore.maxImages - images, AttachmentStore.maxFiles - attachments.count))
-    }
 
     /// Lumina Code reads from connected apps when the switch is on and
     /// there's something connected (js/chat.js sends `connectors` the same way).
@@ -532,12 +509,7 @@ struct CodeView: View {
         HStack(alignment: .bottom, spacing: 8) {
             AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
                          panel: panel,
-                         disabled: code.generating,
-                         onTap: {
-                             if panel.isOpen { panel.close(); return }
-                             menuPage = .main
-                             withAnimation(menuAnimation) { menuOpen.toggle() }
-                         }) {
+                         disabled: code.generating, onTap: plusTapped) {
                 Icon("plus", size: 19)
                     .foregroundStyle(Theme.text)
                     .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
@@ -589,45 +561,22 @@ struct CodeView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .readSize { rowHeight = $0.height }
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
         .overlay(alignment: .topLeading) {
-            // The + button melts up into the menu, as in the chat.
-            if !reduceMotion {
-                GooeyReveal(progress: menuOpen ? 1 : 0, barHeight: rowHeight, buttonInset: 4 + 18, buttonRadius: 18,
-                            menuSize: CGSize(width: CodeAttachMenu.width, height: CodeAttachMenu.height(menuPage, skills: skills.all.count)),
-                            menuRadius: 26, gap: 8, color: Theme.surface)
-                    .padding(.leading, 6)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            // A zero-height strip on the row's top edge; the menu grows up from it.
-            ZStack(alignment: .bottomLeading) {
+            MenuPerch(gap: 8) {
                 if menuOpen {
-                    attachMenu
-                        .padding(.bottom, 8)
-                        .transition(reduceMotion ? .opacity : .asymmetric(
-                            insertion: .scale(scale: 0.97, anchor: .bottomLeading).combined(with: .opacity)
-                                .animation(.easeOut(duration: 0.15).delay(0.17)),
-                            removal: .opacity.animation(.easeIn(duration: 0.09))))
+                    PlusMenu(attachments: attachments, onPick: pick, onClose: closeMenu)
+                        .transition(.menuGrow(still: reduceMotion))
                 }
             }
-            .frame(width: CodeAttachMenu.width, height: 0, alignment: .bottomLeading)
             .padding(.leading, 8)
         }
-        .background {
-            // Tapping anywhere outside the open menu closes it.
-            if menuOpen {
-                Color.black.opacity(0.001)
-                    .frame(width: 3000, height: 3000)
-                    .onTapGesture(perform: closeMenu)
-            }
-        }
+        .closesMenuOutside(menuOpen, close: closeMenu)
     }
 
     private var statusBar: some View {
         HStack(spacing: 10) {
-            Button { sheet = .model } label: {
+            Button { modelSheet = true } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: model.name)
                     Text(verbatim: "· " + settings.effort.label).foregroundStyle(Self.termDim)

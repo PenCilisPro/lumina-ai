@@ -52,6 +52,7 @@ enum AppSheet: Identifiable {
     case changelog
     case taskRun(String)
     case library
+    case plugins
     case getBot
 
     var id: String {
@@ -62,6 +63,7 @@ enum AppSheet: Identifiable {
         case .changelog: return "changelog"
         case .taskRun(let id): return "run" + id
         case .library: return "library"
+        case .plugins: return "plugins"
         case .getBot: return "getBot"
         }
     }
@@ -89,7 +91,7 @@ final class AppRouter {
     init() {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
-        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-model", "attach-skills", "slash", "models": chatID = DemoMode.chatID
+        case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-skills", "attach-ultra", "slash", "models", "models-effort", "models-more", "chat-typing", "anim-ultra": chatID = DemoMode.chatID
         case let s where s.hasPrefix("chat-activity") || s.hasPrefix("chat-file") || s == "chat-command" || s.hasPrefix("call"):
             chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
@@ -97,6 +99,7 @@ final class AppRouter {
         case let s where s.hasPrefix("tasks"): tab = .tasks
         case let s where s.hasPrefix("creations"): tab = .creations
         case let s where s.hasPrefix("library"): sheet = .library
+        case let s where s.hasPrefix("plugins"): sheet = .plugins
         case "get-bot": sheet = .getBot
         case "anim-copy", "anim-tabs": chatID = DemoMode.chatID
         case "anim-chips": tab = .creations
@@ -229,10 +232,11 @@ struct RootView: View {
             if tab == .tasks { Task { await tasks.load(auth: auth) } }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.18)) { keyboardUp = true }
+            // On the keyboard's own curve, so the message box travels with it.
+            withAnimation(MenuLook.keyboard(reduceMotion)) { keyboardUp = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.22)) { keyboardUp = false }
+            withAnimation(MenuLook.keyboard(reduceMotion)) { keyboardUp = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.openRun)) { note in
             if let id = note.object as? String {
@@ -256,7 +260,7 @@ struct RootView: View {
     // MARK: tabs
 
     /// The tab bar's height with the space around it.
-    private static let barSpace: CGFloat = LiquidTabBar.height + 8
+    private static let barSpace: CGFloat = BarMetrics.height + 8
 
     /// The spaces side by side. Only the one showing takes touches and is
     /// read by VoiceOver; the others wait off screen, keeping their place,
@@ -297,11 +301,7 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if !barAway {
-                LiquidTabBar(tabs: AppTab.allCases,
-                             selected: router.tab,
-                             locked: { !account.canUse(space: space($0)) },
-                             badge: { $0 == .tasks ? tasks.unseen : 0 },
-                             onSelect: { open($0) })
+                LiquidTabBar(items: barItems, selected: router.tab, onSelect: { open($0) })
                     .padding(.horizontal, 14)
                     .padding(.top, 6)
                     .padding(.bottom, 2)
@@ -309,6 +309,13 @@ struct RootView: View {
             }
         }
         .tint(Theme.accent)
+    }
+
+    private var barItems: [BarItem<AppTab>] {
+        AppTab.allCases.map { t in
+            BarItem(tab: t, label: t.label, icon: t.icon, badge: t == .tasks ? tasks.unseen : 0,
+                    locked: !account.canUse(space: space(t)))
+        }
     }
 
     @ViewBuilder private func screen(_ t: AppTab) -> some View {
@@ -409,6 +416,7 @@ struct RootView: View {
         case .changelog: NavigationStack { ChangelogView() }
         case .taskRun(let id): TaskRunSheet(runID: id)
         case .library: LibrarySheet()
+        case .plugins: PluginsView()
         case .getBot: GetBotSheet()
         }
     }
@@ -458,7 +466,7 @@ struct RootView: View {
     private func drawerSwipe(width: CGFloat, tabBarTop: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 18)
             .onChanged { v in
-                guard v.startLocation.y < tabBarTop else { return }
+                guard v.startLocation.y < tabBarTop, !EffortLook.held else { return }
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
                 if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
                     drag = v.translation.width

@@ -274,11 +274,18 @@ pub async fn proxy_chat(state: AppState, parsed: Value, auth: Option<String>) ->
     }
     let effort = parsed.get("reasoning_effort").and_then(|e| e.as_str()).unwrap_or("");
     let deep_think = truthy(parsed.get("deep_think"));
-    // OpenAI-style APIs accept low|medium|high; "xhigh" is Lumina's own stop
-    if target_reasoning && !effort.is_empty() {
-        payload.insert("reasoning_effort".into(), json!(if effort == "xhigh" { "high" } else { effort }));
+    let ultra = effort == "ultra";
+    if ultra {
+        let cur = if truthy(payload.get("max_tokens")) { num(payload.get("max_tokens")) } else { None };
+        if cur.map_or(true, |c| c < models::ULTRA_TOKENS as f64) {
+            payload.insert("max_tokens".into(), json!(models::ULTRA_TOKENS));
+        }
     }
-    if !target_reasoning && !deep_think {
+    // OpenAI-style APIs accept low|medium|high; "xhigh" and "ultra" are Lumina's own stops
+    if target_reasoning && !effort.is_empty() {
+        payload.insert("reasoning_effort".into(), json!(if ultra || effort == "xhigh" { "high" } else { effort }));
+    }
+    if (!target_reasoning || ultra) && !deep_think {
         if let Some(p) = models::effort_prompt(effort) {
             models::inject_system_prompt(&mut messages, p);
         }
