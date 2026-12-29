@@ -6,7 +6,11 @@ permissions:
   contents: write
 jobs:
   newer:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.m }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -20,4 +24,4 @@ jobs:
         run: |
           mkdir -p out; cd out && git init -q -b o && git config user.name bot && git config user.email bot@users.noreply.github.com
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git add -A && git commit -qm hear
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "o:refs/heads/hear-out/accent-newer"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "o:refs/heads/hear-out/accent-newer-${{ matrix.m }}"
