@@ -1,61 +1,11 @@
 import SwiftUI
-import SafariServices
 import UIKit
 import UniformTypeIdentifiers
 
-/// Pages shared by Lumina Code's + menu and Library.
-enum CodeAddRoute: Hashable { case connectors, skills, market, images }
-
-/// Connectors or Skills, from Lumina Code's + menu (CodeAttachMenu).
-struct CodeToolsSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let start: CodeAddRoute
-    @State private var path: [CodeAddRoute] = DemoMode.screen == "code-market" ? [.market] : []
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            page(start)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { dismiss() } label: { Icon("xmark", size: 17) }
-                            .accessibilityLabel("Close")
-                    }
-                }
-                .navigationDestination(for: CodeAddRoute.self) { page($0) }
-        }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(28)
-        .presentationBackground(Theme.background)
-        .preferredColorScheme(Theme.scheme)
-        .tint(Theme.accent)
-    }
-
-    @ViewBuilder private func page(_ route: CodeAddRoute) -> some View {
-        switch route {
-        case .connectors: CodeConnectorsView()
-        case .skills: CodeSkillsView()
-        case .market: SkillMarketView()
-        case .images: LibraryImagesView()
-        }
-    }
-}
+/// Pages inside Library and Plugins.
+enum CodeAddRoute: Hashable { case skills, images }
 
 // MARK: - Shared rows
-
-struct ToolCard<C: View>: View {
-    @ViewBuilder var content: () -> C
-    var body: some View {
-        VStack(spacing: 0) { content() }
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
-
-struct ToolDivider: View {
-    var body: some View {
-        Rectangle().fill(Theme.muted.opacity(0.22)).frame(height: 0.5).padding(.leading, 50)
-    }
-}
 
 struct ToolRow: View {
     let title: LocalizedStringKey
@@ -79,168 +29,11 @@ struct ToolRow: View {
     }
 }
 
-// MARK: - Connectors
-
-/// The connector catalog, shared with the website and Lumina Bot: connect,
-/// disconnect, and whether Lumina Code may use them.
-struct CodeConnectorsView: View {
-    @Environment(AuthService.self) private var auth
-    @Environment(AppSettings.self) private var settings
-    @Environment(AccountState.self) private var account
-    @Environment(ConnectorStore.self) private var store
-    @Environment(AppRouter.self) private var router
-    @State private var confirm: ConnectedRow?
-
-    private var allowed: Bool { account.canUse(space: "connectors") }
-
-    var body: some View {
-        @Bindable var settings = settings
-        List {
-            Section {
-                Toggle(isOn: $settings.codeConnectors) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Use in chats and Lumina Code").foregroundStyle(Theme.text)
-                        Text("Lumina reads from your connected apps when a question needs them.")
-                            .font(.system(size: 13)).foregroundStyle(Theme.muted)
-                    }
-                }
-                .tint(Theme.accent)
-                .disabled(!allowed || store.count == 0)
-                .listRowBackground(Theme.surface)
-            } footer: {
-                if !allowed {
-                    Text("Connectors come with Pro. You can still see what's available.")
-                } else if !store.serverReady {
-                    Text("Connectors aren't set up on the Lumina server yet.")
-                } else if let e = store.error {
-                    Text(verbatim: e)
-                } else {
-                    Text("Connectors are shared with Lumina on the web, the desktop app and Lumina Bot. \"Set up\" ones need an app made on the website first.")
-                }
-            }
-
-            if store.count > 0 {
-                Section("Connected") {
-                    ForEach(store.connected) { info in item(info, row: store.row(for: info)) }
-                    ForEach(store.custom) { r in item(Self.customInfo(r), row: r) }
-                }
-            }
-
-            Section("Add a connector") {
-                ForEach(store.available) { info in item(info, row: nil) }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle("Connectors")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await store.load(auth: auth) }
-        .sheet(isPresented: Binding(get: { store.signInURL != nil },
-                                    set: { if !$0 { store.signInURL = nil; Task { await store.load(auth: auth) } } })) {
-            if let u = store.signInURL { SafariView(url: u).ignoresSafeArea() }
-        }
-        .confirmationDialog(Text(verbatim: confirm.map { String(localized: "Disconnect \($0.label)?") } ?? ""),
-                            isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
-                            titleVisibility: .visible) {
-            Button("Disconnect", role: .destructive) {
-                if let c = confirm { Task { await store.disconnect(c, auth: auth) } }
-                confirm = nil
-            }
-        } message: {
-            Text("It's removed from Lumina on every device.")
-        }
-    }
-
-    private func item(_ info: ConnectorInfo, row: ConnectedRow?) -> some View {
-        HStack(spacing: 12) {
-            ConnectorLogo(info: info, size: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: info.label).font(.system(size: 16)).foregroundStyle(Theme.text)
-                Text(verbatim: (row?.account).flatMap { $0.isEmpty ? nil : $0 } ?? info.summary)
-                    .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if store.busy == info.id || (row != nil && store.busy == row?.id) {
-                ProgressView()
-            } else if let row {
-                Menu {
-                    Button("Disconnect", role: .destructive) { confirm = row }
-                } label: {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 21)).foregroundStyle(Theme.accent)
-                }
-                .accessibilityLabel("Connected")
-            } else if allowed && store.needsSetup(info) {
-                // GitHub, Google and a few services need an app made on the
-                // website first; the phone opens that page instead of failing.
-                Button("Set up") { store.signInURL = ConnectorStore.setupURL }
-                    .font(.system(size: 14, weight: .semibold))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Theme.textSecondary)
-                    .disabled(!store.serverReady)
-                    .accessibilityHint("Opens Lumina's website, where this connector is set up")
-            } else if allowed {
-                Button("Connect") { Task { await store.connect(info, auth: auth) } }
-                    .font(.system(size: 14, weight: .semibold))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Theme.accent)
-                    .disabled(!store.serverReady)
-            } else {
-                Button("Pro") { router.upgrade(String(localized: "Connectors are included with Pro and above.")) }
-                    .font(.system(size: 13, weight: .semibold))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .tint(Theme.textSecondary)
-            }
-        }
-        .padding(.vertical, 2)
-        .listRowBackground(Theme.surface)
-    }
-
-    static func customInfo(_ r: ConnectedRow) -> ConnectorInfo {
-        ConnectorInfo(id: r.id, kind: "mcp", label: r.label, summary: r.url ?? "", url: r.url ?? "",
-                      color: "#6366F1", hasLogo: false)
-    }
-}
-
-/// A connector's logo on a white tile, so dark marks (GitHub, Notion,
-/// Vercel) read on every theme. Services with no bundled mark get a
-/// coloured letter.
-struct ConnectorLogo: View {
-    let info: ConnectorInfo
-    var size: CGFloat = 32
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        shape.fill(Color.white)
-            .overlay {
-                if info.id == "google" {
-                    Image("GoogleG").resizable().scaledToFit().padding(size * 0.2)
-                } else if info.hasLogo {
-                    Image("Connectors/\(info.id)").resizable().scaledToFit().padding(size * 0.2)
-                } else {
-                    Text(verbatim: String(info.label.prefix(1)).uppercased())
-                        .font(.system(size: size * 0.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: UInt32(info.color.dropFirst(), radix: 16) ?? 0x6366F1))
-                }
-            }
-            .overlay(shape.stroke(Color.black.opacity(0.08), lineWidth: 0.5))
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-    }
-}
-
-struct SafariView: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
-    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
-}
-
 // MARK: - Skills
 
 /// Which skill is on in Lumina Code, the skills you've installed, and ways
-/// to install more (the marketplace, a link, a file or pasted text).
+/// to install more (a link, a file or pasted text). Lumina's own list is in
+/// Plugins.
 struct CodeSkillsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(SkillStore.self) private var skills
@@ -274,9 +67,6 @@ struct CodeSkillsView: View {
             }
 
             Section {
-                NavigationLink(value: CodeAddRoute.market) {
-                    ToolRow(title: "Browse skills", icon: "arrow.down.circle")
-                }
                 Button { installing = .link } label: { ToolRow(title: "Install from a link", icon: "link") }
                     .buttonStyle(.plain)
                 Button { showFile = true } label: { ToolRow(title: "Choose a SKILL.md file", icon: "doc.text") }
@@ -386,124 +176,6 @@ struct SkillMark: View {
     static func isGrey(_ hex: UInt32) -> Bool {
         let r = Int((hex >> 16) & 0xff), g = Int((hex >> 8) & 0xff), b = Int(hex & 0xff)
         return max(r, g, b) - min(r, g, b) < 24
-    }
-}
-
-/// The skills marketplace (js/market.js): Lumina's own short skills, and
-/// SKILL.md files from github.com/anthropics/skills at a fixed commit.
-struct SkillMarketView: View {
-    @Environment(SkillStore.self) private var skills
-    @Environment(AppSettings.self) private var settings
-    @State private var query = ""
-    @State private var cat = "all"
-    @State private var error: String?
-
-    private var shown: [MarketSkill] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return skills.market.filter { s in
-            (cat == "all" || s.cat == cat) && (q.isEmpty || (s.label + " " + s.desc + " " + s.by).lowercased().contains(q))
-        }
-    }
-
-    var body: some View {
-        List {
-            Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        chip("all", String(localized: "All"))
-                        ForEach(skills.categories) { c in chip(c.id, c.label) }
-                    }
-                    .padding(.horizontal, 16)
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
-            ForEach(skills.categories) { c in
-                let here = shown.filter { $0.cat == c.id }
-                if !here.isEmpty {
-                    Section(c.label) {
-                        ForEach(here) { s in row(s) }
-                    }
-                }
-            }
-            if shown.isEmpty {
-                Text("Nothing matches “\(query)”.").foregroundStyle(Theme.muted).listRowBackground(Color.clear)
-            }
-            Section {
-            } footer: {
-                Text("“Lumina” skills are short instructions written for Lumina. The others are the SKILL.md files from github.com/anthropics/skills, downloaded from a fixed version.")
-            }
-        }
-        .listSectionSpacing(.compact)
-        .contentMargins(.top, 4, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search skills"))
-        .navigationTitle("Browse skills")
-        .navigationBarTitleDisplayMode(.inline)
-        .alert("Couldn't install that", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) { error = nil }
-        } message: {
-            Text(verbatim: error ?? "")
-        }
-    }
-
-    private func chip(_ id: String, _ label: String) -> some View {
-        let on = cat == id
-        return Button { cat = id } label: {
-            Text(verbatim: label)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(on ? Theme.onText : Theme.text)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(on ? Theme.text : Theme.surface, in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func row(_ s: MarketSkill) -> some View {
-        let have = skills.installedCopy(of: s)
-        return HStack(spacing: 12) {
-            SkillMark(name: s.label, color: s.color, size: 34)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(verbatim: s.label).font(.system(size: 16)).foregroundStyle(Theme.text)
-                    Text(verbatim: have != nil ? String(localized: "Installed") : s.by)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(have != nil ? Theme.accent : Theme.muted)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background((have != nil ? Theme.accent : Theme.muted).opacity(0.14), in: Capsule())
-                }
-                Text(verbatim: s.desc).font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(2)
-            }
-            Spacer(minLength: 8)
-            if skills.busy.contains(s.id) {
-                ProgressView()
-            } else if let have {
-                Menu {
-                    Button("Use in Lumina Code") { settings.codeSkill = have.id }
-                    Button("Remove", role: .destructive) {
-                        if settings.codeSkill == have.id { settings.codeSkill = "" }
-                        skills.remove(have.id)
-                    }
-                } label: {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 21)).foregroundStyle(Theme.accent)
-                }
-                .accessibilityLabel("Installed")
-            } else {
-                Button("Install") {
-                    Task {
-                        do { _ = try await skills.install(s) } catch { self.error = error.localizedDescription }
-                    }
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .tint(Theme.accent)
-            }
-        }
-        .padding(.vertical, 2)
-        .listRowBackground(Theme.surface)
     }
 }
 

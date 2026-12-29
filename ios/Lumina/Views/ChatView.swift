@@ -51,6 +51,7 @@ struct ChatView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let call {
                 CallBar(call: call, draft: $draft, attachments: $attachments, attaching: $attaching, panel: panel,
+                        webSearch: $webSearch, deepThink: $deepThink,
                         writing: store.isStreaming, onSend: { sayOnCall($0, files: $1, typed: $2) }, onEnd: endCall)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
@@ -308,6 +309,7 @@ struct WelcomeView: View {
                             .frame(width: 56)
                             .padding(.bottom, 18)
                             .accessibilityHidden(true)
+                            .transition(.opacity.combined(with: .scale(scale: 0.7)))
                     }
                     if let name {
                         Text("Hi \(name)")
@@ -341,9 +343,13 @@ struct WelcomeView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.bottom, 12)
+                    .transition(.opacity)
                 }
             }
             .frame(width: room.size.width, height: room.size.height)
+            // What doesn't fit over the keyboard fades instead of vanishing.
+            .animation(.easeOut(duration: 0.2), value: room.size.height > 340)
+            .animation(.easeOut(duration: 0.2), value: room.size.height > 260)
         }
         .contentShape(Rectangle())
         .onTapGesture { hideKeyboard() }

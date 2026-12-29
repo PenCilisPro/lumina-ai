@@ -802,7 +802,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รูปลักษณ์"
+            "value" : "หน้าตา"
           }
         }
       }
@@ -1511,17 +1511,6 @@
         }
       }
     },
-    "Look" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "หน้าตา"
-          }
-        }
-      }
-    },
     "Font" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1936,6 +1925,476 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "หลากสี"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทั้งหมด"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อแล้ว"
+          }
+        }
+      }
+    },
+    "connected" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่เชื่อมต่อ"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อ"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมต่อ"
+          }
+        }
+      }
+    },
+    "Disconnect %@?" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมต่อ %@ ไหม"
+          }
+        }
+      }
+    },
+    "It's removed from Lumina on every device." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะถูกเอาออกจาก Lumina ในทุกอุปกรณ์"
+          }
+        }
+      }
+    },
+    "Set up" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งค่า"
+          }
+        }
+      }
+    },
+    "Pro" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro"
+          }
+        }
+      }
+    },
+    "Business" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ธุรกิจ"
+          }
+        }
+      }
+    },
+    "Code" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โค้ด"
+          }
+        }
+      }
+    },
+    "Data & forms" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูลและฟอร์ม"
+          }
+        }
+      }
+    },
+    "Design & media" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดีไซน์และสื่อ"
+          }
+        }
+      }
+    },
+    "Files & notes" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์และโน้ต"
+          }
+        }
+      }
+    },
+    "Messages & meetings" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความและการประชุม"
+          }
+        }
+      }
+    },
+    "Search & research" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาและค้นคว้า"
+          }
+        }
+      }
+    },
+    "Studying" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเรียน"
+          }
+        }
+      }
+    },
+    "Tasks & projects" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "งานและโปรเจกต์"
+          }
+        }
+      }
+    },
+    "Thinking & planning" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คิดและวางแผน"
+          }
+        }
+      }
+    },
+    "Writing" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเขียน"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างการค้นหา"
+          }
+        }
+      }
+    },
+    "No apps connected yet." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เชื่อมต่อแอป"
+          }
+        }
+      }
+    },
+    "Nothing matches “%@”." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่พบอะไรที่ตรงกับ “%@”"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดชั่วคราว"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เล่น"
+          }
+        }
+      }
+    },
+    "Shuffle" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุ่ม"
+          }
+        }
+      }
+    },
+    "Plugins" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปลั๊กอิน"
+          }
+        }
+      }
+    },
+    "Search %lld plugins" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาจาก %lld ปลั๊กอิน"
+          }
+        }
+      }
+    },
+    "Skills" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิล"
+          }
+        }
+      }
+    },
+    "Skill" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิล"
+          }
+        }
+      }
+    },
+    "Start here" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เริ่มจากตรงนี้"
+          }
+        }
+      }
+    },
+    "Calls always answer fast. This is for your chats." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การโทรตอบเร็วเสมอ ส่วนนี้ใช้กับแชท"
+          }
+        }
+      }
+    },
+    "Effort" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระดับการคิด"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดล"
+          }
+        }
+      }
+    },
+    "More models" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลอื่น"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กลับ"
+          }
+        }
+      }
+    },
+    "Connectors come with Pro. You can still see what's available." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อแอปมากับ Pro แต่ดูได้ว่ามีอะไรบ้าง"
+          }
+        }
+      }
+    },
+    "Connectors aren't set up on the Lumina server yet." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์ Lumina ยังไม่ได้ตั้งค่าการเชื่อมต่อแอป"
+          }
+        }
+      }
+    },
+    "Use in chat" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ในแชท"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด"
+          }
+        }
+      }
+    },
+    "Turn on" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดใช้"
+          }
+        }
+      }
+    },
+    "Turn off" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิด"
+          }
+        }
+      }
+    },
+    "Lumina's screen" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าจอของ Lumina"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่า"
+          }
+        }
+      }
+    },
+    "Included with %@ and above." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีใน %@ ขึ้นไป"
+          }
+        }
+      }
+    },
+    "A skill changes how your companion answers until you turn it off. It keeps its own name and personality." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิลเปลี่ยนวิธีตอบของเพื่อนจนกว่าจะปิด ชื่อและนิสัยยังเหมือนเดิม"
+          }
+        }
+      }
+    },
+    "Your companion reads from your apps when a message mentions one, like email, a repo or a doc. Other replies skip them so they start faster." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อนของคุณจะอ่านจากแอปเมื่อข้อความพูดถึง เช่น อีเมล repo หรือเอกสาร คำตอบอื่นจะข้ามไปเพื่อให้เริ่มเร็วขึ้น"
           }
         }
       }

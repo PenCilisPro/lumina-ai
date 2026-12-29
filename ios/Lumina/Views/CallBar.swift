@@ -12,6 +12,9 @@ struct CallBar: View {
     @Binding var attachments: [Attachment]
     @Binding var attaching: Bool
     let panel: AttachPanel
+    /// The chat's switches, for its + menu; Lumina Code has none.
+    var webSearch: Binding<Bool>? = nil
+    var deepThink: Binding<Bool>? = nil
     /// An answer is being written.
     let writing: Bool
     /// Sends what's in the box; the last value is true when it was typed.
@@ -26,6 +29,9 @@ struct CallBar: View {
     @FocusState private var typing: Bool
     /// Sent while an answer was on its way: goes when it's your turn.
     @State private var waiting = false
+    /// The + menu, the chat's own (PlusMenu).
+    @State private var menuOpen = DemoMode.screen == "call-menu"
+    @State private var trigger: AttachSource?
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
@@ -78,39 +84,17 @@ struct CallBar: View {
 
     private var bar: some View {
         VStack(spacing: 10) {
-            TimelineView(.periodic(from: .now, by: 1)) { tl in
-                HStack(spacing: 6) {
-                    Text(verbatim: status)
-                    if call.phase != .starting && call.phase != .ended && !failed {
-                        Text(verbatim: clock(tl.date)).monospacedDigit()
-                    }
-                }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.muted)
-            }
-            Text(verbatim: caption)
-                .font(.system(size: 16))
-                .foregroundStyle(call.phase == .speaking ? Theme.text : Theme.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(failed ? 4 : small ? 1 : 3)
-                // What you just said matters more than how the sentence began.
-                .truncationMode(call.phase == .speaking ? .tail : .head)
-                .frame(maxWidth: .infinity, minHeight: small ? 20 : 44)
-                .animation(.easeOut(duration: 0.15), value: caption)
+            timing
+            said
             controls
         }
         .padding(.top, lumiSize * 0.42)
         .padding([.horizontal, .bottom], 14)
         .quietGlass(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay(alignment: .top) {
-            // Pops up from behind the panel's top edge.
-            Button { call.interrupt() } label: { LumiView(mood: mood, size: lumiSize, onDark: onDark) }
-                .buttonStyle(PressableStyle())
-                .accessibilityHint(Text("Tap to interrupt"))
-                .scaleEffect(up || reduceMotion ? 1 : 0.2, anchor: .bottom)
-                .opacity(up ? 1 : 0)
-                .offset(y: -rise + (up || reduceMotion ? 0 : 50))
-        }
+        .overlay(alignment: .top) { lumi }
+        // The + menu, over Lumi and what's being said.
+        .overlay(alignment: .bottomLeading) { menu }
+        .closesMenuOutside(menuOpen, close: closeMenu)
         .padding(.top, rise)
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
@@ -119,6 +103,51 @@ struct CallBar: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.42).delay(0.12)) { up = true }
         }
         .haptic(.impact(weight: .light), trigger: call.phase) { _, new in new == .listening || new == .ended }
+    }
+
+    private var timing: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            HStack(spacing: 6) {
+                Text(verbatim: status)
+                if call.phase != .starting && call.phase != .ended && !failed {
+                    Text(verbatim: clock(tl.date)).monospacedDigit()
+                }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private var said: some View {
+        Text(verbatim: caption)
+            .font(.system(size: 16))
+            .foregroundStyle(call.phase == .speaking ? Theme.text : Theme.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineLimit(failed ? 4 : small ? 1 : 3)
+            // What you just said matters more than how the sentence began.
+            .truncationMode(call.phase == .speaking ? .tail : .head)
+            .frame(maxWidth: .infinity, minHeight: small ? 20 : 44)
+            .animation(.easeOut(duration: 0.15), value: caption)
+    }
+
+    /// Pops up from behind the panel's top edge.
+    private var lumi: some View {
+        Button { call.interrupt() } label: { LumiView(mood: mood, size: lumiSize, onDark: onDark) }
+            .buttonStyle(PressableStyle())
+            .accessibilityHint(Text("Tap to interrupt"))
+            .scaleEffect(up || reduceMotion ? 1 : 0.2, anchor: .bottom)
+            .opacity(up ? 1 : 0)
+            .offset(y: -rise + (up || reduceMotion ? 0 : 50))
+    }
+
+    private var menu: some View {
+        MenuPerch(gap: 68) {   // the padding, the row of buttons, and some air
+            if menuOpen {
+                PlusMenu(attachments: attachments, webSearch: webSearch, deepThink: deepThink, onCall: true,
+                         onPick: pick, onClose: closeMenu)
+                    .transition(.menuGrow(still: reduceMotion))
+            }
+        }
     }
 
     @ViewBuilder private var controls: some View {
@@ -132,7 +161,7 @@ struct CallBar: View {
             }
         } else {
             CallMessageRow(draft: $draft, attachments: $attachments, busy: $attaching, panel: panel, showsTray: !onDark,
-                           waiting: waiting, typing: $typing, onSend: sendTapped) {
+                           waiting: waiting, menuOpen: $menuOpen, trigger: $trigger, typing: $typing, onSend: sendTapped) {
                 round(call.muted ? "mic.slash" : "mic", label: call.muted ? "Unmute" : "Mute",
                       fill: call.muted ? Theme.text : Theme.surface, tint: call.muted ? Theme.onText : Theme.text) {
                     call.muted.toggle()
@@ -140,6 +169,18 @@ struct CallBar: View {
                 endButton
             }
         }
+    }
+
+    private func closeMenu() {
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen = false }
+    }
+
+    private func pick(_ source: AttachSource) {
+        closeMenu()
+        // Photos and the camera come up as the menu goes; the file picker
+        // waits until it has gone.
+        guard source == .files else { trigger = source; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { trigger = source }
     }
 
     private var endButton: some View {

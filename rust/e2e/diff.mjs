@@ -127,6 +127,7 @@ add("chat: plain", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: 
 add("chat: flash temp cap", "POST", "/api/chat", { token: T.free, body: jsonBody({ model: "lumina-flash", messages: msg("x"), temperature: 1.9 }) });
 add("chat: flash default temp", "POST", "/api/chat", { token: T.free, body: jsonBody({ model: "lumina-flash", messages: msg("x") }) });
 add("chat: effort prompt (non-reasoning)", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: "lumina-aurora", messages: msg("x"), reasoning_effort: "xhigh" }) });
+add("chat: Ultra Brain", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: "lumina-aurora", messages: msg("x"), reasoning_effort: "ultra" }) });
 add("chat: deep think", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: "lumina-aurora", messages: msg("x"), deep_think: true, max_tokens: 100 }) });
 add("chat: eclipse falls back on 410", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: "lumina-eclipse", messages: msg("hello"), reasoning_effort: "xhigh" }) });
 add("chat: eclipse primary kept", "POST", "/api/chat", { token: T.pro, body: jsonBody({ model: "lumina-eclipse", messages: msg("KEEP_PRIMARY"), max_tokens: 20000, deep_think: true }) });
