@@ -163,6 +163,157 @@
       name: "paper", displayName: "Paper", version: "1.0.0", author: "Lumina",
       description: "A warm light theme, easy on the eyes for long reading.",
       theme: { base: "light", accent: "#b45309", accent2: "#be123c", vars: { "bg-app": "#f5f0e6", "bg-primary": "#fbf8f1", "bg-secondary": "#f1ebdf", "text-muted": "#625d54" } }
+    },
+    {
+      name: "homework-desk", displayName: "Homework desk", version: "1.0.0", author: "Lumina",
+      description: "See what's due, plan tonight and check your work, with Google Classroom and Google Workspace.",
+      skills: [
+        { name: "Homework helper", description: "Helps you understand it, without doing it for you",
+          prompt: "Help the user with their homework so that they understand it. If Google Classroom is connected, read the assignment there first and say when it is due. Say in one sentence what the task asks for. Give a hint, then a bigger hint, and a worked example with different numbers when they are still stuck. Let them write the answer they hand in. Check what they wrote against the instructions and say what is missing. Explain every symbol and term in plain words the first time." }
+      ],
+      commands: {
+        due: { description: "What's due, soonest first", argumentHint: "[days ahead, or a class]",
+          content: "Look in Google Classroom for what I still have to hand in. List it soonest first with the class, the due date and time in my time zone and the link. Then list anything that is already late. End with the one I should start now and why. If Classroom isn't connected, tell me to connect it in the Marketplace.\n\n$ARGUMENTS" },
+        tonight: { description: "A plan for tonight", argumentHint: "[how much time you have]",
+          content: "Make a plan for tonight from what is due in Google Classroom, or from the list I give you. Use sessions of 20 to 40 minutes with short breaks, start with what is due first, and stop at a sensible time. Say what can wait until tomorrow.\n\n$ARGUMENTS" },
+        "check-work": { description: "Check my work before I hand it in", argumentHint: "[the task and your answer]",
+          content: "Check my work against the instructions before I hand it in. List what the task asks for and say for each point if I did it. Point out mistakes and what is unclear, with a hint for each, but don't rewrite my answer.\n\n$ARGUMENTS" }
+      },
+      connectors: ["classroom", "google"]
+    },
+    {
+      name: "homework-list", displayName: "Homework list", version: "1.0.0", author: "Lumina",
+      description: "A to-do list beside the chat with due dates. It stays on your computer.",
+      panel: {
+        title: "Homework list",
+        html: '<input id="n" placeholder="Add something to do" maxlength="120"><div ' + BTN_ROW + '><input id="d" type="date" aria-label="Due date" style="flex:1"><button id="a">Add</button></div>' +
+          '<div id="l" style="margin-top:8px"></div><button id="p" style="margin-top:8px;width:100%">Plan these with Lumina</button>' +
+          "<script>var d=function(i){return document.getElementById(i);},L=[],first=true;" +
+          "function today(){var x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}" +
+          "function keep(){lumina.save(JSON.stringify(L).slice(0,18000));draw();}" +
+          "function draw(){var b=d('l');b.textContent='';L.sort(function(x,y){return x.k-y.k||(x.d||'9').localeCompare(y.d||'9');});" +
+          "L.forEach(function(x,i){var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border)';" +
+          "var c=document.createElement('input');c.type='checkbox';c.checked=!!x.k;c.style.cssText='width:auto;margin-top:3px';c.setAttribute('aria-label',x.t);c.onchange=function(){x.k=c.checked?1:0;keep();};" +
+          "var s=document.createElement('div');s.style.cssText='flex:1;overflow-wrap:anywhere'+(x.k?';text-decoration:line-through;opacity:.6':'');s.textContent=x.t;" +
+          "if(x.d){var m=document.createElement('div');m.style.cssText='font-size:12px;color:var(--text-muted)';m.textContent=(x.d<today()&&!x.k?'Late: ':'Due ')+x.d;s.appendChild(m);}" +
+          "var q=document.createElement('button');q.textContent='\\u00d7';q.setAttribute('aria-label','Remove '+x.t);q.onclick=function(){L.splice(i,1);keep();};r.appendChild(c);r.appendChild(s);r.appendChild(q);b.appendChild(r);});}" +
+          "function add(){var v=d('n').value.trim();if(!v)return;L.push({t:v,d:d('d').value,k:0});d('n').value='';keep();}" +
+          "d('a').onclick=add;d('n').onkeydown=function(e){if(e.key==='Enter')add();};" +
+          "d('p').onclick=function(){var o=L.filter(function(x){return !x.k;});if(!o.length){lumina.toast('Nothing left to do.');return;}lumina.insert('Help me plan when to do these:\\n'+o.map(function(x){return '- '+x.t+(x.d?' (due '+x.d+')':'');}).join('\\n'));};" +
+          "lumina.onUpdate(function(st){if(first){first=false;try{var v=JSON.parse(st.notes||'[]');if(Array.isArray(v))L=v;}catch(e){}draw();}});draw();</script>"
+      }
+    },
+    {
+      name: "exam-countdown", displayName: "Exam countdown", version: "1.0.0", author: "Lumina",
+      description: "Counts the days to your exams, and asks Lumina for a plan that fits.",
+      panel: {
+        title: "Exam countdown",
+        html: '<input id="n" placeholder="Exam or subject" maxlength="60"><div ' + BTN_ROW + '><input id="d" type="date" aria-label="Exam date" style="flex:1"><button id="a">Add</button></div><div id="l" style="margin-top:8px"></div>' +
+          "<script>var d=function(i){return document.getElementById(i);},L=[],first=true;" +
+          "function left(x){var p=x.split('-'),n=new Date();return Math.round((Date.UTC(+p[0],p[1]-1,+p[2])-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);}" +
+          "function keep(){lumina.save(JSON.stringify(L).slice(0,18000));draw();}" +
+          "function draw(){var b=d('l');b.textContent='';L.sort(function(x,y){return x.d.localeCompare(y.d);});L.forEach(function(x,i){var k=left(x.d),r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';" +
+          "var c=document.createElement('strong');c.style.cssText='min-width:44px;font-size:20px;text-align:center';c.textContent=k<0?'\\u2713':k;var s=document.createElement('div');s.style.cssText='flex:1;overflow-wrap:anywhere';s.textContent=x.t;" +
+          "var m=document.createElement('div');m.style.cssText='font-size:12px;color:var(--text-muted)';m.textContent=k<0?'Done':k===0?'Today':(k===1?'day left':'days left');s.appendChild(m);" +
+          "var g=document.createElement('button');g.textContent='Plan';g.setAttribute('aria-label','Plan for '+x.t);g.onclick=function(){lumina.insert('My '+x.t+' exam is on '+x.d+', in '+k+' days. Ask me which topics it covers and how sure I feel in each, then make a day by day plan.');};" +
+          "var q=document.createElement('button');q.textContent='\\u00d7';q.setAttribute('aria-label','Remove '+x.t);q.onclick=function(){L.splice(i,1);keep();};r.appendChild(c);r.appendChild(s);if(k>0)r.appendChild(g);r.appendChild(q);b.appendChild(r);});}" +
+          "d('a').onclick=function(){var v=d('n').value.trim();if(!v||!d('d').value){lumina.toast('Type a name and pick a date.');return;}L.push({t:v,d:d('d').value});d('n').value='';keep();};" +
+          "lumina.onUpdate(function(st){if(first){first=false;try{var v=JSON.parse(st.notes||'[]');if(Array.isArray(v))L=v.filter(function(x){return x&&/^\\d{4}-\\d\\d-\\d\\d$/.test(x.d);});}catch(e){}draw();}});draw();</script>"
+      }
+    },
+    {
+      name: "card-deck", displayName: "Card deck", version: "1.0.0", author: "Lumina",
+      description: "Practise flashcards beside the chat. Cards you miss come back until you know them.",
+      commands: {
+        deck: { description: "Make cards you can paste into the deck", argumentHint: "[paste your notes]",
+          content: "Make flashcards from this. Write one card per line as: question = answer. Use no numbering, no bullets and nothing before or after the cards, so I can paste them into my card deck. Keep each answer under 15 words.\n\n$ARGUMENTS" }
+      },
+      panel: {
+        title: "Card deck",
+        html: '<div id="v"><button id="c" style="width:100%;min-height:96px;white-space:normal;font-size:15px"></button><div ' + BTN_ROW + '><button id="no" style="flex:1">Again</button><button id="ok" style="flex:1">Got it</button></div><p id="s" style="color:var(--text-muted);margin:6px 0 0;font-size:12px"></p></div>' +
+          '<details id="e" style="margin-top:8px"><summary>Cards</summary><textarea id="n" rows="7" placeholder="question = answer, one per line" style="margin-top:6px"></textarea></details>' +
+          "<script>var d=function(i){return document.getElementById(i);},Q=[],all=0,back=false,t=0,first=true;" +
+          "function load(){Q=d('n').value.split('\\n').map(function(x){var i=x.indexOf('=');return i>0?[x.slice(0,i).trim(),x.slice(i+1).trim()]:null;}).filter(function(x){return x&&x[0]&&x[1];});all=Q.length;for(var i=Q.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),y=Q[i];Q[i]=Q[j];Q[j]=y;}back=false;draw();}" +
+          "function draw(){d('ok').disabled=d('no').disabled=!Q.length;d('c').textContent=Q.length?Q[0][back?1:0]:all?'All done. Tap to go again.':'Add cards below, or use /deck in the chat.';d('s').textContent=all?(all-Q.length)+' of '+all+' known':'';}" +
+          "d('c').onclick=function(){if(Q.length){back=!back;draw();}else if(all)load();else d('e').open=true;};" +
+          "d('ok').onclick=function(){Q.shift();back=false;draw();};d('no').onclick=function(){Q.push(Q.shift());back=false;draw();};" +
+          "d('n').oninput=function(){clearTimeout(t);t=setTimeout(function(){lumina.save(d('n').value.slice(0,18000));load();},400);};" +
+          "lumina.onUpdate(function(st){if(first){first=false;d('n').value=st.notes||'';load();}});draw();</script>"
+      }
+    },
+    {
+      name: "research-desk", displayName: "Research desk", version: "1.0.0", author: "Lumina",
+      description: "Find papers, compare what they say and keep your sources straight, with OpenAlex, Consensus and Scite.",
+      skills: [
+        { name: "Paper reader", description: "Reads a paper and says how far to trust it",
+          prompt: "Help the user read research papers. Say what the paper asked, how it was studied, what it found and how sure that is, in plain words. Give the size of the study and who paid for it when the text says so. Point out what the paper can't show, such as a cause when it only found a link. Keep what the authors claim apart from your own view. Never invent a paper, an author, a quote or a DOI, and say so when you can't find one." }
+      ],
+      commands: {
+        papers: { description: "Find papers on a question", argumentHint: "[your question]",
+          content: "Find research papers that answer this, using my connected services. Give up to eight, with title, authors, year, a link and one line on what each found. Say where they disagree. Don't list a paper you didn't find there.\n\n$ARGUMENTS" },
+        compare: { description: "Compare what sources say", argumentHint: "[paste the sources or their main points]",
+          content: "Compare these sources. Say what they agree on, where they differ and why that might be, and which one is stronger evidence. Use a short table, then one sentence I can use in my essay.\n\n$ARGUMENTS" },
+        cite: { description: "Format my references", argumentHint: "[style, then your sources]",
+          content: "Format these references in the style I name, or APA 7 if I don't. Mark anything that is missing with [missing] instead of guessing it, and put them in order.\n\n$ARGUMENTS" }
+      },
+      connectors: ["openalex", "consensus", "scite"]
+    },
+    {
+      name: "video-studio", displayName: "Video studio", version: "1.0.0", author: "Lumina",
+      description: "Turn long videos into clips with captions and covers, with Kapwing, Submagic and Descript.",
+      skills: [
+        { name: "Clip finder", description: "Picks the moments worth posting",
+          prompt: "Help the user cut a long video into short ones. Read the transcript and pick the moments that make sense on their own, raise a question or surprise. For each give the start and end time, the first line, why it would hold someone and what to cut out. Rank them, and say plainly when a part isn't worth a clip. Never change what a person meant by cutting away the context, and keep it suitable for all ages." }
+      ],
+      commands: {
+        clips: { description: "Find the best clips in a transcript", argumentHint: "[paste the transcript with times]",
+          content: "Find the five best moments for clips of 20 to 60 seconds in this transcript. Give the start and end time, the opening line, a title and why each works. Best first.\n\n$ARGUMENTS" },
+        shots: { description: "A shot list", argumentHint: "[the script or idea]",
+          content: "Write a shot list for this video. For each shot give what we see, how close the camera is, what is said, text on screen and how long it lasts. Mark the shots I can film together.\n\n$ARGUMENTS" },
+        chapters: { description: "Chapters and a description", argumentHint: "[paste the transcript with times]",
+          content: "Write chapters with times, a title under 60 characters and a description of three sentences for this video. Use only what is in the transcript.\n\n$ARGUMENTS" }
+      },
+      connectors: ["kapwing", "submagic", "descript"]
+    },
+    {
+      name: "language-desk", displayName: "Language desk", version: "1.0.0", author: "Lumina",
+      description: "Practise a language with real talk, corrections and new words, with DeepL and Readwise.",
+      commands: {
+        talk: { description: "Practise a conversation", argumentHint: "[language, level and situation]",
+          content: "Talk with me in the language I'm learning, in this situation. Keep to my level, write one or two sentences at a time and wait for my answer. After each answer correct at most two mistakes in one line, then carry on. After ten turns, list what I should practise.\n\n$ARGUMENTS" },
+        fix: { description: "Correct my writing and say why", argumentHint: "[paste what you wrote]",
+          content: "Correct what I wrote in the language I'm learning. Give the corrected version, then each change with the rule in one short line in my own language. Show one more natural way to say it.\n\n$ARGUMENTS" },
+        words: { description: "Ten words for a topic", argumentHint: "[language and topic]",
+          content: "Teach me ten useful words for this topic in the language I'm learning, each with how to say it, the meaning and one everyday sentence. Then test me on them one at a time.\n\n$ARGUMENTS" }
+      },
+      connectors: ["deepl", "readwise"]
+    },
+    {
+      name: "roblox-kit", displayName: "Roblox kit", version: "1.0.0", author: "Lumina",
+      description: "Commands for Roblox Studio: write a script, find a bug and check that players can't cheat.",
+      commands: {
+        script: { description: "Write a Luau script", argumentHint: "[what it should do]",
+          content: "Write a Luau script for Roblox Studio that does this. Say which kind of script it is and exactly where to put it in the Explorer. Use task.wait, check for nil, and keep money, damage and saving on the server. Then tell me how to test it.\n\n$ARGUMENTS" },
+        output: { description: "Explain an error from the Output window", argumentHint: "[paste the error and the script]",
+          content: "Explain this error from the Roblox Studio Output window. Say which line causes it and why in plain words, give the fixed code, and tell me how to check that it works.\n\n$ARGUMENTS" },
+        exploit: { description: "Find what cheaters could abuse", argumentHint: "[paste your scripts]",
+          content: "Check these Roblox scripts of mine for things a cheater could abuse: RemoteEvents that trust the player, checks that only run on the client, missing limits and DataStore mistakes. Rank them and give the fixed server code for each.\n\n$ARGUMENTS" }
+      }
+    },
+    {
+      name: "midnight", displayName: "Midnight", version: "1.0.0", author: "Lumina",
+      description: "An almost black theme with a soft violet accent.",
+      theme: { base: "dark", accent: "#a78bfa", accent2: "#6366f1", vars: { "bg-app": "#08080c", "bg-primary": "#0e0e14", "bg-secondary": "#15151e" } }
+    },
+    {
+      name: "sakura", displayName: "Sakura", version: "1.0.0", author: "Lumina",
+      description: "A light pink theme, like spring blossom.",
+      theme: { base: "light", accent: "#be185d", accent2: "#9d174d", vars: { "bg-app": "#fbeef3", "bg-primary": "#fff8fa", "bg-secondary": "#f8e6ed", "text-muted": "#6b5560" } }
+    },
+    {
+      name: "mint", displayName: "Mint", version: "1.0.0", author: "Lumina",
+      description: "A fresh light green theme.",
+      theme: { base: "light", accent: "#047857", accent2: "#0e7490", vars: { "bg-app": "#e9f5ef", "bg-primary": "#f7fcf9", "bg-secondary": "#e0f0e7", "text-muted": "#4b5f56" } }
     }
   ];
 })();

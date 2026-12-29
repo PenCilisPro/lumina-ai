@@ -57,7 +57,8 @@ final class ConnectorStore {
         switch info.kind {
         case "github": return !githubReady
         case "google": return !googleReady
-        default: return info.needsApp
+        // Google Classroom signs in with the same Google client.
+        default: return info.id == "classroom" ? !googleReady : info.needsApp
         }
     }
 

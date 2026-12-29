@@ -1410,6 +1410,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     try {
       const handled = await require("./connectors").chatWithTools({
         account: account, model: parsed.model, payload: payload, res: res, bill: bill,
+        tz: typeof parsed.tz === "string" ? parsed.tz.slice(0, 64) : "",
         sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
         /* they can look something up too, unless that was just done */
         search: looked || parsed.web_search === false ? null : async function (q) {

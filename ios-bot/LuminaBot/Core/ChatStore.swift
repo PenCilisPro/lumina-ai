@@ -867,7 +867,7 @@ final class ChatStore {
         }.filter { $0.count >= 3 }
         let words = ["email", "e-mail", "gmail", "inbox", "mail from", "calendar", "drive", "google doc", "spreadsheet",
                      "repo", "issue", "pull request", " pr ", "commit", "deploy", "database", "ticket", "channel",
-                     "dashboard", "invoice", "customer", "my files", "folder", "web search", "search the web", "look up",
+                     "dashboard", "invoice", "customer", "my files", "folder", "homework", "assignment", "การบ้าน", "web search", "search the web", "look up",
                      "latest news", "อีเมล", "เมล", "ปฏิทิน", "ไฟล์", "ค้นหา", "เว็บ"]
             // "Make me a spreadsheet" is for the companion, not for Drive.
             .filter { !FileBlocks.wanted(text) || !["spreadsheet", "ไฟล์"].contains($0) }
