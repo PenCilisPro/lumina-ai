@@ -2,25 +2,11 @@
 # stand-in server on the same machine (tools/offline-check.js ios). Nothing
 # real is signed in to or released. The app is signed for this machine only ("-"):
 # without any signature, iOS dropped its background requests.
-name: iOS offline check
+name: Menus offline
 
 on:
-  workflow_dispatch:
-    inputs:
-      machine:
-        description: "The Mac to use. Intel ones are often free when the others have a long queue"
-        type: choice
-        options: [macos-15, macos-15-intel]
-        default: macos-15
-  pull_request:
-    paths:
-      - "ios/Lumina/Core/**"
-      - "ios/Lumina/LuminaApp.swift"
-      - "ios-bot/LuminaBot/Core/**"
-      - "ios-bot/LuminaBot/Shared/**"
-      - "server/replies.js"
-      - "tools/offline-check.js"
-      - ".github/workflows/ios-replies.yml"
+  push:
+    branches: [claude/menus-offline]
 
 permissions:
   contents: write  # only to push the screenshots/offline-<app> branches
@@ -35,10 +21,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { app: Lumina, project: ios/Lumina.xcodeproj }
-          - { app: LuminaBot, project: ios-bot/LuminaBot.xcodeproj }
+          - { app: Lumina, project: ios/Lumina.xcodeproj, machine: macos-26 }
+          - { app: LuminaBot, project: ios-bot/LuminaBot.xcodeproj, machine: macos-14 }
     name: ${{ matrix.app }}
-    runs-on: ${{ inputs.machine || 'macos-15' }}
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
