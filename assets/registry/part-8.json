@@ -1,4 +1,7 @@
 [
+["blitzreels.com","BlitzReels Video Editor","Create, edit, reframe, caption, organize, generate, and export short-form videos with BlitzReels.","https://blitzreels.com/api/mcp"],
+["dugun.com","Düğün.com","Wedding venues, vendors and planning articles in Türkiye, and quote requests to businesses.","https://mcp.dugun.com/mcp"],
+["veyrapix.com","VeyraPix","Create, edit, cut out and upscale product photos; camera angles, layers, 3D, Shopify publishing.","https://app.veyrapix.com/api/mcp"],
 ["olavital.com","OLA Vital Center · Owners","Back office for the owners of OLA Vital Center salon (OAuth 2.1 with ola.admin scope).","https://app.olavital.com/api/mcp/admin"],
 ["olavital.com","OLA Vital Center · Members","Book, cancel and check salon appointments and membership for an OLA member (OAuth 2.1).","https://app.olavital.com/api/mcp"],
 ["house.singular-labs.ai","Singular House","Your house in 3D from its plans, then finishes and furniture on it; every change waits for your yes.","https://house.singular-labs.ai/mcp/house"],
@@ -1891,9 +1894,5 @@
 ["mindcarry.dev","Mindcarry","One personal memory for all your AI agents: partitioned, token-budgeted, kept in your Drive.","https://mcp.mindcarry.dev/mcp"],
 ["ancorei.com","Ancorei: guia de marinas do Brasil","Marinas, iates clubes e garagens náuticas do Brasil: busque por cidade, serviços e contato.","https://mcp.ancorei.com/mcp"],
 ["pkmnreborn.com","Dusk Reborn RPG MCP server","Read-only data from Dusk Reborn, a free fan-made browser game: registered forms and market prices.","https://pkmnreborn.com/mcp"],
-["ritabygget.se","Ritabygget","Inspect building designs and propose changes for owner approval in Ritabygget.","https://ritabygget.se/api/mcp"],
-["thmenu.com","Thmenu","Restaurant menus, carts, reservations and owner drafts for AI agents (Thmenu MCP).","https://mcp.thmenu.com/"],
-["getwealthtracker.com","Wealth Tracker","Track your net worth, holdings, history and bank spending, and update them from your AI.","https://getwealthtracker.com/api/mcp"],
-["shinygen.ai","Shiny Gen","Shiny Gen (ShinyGen), AI game maker: build, run and play-test Godot and retro console games live","https://mcp.shinygen.ai/mcp"],
-["bankregreports.com","BankRegReports","US bank and credit union data from call reports, UBPR, FDIC, NCUA, Fed NIC and SEC filings.","https://mcp.bankregreports.com/mcp"]
+["ritabygget.se","Ritabygget","Inspect building designs and propose changes for owner approval in Ritabygget.","https://ritabygget.se/api/mcp"]
 ]

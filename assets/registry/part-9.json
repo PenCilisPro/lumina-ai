@@ -1,4 +1,8 @@
 [
+["thmenu.com","Thmenu","Restaurant menus, carts, reservations and owner drafts for AI agents (Thmenu MCP).","https://mcp.thmenu.com/"],
+["getwealthtracker.com","Wealth Tracker","Track your net worth, holdings, history and bank spending, and update them from your AI.","https://getwealthtracker.com/api/mcp"],
+["shinygen.ai","Shiny Gen","Shiny Gen (ShinyGen), AI game maker: build, run and play-test Godot and retro console games live","https://mcp.shinygen.ai/mcp"],
+["bankregreports.com","BankRegReports","US bank and credit union data from call reports, UBPR, FDIC, NCUA, Fed NIC and SEC filings.","https://mcp.bankregreports.com/mcp"],
 ["coopgamesdb.com","CoopGamesDB","Co-op games for your group: player counts, split screen, platforms, prices, new and upcoming games.","https://coopgamesdb.com/mcp"],
 ["danuastrology.com","Danu Astrology","Whole Sign natal charts, compatibility, Circle constellations, timing windows, and chart twins.","https://danuastrology.com/mcp/connect"],
 ["cryptopeildatum.nl","CryptoPeildatum","Crypto prices in EUR on 1 January 00:00 Dutch time (box 3 reference date), per coin and exchange.","https://cryptopeildatum.nl/mcp"],
@@ -1890,10 +1894,5 @@
 ["kitchenwatt.com","KitchenWatt (US)","Search, filter and compare food processors in KitchenWatt's catalogue, with links to each page.","https://kitchenwatt.com/mcp"],
 ["washydish.fr","WashyDish (France)","French dishwasher comparison, with EU energy-label data (EPREL) where registered.","https://washydish.fr/mcp"],
 ["washydish.com","WashyDish (US)","Search, filter and compare dishwashers on WashyDish, with DOE and ENERGY STAR data where certified.","https://washydish.com/mcp"],
-["washedge.fr","WashEdge (France)","French washing machine comparison, with EU energy-label data (EPREL) where registered.","https://washedge.fr/mcp"],
-["washedge.com","WashEdge (US)","Search, filter and compare washing machines on WashEdge, with official US data where certified.","https://washedge.com/mcp"],
-["yardrider.fr","YardRider (France)","French lawn mower comparison: search, filter and compare the models in YardRider's catalogue.","https://yardrider.fr/mcp"],
-["yardrider.com","YardRider (US)","Search, filter and compare lawn mowers in YardRider's catalogue, each with a link to its page.","https://yardrider.com/mcp"],
-["heavenpc.com","HeavenPC (US)","Search, filter and compare server racks in HeavenPC's catalogue, each with a link to its page.","https://heavenpc.com/mcp"],
-["woodroar.com","WoodRoar (US)","Search, filter and compare chainsaws in WoodRoar's catalogue, each with a link to its page.","https://woodroar.com/mcp"]
+["washedge.fr","WashEdge (France)","French washing machine comparison, with EU energy-label data (EPREL) where registered.","https://washedge.fr/mcp"]
 ]

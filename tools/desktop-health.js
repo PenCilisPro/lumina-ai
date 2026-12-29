@@ -110,7 +110,9 @@ async function crash() {
       return await within(new Promise((yes, no) => {
         ws.onerror = () => no(new Error("no page"));
         ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "document.readyState === 'complete' && document.body.innerText.length > 50 && location.href", returnByValue: true } }));
-        ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id === 1) yes(m.result.result.value); };
+        ws.onmessage = (e) => { const m = JSON.parse(e.data);
+          /* a page that is ending or starting answers with an error: not drawn yet, ask again */
+          if (m.id === 1) m.result && m.result.result ? yes(m.result.result.value) : no(new Error((m.error && m.error.message) || "no answer")); };
       }), 2000);
     } finally { ws.close(); }
   }

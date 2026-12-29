@@ -1,4 +1,6 @@
 [
+["seiji-db.jp","Seiji-DB","Japan's Diet members, speeches since 1890, bills, political funds and elections. Official sources.","https://seiji-db.jp/mcp"],
+["fitnessencasa.es","Fitness en Casa","Home fitness equipment catalog for Spain: sourced specs, prices, where to buy and buying guides.","https://fitnessencasa.es/mcp"],
 ["snaplogic.com","SnapLogic MCP (US2)","Connect your AI agent to SnapLogic (US2) to build, run and monitor integration pipelines.","https://elastic2.snaplogic.com/api/1/rest/public/platform_mcp/mcp"],
 ["monitora.ru","Monitora — Avito market data","Avito listings, prices, competitors and demand for AI agents: collect, track, analyze.","https://app.monitora.ru/api/mcp"],
 ["snaplogic.com","SnapLogic MCP (EU)","Connect your AI agent to SnapLogic (EU) to build, run and monitor integration pipelines.","https://emea.snaplogic.com/api/1/rest/public/platform_mcp/mcp"],
@@ -1892,8 +1894,5 @@
 ["ontoloji.org","Ontoloji.org — Enterprise AI Ontology Reference","Bilingual CC BY 4.0 Enterprise AI Ontology 23-term glossary and 35 ERP, CRM, MES & MCP guides.","https://ontoloji.org/mcp"],
 ["chessonomy.com","Chessonomy","Read-only chess position inspection, PGN summaries, opening guides, puzzles and Elo estimates.","https://www.chessonomy.com/api/mcp"],
 ["hypeauditor.com","HypeAuditor – Influencer Research & Competitor Analysis","Research competitors' creators, then find and vet influencers on Instagram, YouTube and TikTok.","https://mcp.hypeauditor.com/mcp"],
-["phoneburner.com","PhoneBurner","Power dialer: search contacts, start dial sessions, review calls and reports, set up your account","https://app.phoneburner.com/mcp"],
-["zavus.ai","Zavus","Rewrites AI drafts so emails, posts and docs sound human. Your agent checks every rewrite.","https://api.zavus.ai/mcp"],
-["mapmelon.com","Mapmelon","Find colivings free on your dates, compare real prices and get a ready-to-book link.","https://www.mapmelon.com/api/mcp"],
-["bonindice.fr","BonIndice","Independent French supplement comparator scored from PubMed studies, forms, EFSA limits & price.","https://bonindice.fr/api/mcp"]
+["phoneburner.com","PhoneBurner","Power dialer: search contacts, start dial sessions, review calls and reports, set up your account","https://app.phoneburner.com/mcp"]
 ]

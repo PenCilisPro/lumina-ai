@@ -1344,3 +1344,117 @@ Kitty
 Puppy
 Chick
 Teddy
+Homework Planner
+Sorts what's due and says what to start first
+Lab Report Coach
+Builds a lab report from your own data, section by section
+Practice Test Maker
+A test in your exam's style, with an answer key
+History Explainer
+Why things happened, in order, with the people who mattered
+Vocabulary Builder
+Teaches new words with examples, then tests you on them
+Coding Tutor
+Teaches programming with hints before answers
+Presentation Coach
+Practise a class talk and get ready for questions
+Formal Thai Writer
+Letters, reports and requests in correct, polite Thai
+CV Writer
+A clear one-page CV from what you've really done
+Story Writer
+Short stories with a real turn, for the age you choose
+Plain Words
+Turns hard text into words anyone can follow
+Git Helper
+Gets you out of a git mess without losing work
+Spreadsheet Formulas
+Excel and Google Sheets formulas, explained
+Roblox Scripter
+Luau scripts for Roblox Studio that are safe on the server
+Security Checker
+Looks for the holes attackers use most
+Mind Map Planner
+Turns a topic into branches you can draw
+Infographic Planner
+Plans one clear picture from your facts
+Thumbnail Ideas
+Video covers that are honest and easy to read small
+Image Prompt Writer
+Turns an idea into a clear prompt for AI pictures
+Debate Partner
+Argues the other side so you can test your case
+Goal Breakdown
+Turns a big goal into steps you can start today
+Trip Planner
+Day plans that fit your time and budget
+Classes, homework, due dates and grades (read-only)
+Sites, deploys and environment settings
+Mobile app builds, updates and Expo docs
+Build and change web apps by asking
+Small scripts, scheduled jobs and websites
+Security problems found in your code
+HTML, CSS and JavaScript docs. No sign-in
+Stories, epics and iterations
+Your highlights and saved articles
+Documents, notes and tasks
+Notes, daily notes and linked ideas
+To-dos, lists, habits and due dates
+Your daily plan, tasks and calendar
+Calendars, tasks and free time
+Bookings, event types and availability
+Projects, tasks and folders
+Sheets, rows and reports
+Work items, cycles and modules
+Meeting and lecture transcripts
+Meeting recordings, summaries and tasks
+Meeting recordings and transcripts
+Meeting notes, transcripts and actions
+Call notes, transcripts and to-dos
+Edit, caption, translate and dub videos
+Captions and short clips from your videos
+Edit video and audio by editing the text
+Videos with a talking avatar
+Make and edit video, images and audio
+AI images and videos
+AI images and artwork
+3D scenes and models
+Make and export small animations
+Hand-drawn diagrams and whiteboards
+Presentations and slides
+Make forms and read the answers
+Ask questions of your data with SQL
+Keywords, rankings and competitor traffic
+Email campaigns, subscribers and groups
+Events, tickets and orders
+Find people and companies, and reach out
+Search research papers and what they found
+Search the web and read pages as text
+Homework desk
+See what's due, plan tonight and check your work, with Google Classroom and Google Workspace.
+Homework list
+A to-do list beside the chat with due dates. It stays on your computer.
+Exam countdown
+Counts the days to your exams, and asks Lumina for a plan that fits.
+Card deck
+Practise flashcards beside the chat. Cards you miss come back until you know them.
+Research desk
+Find papers, compare what they say and keep your sources straight, with OpenAlex, Consensus and Scite.
+Video studio
+Turn long videos into clips with captions and covers, with Kapwing, Submagic and Descript.
+Language desk
+Practise a language with real talk, corrections and new words, with DeepL and Readwise.
+Roblox kit
+Commands for Roblox Studio: write a script, find a bug and check that players can't cheat.
+Midnight
+An almost black theme with a soft violet accent.
+Sakura
+A light pink theme, like spring blossom.
+Mint
+A fresh light green theme.
+On a school account, your school decides which apps may connect. If Google says it's blocked, only the school's admin can allow it.
+Turn on the Google Classroom API there, then follow the steps below to make an OAuth client and paste its ID and secret here.
+Sign in to Google Cloud with your own Google account, since many schools don't let school accounts make projects. Create or pick a project, then turn on the Google Classroom API.
+Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
+Press Connect, sign in with the account you use in Classroom and tick every box.
+If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
