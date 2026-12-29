@@ -27,7 +27,7 @@ const DIR = path.join(os.homedir(), ".lumina");
 const AUTH_FILE = path.join(DIR, "auth.json");
 const SETTINGS_FILE = path.join(DIR, "settings.json");
 const HISTORY_FILE = path.join(DIR, "history.jsonl");
-const VERSION = "1.2";
+const VERSION = "1.3";
 /* what changed in this version; shown once on the first start after an update */
 const NEWS = "each message now shows who wrote it: your name, then Lumina";
 const DOCS_URL = "https://github.com/PenCilisPro/lumina-ai#lumina-command-cmd-powershell-any-terminal";
@@ -674,7 +674,7 @@ async function account(t) {
     const j = await r.json();
     if (!r.ok) return {};
     return {
-      email: j.email || "", local: !!j.local, used: j.used, limit: j.limit, planId: j.local ? "" : String(j.plan || ""),
+      email: j.email || "", local: !!j.local, used: j.used, limit: j.limit, windows: j.windows || {}, planId: j.local ? "" : String(j.plan || ""),
       plan: j.plan && !j.local ? j.plan.charAt(0).toUpperCase() + j.plan.slice(1) + " plan" : ""
     };
   } catch (e) { return {}; }
@@ -790,6 +790,7 @@ function addHistory(t) {
 const COMMANDS = [
   ["/help", "Show commands and keyboard shortcuts"],
   ["/clear", "Start a new conversation"],
+  ["/compact", "Swap this chat for a summary, to free up context"],
   ["/model", "Choose the Lumina model"],
   ["/copy", "Copy Lumina's last answer"],
   ["/status", "Account, usage, model and server"],
@@ -840,7 +841,7 @@ function readInput() {
     let buf = Array.from(typeahead.replace(/\t/g, "  "));
     typeahead = "";
     let cur = buf.length, hi = hist.length, draft = "", sel = 0, help = false, armed = false, armTimer = null;
-    let pasting = false, above = 0, lift = 0, lastText = "", resizeTimer = null;
+    let pasting = false, above = 0, lift = 0, lastText = "", resizeTimer = null, soon = null;
     const text = function () { return buf.join(""); };
     function matches() {
       const t = text();
@@ -920,7 +921,7 @@ function readInput() {
       write(out);
     }
     function finish(val) {
-      clearTimeout(armTimer);
+      clearTimeout(armTimer); clearImmediate(soon);
       process.stdout.removeListener("resize", onResize);
       const up = above + slack - lift;          /* the conversation starts right under the header */
       write((up > 0 ? "\x1b[" + up + "A" : "") + "\r\x1b[J");
@@ -970,6 +971,12 @@ function readInput() {
       if (name === "paste-start") { pasting = true; return draw(); }
       if (name === "paste-end") { pasting = false; return draw(); }
       const paste = pasting || chunkMulti;
+      /* pasted text is drawn once it is all in: a draw per letter made long pastes take minutes */
+      if (paste && !ctrl && !meta && (name === "return" || name === "enter" || name === "tab" || (str && str >= " " && str !== "\x7f"))) {
+        insert(name === "tab" ? "  " : str >= " " ? str : "\n");
+        if (!pasting) { clearImmediate(soon); soon = setImmediate(draw); }
+        return;
+      }
       if (armed && !(ctrl && name === "c")) armed = false;
       const m = matches();
       if (ctrl && name === "c") {
@@ -1140,6 +1147,47 @@ async function setModel(id) {
   ok("Using " + paint(PURPLE, modelLabel(id)) + (process.env.LUMINA_MODEL ? dim(" (LUMINA_MODEL is set, so new sessions start on " + process.env.LUMINA_MODEL + ")") : ""));
 }
 
+/* ---------- the context window ----------
+   Counted as in the apps (js/context.js): what the chat takes of what the model holds. */
+const CTX = (function () { try { return require("../js/context.js"); } catch (e) { return { tokensOf: function (t) { return Math.ceil(t.length / 4); } }; } })();
+const takes = function (history) { return history.reduce(function (n, m) { return n + CTX.tokensOf(m.content) + 4; }, 0); };
+const holds = function () { return (acct.windows || {})[MODEL] || 1048576; };
+const short = function (n) { return n >= 999500 ? Math.round(n / 100000) / 10 + "M" : n >= 1000 ? Math.round(n / 1000) + "K" : String(n); };
+function contextText(history) {
+  const n = takes(history), p = n / holds() * 100;
+  return (n ? (p < 1 ? "<1%" : "≈" + Math.round(p) + "%") : "0%") + dim(" · " + short(n) + " of " + short(holds()) + " tokens");
+}
+const SUMMARY = "[Summary of this chat up to here. The messages before it were compacted, so rely on this:]\n";
+/* the same request as the website's (js/ai.js compactAsk) */
+const compactAsk = function (focus) {
+  return "Pause the conversation and write a summary of this whole chat so far. It will replace the messages above, so the chat must be able to go on from it alone.\n" +
+    "- Write it in the language this chat is mostly in.\n" +
+    "- Keep, exactly: what the user wants and prefers, what was decided, names, numbers, dates, links, and any code or text that will be needed again.\n" +
+    "- End with what is still open and the next step.\n" +
+    "- Use short headings and lists, under 900 words. No greeting, no questions, nothing new." + (focus ? "\nPay special attention to: " + focus : "");
+};
+async function compact(history, focus) {
+  const was = takes(history);
+  if (was < 1500) return note(dim("Nothing to compact yet."));
+  const ctrl = new AbortController(), sp = new Spinner("  ");
+  onKey = function (str, key) { if (key.name === "escape" || (key.ctrl && key.name === "c")) ctrl.abort(); };
+  sp.start("Compacting this chat");
+  try {
+    const text = await ask(history.concat({ role: "user", content: compactAsk(focus) }), {
+      signal: ctrl.signal, loginHint: "Type /login to sign in.", onText: function () { /* not shown: it is for the model */ },
+      flags: { web_search: false, read_pages: false, reasoning_effort: "low", temperature: 0.2, max_tokens: 4096 }
+    });
+    sp.stop();
+    if (!text || !text.trim()) return fail("The model stopped before the summary was finished. Try again.");
+    history.splice(0, history.length, { role: "user", content: SUMMARY + text.trim() }, { role: "assistant", content: "Understood. I'll go on from this summary." });
+    return ok("Chat compacted " + dim("· ≈" + short(was) + " → ≈" + short(takes(history)) + " tokens. Lumina now reads a summary of what's above."));
+  } catch (e) {
+    sp.stop();
+    if (ctrl.signal.aborted) return note(dim("Kept the chat as it was."));
+    return fail("Couldn't compact this chat. " + e.message);
+  } finally { onKey = idleKey; }
+}
+
 /* returns "exit" to end the session */
 async function runCommand(line, history) {
   const parts = line.trim().split(/\s+/);
@@ -1152,6 +1200,7 @@ async function runCommand(line, history) {
       history.length = 0;
       startScreen(acct);
       return "quiet";
+    case "/compact": return compact(history, arg);
     case "/model": {
       if (arg) {
         const a = arg.toLowerCase();
@@ -1183,6 +1232,7 @@ async function runCommand(line, history) {
       if (a.email || a.plan || a.local) acct = a;
       const row = function (k, v) { note(dim(k + " ".repeat(10 - k.length)) + v); };
       row("Model", paint(PURPLE, modelLabel(MODEL)) + dim(" · " + MODEL + " · from " + modelSource()));
+      row("Context", contextText(history));
       row("Mode", MODES[mode].name + dim(" · shift+tab to switch"));
       row("Account", a.local ? "Local server, no sign-in needed" : a.email ? a.email + (a.plan ? dim(" · " + a.plan) : "") : "Not signed in · type /login");
       if (typeof a.used === "number" && a.limit) row("Today", a.used + " of " + a.limit + " messages used");

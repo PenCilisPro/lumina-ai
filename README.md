@@ -60,6 +60,7 @@ web search (Lumina searches the web first) and deep think (longer reasoning).
 |---|---|
 | `/help` | Commands and keyboard shortcuts |
 | `/clear` | Start a new conversation |
+| `/compact` | Swap this chat for a summary, to free up context (`/compact the API design` says what to keep) |
 | `/model` | Pick a model (`/model eclipse` also works); remembered in `~/.lumina/settings.json` |
 | `/copy` | Copy Lumina's last answer |
 | `/status` | Account, today's usage, model and server |

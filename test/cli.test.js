@@ -83,3 +83,12 @@ test("one answer and a piped session stay plain text", async function () {
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
+
+test("/compact asks for the summary in the website's words", function () {
+  const read = function (f) { return fs.readFileSync(path.join(__dirname, "..", f), "utf8"); };
+  const lines = function (src) { return src.match(/"(?:- |Pause the conversation)[^"]+\\n"/g); };
+  const web = lines(read("js/ai.js")).filter(function (l) { return !/attached files/.test(l); });   /* the terminal has no attachments */
+  const term = lines(read("bin/lumina.js"));
+  assert.ok(web.length >= 4);
+  assert.deepStrictEqual(term, web);
+});
