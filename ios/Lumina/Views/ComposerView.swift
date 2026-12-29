@@ -151,7 +151,9 @@ struct ComposerView: View {
         .padding(.bottom, 4)
         .frame(maxWidth: 780)
         .closesMenuOutside(menuOpen || modelsOpen, close: close)
-        .animation(.easeOut(duration: 0.18), value: focused)
+        // Out here, so the glass opens up together with what's in it.
+        .animation(MenuLook.keyboard(reduceMotion), value: expanded)
+        .animation(MenuLook.keyboard(reduceMotion), value: focused)
         .animation(.easeOut(duration: 0.35), value: settings.effort == .ultra)
         .animation(Self.spring, value: editing)
         .animation(Self.spring, value: hasChips)
@@ -209,7 +211,6 @@ struct ComposerView: View {
             }
             .buttonStyle(.plain)
         }
-        .animation(MenuLook.keyboard(reduceMotion), value: expanded)
     }
 
     private func plusTapped() {
