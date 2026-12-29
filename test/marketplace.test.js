@@ -122,3 +122,11 @@ test("Settings: old links lead to the marketplace, and no setting is gone", func
     assert.doesNotMatch(read("js/" + f), /settings\.html[^"' ]*#sec-(marketplace|skills|connectors)/, f);
   });
 });
+
+test("the moving rows: both copies can be pressed, only the first is for keyboards, and a page swipe still works", function () {
+  const js = read("js/market-page.js"), css = read("css/market.css");
+  assert.doesNotMatch(js, /mk-set"[^>]* inert/, "an inert copy would ignore presses half of the time");
+  assert.match(js, /mk-set" aria-hidden="true">' \+ r\.join\(""\)\.replace\(\/<button \/g, '<button tabindex="-1" '\)/);
+  assert.match(css, /\.mk-rail \{[^}]*touch-action: pan-y/);
+  assert.match(js, /still\(\)[^;]*\)\s*anim\.pause\(\)/, "less motion: the rows stand still");
+});
