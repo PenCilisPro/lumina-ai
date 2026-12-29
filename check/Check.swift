@@ -76,12 +76,14 @@ final class Check: XCTestCase {
         check("what's typed is in the box", (field.value as? String ?? "").contains("hello there"), field.value ?? "")
         chip.tap(); rest(1.5); shot("models-1")
         write("models-tree", app.debugDescription)
-        check("the model list opens", b("More models").exists)
-        b("More models").tap(); rest(1); shot("models-2-more"); b("Back").tap(); rest(1)
+        let effortRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Effort'")).firstMatch
+        check("the model list opens", effortRow.exists)
+        // Lumina Bot has few enough models to show them all at once.
+        if !bot { b("More models").tap(); rest(1); shot("models-2-more"); b("Back").tap(); rest(1) }
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Effort'")).firstMatch.tap(); rest(1); shot("models-3-effort")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ultra Brain'")).firstMatch.tap(); rest(1.5); shot("models-4-ultra")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.2)).tap(); rest(1.5); shot("models-5-closed")
-        check("a tap outside closes it", !b("More models").exists)
+        check("a tap outside closes it", !effortRow.exists)
         check("the words are still there", (field.value as? String ?? "").contains("hello there"), field.value ?? "")
         // Emptying the box lets it close again.
         field.tap(); rest(1.5)
@@ -204,6 +206,9 @@ final class Check: XCTestCase {
         drag(CGVector(dx: 0.2, dy: 0.4), CGVector(dx: 0.9, dy: 0.4)); rest(1.5); shot("side-1")
         let gear = b("Settings")
         check("the gear is there", gear.exists && gear.isHittable)
+        // Swiping the sidebar away from on top of a chat: does that chat open?
+        drag(CGVector(dx: 0.6, dy: 0.45), CGVector(dx: 0.02, dy: 0.45)); rest(2); shot("side-1b-swiped-away")
+        drag(CGVector(dx: 0.2, dy: 0.4), CGVector(dx: 0.9, dy: 0.4)); rest(1.5)
         gear.tap(); rest(2); shot("side-2-settings")
         write("settings-tree", app.debugDescription)
         app.swipeUp(); app.swipeUp(); app.swipeUp(); rest(1); shot("side-3-settings-end")
@@ -224,17 +229,18 @@ final class Check: XCTestCase {
         try XCTSkipIf(!bot)
         start("chat", theme: "midnight")
         shot("bot-1-chat")
-        var panel: Bool { has("New companion") || has("Group chats") || has("GROUP CHATS") || app.navigationBars["Companions"].exists }
+        var panel: Bool { let n = app.navigationBars["Companions"]; return n.exists && n.frame.minX > -60 }
         drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46)); rest(1.5); shot("bot-2-swiped")
         write("companions-tree", app.debugDescription)
         check("a swipe right brings out the companions", panel)
         drag(CGVector(dx: 0.7, dy: 0.5), CGVector(dx: 0.05, dy: 0.5)); rest(1.5); shot("bot-3-back")
         check("a swipe left puts them away", !panel)
-        drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.42, dy: 0.45), 0.3); rest(1.5)
+        check("and pick nobody new", has("Message Lumi") || (field.placeholderValue ?? "").contains("Lumi"), field.placeholderValue ?? "")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.6); rest(1.5)
         check("a small pull springs back", !panel); shot("bot-4-small-pull")
         drag(CGVector(dx: 0.3, dy: 0.3), CGVector(dx: 0.95, dy: 0.3)); rest(1.5)
-        check("again, from a message", panel)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap(); rest(1.5)
+        check("again, from a message", panel); shot("bot-4b-again")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap(); rest(1.5); shot("bot-4c-beside")
         check("a tap beside it closes it", !panel)
         // Up and down is still scrolling, and left is a reply.
         app.swipeDown(); rest(1); check("scrolling opens nothing", !panel)
@@ -245,6 +251,10 @@ final class Check: XCTestCase {
             drag(CGVector(dx: 0.6, dy: y), CGVector(dx: 0.2, dy: y), 0.05); rest(1.5); shot("bot-5-reply")
             write("reply-tree", app.debugDescription)
         }
+        // A real tap on a card still picks it.
+        drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46)); rest(1.5)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nova'")).firstMatch.tap(); rest(2); shot("bot-6-nova")
+        check("a tap picks a companion", !panel && (field.placeholderValue ?? "").contains("Nova"), field.placeholderValue ?? "")
         start("home", theme: "light")
         for t in ["Tasks", "Settings", "Bot"] { let e = b(t); check("the bar has \(t)", e.exists); press(e); rest(1.5); shot("bot-bar-\(t)") }
         done("bot")
