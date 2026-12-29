@@ -36,15 +36,6 @@ function check(name, ok, detail) {
   console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + JSON.stringify(detail).slice(0, 300) : ""));
 }
 
-function serve() {
-  const server = http.createServer(function (req, res) {
-    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    if (rel === "/") rel = "/index.html";
-    if (rel === "/sw.js") { res.writeHead(404); res.end(); return; }
-    /* the desktop app hands out the speech library itself (desktop/main.js) */
-    const lib = /^\/lib\/transformers\/([\w.-]+\.m?js)$/.exec(rel);
-    if (lib) {
-      const from = /const TRANSFORMERS = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "desktop", "main.js"), "utf8"))[1];
 /* the microphone plays its file over and over: without silence after it,
    a turn never ends */
 function withPause(file, seconds) {
@@ -57,6 +48,16 @@ function withPause(file, seconds) {
   fs.writeFileSync(to, out);
   return to;
 }
+
+function serve() {
+  const server = http.createServer(function (req, res) {
+    let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (rel === "/") rel = "/index.html";
+    if (rel === "/sw.js") { res.writeHead(404); res.end(); return; }
+    /* the desktop app hands out the speech library itself (desktop/main.js) */
+    const lib = /^\/lib\/transformers\/([\w.-]+\.m?js)$/.exec(rel);
+    if (lib) {
+      const from = /const TRANSFORMERS = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "desktop", "main.js"), "utf8"))[1];
       fetch(from + lib[1]).then(async function (r) {
         res.writeHead(r.ok ? 200 : 502, { "Content-Type": "text/javascript" });
         res.end(r.ok ? Buffer.from(await r.arrayBuffer()) : "");

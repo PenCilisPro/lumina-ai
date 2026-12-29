@@ -24,6 +24,8 @@ struct LuminaBotApp: App {
         // Load the phone's voice list now, off the main thread, so the
         // Voice row and the first call don't wait for it.
         VoiceCatalog.warm()
+        // Only when it's switched on.
+        if !DemoMode.isOn { NewerSpeech.shared.getReady() }
     }
 
     var body: some Scene {

@@ -367,7 +367,7 @@ struct HeardText {
 /// language can be tried on it, and notices when you're talking.
 final class EarFeed: @unchecked Sendable {
     private let lock = NSLock()
-    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var request: (any EarSink)?
     private var kept: [AVAudioPCMBuffer] = []
     private var keptSeconds = 0.0
     private var floor: Float = 0.3
@@ -379,7 +379,7 @@ final class EarFeed: @unchecked Sendable {
     private static let most = 55.0
 
     /// The sound goes to `r` from now on, or to nobody.
-    func set(_ r: SFSpeechAudioBufferRecognitionRequest?) {
+    func set(_ r: (any EarSink)?) {
         lock.lock(); defer { lock.unlock() }
         request = r
     }
@@ -390,7 +390,7 @@ final class EarFeed: @unchecked Sendable {
     var whole: Bool { lock.lock(); defer { lock.unlock() }; return keptSeconds < Self.most }
 
     /// Gives `r` the turn's sound from `mark` on, then what comes in live.
-    func replay(into r: SFSpeechAudioBufferRecognitionRequest, from mark: Int) {
+    func replay(into r: any EarSink, from mark: Int) {
         lock.lock()
         request = nil
         var next = min(mark, kept.count)
@@ -465,8 +465,12 @@ final class SpeechEars {
     final class Ear {
         let locale: String
         let recognizer: SFSpeechRecognizer
-        var task: SFSpeechRecognitionTask?
-        var request: SFSpeechAudioBufferRecognitionRequest?
+        var task: (any EarTask)?
+        var request: (any EarSink)?
+        /// Apple's newer recognizer is the one listening (NewerSpeech).
+        var newer = false
+        /// How often that failed; after two the usual one takes over.
+        var newerMisses = 0
         var heard = HeardText()
         /// What it wrote the first time, while it hears the turn once more.
         var firstLook: (heard: HeardText, sure: [Float], others: [String])?
@@ -529,7 +533,8 @@ final class SpeechEars {
 
     /// Recognizers for these locales that the phone has and can use now.
     static func recognizers(_ locales: [String]) -> [(locale: String, recognizer: SFSpeechRecognizer)] {
-        locales.compactMap { id in SFSpeechRecognizer(locale: Locale(identifier: id)).map { (id, $0) } }
+        NewerSpeech.shared.getReady()
+        return locales.compactMap { id in SFSpeechRecognizer(locale: Locale(identifier: id)).map { (id, $0) } }
     }
 
     /// What Apple is told the speech is. "Search" understands an accent
@@ -545,7 +550,7 @@ final class SpeechEars {
     /// not something to be written.
     init(_ recognizers: [(locale: String, recognizer: SFSpeechRecognizer)], first: String, talk: Bool) {
         self.talk = talk
-        let all = recognizers.filter { $0.recognizer.isAvailable }.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
+        let all = recognizers.filter { $0.recognizer.isAvailable || NewerSpeech.shared.kit(for: $0.locale) != nil }.map { Ear(locale: $0.locale, recognizer: $0.recognizer) }
         let code = first.prefix(2)
         ears = all.filter { $0.locale.prefix(2) == code } + all.filter { $0.locale.prefix(2) != code }
     }
@@ -614,7 +619,8 @@ final class SpeechEars {
             startOver(ear, at: live)
         } else if ear.text.isEmpty {
             // You said something and it wrote nothing.
-            guard feed.voice > 0.3, quiet > 1.5 || feed.voice > 3, -ear.startedAt.timeIntervalSinceNow > 1.5 else { return }
+            guard feed.voice > 0.3, quiet > 1.5 || feed.voice > 3, -ear.startedAt.timeIntervalSinceNow > (ear.newer ? 3 : 1.5) else { return }
+            if ear.newer { useUsual(ear); return }
             if let next = untried { move(to: next) } else if !rescued { rescue() }
         } else if ears.count > 1, ear.locale != Self.trusted, untried != nil, quiet > 0.8 {
             // The first pause: ask how sure it is. What you say meanwhile is
@@ -625,7 +631,7 @@ final class SpeechEars {
             ear.request?.endAudio()
             let go = ear.go
             Task { [weak self, weak ear] in
-                try? await Task.sleep(for: .milliseconds(1200))
+                try? await Task.sleep(for: .milliseconds(ear?.newer == true ? 2000 : 1200))
                 guard let self, let ear, self.asking, ear.go == go else { return }
                 self.answered(ear)
             }
@@ -656,25 +662,43 @@ final class SpeechEars {
     private func begin(_ i: Int, from mark: Int) {
         guard ears.indices.contains(i) else { return }
         let ear = ears[i]
-        let r = SFSpeechAudioBufferRecognitionRequest()
-        r.shouldReportPartialResults = true
-        r.addsPunctuation = true
-        r.taskHint = talk || secondLook ? .search : .dictation
-        if rescued, ear.recognizer.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
         ear.go += 1
         let go = ear.go
-        ear.request = r
         ear.startedAt = Date()
         ear.tried = true
         ear.wrote = false
         ear.from = mark
         ear.voiceBefore = mark == 0 ? 0 : feed.voice
         ear.voiceAt = feed.voice
-        ear.task = ear.recognizer.recognitionTask(with: r, resultHandler: Self.handler { [weak self, weak ear] got in
+        let hears: @MainActor (Got) -> Void = { [weak self, weak ear] got in
             guard let self, let ear, ear.go == go, self.ears.contains(where: { $0 === ear }) else { return }
             self.took(got, by: ear, at: i)
-        })
+        }
+        ear.newer = false
+        if #available(iOS 26.0, macOS 26.0, *), !rescued, !secondLook, ear.newerMisses < 2, let kit = NewerSpeech.shared.kit(for: ear.locale) {
+            let n = NewerEar(kit, hears)
+            ear.newer = true
+            ear.request = n
+            ear.task = n
+            feed.replay(into: n, from: mark)
+            return
+        }
+        let r = SFSpeechAudioBufferRecognitionRequest()
+        r.shouldReportPartialResults = true
+        r.addsPunctuation = true
+        r.taskHint = talk || secondLook ? .search : .dictation
+        if rescued, ear.recognizer.supportsOnDeviceRecognition { r.requiresOnDeviceRecognition = true }
+        ear.request = r
+        ear.task = ear.recognizer.recognitionTask(with: r, resultHandler: Self.handler(hears))
         feed.replay(into: r, from: mark)
+    }
+
+    /// The newer recognizer wrote nothing though you talked: the usual one
+    /// hears the turn again from its start.
+    private func useUsual(_ ear: Ear) {
+        ear.newerMisses = 2
+        ear.task?.cancel()
+        begin(live, from: 0)
     }
 
     private func took(_ got: Got, by ear: Ear, at i: Int) {
@@ -688,7 +712,10 @@ final class SpeechEars {
             ear.sure.append(c)
             if c < Self.clear { ear.others += got.others }
         }
-        if let e = got.error { lastError = e }
+        if let e = got.error {
+            lastError = e
+            if ear.newer { ear.newerMisses += 1 }
+        }
         guard got.final || got.error != nil else { onChange(); return }
         ear.go += 1
         if asking { answered(ear) } else if closing { settle() } else { again(ear, at: i, failed: got.error != nil) }
@@ -740,6 +767,12 @@ final class SpeechEars {
         if let first = ear.firstLook, ear.confidence == nil, secondLook || ear.text.count < first.heard.text.count {
             (ear.heard, ear.sure, ear.others) = first
         }
+        if ear.newer, ear.newerMisses > 0, ear.text.isEmpty, feed.whole, feed.voice > 0.2 {
+            useUsual(ear)
+            ear.request?.endAudio()
+            giveUp(after: 1800)
+            return
+        }
         if !secondLook, !ears.contains(where: isSure), feed.voice > 0.2 || !ears[live].text.isEmpty, let next = untried {
             move(to: next)
             giveUp(after: 1800)
@@ -762,7 +795,7 @@ final class SpeechEars {
     /// For the message box: the recognizer whose words aren't clear enough,
     /// once a turn and only for something short, since the full stops go.
     private var lookAgain: Int? {
-        guard !talk, !secondLook, feed.whole, let i = picked, (ears[i].confidence ?? 1) < Self.clear,
+        guard !talk, !secondLook, feed.whole, let i = picked, !ears[i].newer, (ears[i].confidence ?? 1) < Self.clear,
               SpeechLanguages.script(forLanguage: ears[i].locale) == .latin,
               ears[i].text.split(separator: " ").count <= Self.short else { return nil }
         return i
@@ -882,7 +915,7 @@ final class SpeechEars {
             return
         }
         ears[live].request?.endAudio()
-        giveUp(after: 1200)
+        giveUp(after: ears[live].newer ? 1700 : 1200)
     }
 
     func cancel() {
@@ -893,7 +926,7 @@ final class SpeechEars {
         ears = []
     }
 
-    private struct Got: Sendable {
+    struct Got: Sendable {
         var text: String?
         var ended = false, final = false
         var error: String?

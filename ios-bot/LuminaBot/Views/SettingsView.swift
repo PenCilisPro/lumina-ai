@@ -393,6 +393,7 @@ struct SettingsView: View {
     private var soundPage: some View {
         @Bindable var settings = settings
         return page("Voice and sound") {
+            if NewerSpeech.possible { newerSpeech }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -435,6 +436,43 @@ struct SettingsView: View {
             } footer: {
                 Text("Speed and volume are for your companions' voices when you talk; the side buttons still set the overall volume. Call sounds play when a call connects and when it ends. Haptics are the taps you feel when you hold or swipe a message and when it's your turn to talk.\n\nEnglish and Thai are read in Lumina's natural voices, made online; without a connection your iPhone reads them. Pick voices under Voice.")
             }
+        }
+    }
+
+    /// Apple's newer speech recognition, to try against the usual one.
+    private var newerSpeech: some View {
+        let newer = NewerSpeech.shared
+        return Section {
+            Toggle(isOn: Binding(get: { newer.kind != nil }, set: { newer.choose($0 ? .accent : nil) })) {
+                mono("Newer recognition", "ear")
+            }
+            if let kind = newer.kind {
+                Picker(selection: Binding(get: { kind }, set: { newer.choose($0) })) {
+                    Text("Strong accent").tag(NewerSpeech.Kind.accent)
+                    Text("Newest model").tag(NewerSpeech.Kind.newest)
+                } label: {
+                    Text("Which one")
+                }
+                .pickerStyle(.segmented)
+                HStack(spacing: 10) {
+                    if newer.state == .loading { ProgressView().controlSize(.small) }
+                    Text(newerState).font(.system(size: 14)).foregroundStyle(newer.state == .failed || newer.state == .unsupported ? Theme.danger : Theme.muted)
+                }
+            }
+        } header: {
+            Text("How Lumina hears you")
+        } footer: {
+            Text("Apple's newer recognition, for English on calls and in the message box. Try both kinds, and turn it off if it's worse. Thai always uses the usual one. If Thai starts coming out as English words, turn this off.")
+        }
+        .onAppear { newer.getReady() }
+    }
+
+    private var newerState: LocalizedStringKey {
+        switch NewerSpeech.shared.state {
+        case .off, .loading: return "Getting it ready. This can take a minute the first time."
+        case .ready: return "Ready"
+        case .unsupported: return "This iPhone can't use this one, so the usual one is listening."
+        case .failed: return "Couldn't get it ready, so the usual one is listening. Check your connection and turn it off and on."
         }
     }
 
