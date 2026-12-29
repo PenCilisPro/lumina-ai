@@ -37,7 +37,7 @@ test("the context window's counting, ring and /compact are the same in both iPho
   assert.equal(swift, read("ios-bot/LuminaBot/Shared/ContextRing.swift"));
   const PER = require("../js/context.js").PER;
   const n = function (re) { return +re.exec(swift)[1]; };
-  assert.deepEqual([1 / n(/Double\(letters\) \/ ([\d.]+)\n/), n(/Double\(signs\) \* ([\d.]+)/), n(/Double\(thai\) \* ([\d.]+)/), n(/Double\(cjk\) \* ([\d.]+)/), 1 / n(/Double\(other\) \/ ([\d.]+)/)],
+  assert.deepEqual([1 / n(/Double\(letters\) \/ ([\d.]+)\s/), n(/Double\(signs\) \* ([\d.]+)/), n(/Double\(thai\) \* ([\d.]+)/), n(/Double\(cjk\) \* ([\d.]+)/), 1 / n(/Double\(other\) \/ ([\d.]+)/)],
     [PER.ascii, PER.signs, PER.thai, PER.cjk, PER.other]);
   /* the summary is asked for and handed on in the same words */
   const ai = read("js/ai.js");
