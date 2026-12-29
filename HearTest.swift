@@ -68,7 +68,7 @@ enum HearTest {
         print("  \(at()) DONE \(ears.allDone)")
         for e in ears.ears { print("  HEARD \(e.locale) c=\(e.confidence.map { String(format: "%.2f", $0) } ?? "-") done=\(e.tried) | \(e.text)") }
         let b = ears.best(preferred: first)
-        print("R|\(kind)|\(url.deletingPathExtension().lastPathComponent)|\(ears.ears.first { $0.locale == b?.locale }?.confidence.map { String(format: "%.2f", $0) } ?? "0")|\(([b?.text ?? ""] + SpeechEars.unsure).joined(separator: " ## "))")
+        print("R|\(kind)|\(url.deletingPathExtension().lastPathComponent)|\(ears.ears.first { $0.locale == b?.locale }?.confidence.map { String(format: "%.2f", $0) } ?? "0")|\(([b?.text ?? ""] + (SpeechEars.doubt?.others ?? [])).joined(separator: " ## "))")
         print("  BEST(\(first)) \(b?.locale ?? "-") | \(b?.text ?? "")")
         ears.cancel()
         try? await Task.sleep(for: .milliseconds(400))
