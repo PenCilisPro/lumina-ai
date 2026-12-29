@@ -758,10 +758,13 @@ struct HomeView: View {
                         .background(Circle().fill(Theme.surface))
                         .contentShape(Circle())
                 }
-                if expanded {
-                    ModelChip(name: settings.modelInfo.shortName, effort: settings.effort, action: modelTapped)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85, anchor: .leading)))
-                }
+                // Always there and only faded: a chip that appeared with the
+                // box still closed would show below it for a moment.
+                ModelChip(name: settings.modelInfo.shortName, effort: settings.effort, action: modelTapped)
+                    .scaleEffect(expanded || reduceMotion ? 1 : 0.85, anchor: .leading)
+                    .opacity(expanded ? 1 : 0)
+                    .allowsHitTesting(expanded)
+                    .accessibilityHidden(!expanded)
                 Spacer(minLength: 0)
                 micButton
                 sendOrTalk

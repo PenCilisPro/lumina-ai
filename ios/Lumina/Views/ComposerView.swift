@@ -196,11 +196,14 @@ struct ComposerView: View {
                         .frame(width: 42, height: 42)
                         .background(Circle().fill(Theme.surface))
                 }
-                if expanded {
-                    ModelChip(name: LuminaModel.named(model).shortName, effort: settings.effort, action: modelTapped)
-                        .padding(.vertical, 2)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85, anchor: .leading)))
-                }
+                // Always there and only faded: a chip that appeared with the
+                // box still closed would show below it for a moment.
+                ModelChip(name: LuminaModel.named(model).shortName, effort: settings.effort, action: modelTapped)
+                    .padding(.vertical, 2)
+                    .scaleEffect(expanded || reduceMotion ? 1 : 0.85, anchor: .leading)
+                    .opacity(expanded ? 1 : 0)
+                    .allowsHitTesting(expanded)
+                    .accessibilityHidden(!expanded)
                 Spacer(minLength: 0)
                 voiceAndSend
             }
