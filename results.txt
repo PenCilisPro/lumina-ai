@@ -1,0 +1,45 @@
+ok   phone-light chat: five stops
+ok   phone-dark chat: five stops
+ok   computer-dark chat: five stops
+ok   computer-light chat: five stops
+ok   phone-dark chat: Extra High keeps its own look
+ok   phone-light chat: Extra High keeps its own look
+ok   computer-light chat: Extra High keeps its own look
+ok   computer-dark chat: Extra High keeps its own look
+ok   phone-dark chat: the last stop is Ultra Brain
+ok   phone-light chat: the last stop is Ultra Brain
+ok   phone-dark chat: nothing in the panel is cut off
+ok   phone-light chat: nothing in the panel is cut off
+ok   phone-dark chat: the message box glows
+ok   phone-light chat: the message box glows
+ok   phone-dark chat: its name is red
+ok   phone-light chat: its name is red
+ok   phone-dark chat: the panel fits
+ok   phone-light chat: the panel fits
+ok   computer-light chat: the last stop is Ultra Brain
+ok   computer-dark chat: the last stop is Ultra Brain
+ok   computer-light chat: nothing in the panel is cut off
+ok   computer-dark chat: nothing in the panel is cut off
+ok   computer-light chat: the message box glows
+ok   computer-dark chat: the message box glows
+ok   computer-light chat: its name is red
+ok   computer-dark chat: its name is red
+ok   computer-dark chat: the panel fits
+ok   computer-light chat: the panel fits
+ok   phone-dark chat: a message sends ultra
+ok   phone-light chat: a message sends ultra
+ok   computer-light chat: a message sends ultra
+ok   computer-dark chat: a message sends ultra
+ok   phone-dark chat: still Ultra Brain after a reload
+ok   phone-light chat: still Ultra Brain after a reload
+ok   computer-dark chat: still Ultra Brain after a reload
+ok   computer-light chat: still Ultra Brain after a reload
+FAIL computer-dark bot: ran through  "TimeoutError: page.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('#bot-effort .mp-btn')\n    - locator resolved to <button type=\"button\" class=\"mp-btn\" aria-controls=\"mp3\" aria-expanded=\"false\" aria-haspopup=\"dialog\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrollin"
+FAIL computer-light bot: ran through  "TimeoutError: page.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('#bot-effort .mp-btn')\n    - locator resolved to <button type=\"button\" class=\"mp-btn\" aria-controls=\"mp3\" aria-expanded=\"false\" aria-haspopup=\"dialog\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrollin"
+FAIL computer-dark: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3"]
+FAIL computer-light: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3"]
+FAIL phone-dark bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"bsheet-back\"></div> from <div data-no-i18n=\"\" class=\"bsheet narrow bm-sheet\">…</div> subtree intercepts pointer"
+FAIL phone-dark: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3"]
+FAIL phone-light bot: ran through  "TimeoutError: elementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"bsheet-back\"></div> from <div data-no-i18n=\"\" class=\"bsheet narrow bm-sheet\">…</div> subtree intercepts pointer"
+FAIL phone-light: no page errors  ["TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3","TypeError: Cannot read properties of undefined (reading 'theme')\n    at wear (http://localhost:8399/js/docs-files.js:24:17)\n    at http://localhost:8399/js/docs-files.js:692:3\n    at http://localhost:8399/js/docs-files.js:695:3"]
+36 of 44
