@@ -26,6 +26,8 @@ struct Attachment: Codable, Identifiable, Equatable {
     var pages: Int? = nil
     var lines: Int? = nil
     var truncated: Bool? = nil
+    /// What its text takes of the context window (ContextWindow).
+    var tokens: Int? = nil
     /// "PDF · 3 pages", "Text · 120 lines", "Image"
     var meta: String {
         switch kind {
@@ -88,6 +90,11 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// Lumina saved something to memory from the message before this reply
     /// (the same field as js/chat.js, so it syncs with the website).
     var memoryUpdated: Bool? = nil
+    /// /compact: this is the summary the model reads in place of everything
+    /// above it, and the tokens before and after (js/chat.js).
+    var compact: Bool? = nil
+    var was: Int? = nil
+    var now: Int? = nil
     /// The server's id for this reply, and "sent" or "queued" until it has
     /// its answer (js/chat.js): any device can fill it in.
     var replyId: String? = nil
@@ -113,7 +120,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
 
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
-        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, steps, made
+        case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, compact, was, now, steps, made
         case replyId, pending, cut, voice
     }
 
@@ -131,6 +138,9 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         via = try? c.decode(String.self, forKey: .via)
         attachments = try? c.decode([Attachment].self, forKey: .attachments)
         memoryUpdated = try? c.decode(Bool.self, forKey: .memoryUpdated)
+        compact = try? c.decode(Bool.self, forKey: .compact)
+        was = try? c.decode(Int.self, forKey: .was)
+        now = try? c.decode(Int.self, forKey: .now)
         replyId = try? c.decode(String.self, forKey: .replyId)
         pending = try? c.decode(String.self, forKey: .pending)
         cut = try? c.decode(Bool.self, forKey: .cut)
@@ -197,6 +207,8 @@ struct UsageInfo: Decodable {
     let local: Bool?
     let resetsAt: Double?
     let email: String?
+    /// Model id: how many tokens it holds, as the server measured it.
+    var windows: [String: Int]? = nil
 
     var planLabel: String { Plans.plan(plan).label }
 

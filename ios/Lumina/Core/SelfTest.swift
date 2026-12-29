@@ -174,6 +174,27 @@ enum SelfTest {
         ReadAloud.shared.stop()
         check("stop clears it", ReadAloud.shared.messageID == nil)
 
+        // The context window: the same counts as js/context.js, and /compact.
+        check("tokens are counted as on the website", ContextWindow.tokens("How do I debounce a search box in vanilla JS?") == 11
+              && ContextWindow.tokens("ช่วยวางแผนเที่ยวเชียงใหม่สามวันหน่อย") == 17 && ContextWindow.tokens("สวัสดี hello 你好 – café 😀") == 10)
+        func turn(_ role: ChatMessage.Role, _ text: String) -> ChatMessage { ChatMessage(role: role, content: text) }
+        let wordy = String(repeating: "word ", count: 80_000)
+        let lots = [turn(.user, "first"), turn(.assistant, "ok")] + (0..<6).flatMap { _ in [turn(.user, wordy), turn(.assistant, "ok")] }
+        let fits = ContextEstimate(lots, model: "none")
+        check("a chat too long loses its oldest messages", fits.dropped > 0 && fits.sent.last?.content == "ok" && fits.tokens <= fits.window, fits.dropped)
+        check("a call sends only the last few", ContextEstimate((0..<90).map { turn($0 % 2 == 0 ? .user : .assistant, "\($0)") }, model: "none", cap: 30).sent.count == 30)
+        let after = ContextEstimate(lots + [ContextEstimate.mark("SUM", was: 9000, model: "none"), turn(.user, "go on")], model: "none")
+        check("after /compact only the summary and what follows goes", after.sent.count == 2 && after.forModel.count == 1
+              && after.forModel[0].role == .user && after.forModel[0].content.contains("SUM") && after.forModel[0].content.hasSuffix("go on"), after.forModel.map(\.content))
+        check("/compact is read as a command", ContextWindow.command("/compact") == "" && ContextWindow.command(" /Compact the dates ") == "the dates"
+              && ContextWindow.command("/compactor") == nil && ContextWindow.command("compact") == nil)
+        let line = ContextEstimate.mark("SUM", was: 9000, model: "none")
+        let back = (try? JSONEncoder().encode(line)).flatMap { try? JSONDecoder().decode(ChatMessage.self, from: $0) }
+        check("the line /compact leaves is saved", back?.compact == true && back?.was == 9000 && back?.now == line.now && (line.now ?? 99) < 10, line.now ?? -1)
+        let big = Data(wordy.utf8) + Data(wordy.utf8) + Data(wordy.utf8), packed = LuminaAPI.pack(big)
+        check("a long request goes packed", packed.isPacked && packed.data.count < big.count / 10 && !LuminaAPI.pack(Data("{}".utf8)).isPacked
+              && (try? (packed.data as NSData).decompressed(using: .zlib)) as Data? == big)
+
         print(bad == 0 ? "SELFTEST PASS" : "SELFTEST FAIL")
         exit(bad == 0 ? 0 : 1)
     }

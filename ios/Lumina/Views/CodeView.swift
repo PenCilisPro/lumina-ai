@@ -26,6 +26,7 @@ struct CodeView: View {
     @State private var call: LumiCall?
     @State private var callSession: String?
     @FocusState private var focused: Bool
+    @State private var contextOpen = DemoMode.screen == "code-context"
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
@@ -255,13 +256,16 @@ struct CodeView: View {
                     }
                     ForEach(Array(code.current.messages.enumerated()), id: \.element.id) { i, m in
                         ForEach(code.sysLines.filter { $0.after == i }) { sysLine($0.text) }
-                        if m.role == .user {
+                        if m.compact == true {
+                            CompactMark(summary: m.content, was: m.was, now: m.now)
+                        } else if m.role == .user {
                             userLine(m)
                         } else {
-                            assistant(m, streaming: code.generating && i == code.current.messages.count - 1)
+                            assistant(m, streaming: code.generating && !code.compacting && i == code.current.messages.count - 1)
                         }
                     }
                     ForEach(code.sysLines.filter { $0.after >= code.current.messages.count }) { sysLine($0.text) }
+                    if code.compacting { CompactingRow { code.stop() } }
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(14)
@@ -551,11 +555,26 @@ struct CodeView: View {
                 if menuOpen {
                     PlusMenu(attachments: attachments, onPick: pick, onClose: closeMenu)
                         .transition(.menuGrow(still: reduceMotion))
+                } else if contextOpen {
+                    ContextMenuCard(estimate: context, busy: code.generating) {
+                        toggleContext()
+                        code.compact(settings: settings, auth: auth)
+                    }
+                    .transition(.menuGrow(still: reduceMotion))
                 }
             }
             .padding(.leading, 8)
         }
-        .closesMenuOutside(menuOpen, close: closeMenu)
+        .closesMenuOutside(menuOpen || contextOpen) { closeMenu(); if contextOpen { toggleContext() } }
+    }
+
+    private var context: ContextEstimate {
+        code.estimate(model.id, skill: activeSkill, connectors: useConnectors ? connectors.count : 0)
+    }
+
+    private func toggleContext() {
+        hideKeyboard()
+        withAnimation(MenuLook.motion(reduceMotion)) { contextOpen.toggle() }
     }
 
     private var statusBar: some View {
@@ -572,9 +591,11 @@ struct CodeView: View {
             .buttonStyle(.plain)
             .disabled(code.generating)
             .accessibilityLabel(Text("Model and thinking"))
-            if let pct = code.contextPercent {
-                Text(verbatim: "≈" + (pct > 0 && pct < 1 ? "<1%" : "\(Int(pct.rounded()))%") + " " + String(localized: "context"))
-                    .foregroundStyle(Self.termDim)
+            if !context.isEmpty {
+                HStack(spacing: 0) {
+                    ContextRing(estimate: context, side: 26, track: Self.termDim.opacity(0.45), action: toggleContext)
+                    Text(verbatim: context.percentText).foregroundStyle(Self.termDim)
+                }
             }
             Spacer(minLength: 0)
             Text(LocalizedStringKey(code.generating ? "Tap ■ to stop" : "/ for commands"))

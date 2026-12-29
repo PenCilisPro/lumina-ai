@@ -97,7 +97,7 @@ if [ "${ONLY:-}" = home ]; then home; exit 0; fi
 if [ -n "${ONLY:-}" ]; then
   for theme in midnight light; do
     for screen in $ONLY; do
-      [ "$screen" = selftest ] || shot "$theme" "$screen"
+      case "$screen" in selftest) ;; *-thai) shot "$theme" "$screen" -AppleLanguages "(th)" -AppleLocale th_TH ;; *) shot "$theme" "$screen" ;; esac
     done
   done
   # and the checks, when they're named too: ONLY="chat selftest"

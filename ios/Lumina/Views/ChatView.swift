@@ -58,7 +58,7 @@ struct ChatView: View {
                 ComposerView(draft: $draft, attachments: $attachments, attachTrigger: $attachTrigger, panel: panel,
                              webSearch: $webSearch, deepThink: $deepThink,
                              model: model, onModel: setModel,
-                             context: conversation.map { ContextEstimate($0.messages) },
+                             context: context, onCompact: { compact("") },
                              isStreaming: store.isStreaming, editing: editingID != nil,
                              onCancelEdit: cancelEdit, onSend: send, onStop: { store.stop() },
                              onCall: startCall, lastWritten: lastWritten)
@@ -76,6 +76,9 @@ struct ChatView: View {
             // So the first call or mic tap doesn't wait for the voice list.
             VoiceCatalog.warm()
             if DemoMode.screen.hasPrefix("call") { startCall() }
+            // Screenshot mode: /compact for real, with a made-up summary.
+            if ["context-run", "context-working"].contains(DemoMode.screen) { compact("") }
+            if DemoMode.screen == "context-empty" { draft = "/compact"; send() }
         }
         .haptic(.impact(weight: .light), trigger: sendCount)
         // Which connectors the account has, so replies can use them.
@@ -118,6 +121,9 @@ struct ChatView: View {
                             .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 14)),
                                                     removal: .opacity))
                     }
+                    if isStreamingHere && store.compacting {
+                        CompactingRow { store.stop() }.transition(.opacity)
+                    }
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .animation(.spring(response: 0.42, dampingFraction: 0.86), value: conv.messages.count)
@@ -131,6 +137,9 @@ struct ChatView: View {
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: conv.messages.count) {
+                withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
+            .onChange(of: store.compacting) {
                 withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onChange(of: conv.messages.last?.content) {
@@ -167,6 +176,29 @@ struct ChatView: View {
                                   connectors: useConnectors,
                                   tools: .of(account),
                                   images: images)
+    }
+
+    // MARK: - Context window
+
+    private var context: ContextEstimate? {
+        guard let conversation else { return nil }
+        let skill = ContextWindow.tokens(settings.skillPrompt(installed: skills.get(settings.skill)))
+        let all = ContextWindow.tokens(settings.systemPromptText(installed: skills.get(settings.skill)))
+        let e = ContextEstimate(conversation.messages, model: LuminaModel.named(model).id, skill: skill, system: max(0, all - skill),
+                                connectors: useConnectors ? connectors.count : 0)
+        return e.isEmpty ? nil : e
+    }
+
+    private func compact(_ focus: String) {
+        guard editingID == nil, canUseModel() else { return }
+        store.compact(router.chatID, focus: focus, options: options, auth: auth, account: account)
+    }
+
+    private func canUseModel() -> Bool {
+        let m = LuminaModel.named(model)
+        if account.canUse(model: m.id) { return true }
+        router.upgrade(String(localized: "\(m.name) is included with \(Plans.cheapest(forModel: m.id).label) and above."))
+        return false
     }
 
     // MARK: - Calls
@@ -238,11 +270,12 @@ struct ChatView: View {
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty || !attachments.isEmpty, !store.isStreaming else { return }
-        let m = LuminaModel.named(model)
-        guard account.canUse(model: m.id) else {
-            router.upgrade(String(localized: "\(m.name) is included with \(Plans.cheapest(forModel: m.id).label) and above."))
+        if editingID == nil, attachments.isEmpty, let focus = ContextWindow.command(text) {
+            draft = ""
+            compact(focus)
             return
         }
+        guard canUseModel() else { return }
         if let editingID, let id = router.chatID {
             ReadAloud.shared.stop()
             store.edit(editingID, in: id, text: text, options: options, auth: auth, account: account)

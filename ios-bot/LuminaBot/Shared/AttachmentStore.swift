@@ -16,10 +16,10 @@ enum AttachmentStore {
     static let thumbSide: CGFloat = 320
     static let maxImageInput = 25 * 1024 * 1024
     static let maxPdfInput = 30 * 1024 * 1024
-    static let maxPdfPages = 80
-    static let maxPdfChars = 60_000
-    static let maxTextInput = 2 * 1024 * 1024
-    static let maxTextChars = 60_000
+    static let maxPdfPages = 1500
+    static let maxTextInput = 8 * 1024 * 1024
+    /// A file's text: what the biggest model could hold, about.
+    static let maxTextBytes = 3_500_000
 
     /// The file picker's types: PDFs, text and source code, images.
     static let fileTypes: [UTType] = [.pdf, .image, .plainText, .text, .sourceCode, .json, .xml, .commaSeparatedText, .yaml, .html, .data]
@@ -109,7 +109,7 @@ enum AttachmentStore {
         var text = ""
         for i in 0..<min(pages, maxPdfPages) {
             if let s = doc.page(at: i)?.string { text += s + "\n\n" }
-            if text.count > maxPdfChars { break }
+            if text.utf8.count > maxTextBytes { break }
         }
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -121,14 +121,14 @@ enum AttachmentStore {
         }
         var a = Attachment(id: newID(), kind: .pdf, name: name, thumb: thumb)
         a.pages = pages
-        a.truncated = text.count > maxPdfChars || pages > maxPdfPages
-        store(Data(String(text.prefix(maxPdfChars)).utf8), for: a.id)
+        a.truncated = text.utf8.count > maxTextBytes || pages > maxPdfPages
+        keep(text, for: &a)
         return a
     }
 
     private static func textFile(_ data: Data, name: String) throws -> Attachment {
         guard data.count <= maxTextInput else {
-            throw ReadError(message: String(localized: "This file is over 2 MB. Paste the part you need instead."))
+            throw ReadError(message: String(localized: "This file is over 8 MB. Paste the part you need instead."))
         }
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1),
               !text.contains("\u{0}") else {
@@ -136,9 +136,16 @@ enum AttachmentStore {
         }
         var a = Attachment(id: newID(), kind: .text, name: name, thumb: "")
         a.lines = text.components(separatedBy: "\n").count
-        a.truncated = text.count > maxTextChars
-        store(Data(String(text.prefix(maxTextChars)).utf8), for: a.id)
+        a.truncated = text.utf8.count > maxTextBytes
+        keep(text, for: &a)
         return a
+    }
+
+    /// Stores a file's text, up to the limit, with what it takes of the window.
+    private static func keep(_ text: String, for a: inout Attachment) {
+        let part = text.utf8.count > maxTextBytes ? String(decoding: text.utf8.prefix(maxTextBytes), as: UTF8.self) : text
+        a.tokens = ContextWindow.tokens(part)
+        store(Data(part.utf8), for: a.id)
     }
 
     static func scaled(_ image: UIImage, maxSide: CGFloat) -> UIImage? {
@@ -164,20 +171,20 @@ enum AttachmentStore {
 
     // MARK: - What the model gets (js/attach.js buildMessages)
 
-    /// OpenAI-style messages: file text inlined (60 000 characters in
-    /// all, newest first), only the latest photo message's images sent as
+    /// OpenAI-style messages: file text inlined (`room` tokens in all,
+    /// newest first), only the latest photo message's images sent as
     /// images, earlier ones mentioned by name.
-    static func buildMessages(_ history: [ChatMessage]) -> [[String: Any]] {
+    static func buildMessages(_ history: [ChatMessage], room: Int = 15_000) -> [[String: Any]] {
         let lastImageMsg = history.last { $0.role == .user && !$0.images.isEmpty }?.id
 
-        var budget = maxPdfChars
+        var budget = room
         var docText: [String: String] = [:]
         for m in history.reversed() {
             for a in m.attachments ?? [] where a.kind != .image && budget > 0 {
                 if let t = text(a.id) {
-                    let cut = String(t.prefix(budget))
-                    docText[a.id] = cut
-                    budget -= cut.count
+                    let part = ContextWindow.cut(t, to: budget)
+                    docText[a.id] = part
+                    budget -= ContextWindow.tokens(part)
                 }
             }
         }

@@ -238,14 +238,14 @@ struct MenuRowStyle: ButtonStyle {
     }
 }
 
-/// Skills, narrowed as you type after a "/" in the message box.
+/// Commands and skills, narrowed as you type after a "/" in the message box.
 struct SlashMenu<Rows: View>: View {
     let count: Int
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
         FloatingMenu {
-            Text("Skills")
+            Text("Commands and skills")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, MenuLook.edge)
@@ -305,8 +305,6 @@ struct ModelMenu: View {
     /// The model in use.
     let current: String
     @Binding var effort: Effort
-    /// A quiet line at the bottom: how full the chat is.
-    var note: String? = nil
     let onPick: (ModelChoice) -> Void
 
     private enum Page { case main, more, effort }
@@ -344,13 +342,6 @@ struct ModelMenu: View {
         MenuRow(Text("Effort"), detail: effort.label, chevron: true) { page = .effort }
         if !others.isEmpty {
             MenuRow(Text("More models"), chevron: true) { page = .more }
-        }
-        if let note {
-            Text(verbatim: note)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Theme.muted)
-                .padding(.horizontal, MenuLook.edge)
-                .padding(.top, 6)
         }
     }
 

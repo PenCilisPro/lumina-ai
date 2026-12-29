@@ -63,12 +63,12 @@ struct UsageSheet: View {
                             }
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(verbatim: ctx.tokens > 0 ? "≈" + ctx.percentText : "0%").font(.system(size: 26, weight: .bold))
-                                Text("used of \(ContextEstimate.fmt(ctx.window)) tokens").foregroundStyle(Theme.muted)
+                                Text("used of \(ContextWindow.short(ctx.window)) tokens").foregroundStyle(Theme.muted)
                             }
-                            Meter(value: ctx.tokens > 0 ? max(0.015, ctx.percent / 100) : 0)
+                            Meter(value: ctx.tokens > 0 ? max(0.015, ctx.fraction) : 0)
                             Text(ctx.dropped > 0
-                                 ? String(localized: "The \(ctx.dropped) oldest messages are no longer sent. Lumina reads the last \(ctx.sent).")
-                                 : String(localized: "Lumina sends up to the last \(LuminaConfig.contextMessages) messages, plus attached files and the newest photo."))
+                                 ? String(localized: "The \(ctx.dropped) oldest messages are no longer sent. Lumina reads the last \(ctx.sent.count).")
+                                 : String(localized: "Lumina reads this whole chat with every message. Type /compact to shorten it."))
                                 .font(.footnote).foregroundStyle(Theme.muted)
                         }
                     }
@@ -93,8 +93,10 @@ struct UsageSheet: View {
 
     private var context: ContextEstimate? {
         switch router.tab {
-        case .code: return ContextEstimate(code.current.messages)
-        case .chat: return ContextEstimate(store.conversation(router.chatID)?.messages ?? [])
+        case .code: return code.estimate(CodeModel.key(AppSettings.shared.codeModel).id)
+        case .chat: 
+            let c = store.conversation(router.chatID)
+            return ContextEstimate(c?.messages ?? [], model: LuminaModel.named(c?.model ?? AppSettings.shared.defaultModel).id)
         default: return nil
         }
     }

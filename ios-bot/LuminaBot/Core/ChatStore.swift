@@ -75,6 +75,12 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// A job with files on a computer that this reply started (ComputerWork).
     var work: WorkJob? = nil
 
+    /// /compact: this is the summary the companion reads in place of
+    /// everything above it, and the tokens before and after.
+    var compact: Bool? = nil
+    var was: Int? = nil
+    var now: Int? = nil
+
     /// A short copy of the message being replied to.
     struct Quote: Codable, Equatable {
         var id: String
@@ -130,6 +136,10 @@ struct BotMessage: Codable, Identifiable, Equatable {
 final class ChatStore {
     var threads: [String: [BotMessage]] = [:]
     var generating = false
+    /// The chat that /compact is writing a summary of.
+    private(set) var compacting: String? = nil
+    /// Why /compact did nothing, shown over the message box for a moment.
+    var compactNote: String? = nil
     /// True from the first streamed word until the reply ends.
     private(set) var talking = false
     /// When the last reply finished, for the avatar's happy face.
@@ -173,11 +183,13 @@ final class ChatStore {
     /// when the companion adds something during a call.
     private(set) var callNotice: String? = DemoMode.screen == "call-added" ? "Added: Buy milk" : nil
     @ObservationIgnored private var noticeTask: Task<Void, Never>? = nil
+    @ObservationIgnored private var contextCache: (key: String, estimate: ContextEstimate?)? = nil
     /// The pending save: chats are written a moment later, off the main thread.
     @ObservationIgnored private var saveTask: Task<Void, Never>? = nil
 
-    static let historyCap = 30
-    static let storeCap = 300
+    /// On a call and for a check-in only the last few go, so it answers fast.
+    static let historyCap = ContextWindow.callMessages
+    static let storeCap = 1000
 
     let demo = DemoMode.isOn
     private let fileURL: URL = {
@@ -428,17 +440,12 @@ final class ChatStore {
         }
     }
 
-    /// What the model is sent for the next reply in this chat. `about` is the
-    /// to-do whose chat it is, `others` the tasks it can reach from there.
-    func request(for list: [BotMessage], companion: Companion, settings: BotSettings, todos: TodoStore, voice: Bool = false,
-                 language: String? = nil, followUp: Bool = false, insteadOf old: String? = nil, about: TodoItem? = nil,
-                 others: [TaskRef] = [], afterAnswer: Bool = false) -> [[String: Any]] {
-        // History: everything that went well, newest last.
-        // Photos go as images (the server switches to its vision model) and
-        // files as text, built the same way as the main app.
-        // What waits for the reply after this one isn't part of it.
-        let history = list.filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments || $0.work != nil) }.suffix(Self.historyCap)
-        let files = FileBlocks.shown(in: history)
+    /// The chat as the model's messages: everything that went well, newest
+    /// last. What waits for the reply after this one isn't part of it.
+    private func turns(_ list: [BotMessage], about: TodoItem?) -> [ChatMessage] {
+        let since = list.lastIndex { $0.compact == true } ?? 0
+        let history = list[since...].filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments || $0.work != nil) }
+        let files = FileBlocks.shown(in: history.suffix(Self.historyCap))
         var asChat: [ChatMessage] = []
         var before: BotMessage? = nil
         for m in history {
@@ -450,9 +457,24 @@ final class ChatStore {
                 asChat[last].content = [asChat[last].content, m.forModel(showing: files)].filter { !$0.isEmpty }.joined(separator: "\n\n")
                 asChat[last].attachments = (asChat[last].attachments ?? []) + (m.attachments ?? [])
             } else {
-                asChat.append(ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel(showing: files), attachments: m.attachments))
+                var turn = ChatMessage(role: m.role == .user ? .user : .assistant, content: m.forModel(showing: files), attachments: m.attachments)
+                turn.id = m.id
+                turn.compact = m.compact
+                asChat.append(turn)
             }
         }
+        return asChat
+    }
+
+    /// What the model is sent for the next reply in this chat. `about` is the
+    /// to-do whose chat it is, `others` the tasks it can reach from there.
+    func request(for list: [BotMessage], companion: Companion, settings: BotSettings, todos: TodoStore, voice: Bool = false,
+                 language: String? = nil, followUp: Bool = false, insteadOf old: String? = nil, about: TodoItem? = nil,
+                 others: [TaskRef] = [], afterAnswer: Bool = false) -> [[String: Any]] {
+        // Photos go as images (the server switches to its vision model) and
+        // files as text, built the same way as the main app.
+        let asChat = turns(list, about: about)
+        let history = list.filter { $0.error == nil && $0.queued != true }
         let sinceReply = history.reversed().prefix(while: { $0.role == .user && $0.between == nil })
         let inARow = !voice && sinceReply.count > 1
         var system = Self.systemPrompt(companion, todos: todos, device: device,
@@ -476,9 +498,75 @@ final class ChatStore {
         if let old, !old.isEmpty {
             system += "\n\nThey asked for a different version of your last reply. It was: \"\(old.prefix(600))\" Answer their message again, taking a different angle or wording. Don't mention that this is a second try."
         }
+        // As much of the chat as the model holds, newest first.
+        let quick = voice || list.last(where: { $0.role == .user })?.checkIn != nil
+        let fits = ContextEstimate(asChat, model: settings.model, system: ContextWindow.tokens(system), answer: Self.maxTokens(for: list),
+                                   cap: quick ? Self.historyCap : nil)
         var payload: [[String: Any]] = [["role": "system", "content": system]]
-        payload.append(contentsOf: AttachmentStore.buildMessages(Array(asChat)))
+        payload.append(contentsOf: AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens))
         return payload
+    }
+
+    // MARK: - /compact
+
+    /// The parts of what a message sent now would carry, for the ring. Kept
+    /// until the chat changes: the screen asks for it all the time.
+    func context(_ cid: String, companion: Companion, settings: BotSettings, todos: TodoStore, connectors: Int = 0) -> ContextEstimate? {
+        let list = threads[cid] ?? []
+        guard !list.isEmpty else { return nil }
+        let key = "\(cid) \(list.count) \(list.last?.raw.utf8.count ?? 0) \(list.last?.error == nil) \(settings.model) \(settings.skill) \(todos.items.count) \(connectors) \(ContextWindow.of(settings.model))"
+        if let c = contextCache, c.key == key { return c.estimate }
+        let skill = BotSkill.key(settings.skill).map { ContextWindow.tokens($0.prompt) } ?? 0
+        let system = ContextWindow.tokens(Self.systemPrompt(companion, todos: todos, device: device, canReact: true, task: nil))
+        let e = ContextEstimate(turns(list, about: nil), model: settings.model, skill: skill, system: system, connectors: connectors)
+        let kept = e.isEmpty ? nil : e
+        contextCache = (key, kept)
+        return kept
+    }
+
+    /// The older messages stay on screen; from here on the companion reads a
+    /// summary in their place (js/bot.js compactChat). What you send
+    /// meanwhile waits and stays after it.
+    func compact(_ cid: String, focus: String = "", companion: Companion, settings: BotSettings, todos: TodoStore,
+                 names: [String: String] = [:], auth: AuthService, account: AccountState) {
+        guard !generating, pause == nil else { compactNote = String(localized: "Wait for the reply first."); return }
+        var list = threads[cid] ?? []
+        // In a group every line says who wrote it.
+        if !names.isEmpty {
+            for i in list.indices where list[i].role == .assistant {
+                if let who = list[i].speaker.flatMap({ names[$0] }) { list[i].raw = "[\(who)]: " + list[i].raw }
+            }
+        }
+        if !account.canUse(model: settings.model) { settings.model = "lumina-flash" }
+        let model = settings.model
+        let fits = ContextEstimate(turns(list, about: nil), model: model), was = fits.shortens
+        guard was >= ContextWindow.compactFrom else { compactNote = String(localized: "Nothing to compact yet."); return }
+        compactNote = nil
+        let payload = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
+        generating = true
+        compacting = cid
+        task = Task { [weak self] in
+            let r = await ContextWindow.summary(of: payload, focus: focus, model: model, auth: auth)
+            guard let self else { return }
+            if let e = r.error {
+                self.compactNote = String(localized: "Couldn't compact this chat.") + " " + APIError.describe(e)
+            } else if !r.cancelled, var now = self.threads[cid] {
+                let mark = ContextEstimate.mark(r.text, was: was, model: model)
+                var row = BotMessage(role: .assistant, text: mark.content, raw: mark.content)
+                row.compact = true
+                row.was = mark.was
+                row.now = mark.now
+                now.insert(row, at: now.firstIndex { $0.queued == true } ?? now.endIndex)
+                self.threads[cid] = now
+                account.noteMessage(model)
+            }
+            self.compacting = nil
+            self.generating = false
+            self.task = nil
+            self.persist()
+            if r.cancelled { self.runNext() } else { self.pickUp() }
+            await account.refresh(auth: auth)
+        }
     }
 
     /// The companion's reply to everything up to the end of the chat.
@@ -727,7 +815,8 @@ final class ChatStore {
     /// throw away everything said since.
     private func lastExchange(_ cid: String) -> (asks: Range<Int>, replies: Range<Int>)? {
         guard !generating, pause == nil, let list = threads[cid],
-              let last = list.lastIndex(where: { $0.role == .user }), list[last].call == nil else { return nil }
+              let last = list.lastIndex(where: { $0.role == .user }), list[last].call == nil,
+              !list[last...].contains(where: { $0.compact == true }) else { return nil }
         var first = last
         while first > 0, list[last].checkIn == nil, list[first - 1].role == .user,
               list[first - 1].call == nil, list[first - 1].checkIn == nil { first -= 1 }
@@ -1347,7 +1436,7 @@ final class ChatStore {
                                                 voice: voice, language: language,
                                                 tagged: tagged.contains { $0.id == c.id },
                                                 canReact: !voice && Self.canReact(in: now.dropLast()),
-                                                makesFiles: turn == 0)
+                                                makesFiles: turn == 0, model: model)
                 // Only the first answer may save to memory: the rest would read
                 // the same message again and save it twice.
                 let r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
@@ -1538,6 +1627,7 @@ final class ChatStore {
     static func groupPayload(for c: Companion, members: [Companion], group: BotGroup, you: String,
                              history: [BotMessage], voice: Bool = false, language: String? = nil,
                              tagged: Bool = false, canReact: Bool = true, makesFiles: Bool = false,
+                             model: String = "",
                              now: Date = Date()) -> [[String: Any]] {
         let others = members.filter { $0.id != c.id }.map(\.name)
         let f = DateFormatter()
@@ -1557,11 +1647,20 @@ final class ChatStore {
         // same way as a one-to-one chat (the server reads photos with its
         // vision model).
         var turns: [(role: String, text: String, files: [Attachment])] = []
-        let shown = makesFiles ? FileBlocks.shown(in: history) : []
-        for m in history.suffix(historyCap) {
+        let shown = makesFiles ? FileBlocks.shown(in: history.suffix(historyCap)) : []
+        let since = history.lastIndex { $0.compact == true } ?? 0
+        let fits = ContextEstimate(history[since...].map { m in
+            var turn = ChatMessage(role: m.role == .user ? .user : .assistant, content: m.raw, attachments: m.attachments)
+            turn.id = m.id
+            turn.compact = m.compact
+            return turn
+        }, model: model, system: ContextWindow.tokens(system), cap: voice ? historyCap : nil)
+        for m in history.suffix(fits.sent.count) {
             let mine = m.role == .assistant && m.speaker == c.id
             let line: String
-            if m.role == .user {
+            if m.compact == true {
+                line = ContextWindow.said(m.raw)
+            } else if m.role == .user {
                 line = "[\(you)]: " + m.forModel
             } else if mine {
                 line = m.forModel(showing: shown)
@@ -1583,7 +1682,7 @@ final class ChatStore {
         payload.append(contentsOf: AttachmentStore.buildMessages(turns.map {
             ChatMessage(role: $0.role == "assistant" ? .assistant : .user, content: $0.text,
                         attachments: $0.files.isEmpty ? nil : $0.files)
-        }))
+        }, room: fits.docTokens))
         return payload
     }
 

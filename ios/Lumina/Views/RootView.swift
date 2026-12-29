@@ -95,7 +95,7 @@ final class AppRouter {
         // Screenshot mode opens the screen being captured.
         switch DemoMode.screen {
         case "chat", "chat-waiting", "read-aloud", "chat-memory", "attach", "attach-more", "attach-skills", "attach-ultra", "slash", "models", "models-effort", "models-more", "chat-typing", "anim-ultra": chatID = DemoMode.chatID
-        case let s where s.hasPrefix("chat-activity") || s.hasPrefix("chat-file") || s == "chat-command" || s.hasPrefix("call"):
+        case let s where s.hasPrefix("context") || s.hasPrefix("chat-activity") || s.hasPrefix("chat-file") || s == "chat-command" || s.hasPrefix("call"):
             chatID = DemoMode.chatID
         case "drawer": chatID = DemoMode.chatID; drawerOpen = true
         case let s where s.hasPrefix("settings"): sheet = .settings

@@ -15,6 +15,10 @@ final class ConversationStore {
     private(set) var streamingMessageID: String? = nil
     /// "Searching the web…" while the reply hasn't started.
     private(set) var statusText: String? = nil
+    /// The open stream is /compact writing its summary, not a reply.
+    private(set) var compacting = false
+    /// Why /compact did nothing, shown under the message box for a moment.
+    var compactNote: String? = nil
     /// A command waiting for Allow (ChatAgent), shown under its row.
     private(set) var pendingCommand: ActivityStep? = nil
     private var commandWaiter: CheckedContinuation<Bool, Never>? = nil
@@ -230,10 +234,11 @@ final class ConversationStore {
         lastAuth = auth
         lastAccount = account
         guard let i = index(of: convID) else { return }
-        let history = conversations[i].messages.filter {
-            $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
-        }.suffix(LuminaConfig.contextMessages)
-        var payload = AttachmentStore.buildMessages(Array(history))
+        let modelID = LuminaModel.named(options.model).id
+        // As much of the chat as the model holds; on a call only the last few.
+        let fits = Self.fits(conversations[i].messages, options)
+        let history = fits.sent
+        var payload = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
         let lastUser = conversations[i].messages.last { $0.role == .user }
         // Files, images and commands, when the message asks for one. Not with
         // a photo in the chat (the vision model has no tools) or on a call.
@@ -241,7 +246,7 @@ final class ConversationStore {
         let useTools = !options.voice && !hasPhoto
             && ChatAgent.wantsTools(lastUser?.content ?? "", after: history.last { $0.role == .assistant })
         var system = [options.systemPrompt]
-        if useTools { system += [ChatAgent.prompt(options.tools), ChatAgent.earlier(Array(history)) ?? ""] }
+        if useTools { system += [ChatAgent.prompt(options.tools), ChatAgent.earlier(history) ?? ""] }
         if options.voice { system.append(LumiCall.voicePrompt + SpeechEars.note) } else { system.append(SpeechEars.note(in: lastUser?.content ?? "").trimmingCharacters(in: .whitespaces)) }
         let prompt = system.filter { !$0.isEmpty }.joined(separator: "\n\n")
         if !prompt.isEmpty { payload.insert(["role": "system", "content": prompt], at: 0) }
@@ -273,7 +278,6 @@ final class ConversationStore {
         statusText = nil
         let run = UUID()
         runID = run
-        let modelID = LuminaModel.named(options.model).id
 
         streamTask = Task { [weak self] in
             guard let self else { return }
@@ -381,7 +385,48 @@ final class ConversationStore {
         streamingID = nil
         streamingMessageID = nil
         statusText = nil
+        compacting = false
         streamTask = nil
+    }
+
+    // MARK: - /compact
+
+    /// What a message sent now would carry.
+    static func fits(_ messages: [ChatMessage], _ options: Options) -> ContextEstimate {
+        ContextEstimate(messages, model: LuminaModel.named(options.model).id, system: ContextWindow.tokens(options.systemPrompt),
+                        connectors: options.connectors && !options.voice ? 1 : 0, cap: options.voice ? ContextWindow.callMessages : nil)
+    }
+
+    /// The older messages stay on screen; from here on the model reads a
+    /// summary in their place (js/chat.js compactChat).
+    func compact(_ id: String?, focus: String = "", options: Options, auth: AuthService, account: AccountState) {
+        guard !isStreaming else { return }
+        guard let id, let i = index(of: id) else { compactNote = String(localized: "Nothing to compact yet."); return }
+        let fits = Self.fits(conversations[i].messages, options), was = fits.shortens
+        guard was >= ContextWindow.compactFrom else { compactNote = String(localized: "Nothing to compact yet."); return }
+        compactNote = nil
+        let modelID = LuminaModel.named(options.model).id
+        var payload = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
+        if !options.systemPrompt.isEmpty { payload.insert(["role": "system", "content": options.systemPrompt], at: 0) }
+        streamingID = id
+        streamingMessageID = nil
+        statusText = nil
+        compacting = true
+        let run = UUID()
+        runID = run
+        streamTask = Task { [weak self] in
+            let r = await ContextWindow.summary(of: payload, focus: focus, model: modelID, auth: auth)
+            guard let self else { return }
+            if let e = r.error {
+                self.compactNote = String(localized: "Couldn't compact this chat.") + " " + APIError.describe(e)
+            } else if !r.cancelled, let i = self.index(of: id) {
+                self.conversations[i].messages.append(ContextEstimate.mark(r.text, was: was, model: modelID))
+                account.noteMessage(modelID)
+                self.finish(id, run: run)
+            }
+            self.endStream(run)
+            await account.refresh(auth: auth)
+        }
     }
 
     /// No connection: the message stays here and goes out later.

@@ -32,6 +32,8 @@ final class CodeStore {
     /// The open session (may be new and not yet listed).
     private(set) var current: Conversation = CodeStore.blank()
     private(set) var generating = false
+    /// It is /compact writing its summary, not a reply.
+    private(set) var compacting = false
     private(set) var sysLines: [SysLine] = []
     private var task: Task<Void, Never>? = nil
     /// A VM tool call waiting for Allow / Deny.
@@ -49,12 +51,13 @@ final class CodeStore {
 
     var usesVM: Bool { RunnerClient.isConfigured || DemoMode.screen.hasPrefix("code-vm") }
     static let maxSessions = 100
-    static let maxMessages = 60
+    static let maxMessages = 400
 
     static let commands: [(cmd: String, args: String, desc: String)] = {
         var list: [(cmd: String, args: String, desc: String)] = [
             ("/model", "[name]", "Switch model, or list them"),
             ("/clear", "", "Start a new session"),
+            ("/compact", "[focus]", "Swap the older messages for a summary, to free up context"),
             ("/help", "", "Show commands and shortcuts")
         ]
         if RunnerClient.isConfigured {
@@ -78,7 +81,7 @@ final class CodeStore {
         let active = UserDefaults.standard.string(forKey: "code.active") ?? ""
         if let s = sessions.first(where: { $0.id == active }) { current = s }
         // Screenshot mode: a finished session.
-        if DemoMode.screen == "code-chat" || DemoMode.screen == "code-talk" {
+        if DemoMode.screen == "code-chat" || DemoMode.screen == "code-context" || DemoMode.screen == "code-talk" {
             current = Self.blank()
             current.messages = [
                 ChatMessage(role: .user, content: "Write me a debounce function"),
@@ -187,6 +190,8 @@ final class CodeStore {
         case "/clear":
             newSession()
             sys(String(localized: "Started a new session."))
+        case "/compact":
+            if let auth { compact(focus: arg, settings: settings, auth: auth) }
         case "/help":
             let list = Self.commands.map { "\($0.cmd)\($0.args.isEmpty ? "" : " " + $0.args) — \($0.desc.lowercased())" }
             sys("Commands: " + list.joined(separator: " · ") + ". " + String(localized: "Switch models from the status bar below."))
@@ -260,10 +265,8 @@ final class CodeStore {
         screenAllowedThisTurn = false
 
         let model = CodeModel.key(settings.codeModel)
-        let history = current.messages.filter {
-            $0.error == nil && (!$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || $0.hasAttachments)
-        }.suffix(LuminaConfig.contextMessages)
-        var payload = AttachmentStore.buildMessages(Array(history))
+        let fits = estimate(model.id, skill: skill, connectors: connectors ? 1 : 0)
+        var payload = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
         if talking { payload.insert(["role": "system", "content": Self.talkPrompt], at: 0) }
         if let skill { payload.insert(["role": "system", "content": SkillStore.prompt(for: skill)], at: 0) }
         if let via = AttachmentStore.describeReaders(current.messages.last, payload: payload) { sys(via) }
@@ -369,10 +372,40 @@ final class CodeStore {
         w?.resume(returning: choice)
     }
 
-    /// "≈3% context"
-    var contextPercent: Double? {
-        let est = ContextEstimate(current.messages)
-        return est.tokens > 0 ? est.percent : nil
+    // MARK: - Context window
+
+    /// The VM's tools and its instructions take room too: about this much.
+    private static let vmTokens = 2600
+
+    func estimate(_ model: String, skill: InstalledSkill? = nil, connectors: Int = 0) -> ContextEstimate {
+        ContextEstimate(current.messages, model: model, skill: skill.map { ContextWindow.tokens(SkillStore.prompt(for: $0)) } ?? 0,
+                        system: usesVM ? Self.vmTokens : 0, connectors: connectors)
+    }
+
+    /// The older lines stay; from here on the model reads a summary of them.
+    func compact(focus: String = "", settings: AppSettings, auth: AuthService) {
+        guard !generating else { return }
+        let model = CodeModel.key(settings.codeModel)
+        let fits = estimate(model.id), was = fits.shortens
+        guard was >= ContextWindow.compactFrom else { sys(String(localized: "Nothing to compact yet.")); return }
+        let payload = AttachmentStore.buildMessages(fits.forModel, room: fits.docTokens)
+        let sessionID = current.id
+        generating = true
+        compacting = true
+        task = Task { [weak self] in
+            let r = await ContextWindow.summary(of: payload, focus: focus, model: model.id, auth: auth)
+            guard let self else { return }
+            self.generating = false
+            self.compacting = false
+            self.task = nil
+            guard self.current.id == sessionID else { return }
+            if let e = r.error {
+                self.sys(String(localized: "Couldn't compact this chat.") + " " + APIError.describe(e))
+            } else if !r.cancelled {
+                self.current.messages.append(ContextEstimate.mark(r.text, was: was, model: model.id))
+                self.save()
+            }
+        }
     }
 
     // MARK: - Persistence
@@ -419,50 +452,5 @@ final class CodeStore {
             try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
         }
         UserDefaults.standard.set(current.id, forKey: "code.active")
-    }
-}
-
-/// How much of the context window the next request would use
-/// (js/context.js): ~4 characters a token, images 1 500 tokens.
-struct ContextEstimate {
-    let tokens: Int
-    let window = LuminaConfig.contextWindow
-    let sent: Int
-    let dropped: Int
-
-    init(_ messages: [ChatMessage]) {
-        let usable = messages.filter { $0.error == nil && (!$0.content.isEmpty || $0.hasAttachments) }
-        let sentMsgs = usable.suffix(LuminaConfig.contextMessages)
-        var chars = 0, docChars = 0
-        var imageSeen = false
-        for m in sentMsgs.reversed() {
-            chars += m.content.count
-            for a in m.attachments ?? [] {
-                if a.kind == .image {
-                    if !imageSeen { chars += 1500 * 4 }
-                } else {
-                    let guess = a.kind == .pdf ? (a.pages ?? 1) * 2500 : (a.lines ?? 50) * 40
-                    let take = max(0, min(guess, 60_000 - docChars))
-                    docChars += take
-                    chars += take
-                }
-            }
-            if !m.images.isEmpty { imageSeen = true }
-        }
-        tokens = chars / 4 + (sentMsgs.isEmpty ? 0 : 700)
-        sent = sentMsgs.count
-        dropped = max(0, usable.count - LuminaConfig.contextMessages)
-    }
-
-    var percent: Double { min(100, (Double(tokens) / Double(window) * 1000).rounded() / 10) }
-
-    /// "<1%", "12%"
-    var percentText: String {
-        if percent > 0 && percent < 1 { return "<1%" }
-        return "\(Int(percent.rounded()))%"
-    }
-
-    static func fmt(_ n: Int) -> String {
-        n >= 1000 ? "\(Int((Double(n) / 1000).rounded()))K" : "\(n)"
     }
 }

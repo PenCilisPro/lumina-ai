@@ -29,6 +29,7 @@ final class AccountState {
         guard let token = try? await auth.validAccessToken(),
               let u = try? await LuminaAPI.usage(token: token) else { return }
         plan = Plans.normalize(u.plan)
+        ContextWindow.learn(u.windows)
         used = u.used
         limit = u.limit
         local = u.local == true

@@ -2398,6 +2398,246 @@
           }
         }
       }
+    },
+    "Connector tools" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องมือจากตัวเชื่อมต่อ"
+          }
+        }
+      }
+    },
+    "Free space" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พื้นที่ว่าง"
+          }
+        }
+      }
+    },
+    "Counted from the letters, so it's an estimate." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นับจากจำนวนตัวอักษร จึงเป็นค่าประมาณ"
+          }
+        }
+      }
+    },
+    "Compact chat" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อแชท"
+          }
+        }
+      }
+    },
+    "Nothing to compact yet." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่มีอะไรให้ย่อ"
+          }
+        }
+      }
+    },
+    "Swaps the older messages for a summary. You can also type /compact." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แทนที่ข้อความเก่าด้วยบทสรุป หรือพิมพ์ /compact ก็ได้"
+          }
+        }
+      }
+    },
+    "Chat compacted" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อแชทแล้ว"
+          }
+        }
+      }
+    },
+    "Show the summary" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูบทสรุป"
+          }
+        }
+      }
+    },
+    "Compacting this chat…" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังย่อแชทนี้…"
+          }
+        }
+      }
+    },
+    "Couldn't compact this chat." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อแชทนี้ไม่สำเร็จ"
+          }
+        }
+      }
+    },
+    "Commands and skills" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำสั่งและสกิล"
+          }
+        }
+      }
+    },
+    "Wait for the reply first." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รอคำตอบให้จบก่อน"
+          }
+        }
+      }
+    },
+    "The model stopped before the summary was finished." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดลหยุดก่อนที่จะสรุปเสร็จ"
+          }
+        }
+      }
+    },
+    "Lumina reads this whole chat with every message. Type /compact to shorten it." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lumina อ่านแชทนี้ทั้งหมดทุกครั้งที่คุณส่งข้อความ พิมพ์ /compact เพื่อย่อให้สั้นลง"
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สรุป"
+          }
+        }
+      }
+    },
+    "Oldest %lld messages are no longer sent." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความเก่าสุด %lld ข้อความจะไม่ถูกส่งแล้ว"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความ"
+          }
+        }
+      }
+    },
+    "Attachments" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์แนบ"
+          }
+        }
+      }
+    },
+    "System prompt" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System prompt"
+          }
+        }
+      }
+    },
+    "Context window" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หน้าต่างบริบท"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุด"
+          }
+        }
+      }
+    },
+    "Hide the summary" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนสรุป"
+          }
+        }
+      }
+    },
+    "Shorten this chat" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย่อแชทนี้"
+          }
+        }
+      }
+    },
+    "Shows what fills it" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูว่าอะไรใช้พื้นที่อยู่"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

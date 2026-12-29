@@ -32,6 +32,19 @@ test("both iPhone apps carry the same line icons, and every icon the code names"
   for (const m of map.matchAll(/": "([^"]+)"/g)) assert.ok(have.includes("li-" + m[1] + ".imageset"), m[1]);
 });
 
+test("the context window's counting, ring and /compact are the same in both iPhone apps, and weigh letters like the website", function () {
+  const swift = read("ios/Lumina/Views/ContextRing.swift");
+  assert.equal(swift, read("ios-bot/LuminaBot/Shared/ContextRing.swift"));
+  const PER = require("../js/context.js").PER;
+  const m = /Double\(ascii\) \/ ([\d.]+) \+ Double\(thai\) \/ ([\d.]+) \+ Double\(cjk\) \* ([\d.]+) \+ Double\(other\) \/ ([\d.]+)/.exec(swift);
+  assert.deepEqual([1 / m[1], 1 / m[2], +m[3], 1 / m[4]], [PER.ascii, PER.thai, PER.cjk, PER.other]);
+  /* the summary is asked for and handed on in the same words */
+  const ai = read("js/ai.js");
+  for (const words of ["[Summary of this chat up to here. The messages before it were compacted, so rely on this:]", "Pause the conversation and write a summary of this whole chat so far.", "Use short headings and lists, under 900 words."]) {
+    assert.ok(ai.includes(words) && swift.includes(words), words);
+  }
+});
+
 test("signing in is the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/SignIn.swift"), read("ios-bot/LuminaBot/Shared/SignIn.swift"));
 });

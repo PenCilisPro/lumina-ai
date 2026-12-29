@@ -9,14 +9,15 @@ import Foundation
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
 /// chat-waiting (a message waiting for a connection),
 /// chat-activity (searches and commands under way), chat-activity-open (the
-/// rows opened), chat-command (a command waiting for Allow), chat-file-open (that PDF opened), chat-files (a
+/// rows opened), context, context-ring, context-mark, context-summary, context-working and
+/// context-run (the context window: what fills it, the ring, and /compact), chat-command (a command waiting for Allow), chat-file-open (that PDF opened), chat-files (a
 /// PDF, a CSV and an image made in the chat), mic (dictating), call,
 /// call-listening, call-demo or call-menu (talking with Lumi; the + menu on
 /// a call), drawer, settings, settings-memory, attach (the + menu),
 /// attach-more, attach-skills, attach-ultra (Ultra Brain), models (the model
 /// list), models-effort, models-more, chat-typing, plugins (the marketplace),
 /// plugins-connected or plugins-search, or in Lumina Code:
-/// code, code-add (the + menu), code-chat (a finished reply), code-talk (talking),
+/// code, code-add (the + menu), code-context, code-chat (a finished reply), code-talk (talking),
 /// code-model, code-vm (a VM command waiting for Allow) or code-vm-screen (the VM screen sheet over it); in Creations: creations, creations-page, creations-doc or
 /// creations-images; library, library-images, library-image,
 /// library-skills or get-bot; for the animation recordings
@@ -107,6 +108,8 @@ enum DemoMode {
         ])
         let first = screen == "chat-waiting"
             ? packing
+            : screen.hasPrefix("context")
+            ? conv(chatID, "Debounce a search input", ago: hour / 6, contextMessages(answer))
             : !activity.isEmpty
             ? conv(chatID, activityTitle, ago: hour / 60, activity)
             : screen == "chat-memory"
@@ -137,6 +140,32 @@ enum DemoMode {
             conv("demo-grid", "Fix a CSS grid overflow", ago: 80 * hour),
             conv("demo-quiz", "Thai football quiz ideas", ago: 120 * hour)
         ]
+    }
+
+    /// A long chat with a file, for the context screens; context-mark and
+    /// context-summary are the same chat after /compact.
+    private static func contextMessages(_ answer: ChatMessage) -> [ChatMessage] {
+        var list: [ChatMessage] = []
+        for i in 0..<24 {
+            var ask = ChatMessage(role: .user, content: "How do I debounce a search box in vanilla JS? Step \(i + 1), please.")
+            if i == 3 {
+                var notes = Attachment(id: "demo-notes-pdf", kind: .pdf, name: "search-notes.pdf", thumb: "")
+                notes.pages = 48
+                notes.tokens = 31_000
+                ask.attachments = [notes]
+            }
+            var reply = answer
+            reply.id = newID()
+            reply.content += String(repeating: " It waits for a pause, then searches once.", count: 60)
+            if i == 23 { reply.content = answer.content }
+            list += [ask, reply]
+        }
+        guard ["context-mark", "context-summary"].contains(screen) else { return list }
+        var mark = ChatMessage(role: .assistant, content: "**What you're doing:** a debounced search box in plain JavaScript.\n\n- Wait 250 ms after the last key.\n- Cancel the older request.\n\n**Next:** test it on a slow connection.")
+        mark.compact = true
+        mark.was = 49_300
+        mark.now = 48
+        return list + [mark]
     }
 
     /// Whether the last reply on this screen is still being written.
