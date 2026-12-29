@@ -443,17 +443,10 @@ struct SettingsView: View {
     private var newerSpeech: some View {
         let newer = NewerSpeech.shared
         return Section {
-            Toggle(isOn: Binding(get: { newer.kind != nil }, set: { newer.choose($0 ? .accent : nil) })) {
+            Toggle(isOn: Binding(get: { newer.on }, set: { newer.turn(on: $0) })) {
                 mono("Newer recognition", "ear")
             }
-            if let kind = newer.kind {
-                Picker(selection: Binding(get: { kind }, set: { newer.choose($0) })) {
-                    Text("Strong accent").tag(NewerSpeech.Kind.accent)
-                    Text("Newest model").tag(NewerSpeech.Kind.newest)
-                } label: {
-                    Text("Which one")
-                }
-                .pickerStyle(.segmented)
+            if newer.on {
                 HStack(spacing: 10) {
                     if newer.state == .loading { ProgressView().controlSize(.small) }
                     Text(newerState).font(.system(size: 14)).foregroundStyle(newer.state == .failed || newer.state == .unsupported ? Theme.danger : Theme.muted)
@@ -462,7 +455,7 @@ struct SettingsView: View {
         } header: {
             Text("How Lumina hears you")
         } footer: {
-            Text("Apple's newer recognition, for English on calls and in the message box. Try both kinds, and turn it off if it's worse. Thai always uses the usual one. If Thai starts coming out as English words, turn this off.")
+            Text("Apple's newest speech model, for English on calls and in the message box. Turn it off if it hears you worse, or if Thai starts coming out as English words. Thai always uses the usual one.")
         }
         .onAppear { newer.getReady() }
     }
@@ -471,7 +464,7 @@ struct SettingsView: View {
         switch NewerSpeech.shared.state {
         case .off, .loading: return "Getting it ready. This can take a minute the first time."
         case .ready: return "Ready"
-        case .unsupported: return "This iPhone can't use this one, so the usual one is listening."
+        case .unsupported: return "This iPhone can't use it, so the usual one is listening."
         case .failed: return "Couldn't get it ready, so the usual one is listening. Check your connection and turn it off and on."
         }
     }
