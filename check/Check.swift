@@ -88,7 +88,8 @@ final class Check: XCTestCase {
         // Emptying the box lets it close again.
         field.tap(); rest(1.5)
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12)); rest(0.5)
-        drag(CGVector(dx: 0.5, dy: 0.3), CGVector(dx: 0.5, dy: 0.9)); rest(2); shot("box-3-rest")
+        if bot { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47)).tap() } else { drag(CGVector(dx: 0.5, dy: 0.3), CGVector(dx: 0.5, dy: 0.9)) }
+        rest(2); shot("box-3-rest")
         check("the box is one line again", abs(plus.frame.minY - low.minY) < 4, "\(plus.frame) \(low)")
         done("box")
     }
@@ -254,6 +255,7 @@ final class Check: XCTestCase {
             write("reply-tree", app.debugDescription)
         }
         // A real tap on a card still picks it.
+        start("chat", theme: "light")
         drag(CGVector(dx: 0.3, dy: 0.45), CGVector(dx: 0.95, dy: 0.46)); rest(1.5)
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nova'")).firstMatch.tap(); rest(2); shot("bot-6-nova")
         check("a tap picks a companion", !panel && (field.placeholderValue ?? "").contains("Nova"), field.placeholderValue ?? "")
