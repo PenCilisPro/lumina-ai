@@ -1,0 +1,12 @@
+ok    a swipe right brings out the companions
+ok    a swipe left puts them away
+ok    and pick nobody new
+ok    a small pull springs back
+ok    again, from a message
+ok    a tap beside it closes it
+ok    scrolling opens nothing
+companion bubbles 3
+ok    a tap picks a companion
+ok    the bar has Tasks
+ok    the bar has Settings
+ok    the bar has Bot

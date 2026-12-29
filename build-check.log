@@ -1,0 +1,624 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -project Check.xcodeproj -scheme Check -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath dd
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'Check' in project 'Check'
+        ➜ Explicit dependency on target 'Host' in project 'Check'
+    Target 'Host' in project 'Check' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ce29a2c81cd7e19dde5d25f3fabb4ddc
+Build description path: /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/XCBuildData/ce29a2c81cd7e19dde5d25f3fabb4ddc.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check-61e9995a59d85d352bae91a3d4c89a38-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check-61e9995a59d85d352bae91a3d4c89a38-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/lumina-ai/lumina-ai/check/Check.xcodeproj
+    builtin-create-build-directory /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/empty-Host.plist (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/empty-Host.plist
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-non-framework-target-headers.hmap (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/Entitlements-Simulated.plist (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/empty-Check.plist (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/empty-Check.plist
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/ProductTypeInfoPlistAdditions.plist (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_const_extract_protocols.json (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftConstValuesFileList (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.LinkFileList (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-OutputFileMap.json (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/Entitlements-Simulated.plist (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyStaticMetadataFileList (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyMetadataFileList (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-project-headers.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-own-target-headers.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-generated-files.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-target-headers.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-non-framework-target-headers.hmap (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    write-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-non-framework-target-headers.hmap
+
+MkDir /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /bin/mkdir -p /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+MkDir /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /bin/mkdir -p /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest
+
+ProcessProductPackaging "" /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.dev.check.host";
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent.der (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /usr/bin/derq query -f xml -i /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent.der --raw
+
+ProcessInfoPlistFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/empty-Host.plist (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-infoPlistUtility /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/empty-Host.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist
+
+Ld /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib normal (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -install_name @rpath/Host.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib
+
+SwiftDriver Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/ptrcheck-DSVAA0XREH4IQD01QCB0TQ1JY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_SwiftConcurrencyShims-ADRMT7PVQB947AT66PLH039QI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/DeveloperToolsSupport-2DOSSEC5N12BUTCUNS8TNQNQZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_stdbool-5KHC2LGZIOQT7SBNQL0QVKRF6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_AvailabilityInternal-6H8ON81ZHXA1N9YSKJ8WUBVC9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/SwiftShims-F40BMGF00V82JK9C3ZUD49CK8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/ptrauth-CYPO1YCZ8X9PNZVYP8HWFY3PT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_stdarg-9LW3B0PAT4ZNRL1YBMO3SO058.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_stddef-3VKCRP49OWZQ1RXZNVLTRCOO3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_DarwinFoundation1-B9I463E0EQAN005D6H8GT6YCS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_float-1PDAO45DSQ6XHC6HUF0XKXSL1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_DarwinFoundation2-62NJDWX89TGJ4K57R85PQYXD1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_limits-D8ARMTYWY574MTL8A1PIU5L1Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/sys_types-24R7XUWZUF63CG7PE3BBOERCM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_tgmath-8X2T51ZF7JRWV1C3CKSQPXBPF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_stdint-2J3NBV8RM6KXUQPCBZNQDCAFM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_stdatomic-D2AHLTF3DSCSVWVQIUCUOFU2A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_DarwinFoundation3-BA3VP0ER7V5C5EXC291WM4Y7I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_intrinsics-1RYTSM7O1W52X8LGBRZBP3V11.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/_Builtin_inttypes-7G73GRV5GM8JLYP1WA1GFAVQC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Darwin-1D03I9XB0ET8JXRF7GJE74PU5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/simd-A8JFO2RHPF01LDPZE8AHWCFQM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/MachO-6QDY1SAEGW2DB723X93MPLKDF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/ObjectiveC-1V69FGT4AB7IJHJQ9A2MVVE13.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Spatial-6OFQCM4CCVUERNBMOCUVEEE0X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/os_object-K3K3ZJJJPCU3OVA0QL2UHXJ9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/os_workgroup-BYT8058MPES7860P3J22U3FRW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Dispatch-642O8ASPQ5DE3CA6V6YRZ1FRO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreFoundation-BMTO26EGPIDJT8JJZTDEG4XYP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/XPC-DGW84HKU4G49M9JQ1KYSF6RS6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/os-SEXL7KMK1Q6BPHW4HFRHI841.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Security-A1DC6XK4W65H4CY0K70RJZ4TB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CFNetwork-20RP4TX3ZKLQCNA033HKCJ965.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreGraphics-CZP1I1IHY9BE4ZJ5WC59165SO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Foundation-BAQOGIACN61KHTTDWF8O52G48.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreText-E15FDEJ0TSJ56FHQI4ZNRTIRD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/ImageIO-8H7BB5SH07I20HDGMUQPIIHF1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/IOSurface-87XLV11987X2OT484CDBRN8JV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/DataDetection-8WT2357NCIUUOMRSLLKA4CJ3D.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/UserNotifications-2PCT0726HVKG2K1XUKGQHHUWO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/OSLog-AINO3M4A0P9GUTYGPZM95UV7L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Symbols-3LPF5H46QH4GHFHI7R8NKLWTO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Metal-DFUFPJW8O723T9TWFSLSBLHDO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Accessibility-E7ZTE507OZNHSIR33LWFX4R3E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/UIUtilities-7X7ZYLEK9NWXW4RYL0J1FN6FD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/FileProvider-62Z7KX78QX22W8ZZ5060AZKJQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/OpenGLES-8TF1Q26C1RR2LZU4KMJMWHUBH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreData-2XJYFO4GI4NMUDSXQ5URWKGUH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreTransferable-7QMDF2XUXCINFXTA5QHPQYDQW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/UniformTypeIdentifiers-9N9WCFRCMA8D7G5QHG4WRPMLT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreVideo-CYZNECKSWNBHAC7VSG86L1Q3S.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/QuartzCore-5G25HV3Q6LYU1128Y8DIV1LWO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/CoreImage-DC5AXN82DITS3CNSSH8C866RP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/SwiftUICore-DBRGYIHKM803X90H5Y5QPCOA7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/UIKit-O4MHSBGPOS4JWFWV118HWBK4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/SwiftUI-6ZUKZC3ND5M6YHST3G0OYS0BM.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Host (in target 'Host' from project 'Check')
+
+SwiftCompile normal arm64 /Users/runner/work/lumina-ai/lumina-ai/check/Host.swift (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+
+SwiftCompile normal arm64 Compiling\ Host.swift /Users/runner/work/lumina-ai/lumina-ai/check/Host.swift (in target 'Host' from project 'Check')
+SwiftCompile normal arm64 /Users/runner/work/lumina-ai/lumina-ai/check/Host.swift (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Host (in target 'Host' from project 'Check')
+
+SwiftDriver\ Compilation\ Requirements Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/Host-Swift.h /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/Host-Swift.h
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftdoc (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftdoc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.abi.json (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.abi.json /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftsourceinfo (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftsourceinfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+ProcessProductPackaging "" /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.dev.check.tests.xctrunner";
+    "keychain-access-groups" =     (
+        "FAKETEAMID.dev.check.tests.xctrunner"
+    );
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent.der (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /usr/bin/derq query -f xml -i /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent.der --raw
+
+SwiftDriver Check normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Check -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-EWFHWQF0YEKBQZ2FRJU9F91SE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-25QYLM3J5RPYMXY8QRTTISTEE.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-2B4LUEPL8X2W8.swiftmodule
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-2LCHYF3W8DTPR.swiftmodule
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Check (in target 'Check' from project 'Check')
+
+SwiftCompile normal arm64 /Users/runner/work/lumina-ai/lumina-ai/check/Check.swift (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+
+SwiftCompile normal arm64 Compiling\ Check.swift /Users/runner/work/lumina-ai/lumina-ai/check/Check.swift (in target 'Check' from project 'Check')
+
+SwiftCompile normal arm64 /Users/runner/work/lumina-ai/lumina-ai/check/Check.swift (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Check (in target 'Check' from project 'Check')
+
+SwiftDriver\ Compilation\ Requirements Check normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Check -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/Check-Swift.h /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-Swift.h (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-Swift.h -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/Check-Swift.h
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftdoc (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftdoc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.abi.json (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.abi.json /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftsourceinfo (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftsourceinfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Check.swift (in target 'Check' from project 'Check')
+
+SwiftDriver\ Compilation Check normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Check -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling Host.swift (in target 'Host' from project 'Check')
+
+SwiftDriver\ Compilation Host normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Host -Onone @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-generated-files.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-own-target-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-project-headers.hmap -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-Swift.h -working-directory /Users/runner/work/lumina-ai/lumina-ai/check -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib normal (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.LinkFileList -install_name @rpath/Host.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.swiftmodule @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host-linker-args.resp -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    construct-stub-executor-link-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'Host' from project 'Check')
+
+Ld /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host normal (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.app-Simulated.xcent.der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host
+
+CopySwiftLibs /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Frameworks --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/PlugIns --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/SystemExtensions --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.GjmdX5/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.GjmdX5/Metal.xctoolchain --module-name Host --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier dev.check.host --output /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host --dependency-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host_dependency_info.dat --stringsdata-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftFileList --metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Objects-normal/arm64/Host.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-29 10:45:21.344 appintentsmetadataprocessor[18537:56044] Starting appintentsmetadataprocessor export
+2026-12-29 10:45:21.381 appintentsmetadataprocessor[18537:56044] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+AppIntentsSSUTraining (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist --temp-dir-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/ssu --bundle-id dev.check.host --product-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app --extracted-metadata-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Metadata.appintents --metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Host.build/Host.DependencyMetadataFileList --source-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Info.plist --archive-ssu-assets
+2026-12-29 10:45:21.525 appintentsnltrainingprocessor[18627:56242] Parsing options for appintentsnltrainingprocessor
+2026-12-29 10:45:21.526 appintentsnltrainingprocessor[18627:56242] Starting AppIntents SSU YAML Generation
+2026-12-29 10:45:21.539 appintentsnltrainingprocessor[18627:56242] No AppShortcuts found - Skipping.
+
+CodeSign /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/Host.debug.dylib
+
+CodeSign /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app/__preview.dylib
+
+CodeSign /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+RegisterExecutionPolicyException /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-RegisterExecutionPolicyException /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+Validate /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-validationUtility /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app (in target 'Host' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /usr/bin/touch -c /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Host.app
+
+ProcessInfoPlistFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Info.plist /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/empty-Check.plist (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-infoPlistUtility /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/empty-Check.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Info.plist
+
+Ld /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Check normal (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.swiftmodule @/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check-linker-args.resp -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Check
+
+CopySwiftLibs /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Check --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Frameworks --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/PlugIns --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/SystemExtensions --scan-folder /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.GjmdX5/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.GjmdX5/Metal.xctoolchain --module-name Check --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier dev.check.tests --output /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Check --dependency-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check_dependency_info.dat --stringsdata-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftFileList --metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Objects-normal/arm64/Check.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-29 10:45:22.811 appintentsmetadataprocessor[18734:56508] Starting appintentsmetadataprocessor export
+2026-12-29 10:45:22.813 appintentsmetadataprocessor[18734:56508] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+AppIntentsSSUTraining (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Info.plist --temp-dir-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/ssu --bundle-id dev.check.tests --product-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest --extracted-metadata-path /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Metadata.appintents --metadata-file-list /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Intermediates.noindex/Check.build/Debug-iphonesimulator/Check.build/Check.DependencyMetadataFileList --source-file /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Info.plist --archive-ssu-assets
+2026-12-29 10:45:22.878 appintentsnltrainingprocessor[18737:56513] Parsing options for appintentsnltrainingprocessor
+2026-12-29 10:45:22.879 appintentsnltrainingprocessor[18737:56513] Starting AppIntents SSU YAML Generation
+2026-12-29 10:45:22.879 appintentsnltrainingprocessor[18737:56513] No AppShortcuts found - Skipping.
+
+MkDir /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /bin/mkdir -p /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app
+
+CopyPlistFile /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Info.plist /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME Check-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER dev.check.tests.xctrunner --macro-expansion TESTPRODUCTNAME Check --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER dev.check.tests --copy-value UIDeviceFamily /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest/Info.plist --outdir /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app -- /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Check-Runner (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Check-Runner -extract arm64
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PkgInfo /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCTest.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+Copy /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks/Testing.framework /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/Frameworks
+
+CodeSign /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest
+
+CodeSign /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app
+/Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app: replacing existing signature
+
+RegisterExecutionPolicyException /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    builtin-RegisterExecutionPolicyException /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest
+
+Touch /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest (in target 'Check' from project 'Check')
+    cd /Users/runner/work/lumina-ai/lumina-ai/check
+    /usr/bin/touch -c /Users/runner/work/lumina-ai/lumina-ai/check/dd/Build/Products/Debug-iphonesimulator/Check-Runner.app/PlugIns/Check.xctest
+
+** TEST BUILD SUCCEEDED **
+

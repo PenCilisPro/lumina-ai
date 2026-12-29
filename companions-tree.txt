@@ -1,0 +1,129 @@
+Optional(Attributes: Application, 0x1035fbac0, pid: 19810, label: 'Lumina Bot'
+Element subtree:
+ →Application, 0x1035fbac0, pid: 19810, label: 'Lumina Bot'
+    Window (Main), 0x1035fbd40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1035fbe80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x114294000, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x114294140, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x114294280, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1142943c0, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x114294500, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x114294640, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x114294780, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1142948c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x114294a00, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x114294b40, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x114294c80, {{0.0, 0.0}, {402.0, 874.0}}
+                          Button, 0x114294dc0, {{16.0, 68.0}, {105.3, 36.0}}, label: 'Lumi'
+                            Other, 0x114294f00, {{16.0, 68.0}, {36.0, 36.0}}, label: 'Lumi', value: Here with you
+                            StaticText, 0x114295040, {{60.0, 74.5}, {43.3, 23.0}}, label: 'Lumi'
+                            Image, 0x114295180, {{110.7, 83.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                          Button, 0x1142952c0, {{350.0, 68.0}, {36.0, 36.0}}, label: 'More'
+                            Button, 0x114295400, {{350.0, 68.0}, {36.0, 36.0}}
+                              Image, 0x114295540, {{350.0, 68.0}, {36.0, 36.0}}, identifier: 'ellipsis', label: 'More'
+                          ScrollView, 0x114295680, {{0.0, 108.0}, {402.0, 575.3}}
+                            Other, 0x1142957c0, {{0.0, 108.0}, {402.0, 359.0}}
+                              Other, 0x114295900, {{0.0, 108.0}, {402.0, 359.0}}
+                                Image, 0x114295a40, {{139.7, 118.0}, {13.3, 13.3}}, identifier: 'sun.max', label: 'Brightness Higher'
+                                StaticText, 0x114295b80, {{139.7, 117.7}, {123.7, 14.3}}, label: 'Morning check-in'
+                                StaticText, 0x114295cc0, {{14.0, 151.3}, {326.0, 94.7}}, label: 'Morning. Light one today, just the dentist call at 6 and leg day. Mai's invoice slipped from yesterday though, I'd do that first.'
+                                StaticText, 0x114295e00, {{72.3, 260.0}, {315.7, 56.3}}, label: 'ugh ok. also remind me to buy a gift for mom before the weekend'
+                                StaticText, 0x114295f40, {{62.3, 304.3}, {33.0, 24.0}}, label: 'Lumi reacted 👍'
+                                StaticText, 0x114296080, {{14.0, 340.3}, {306.7, 56.3}}, label: 'Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                                StaticText, 0x1142961c0, {{297.7, 384.7}, {33.0, 24.0}}, label: 'You reacted ❤️'
+                                Image, 0x114296300, {{25.0, 419.7}, {13.3, 13.3}}, identifier: 'plus.circle.fill', label: 'Add'
+                                StaticText, 0x114296440, {{25.0, 418.7}, {213.7, 15.7}}, label: 'Added: Gift for mom · Fri 12:00'
+                            Other, 0x114296580, {{369.0, 108.0}, {30.0, 575.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x1142966c0, {{396.0, 327.3}, {3.0, 353.0}}
+                            Other, 0x114296800, {{369.0, 108.0}, {30.0, 575.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x114296940, {{396.0, 327.3}, {3.0, 353.0}}
+                          Button, 0x114296a80, {{24.0, 691.3}, {141.7, 26.7}}, label: 'Turn off Study Coach'
+                            Image, 0x114296bc0, {{35.3, 697.3}, {16.7, 14.7}}, identifier: 'graduationcap', label: 'Itunes U'
+                            StaticText, 0x114296d00, {{59.3, 696.8}, {79.3, 15.7}}, label: 'Study Coach'
+                            Image, 0x114296e40, {{146.0, 700.7}, {8.3, 8.3}}, identifier: 'xmark', label: 'Close'
+                          TextField, 0x114296f80, {{64.0, 733.0}, {234.0, 20.0}}, placeholderValue: 'Message Lumi'
+                            Other, 0x1142970c0, {{64.0, 740.0}, {234.0, 10.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x114297200, {{67.0, 747.0}, {228.0, 3.0}}
+                          Button, 0x114297340, {{17.0, 723.0}, {38.0, 38.0}}, label: 'Add photos and files'
+                            Image, 0x114297480, {{17.0, 723.0}, {38.0, 38.0}}, label: 'li-plus'
+                          Button, 0x1142975c0, {{59.0, 725.9}, {73.9, 32.3}}, label: 'Model', value: Flash 1.5, Low
+                            StaticText, 0x114297700, {{59.0, 725.9}, {73.9, 32.3}}, label: 'Flash 1.5'
+                          Button, 0x114297840, {{305.0, 723.0}, {38.0, 38.0}}, label: 'Dictate'
+                            Image, 0x114297980, {{305.0, 723.0}, {38.0, 38.0}}, label: 'li-mic'
+                          Button, 0x114297ac0, {{347.0, 723.0}, {38.0, 38.0}}, identifier: 'waveform', label: 'Talk to Lumi'
+                Other, 0x114297c00, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x114297d40, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x114297e80, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x11429c000, {{0.0, 768.0}, {402.0, 106.0}}
+              Other, 0x11429c140, {{82.0, 780.0}, {238.0, 58.0}}
+                Button, 0x11429c280, {{87.0, 780.0}, {76.0, 58.0}}, label: 'Bot', Selected
+                  Image, 0x11429c3c0, {{87.0, 780.0}, {76.0, 58.0}}, label: 'li-sparkles'
+                Button, 0x11429c500, {{163.0, 780.0}, {76.0, 58.0}}, label: 'Tasks', value: 3
+                  Image, 0x11429c640, {{190.0, 798.0}, {22.0, 22.0}}, label: 'li-list-todo'
+                  StaticText, 0x11429c780, {{163.0, 780.0}, {76.0, 58.0}}, label: '3'
+                Button, 0x11429c8c0, {{239.0, 780.0}, {76.0, 58.0}}, label: 'Settings'
+                  Image, 0x11429ca00, {{239.0, 780.0}, {76.0, 58.0}}, label: 'li-settings'
+              Other, 0x11429cb40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11429cc80, {{0.0, 0.0}, {350.0, 874.0}}
+                NavigationBar, 0x11429cdc0, {{0.0, 62.0}, {350.0, 54.0}}, identifier: 'Companions'
+                  StaticText, 0x11429cf00, {{125.0, 73.7}, {99.7, 20.7}}, label: 'Companions'
+                  Other, 0x11429d040, {{264.3, 66.0}, {65.7, 36.0}}, label: 'Done'
+                    Other, 0x11429d180, {{264.3, 66.0}, {65.7, 36.0}}
+                      Button, 0x11429d2c0, {{264.3, 66.0}, {65.7, 36.0}}, label: 'Done'
+                Other, 0x11429d400, {{0.0, 0.0}, {350.0, 874.0}}
+                  Other, 0x11429d540, {{0.0, 0.0}, {350.0, 874.0}}
+                    Other, 0x11429d680, {{0.0, 0.0}, {350.0, 874.0}}
+                      Other, 0x11429d7c0, {{0.0, 0.0}, {350.0, 874.0}}
+                        Other, 0x11429d900, {{0.0, 0.0}, {350.0, 874.0}}
+                        ScrollView, 0x11429da40, {{0.0, 0.0}, {350.0, 874.0}}
+                          Other, 0x11429db80, {{0.0, 0.0}, {350.0, 874.0}}
+                            Other, 0x11429dcc0, {{0.0, 0.0}, {350.0, 170.8}}
+                          Other, 0x11429de00, {{0.0, 0.0}, {350.0, 874.0}}
+                          Other, 0x11429df40, {{0.0, 116.0}, {350.0, 868.7}}
+                            StaticText, 0x11429e080, {{20.0, 132.0}, {94.7, 15.7}}, label: 'GROUP CHATS'
+                            Button, 0x11429e1c0, {{16.0, 155.7}, {318.0, 61.0}}, label: 'The crew, Lumi, Nova, and Volt'
+                              Other, 0x11429e300, {{28.0, 169.3}, {34.0, 34.0}}, label: 'Lumi', value: Here with you
+                              Other, 0x11429e440, {{50.0, 169.3}, {34.0, 34.0}}, label: 'Nova', value: Here with you
+                              Other, 0x11429e580, {{72.3, 169.3}, {34.0, 34.0}}, label: 'Volt', value: Here with you
+                              StaticText, 0x11429e6c0, {{118.2, 167.7}, {69.7, 19.3}}, label: 'The crew'
+                              StaticText, 0x11429e800, {{118.2, 189.0}, {124.3, 15.7}}, label: 'Lumi, Nova, and Volt'
+                            Button, 0x11429e940, {{16.0, 224.7}, {318.0, 46.3}}, label: 'New group chat'
+                              Image, 0x11429ea80, {{100.3, 240.7}, {28.3, 15.0}}, identifier: 'person.3', label: 'person.3'
+                              StaticText, 0x11429ebc0, {{100.3, 238.7}, {151.3, 18.0}}, label: 'New group chat'
+                            StaticText, 0x11429ed00, {{20.0, 291.0}, {90.3, 15.7}}, label: 'COMPANIONS'
+                            Other, 0x11429ee40, {{16.0, 314.7}, {318.0, 654.0}}
+                              Button, 0x11429ef80, {{16.0, 314.7}, {153.0, 210.0}}, label: 'Lumi, Lumi, A little moon. Curious, warm and a bit of a night owl. Notices the small stuff and cheers your small wins.', value: Done!, Selected
+                                Other, 0x11429f0c0, {{46.7, 326.7}, {92.0, 92.0}}, label: 'Lumi', value: Done!
+                                StaticText, 0x11429f200, {{62.2, 426.7}, {37.0, 19.3}}, label: 'Lumi'
+                                Image, 0x11429f340, {{104.7, 428.0}, {17.0, 17.0}}, identifier: 'checkmark.circle.fill', label: 'Selected', Selected
+                                StaticText, 0x11429f480, {{28.0, 454.0}, {129.0, 43.0}}, label: 'A little moon. Curious, warm and a bit of a night owl. Notices the small stuff and cheers your small wins.'
+                              Button, 0x11429f5c0, {{181.0, 314.7}, {153.0, 210.0}}, label: 'Nova, Nova, Witty and a bit sarcastic, with a dry sense of humor. Teases you when you put things off, but always gets the job done.', value: Here with you
+                                Other, 0x11429f700, {{211.7, 326.7}, {92.0, 92.0}}, label: 'Nova', value: Here with you
+                                StaticText, 0x11429f840, {{238.3, 426.7}, {38.3, 19.3}}, label: 'Nova'
+                                StaticText, 0x11429f980, {{195.7, 454.0}, {123.7, 43.0}}, label: 'Witty and a bit sarcastic, with a dry sense of humor. Teases you when you put things off, but always gets the job done.'
+                              Button, 0x11429fac0, {{16.0, 536.7}, {153.0, 210.0}}, label: 'Sage, Sage, Calm, grounded and kind. Helps you slow down and turns a messy day into three clear steps.', value: Here with you
+                                Other, 0x11429fc00, {{46.7, 548.7}, {92.0, 92.0}}, label: 'Sage', value: Here with you
+                                StaticText, 0x11429fd40, {{73.3, 648.7}, {38.3, 19.3}}, label: 'Sage'
+                                StaticText, 0x11429fe80, {{28.5, 676.0}, {128.0, 43.0}}, label: 'Calm, grounded and kind. Helps you slow down and turns a messy day into three clear steps.'
+                              Button, 0x1142b4000, {{181.0, 536.7}, {153.0, 210.0}}, label: 'Volt, Volt, A high-energy coach. Short sentences, big hype, no excuses. Turns goals into a plan and checks back on it.', value: Here with you
+                                Other, 0x1142b4140, {{211.7, 548.7}, {92.0, 92.0}}, label: 'Volt', value: Here with you
+                                StaticText, 0x1142b4280, {{242.7, 648.7}, {29.7, 19.3}}, label: 'Volt'
+                                StaticText, 0x1142b43c0, {{193.3, 676.0}, {128.3, 43.0}}, label: 'A high-energy coach. Short sentences, big hype, no excuses. Turns goals into a plan and checks back on it.'
+                              Button, 0x1142b4500, {{16.0, 758.7}, {153.0, 210.0}}, label: 'New companion, Give them a name and a vibe'
+                                Image, 0x1142b4640, {{82.0, 819.7}, {21.3, 21.3}}, identifier: 'plus', label: 'Add'
+                                StaticText, 0x1142b4780, {{35.2, 882.3}, {114.7, 18.0}}, label: 'New companion'
+                                StaticText, 0x1142b48c0, {{27.8, 910.3}, {129.3, 28.7}}, label: 'Give them a name and a vibe'
+                          Other, 0x1142b4a00, {{317.0, 116.0}, {30.0, 756.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                            Other, 0x1142b4b40, {{344.0, 119.0}, {3.0, 616.0}}
+                          Other, 0x1142b4c80, {{317.0, 116.0}, {30.0, 756.3}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                            Other, 0x1142b4dc0, {{344.0, 119.0}, {3.0, 616.0}}
+                Other, 0x1142b4f00, {{0.0, 0.0}, {350.0, 874.0}}
+                  Other, 0x1142b5040, {{0.0, 0.0}, {350.0, 874.0}}
+Path to element:
+ →Application, 0x1035fbac0, pid: 19810, label: 'Lumina Bot'
+Query chain:
+ →Find: Application 'com.example.luminabot'
+  Output: {
+    Application, 0x1142b5180, pid: 19810, label: 'Lumina Bot'
+  }
+)

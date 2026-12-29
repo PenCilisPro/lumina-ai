@@ -1,0 +1,156 @@
+Optional(Attributes: Application, 0x1142b6d00, pid: 19810, label: 'Lumina Bot'
+Element subtree:
+ →Application, 0x1142b6d00, pid: 19810, label: 'Lumina Bot'
+    Window (Main), 0x1142b6e40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1142b6f80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1142b70c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1142b7200, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1142b7340, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1142b61c0, {{0.0, 62.0}, {402.0, 477.0}}
+              Other, 0x1142b6300, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1142b66c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1142b7480, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1142b75c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1142b7700, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1142b7840, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x1142b7980, {{0.0, 0.0}, {402.0, 874.0}}
+                          Button, 0x1142b7ac0, {{16.0, 68.0}, {105.3, 36.0}}, label: 'Lumi'
+                            Other, 0x1142b7d40, {{16.0, 68.0}, {36.0, 36.0}}, label: 'Lumi', value: Listening…
+                            StaticText, 0x1142b6080, {{60.0, 74.5}, {43.3, 23.0}}, label: 'Lumi'
+                            Image, 0x1142b7e80, {{110.7, 83.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                          Button, 0x1142b7c00, {{350.0, 68.0}, {36.0, 36.0}}, label: 'More'
+                            Button, 0x1142b43c0, {{350.0, 68.0}, {36.0, 36.0}}
+                              Image, 0x1142b4500, {{350.0, 68.0}, {36.0, 36.0}}, identifier: 'ellipsis', label: 'More'
+                          ScrollView, 0x1142b4640, {{0.0, 108.0}, {402.0, 241.7}}
+                            Other, 0x1142b4780, {{0.0, 108.0}, {402.0, 359.0}}
+                              Other, 0x1142b48c0, {{0.0, 108.0}, {402.0, 359.0}}
+                                Image, 0x1142b4a00, {{139.7, 118.0}, {13.3, 13.3}}, identifier: 'sun.max', label: 'Brightness Higher'
+                                StaticText, 0x1142b5540, {{139.7, 117.7}, {123.7, 14.3}}, label: 'Morning check-in'
+                                StaticText, 0x1142b5680, {{14.0, 151.3}, {326.0, 94.7}}, label: 'Morning. Light one today, just the dentist call at 6 and leg day. Mai's invoice slipped from yesterday though, I'd do that first.'
+                                StaticText, 0x1142b57c0, {{72.3, 260.0}, {315.7, 56.3}}, label: 'ugh ok. also remind me to buy a gift for mom before the weekend'
+                                StaticText, 0x1142b4b40, {{62.3, 304.3}, {33.0, 24.0}}, label: 'Lumi reacted 👍'
+                                StaticText, 0x1142b4c80, {{14.0, 340.3}, {306.7, 56.3}}, label: 'Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                                StaticText, 0x1142b4dc0, {{297.7, 384.7}, {33.0, 24.0}}, label: 'You reacted ❤️'
+                                Image, 0x1142b4f00, {{25.0, 419.7}, {13.3, 13.3}}, identifier: 'plus.circle.fill', label: 'Add'
+                                StaticText, 0x1142b5040, {{25.0, 418.7}, {213.7, 15.7}}, label: 'Added: Gift for mom · Fri 12:00'
+                            Other, 0x1142b5180, {{369.0, 108.0}, {30.0, 241.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x1142b52c0, {{396.0, 327.3}, {3.0, 353.0}}
+                            Other, 0x1142b5400, {{369.0, 108.0}, {30.0, 241.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                              Other, 0x11496e440, {{396.0, 327.3}, {3.0, 353.0}}
+                          StaticText, 0x11496e300, {{26.0, 359.7}, {275.0, 46.7}}, label: 'Replying to Lumi, Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                            StaticText, 0x11496e580, {{37.0, 359.7}, {98.3, 14.3}}, label: 'Replying to Lumi'
+                            StaticText, 0x11496e6c0, {{37.0, 375.0}, {264.0, 31.3}}, label: 'Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                          Button, 0x11496e800, {{356.3, 374.0}, {18.0, 18.0}}, identifier: 'xmark.circle.fill', label: 'Cancel reply'
+                          Button, 0x11496e940, {{24.0, 420.3}, {141.7, 26.7}}, label: 'Turn off Study Coach'
+                            Image, 0x11496ea80, {{35.3, 426.3}, {16.7, 14.7}}, identifier: 'graduationcap', label: 'Itunes U'
+                            StaticText, 0x11496ebc0, {{59.3, 425.8}, {79.3, 15.7}}, label: 'Study Coach'
+                            Image, 0x11496ca00, {{146.0, 429.7}, {8.3, 8.3}}, identifier: 'xmark', label: 'Close'
+                          TextField, 0x11496cb40, {{28.0, 460.0}, {346.0, 20.0}}, placeholderValue: 'Message Lumi', Keyboard Focused
+                            Other, 0x11496cc80, {{28.0, 460.0}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView'
+                              Other, 0x11496ed00, {{28.0, 460.0}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                                Other, 0x11496ee40, {{20.8, 446.5}, {16.5, 16.5}}
+                                Other, 0x11496ef80, {{28.0, 460.0}, {2.0, 0.0}}
+                              Other, 0x11496f0c0, {{28.0, 460.0}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                                Other, 0x11496f200, {{20.8, 446.5}, {16.5, 16.5}}
+                                Other, 0x11496f5c0, {{28.0, 460.0}, {2.0, 0.0}}
+                            Other, 0x11496c780, {{28.0, 467.0}, {346.0, 10.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11496c8c0, {{31.0, 474.0}, {228.0, 3.0}}
+                          Button, 0x11496fe80, {{17.0, 488.0}, {38.0, 38.0}}, label: 'Add photos and files'
+                            Image, 0x11496fd40, {{17.0, 488.0}, {38.0, 38.0}}, label: 'li-plus'
+                          Button, 0x11496fc00, {{59.0, 488.0}, {87.0, 38.0}}, label: 'Model', value: Flash 1.5, Low
+                          Button, 0x11496e1c0, {{305.0, 488.0}, {38.0, 38.0}}, label: 'Dictate'
+                            Image, 0x11496e080, {{305.0, 488.0}, {38.0, 38.0}}, label: 'li-mic'
+                          Button, 0x11496f480, {{347.0, 488.0}, {38.0, 38.0}}, identifier: 'waveform', label: 'Talk to Lumi'
+                Other, 0x11496f340, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x11496f980, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11496fac0, {{0.0, 791.0}, {402.0, 83.0}}
+    Window, 0x11496f700, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11496f840, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1148235c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x114823700, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x114823e80, {{0.0, 539.0}, {402.0, 335.0}}, identifier: 'inputView'
+    Window, 0x114823840, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x114822580, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x114821a40, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x114823480, {{0.0, 539.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x114822800, {{0.0, 539.0}, {402.0, 44.0}}
+              Other, 0x1148230c0, {{0.0, 539.0}, {402.0, 44.0}}, identifier: 'CenterPageView'
+                Other, 0x114823200, {{0.0, -61.0}, {402.0, 1244.0}}
+                  ScrollView, 0x114823340, {{0.0, 539.0}, {402.0, 44.0}}
+                Other, 0x114822940, {{0.0, 539.0}, {402.0, 44.0}}
+                  Other, 0x114822a80, {{0.0, 539.0}, {402.0, 44.0}}, label: 'Typing Predictions'
+                    Other, 0x114822bc0, {{0.0, 539.0}, {402.0, 44.0}}
+                      Other, 0x114822d00, {{0.0, 539.0}, {402.0, 44.0}}
+                        Other, 0x114822e40, {{0.0, 539.0}, {134.0, 44.0}}
+                        Other, 0x114823980, {{134.0, 539.0}, {134.0, 44.0}}
+                        Other, 0x114823ac0, {{268.0, 539.0}, {134.0, 44.0}}
+          Other, 0x114823c00, {{0.0, 539.0}, {402.0, 335.0}}
+            Other, 0x114823d40, {{0.0, 539.0}, {402.0, 335.0}}
+              Other, 0x11481e940, {{0.0, 539.0}, {402.0, 335.0}}
+          Other, 0x11481ea80, {{0.0, 539.0}, {402.0, 335.0}}, identifier: 'UIContinuousPathIntroductionView'
+            Other, 0x11481e440, {{0.0, 539.0}, {402.0, 335.0}}
+            Other, 0x11481fd40, {{41.0, 539.0}, {320.0, 301.0}}
+              Other, 0x11481fe80, {{41.0, 539.0}, {320.0, 253.0}}
+                ScrollView, 0x11481e300, {{41.0, 539.0}, {320.0, 253.0}}
+                  Other, 0x11481fac0, {{41.0, 539.0}, {320.0, 250.7}}
+                    Other, 0x11481fc00, {{97.7, 559.0}, {207.0, 158.3}}
+                      Other, 0x11481e580, {{97.7, 593.0}, {207.0, 124.3}}
+                    StaticText, 0x11481f340, {{41.0, 737.3}, {320.0, 46.3}}, label: 'Speed up your typing by sliding your finger across the letters to compose a word.'
+              Button, 0x11481f480, {{89.0, 819.0}, {224.0, 21.0}}, label: 'Continue'
+                StaticText, 0x11481f980, {{163.0, 818.3}, {76.0, 22.0}}, label: 'Continue'
+          Other, 0x11481f840, {{0.0, 583.0}, {402.0, 233.0}}
+            Keyboard, 0x11481f700, {{0.0, 583.0}, {402.0, 233.0}}
+              Other, 0x11481f5c0, {{0.0, 583.0}, {402.0, 233.0}}
+                Other, 0x11481d180, {{0.0, 583.0}, {402.0, 233.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Key, 0x11481d2c0, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11481d400, {{4.7, 590.0}, {39.3, 54.0}}, label: 'Q'
+                  Key, 0x11481c000, {{44.0, 590.0}, {39.7, 54.0}}, label: 'W'
+                  Key, 0x11481c140, {{83.7, 590.0}, {39.3, 54.0}}, label: 'E'
+                  Key, 0x11481c280, {{123.0, 590.0}, {39.7, 54.0}}, label: 'R'
+                  Key, 0x11481c3c0, {{162.7, 590.0}, {39.3, 54.0}}, label: 'T'
+                  Key, 0x11481c500, {{202.0, 590.0}, {39.7, 54.0}}, label: 'Y'
+                  Key, 0x11481c640, {{241.7, 590.0}, {39.3, 54.0}}, label: 'U'
+                  Key, 0x11481cf00, {{281.0, 590.0}, {39.7, 54.0}}, label: 'I'
+                  Key, 0x11481d040, {{320.7, 590.0}, {39.3, 54.0}}, label: 'O'
+                  Key, 0x11481ca00, {{360.0, 590.0}, {39.7, 54.0}}, label: 'P'
+                  Key, 0x11481cb40, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x11481cc80, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11481cdc0, {{24.3, 644.0}, {39.3, 54.0}}, label: 'A'
+                  Key, 0x11481c780, {{63.7, 644.0}, {39.7, 54.0}}, label: 'S'
+                  Key, 0x11481c8c0, {{103.3, 644.0}, {39.3, 54.0}}, label: 'D'
+                  Key, 0x11481e6c0, {{142.7, 644.0}, {39.7, 54.0}}, label: 'F'
+                  Key, 0x11429d040, {{182.3, 644.0}, {39.3, 54.0}}, label: 'G'
+                  Key, 0x11429d540, {{221.7, 644.0}, {39.7, 54.0}}, label: 'H'
+                  Key, 0x11429fd40, {{261.3, 644.0}, {39.3, 54.0}}, label: 'J'
+                  Key, 0x11429d900, {{300.7, 644.0}, {39.7, 54.0}}, label: 'K'
+                  Key, 0x11429c000, {{340.3, 644.0}, {39.3, 54.0}}, label: 'L'
+                  Key, 0x11429ef80, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Button, 0x11429e940, {{4.7, 698.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x11429ea80, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Left'
+                  Key, 0x11429c140, {{63.7, 698.0}, {39.7, 54.0}}, label: 'Z'
+                  Key, 0x11429c780, {{103.3, 698.0}, {39.3, 54.0}}, label: 'X'
+                  Key, 0x11429c8c0, {{142.7, 698.0}, {39.7, 54.0}}, label: 'C'
+                  Key, 0x11429c500, {{182.3, 698.0}, {39.3, 54.0}}, label: 'V'
+                  Key, 0x11429cf00, {{221.7, 698.0}, {39.7, 54.0}}, label: 'B'
+                  Key, 0x11429d180, {{261.3, 698.0}, {39.3, 54.0}}, label: 'N'
+                  Key, 0x11429cc80, {{300.7, 698.0}, {39.7, 54.0}}, label: 'M'
+                  Key, 0x11429c3c0, {{0.0, 583.0}, {0.0, 0.0}}, label: 'Padding-Right'
+                  Key, 0x11429c280, {{348.0, 698.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete'
+                  Key, 0x11429cb40, {{4.7, 752.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers'
+                  Key, 0x11429f0c0, {{103.3, 752.0}, {197.3, 54.0}}, identifier: 'space', label: ' '
+                  Button, 0x11429fe80, {{300.7, 752.0}, {99.0, 54.0}}, identifier: 'Send', label: 'send'
+          Other, 0x11429c640, {{0.0, 583.0}, {402.0, 291.0}}
+            Button, 0x11429d400, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji'
+              StaticText, 0x11429cdc0, {{8.5, 805.7}, {0.0, 0.0}}
+            Button, 0x11429d2c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x11429d680, {{325.4, 805.4}, {0.0, 0.0}}
+            Button, 0x11429d7c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate'
+              StaticText, 0x11429ca00, {{325.4, 805.4}, {0.0, 0.0}}
+Path to element:
+ →Application, 0x1142b6d00, pid: 19810, label: 'Lumina Bot'
+Query chain:
+ →Find: Application 'com.example.luminabot'
+  Output: {
+    Application, 0x11429fc00, pid: 19810, label: 'Lumina Bot'
+  }
+)

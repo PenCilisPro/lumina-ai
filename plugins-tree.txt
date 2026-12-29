@@ -1,0 +1,360 @@
+Optional(Attributes: Application, 0x11535c140, pid: 23767, label: 'Lumina Bot'
+Element subtree:
+ →Application, 0x11535c140, pid: 23767, label: 'Lumina Bot'
+    Window (Main), 0x11535c280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11535c3c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11535c500, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11535c640, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x11535c780, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11535c8c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11535ca00, {{0.0, 62.0}, {402.0, 778.0}}
+              Other, 0x11535cb40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11535cc80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11535cdc0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x11535cf00, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x11535d040, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x11535d900, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x11535db80, {{0.0, 0.0}, {402.0, 874.0}}
+                          Button, 0x11535d7c0, {{16.0, 68.0}, {105.3, 36.0}}, label: 'Lumi'
+                            Other, 0x11535f200, {{16.0, 68.0}, {36.0, 36.0}}, label: 'Lumi', value: Here with you
+                            StaticText, 0x11535da40, {{60.0, 74.5}, {43.3, 23.0}}, label: 'Lumi'
+                            Image, 0x11535f480, {{110.7, 83.0}, {10.7, 6.3}}, identifier: 'chevron.down', label: 'Go Down'
+                          Button, 0x11535dcc0, {{350.0, 68.0}, {36.0, 36.0}}, label: 'More'
+                            Button, 0x11535de00, {{350.0, 68.0}, {36.0, 36.0}}
+                              Image, 0x11535f340, {{350.0, 68.0}, {36.0, 36.0}}, identifier: 'ellipsis', label: 'More'
+                          ScrollView, 0x11535df40, {{0.0, 108.0}, {402.0, 575.3}}
+                            Other, 0x11535e080, {{0.0, 108.0}, {402.0, 359.0}}
+                              Other, 0x11535d180, {{0.0, 108.0}, {402.0, 359.0}}
+                                Image, 0x11535d2c0, {{139.7, 118.0}, {13.3, 13.3}}, identifier: 'sun.max', label: 'Brightness Higher'
+                                StaticText, 0x11535ee40, {{139.7, 117.7}, {123.7, 14.3}}, label: 'Morning check-in'
+                                StaticText, 0x11535ef80, {{14.0, 151.3}, {326.0, 94.7}}, label: 'Morning. Light one today, just the dentist call at 6 and leg day. Mai's invoice slipped from yesterday though, I'd do that first.'
+                                StaticText, 0x11535f0c0, {{72.3, 260.0}, {315.7, 56.3}}, label: 'ugh ok. also remind me to buy a gift for mom before the weekend'
+                                StaticText, 0x11535e1c0, {{62.3, 304.3}, {33.0, 24.0}}, label: 'Lumi reacted 👍'
+                                StaticText, 0x11535e300, {{14.0, 340.3}, {306.7, 56.3}}, label: 'Put it on Friday at noon, so Saturday's your backup. Want a few gift ideas?'
+                                StaticText, 0x11535e440, {{297.7, 384.7}, {33.0, 24.0}}, label: 'You reacted ❤️'
+                                Image, 0x11535e580, {{25.0, 419.7}, {13.3, 13.3}}, identifier: 'plus.circle.fill', label: 'Add'
+                                StaticText, 0x11535e6c0, {{25.0, 418.7}, {213.7, 15.7}}, label: 'Added: Gift for mom · Fri 12:00'
+                            Other, 0x11535e800, {{369.0, 108.0}, {30.0, 575.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x11535e940, {{396.0, 673.3}, {3.0, 7.0}}
+                            Other, 0x11535ea80, {{369.0, 108.0}, {30.0, 575.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                              Other, 0x11535ebc0, {{396.0, 673.3}, {3.0, 7.0}}
+                          Other, 0x11535ed00, {{7.0, 678.3}, {388.0, 92.7}}
+                          Button, 0x11535d400, {{24.0, 691.3}, {141.7, 26.7}}, label: 'Turn off Study Coach'
+                            Image, 0x11535d540, {{35.3, 697.3}, {16.7, 14.7}}, identifier: 'graduationcap', label: 'Itunes U'
+                            StaticText, 0x11535d680, {{59.3, 696.8}, {79.3, 15.7}}, label: 'Study Coach'
+                            Image, 0x11535f5c0, {{146.0, 700.7}, {8.3, 8.3}}, identifier: 'xmark', label: 'Close'
+                          TextField, 0x11535f700, {{64.0, 733.0}, {234.0, 20.0}}, placeholderValue: 'Message Lumi'
+                            Other, 0x11535f840, {{64.0, 740.0}, {234.0, 10.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11535f980, {{67.0, 747.0}, {228.0, 3.0}}
+                          Button, 0x11535fac0, {{17.0, 723.0}, {38.0, 38.0}}, label: 'Add photos and files'
+                            Image, 0x11535fc00, {{17.0, 723.0}, {38.0, 38.0}}, label: 'li-plus'
+                          Button, 0x11535fd40, {{59.0, 725.9}, {141.4, 32.3}}, label: 'Model', value: Flash 1.5, Ultra B...
+                            StaticText, 0x11535fe80, {{59.0, 725.9}, {141.4, 32.3}}, label: 'Flash 1.5'
+                            StaticText, 0x11528f980, {{126.1, 734.4}, {63.2, 15.3}}, label: 'Ultra Brain'
+                          Button, 0x11528fd40, {{305.0, 723.0}, {38.0, 38.0}}, label: 'Dictate'
+                            Image, 0x11528fac0, {{305.0, 723.0}, {38.0, 38.0}}, label: 'li-mic'
+                          Button, 0x11528fc00, {{347.0, 723.0}, {38.0, 38.0}}, identifier: 'waveform', label: 'Talk to Lumi'
+                Other, 0x11528fe80, {{0.0, 791.0}, {402.0, 83.0}}
+                  Other, 0x11528f840, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x11496c3c0, {{0.0, 791.0}, {402.0, 83.0}}
+              Other, 0x11496c000, {{0.0, 768.0}, {402.0, 106.0}}
+              Other, 0x11496de00, {{82.0, 780.0}, {238.0, 58.0}}
+                Button, 0x11496d900, {{87.0, 780.0}, {76.0, 58.0}}, label: 'Bot', Selected
+                  Image, 0x11496d540, {{87.0, 780.0}, {76.0, 58.0}}, label: 'li-sparkles'
+                Button, 0x11496db80, {{163.0, 780.0}, {76.0, 58.0}}, label: 'Tasks', value: 3
+                  Image, 0x11496cf00, {{190.0, 798.0}, {22.0, 22.0}}, label: 'li-list-todo'
+                  StaticText, 0x11496d040, {{163.0, 780.0}, {76.0, 58.0}}, label: '3'
+                Button, 0x11496d680, {{239.0, 780.0}, {76.0, 58.0}}, label: 'Settings'
+                  Image, 0x11496d7c0, {{239.0, 780.0}, {76.0, 58.0}}, label: 'li-settings'
+      Other, 0x11496df40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11496d2c0, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x11496cdc0, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x11496dcc0, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x11496c280, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x11496c640, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x11496c140, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x11496c500, {{0.0, 62.0}, {402.0, 812.0}}
+                  ScrollView, 0x11496da40, {{0.0, 62.0}, {402.0, 812.0}}
+                    Other, 0x11496d400, {{0.0, 128.0}, {402.0, 8697.0}}
+                      Other, 0x11496d180, {{0.0, 134.0}, {402.0, 1356.9}}
+                        StaticText, 0x1035fbac0, {{18.0, 139.3}, {87.0, 31.3}}, label: 'Plugins'
+                        Button, 0x1035fbe80, {{289.0, 134.0}, {47.0, 42.0}}, label: 'Pause'
+                          Image, 0x1035fbd40, {{289.0, 134.0}, {47.0, 42.0}}, label: 'li-pause'
+                        Button, 0x1035fb840, {{337.0, 134.0}, {47.0, 42.0}}, label: 'Shuffle'
+                          Image, 0x1035fbc00, {{337.0, 134.0}, {47.0, 42.0}}, label: 'li-shuffle'
+                        ScrollView, 0x1142b6bc0, {{0.0, 192.0}, {402.0, 44.0}}
+                          Other, 0x1142b5cc0, {{-480.1, 192.0}, {2694.0, 44.0}}
+                            Other, 0x1142b5a40, {{-480.1, 192.0}, {2694.0, 44.0}}
+                              Button, 0x1142b4280, {{-480.1, 192.0}, {137.0, 44.0}}, label: 'Capacities'
+                                StaticText, 0x1142b6940, {{-469.4, 202.4}, {23.5, 23.5}}, label: 'C'
+                                StaticText, 0x1142b5900, {{-480.1, 192.0}, {137.0, 44.0}}, label: 'Capacities'
+                              Button, 0x1142b6a80, {{-334.1, 192.0}, {123.7, 44.0}}, label: 'Webflow'
+                                Image, 0x1142b5b80, {{-323.4, 202.4}, {23.5, 23.5}}, label: 'Connectors/webflow'
+                                StaticText, 0x1142b4140, {{-334.1, 192.0}, {123.7, 44.0}}, label: 'Webflow'
+                              Button, 0x1142b6580, {{-201.5, 192.0}, {116.3, 44.0}}, label: 'Morgen'
+                                StaticText, 0x1142b4000, {{-190.7, 202.4}, {23.5, 23.5}}, label: 'M'
+                                StaticText, 0x1142b6440, {{-201.5, 192.0}, {116.3, 44.0}}, label: 'Morgen'
+                              Button, 0x1142b6800, {{-76.1, 192.0}, {113.0, 44.0}}, label: 'Akiflow'
+                                Image, 0x114820b40, {{-65.4, 202.4}, {23.5, 23.5}}, label: 'Connectors/akiflow'
+                                StaticText, 0x114820780, {{-76.1, 192.0}, {113.0, 44.0}}, label: 'Akiflow'
+                              Button, 0x1148217c0, {{45.9, 192.0}, {96.3, 44.0}}, label: 'Scite'
+                                StaticText, 0x114822300, {{56.6, 202.4}, {23.5, 23.5}}, label: 'S'
+                                StaticText, 0x114821680, {{45.9, 192.0}, {96.3, 44.0}}, label: 'Scite'
+                              Button, 0x1148203c0, {{151.2, 192.0}, {105.3, 44.0}}, label: 'Sanity'
+                                Image, 0x114822080, {{161.9, 202.4}, {23.5, 23.5}}, label: 'Connectors/sanity'
+                                StaticText, 0x1148208c0, {{151.2, 192.0}, {105.3, 44.0}}, label: 'Sanity'
+                              Button, 0x114820280, {{265.5, 192.0}, {122.0, 44.0}}, label: 'Descript'
+                                StaticText, 0x114820c80, {{276.3, 202.4}, {23.5, 23.5}}, label: 'D'
+                                StaticText, 0x114820000, {{265.5, 192.0}, {122.0, 44.0}}, label: 'Descript'
+                              Button, 0x114820140, {{396.5, 192.0}, {187.3, 44.0}}, label: 'Typesense Cloud'
+                                StaticText, 0x114822440, {{407.3, 202.4}, {23.5, 23.5}}, label: 'T'
+                                StaticText, 0x114821f40, {{396.5, 192.0}, {187.3, 44.0}}, label: 'Typesense Cloud'
+                              Button, 0x114821900, {{592.9, 192.0}, {131.0, 44.0}}, label: 'OpenAlex'
+                                StaticText, 0x114822f80, {{603.6, 202.4}, {23.5, 23.5}}, label: 'O'
+                                StaticText, 0x114821540, {{592.9, 192.0}, {131.0, 44.0}}, label: 'OpenAlex'
+                              Button, 0x114820500, {{732.9, 192.0}, {125.0, 44.0}}, label: 'Intercom'
+                                Image, 0x114821b80, {{743.6, 202.4}, {23.5, 23.5}}, label: 'Connectors/intercom'
+                                StaticText, 0x114820dc0, {{732.9, 192.0}, {125.0, 44.0}}, label: 'Intercom'
+                              Button, 0x1148212c0, {{866.9, 192.0}, {137.0, 44.0}}, label: 'Capacities'
+                                StaticText, 0x114820a00, {{877.6, 202.4}, {23.5, 23.5}}, label: 'C'
+                                StaticText, 0x1148226c0, {{866.9, 192.0}, {137.0, 44.0}}, label: 'Capacities'
+                              Button, 0x114821180, {{1012.9, 192.0}, {123.7, 44.0}}, label: 'Webflow'
+                                Image, 0x114821040, {{1023.6, 202.4}, {23.5, 23.5}}, label: 'Connectors/webflow'
+                                StaticText, 0x114821400, {{1012.9, 192.0}, {123.7, 44.0}}, label: 'Webflow'
+                              Button, 0x114821e00, {{1145.5, 192.0}, {116.3, 44.0}}, label: 'Morgen'
+                                StaticText, 0x114820f00, {{1156.3, 202.4}, {23.5, 23.5}}, label: 'M'
+                                StaticText, 0x1148221c0, {{1145.5, 192.0}, {116.3, 44.0}}, label: 'Morgen'
+                              Button, 0x114820640, {{1270.9, 192.0}, {113.0, 44.0}}, label: 'Akiflow'
+                                Image, 0x11429e300, {{1281.6, 202.4}, {23.5, 23.5}}, label: 'Connectors/akiflow'
+                                StaticText, 0x11429fac0, {{1270.9, 192.0}, {113.0, 44.0}}, label: 'Akiflow'
+                              Button, 0x11429f980, {{1392.9, 192.0}, {96.3, 44.0}}, label: 'Scite'
+                                StaticText, 0x11429e580, {{1403.6, 202.4}, {23.5, 23.5}}, label: 'S'
+                                StaticText, 0x11429e800, {{1392.9, 192.0}, {96.3, 44.0}}, label: 'Scite'
+                              Button, 0x11429ebc0, {{1498.2, 192.0}, {105.3, 44.0}}, label: 'Sanity'
+                                Image, 0x11429e440, {{1508.9, 202.4}, {23.5, 23.5}}, label: 'Connectors/sanity'
+                                StaticText, 0x11429f5c0, {{1498.2, 192.0}, {105.3, 44.0}}, label: 'Sanity'
+                              Button, 0x11429f840, {{1612.5, 192.0}, {122.0, 44.0}}, label: 'Descript'
+                                StaticText, 0x11429e1c0, {{1623.3, 202.4}, {23.5, 23.5}}, label: 'D'
+                                StaticText, 0x11429de00, {{1612.5, 192.0}, {122.0, 44.0}}, label: 'Descript'
+                              Button, 0x11429e6c0, {{1743.5, 192.0}, {187.3, 44.0}}, label: 'Typesense Cloud'
+                                StaticText, 0x11429df40, {{1754.3, 202.4}, {23.5, 23.5}}, label: 'T'
+                                StaticText, 0x11429ed00, {{1743.5, 192.0}, {187.3, 44.0}}, label: 'Typesense Cloud'
+                              Button, 0x11429e080, {{1939.9, 192.0}, {131.0, 44.0}}, label: 'OpenAlex'
+                                StaticText, 0x11429dcc0, {{1950.6, 202.4}, {23.5, 23.5}}, label: 'O'
+                                StaticText, 0x11429f200, {{1939.9, 192.0}, {131.0, 44.0}}, label: 'OpenAlex'
+                              Button, 0x11429f340, {{2079.9, 192.0}, {125.0, 44.0}}, label: 'Intercom'
+                                Image, 0x11429db80, {{2090.6, 202.4}, {23.5, 23.5}}, label: 'Connectors/intercom'
+                                StaticText, 0x11429f480, {{2079.9, 192.0}, {125.0, 44.0}}, label: 'Intercom'
+                        ScrollView, 0x11429ee40, {{0.0, 245.0}, {402.0, 44.0}}
+                          Other, 0x11429f700, {{-429.4, 245.0}, {2616.0, 44.0}}
+                            Other, 0x11429da40, {{-429.4, 245.0}, {2616.0, 44.0}}
+                              Button, 0x11481d540, {{-429.4, 245.0}, {106.0, 44.0}}, label: 'Padlet'
+                                Image, 0x11481d680, {{-418.6, 255.4}, {23.5, 23.5}}, label: 'Connectors/padlet'
+                                StaticText, 0x11481ed00, {{-429.4, 245.0}, {106.0, 44.0}}, label: 'Padlet'
+                              Button, 0x11481da40, {{-314.4, 245.0}, {102.7, 44.0}}, label: 'IFTTT'
+                                Image, 0x11481e1c0, {{-303.6, 255.4}, {23.5, 23.5}}, label: 'Connectors/ifttt'
+                                StaticText, 0x11481dcc0, {{-314.4, 245.0}, {102.7, 44.0}}, label: 'IFTTT'
+                              Button, 0x11481f200, {{-202.7, 245.0}, {125.3, 44.0}}, label: 'Evernote'
+                                Image, 0x11481ef80, {{-192.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/evernote'
+                                StaticText, 0x11481de00, {{-202.7, 245.0}, {125.3, 44.0}}, label: 'Evernote'
+                              Button, 0x11481ebc0, {{-68.4, 245.0}, {146.3, 44.0}}, label: 'PlanetScale'
+                                Image, 0x11481f0c0, {{-57.6, 255.4}, {23.5, 23.5}}, label: 'Connectors/planetscale'
+                                StaticText, 0x11481e800, {{-68.4, 245.0}, {146.3, 44.0}}, label: 'PlanetScale'
+                              Button, 0x11481d7c0, {{86.9, 245.0}, {100.7, 44.0}}, label: 'Tavily'
+                                StaticText, 0x11481e080, {{97.7, 255.4}, {23.5, 23.5}}, label: 'T'
+                                StaticText, 0x11481df40, {{86.9, 245.0}, {100.7, 44.0}}, label: 'Tavily'
+                              Button, 0x11481d900, {{196.6, 245.0}, {97.7, 44.0}}, label: 'Apify'
+                                StaticText, 0x11481db80, {{207.4, 255.4}, {23.5, 23.5}}, label: 'A'
+                                StaticText, 0x11481ee40, {{196.6, 245.0}, {97.7, 44.0}}, label: 'Apify'
+                              Button, 0x1152d5e00, {{303.3, 245.0}, {125.0, 44.0}}, label: 'HubSpot'
+                                Image, 0x1152d4c80, {{314.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/hubspot'
+                                StaticText, 0x1152d4f00, {{303.3, 245.0}, {125.0, 44.0}}, label: 'HubSpot'
+                              Button, 0x1152d75c0, {{437.3, 245.0}, {109.7, 44.0}}, label: 'Any.do'
+                                StaticText, 0x1152d5040, {{448.0, 255.4}, {23.5, 23.5}}, label: 'A'
+                                StaticText, 0x1152d4dc0, {{437.3, 245.0}, {109.7, 44.0}}, label: 'Any.do'
+                              Button, 0x1152d5f40, {{555.9, 245.0}, {187.3, 44.0}}, label: 'Research Analyst'
+                                Image, 0x1152d6f80, {{566.9, 255.7}, {23.0, 23.0}}, label: 'li-search'
+                                StaticText, 0x1152d5680, {{555.9, 245.0}, {187.3, 44.0}}, label: 'Research Analyst'
+                              Button, 0x1152d61c0, {{752.3, 245.0}, {117.3, 44.0}}, label: 'CircleCI'
+                                Image, 0x1152d52c0, {{763.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/circleci'
+                                StaticText, 0x1152d57c0, {{752.3, 245.0}, {117.3, 44.0}}, label: 'CircleCI'
+                              Button, 0x1152d5400, {{878.6, 245.0}, {106.0, 44.0}}, label: 'Padlet'
+                                Image, 0x1152d7980, {{889.4, 255.4}, {23.5, 23.5}}, label: 'Connectors/padlet'
+                                StaticText, 0x1152d6e40, {{878.6, 245.0}, {106.0, 44.0}}, label: 'Padlet'
+                              Button, 0x1152d6080, {{993.6, 245.0}, {102.7, 44.0}}, label: 'IFTTT'
+                                Image, 0x1152d7200, {{1004.4, 255.4}, {23.5, 23.5}}, label: 'Connectors/ifttt'
+                                StaticText, 0x1152d6bc0, {{993.6, 245.0}, {102.7, 44.0}}, label: 'IFTTT'
+                              Button, 0x1152d5a40, {{1105.3, 245.0}, {125.3, 44.0}}, label: 'Evernote'
+                                Image, 0x1152d6440, {{1116.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/evernote'
+                                StaticText, 0x1152d6300, {{1105.3, 245.0}, {125.3, 44.0}}, label: 'Evernote'
+                              Button, 0x1152d7d40, {{1239.6, 245.0}, {146.3, 44.0}}, label: 'PlanetScale'
+                                Image, 0x1152d7e80, {{1250.4, 255.4}, {23.5, 23.5}}, label: 'Connectors/planetscale'
+                                StaticText, 0x1152d66c0, {{1239.6, 245.0}, {146.3, 44.0}}, label: 'PlanetScale'
+                              Button, 0x1152d6580, {{1394.9, 245.0}, {100.7, 44.0}}, label: 'Tavily'
+                                StaticText, 0x1152d7c00, {{1405.7, 255.4}, {23.5, 23.5}}, label: 'T'
+                                StaticText, 0x1152d6800, {{1394.9, 245.0}, {100.7, 44.0}}, label: 'Tavily'
+                              Button, 0x1152d7ac0, {{1504.6, 245.0}, {97.7, 44.0}}, label: 'Apify'
+                                StaticText, 0x1152d5540, {{1515.4, 255.4}, {23.5, 23.5}}, label: 'A'
+                                StaticText, 0x1152d48c0, {{1504.6, 245.0}, {97.7, 44.0}}, label: 'Apify'
+                              Button, 0x1152d5900, {{1611.3, 245.0}, {125.0, 44.0}}, label: 'HubSpot'
+                                Image, 0x1152d4b40, {{1622.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/hubspot'
+                                StaticText, 0x1152d4280, {{1611.3, 245.0}, {125.0, 44.0}}, label: 'HubSpot'
+                              Button, 0x1152d4140, {{1745.3, 245.0}, {109.7, 44.0}}, label: 'Any.do'
+                                StaticText, 0x1152d4500, {{1756.0, 255.4}, {23.5, 23.5}}, label: 'A'
+                                StaticText, 0x1152d43c0, {{1745.3, 245.0}, {109.7, 44.0}}, label: 'Any.do'
+                              Button, 0x1152d7840, {{1863.9, 245.0}, {187.3, 44.0}}, label: 'Research Analyst'
+                                Image, 0x1152d7700, {{1874.9, 255.7}, {23.0, 23.0}}, label: 'li-search'
+                                StaticText, 0x1152d7480, {{1863.9, 245.0}, {187.3, 44.0}}, label: 'Research Analyst'
+                              Button, 0x1152d5180, {{2060.3, 245.0}, {117.3, 44.0}}, label: 'CircleCI'
+                                Image, 0x1152d70c0, {{2071.0, 255.4}, {23.5, 23.5}}, label: 'Connectors/circleci'
+                                StaticText, 0x1152d6940, {{2060.3, 245.0}, {117.3, 44.0}}, label: 'CircleCI'
+                        ScrollView, 0x1152d6a80, {{0.0, 298.0}, {402.0, 44.0}}
+                          Other, 0x1152d6d00, {{-516.5, 298.0}, {2949.3, 44.0}}
+                            Other, 0x1152d5cc0, {{-516.5, 298.0}, {2949.3, 44.0}}
+                              Button, 0x1152d7340, {{-516.5, 298.0}, {93.0, 44.0}}, label: 'Zyte'
+                                Image, 0x1152d4780, {{-505.8, 308.4}, {23.5, 23.5}}, label: 'Connectors/zyte'
+                                StaticText, 0x1152d4640, {{-516.5, 298.0}, {93.0, 44.0}}, label: 'Zyte'
+                              Button, 0x1152d5b80, {{-414.5, 298.0}, {170.3, 44.0}}, label: 'Langfuse Docs'
+                                StaticText, 0x115370000, {{-403.8, 308.4}, {23.5, 23.5}}, label: 'L'
+                                StaticText, 0x115370140, {{-414.5, 298.0}, {170.3, 44.0}}, label: 'Langfuse Docs'
+                              Button, 0x115370280, {{-235.2, 298.0}, {165.7, 44.0}}, label: 'Grafana Cloud'
+                                Image, 0x1153703c0, {{-224.5, 308.4}, {23.5, 23.5}}, label: 'Connectors/grafana'
+                                StaticText, 0x115370500, {{-235.2, 298.0}, {165.7, 44.0}}, label: 'Grafana Cloud'
+                              Button, 0x115370640, {{-60.5, 298.0}, {154.7, 44.0}}, label: 'Study Coach'
+                                Image, 0x115370780, {{-49.5, 308.7}, {23.0, 23.0}}, label: 'li-book'
+                                StaticText, 0x1153708c0, {{-60.5, 298.0}, {154.7, 44.0}}, label: 'Study Coach'
+                              Button, 0x115370a00, {{103.1, 298.0}, {126.0, 44.0}}, label: 'Kiwi.com'
+                                StaticText, 0x115370b40, {{113.9, 308.4}, {23.5, 23.5}}, label: 'K'
+                                StaticText, 0x115370c80, {{103.1, 298.0}, {126.0, 44.0}}, label: 'Kiwi.com'
+                              Button, 0x115370dc0, {{238.1, 298.0}, {191.0, 44.0}}, label: 'Jira & Confluence'
+                                Image, 0x115370f00, {{248.9, 308.4}, {23.5, 23.5}}, label: 'Connectors/atlassian'
+                                StaticText, 0x115371040, {{238.1, 298.0}, {191.0, 44.0}}, label: 'Jira & Confluence'
+                              Button, 0x115371180, {{438.1, 298.0}, {123.0, 44.0}}, label: 'PostHog'
+                                Image, 0x1153712c0, {{448.9, 308.4}, {23.5, 23.5}}, label: 'Connectors/posthog'
+                                StaticText, 0x115371400, {{438.1, 298.0}, {123.0, 44.0}}, label: 'PostHog'
+                              Button, 0x115371540, {{570.1, 298.0}, {99.3, 44.0}}, label: 'Slack'
+                                Image, 0x115371680, {{580.9, 308.4}, {23.5, 23.5}}, label: 'Connectors/slack'
+                                StaticText, 0x1153717c0, {{570.1, 298.0}, {99.3, 44.0}}, label: 'Slack'
+                              Button, 0x115371900, {{678.5, 298.0}, {156.7, 44.0}}, label: 'OpenAI Docs'
+                                StaticText, 0x115371a40, {{689.2, 308.4}, {23.5, 23.5}}, label: 'O'
+                                StaticText, 0x115371b80, {{678.5, 298.0}, {156.7, 44.0}}, label: 'OpenAI Docs'
+                              Button, 0x115371cc0, {{844.1, 298.0}, {105.0, 44.0}}, label: 'Buffer'
+                                Image, 0x115371e00, {{854.9, 308.4}, {23.5, 23.5}}, label: 'Connectors/buffer'
+                                StaticText, 0x115371f40, {{844.1, 298.0}, {105.0, 44.0}}, label: 'Buffer'
+                              Button, 0x115372080, {{958.1, 298.0}, {93.0, 44.0}}, label: 'Zyte'
+                                Image, 0x1153721c0, {{968.9, 308.4}, {23.5, 23.5}}, label: 'Connectors/zyte'
+                                StaticText, 0x115372300, {{958.1, 298.0}, {93.0, 44.0}}, label: 'Zyte'
+                              Button, 0x115372440, {{1060.1, 298.0}, {170.3, 44.0}}, label: 'Langfuse Docs'
+                                StaticText, 0x115372580, {{1070.9, 308.4}, {23.5, 23.5}}, label: 'L'
+                                StaticText, 0x1153726c0, {{1060.1, 298.0}, {170.3, 44.0}}, label: 'Langfuse Docs'
+                              Button, 0x115372800, {{1239.5, 298.0}, {165.7, 44.0}}, label: 'Grafana Cloud'
+                                Image, 0x115372940, {{1250.2, 308.4}, {23.5, 23.5}}, label: 'Connectors/grafana'
+                                StaticText, 0x115372a80, {{1239.5, 298.0}, {165.7, 44.0}}, label: 'Grafana Cloud'
+                              Button, 0x115372bc0, {{1414.1, 298.0}, {154.7, 44.0}}, label: 'Study Coach'
+                                Image, 0x115372d00, {{1425.1, 308.7}, {23.0, 23.0}}, label: 'li-book'
+                                StaticText, 0x115372e40, {{1414.1, 298.0}, {154.7, 44.0}}, label: 'Study Coach'
+                              Button, 0x115372f80, {{1577.8, 298.0}, {126.0, 44.0}}, label: 'Kiwi.com'
+                                StaticText, 0x1153730c0, {{1588.5, 308.4}, {23.5, 23.5}}, label: 'K'
+                                StaticText, 0x115373200, {{1577.8, 298.0}, {126.0, 44.0}}, label: 'Kiwi.com'
+                              Button, 0x115373340, {{1712.8, 298.0}, {191.0, 44.0}}, label: 'Jira & Confluence'
+                                Image, 0x115373480, {{1723.5, 308.4}, {23.5, 23.5}}, label: 'Connectors/atlassian'
+                                StaticText, 0x1153735c0, {{1712.8, 298.0}, {191.0, 44.0}}, label: 'Jira & Confluence'
+                              Button, 0x115373700, {{1912.8, 298.0}, {123.0, 44.0}}, label: 'PostHog'
+                                Image, 0x115373840, {{1923.5, 308.4}, {23.5, 23.5}}, label: 'Connectors/posthog'
+                                StaticText, 0x115373980, {{1912.8, 298.0}, {123.0, 44.0}}, label: 'PostHog'
+                              Button, 0x115373ac0, {{2044.8, 298.0}, {99.3, 44.0}}, label: 'Slack'
+                                Image, 0x115373c00, {{2055.5, 308.4}, {23.5, 23.5}}, label: 'Connectors/slack'
+                                StaticText, 0x115373d40, {{2044.8, 298.0}, {99.3, 44.0}}, label: 'Slack'
+                              Button, 0x115373e80, {{2153.1, 298.0}, {156.7, 44.0}}, label: 'OpenAI Docs'
+                                StaticText, 0x1152b8000, {{2163.9, 308.4}, {23.5, 23.5}}, label: 'O'
+                                StaticText, 0x1152b8140, {{2153.1, 298.0}, {156.7, 44.0}}, label: 'OpenAI Docs'
+                              Button, 0x1152b8280, {{2318.8, 298.0}, {105.0, 44.0}}, label: 'Buffer'
+                                Image, 0x1152b83c0, {{2329.5, 308.4}, {23.5, 23.5}}, label: 'Connectors/buffer'
+                                StaticText, 0x1152b8500, {{2318.8, 298.0}, {105.0, 44.0}}, label: 'Buffer'
+                        ScrollView, 0x1152b8640, {{0.0, 358.0}, {402.0, 38.0}}
+                          Other, 0x1152b8780, {{0.0, 358.0}, {1679.7, 38.0}}
+                            Button, 0x1152b88c0, {{18.0, 358.0}, {49.0, 38.0}}, label: 'All', Selected
+                            Button, 0x1152b8a00, {{71.0, 358.0}, {111.7, 38.0}}, label: 'Connected'
+                            Button, 0x1152b8b40, {{186.7, 358.0}, {125.3, 38.0}}, label: 'Files & notes'
+                            Button, 0x1152b8c80, {{316.0, 358.0}, {193.3, 38.0}}, label: 'Messages & meetings'
+                            Button, 0x1152b8dc0, {{513.3, 358.0}, {152.3, 38.0}}, label: 'Tasks & projects'
+                            Button, 0x1152b8f00, {{669.7, 358.0}, {96.7, 38.0}}, label: 'Studying'
+                            Button, 0x1152b9040, {{770.3, 358.0}, {83.7, 38.0}}, label: 'Writing'
+                            Button, 0x1152b9180, {{858.0, 358.0}, {146.3, 38.0}}, label: 'Design & media'
+                            Button, 0x1152b92c0, {{1008.3, 358.0}, {69.7, 38.0}}, label: 'Code'
+                            Button, 0x1152b9400, {{1082.0, 358.0}, {177.3, 38.0}}, label: 'Thinking & planning'
+                            Button, 0x1152b9540, {{1263.3, 358.0}, {166.3, 38.0}}, label: 'Search & research'
+                            Button, 0x1152b9680, {{1433.7, 358.0}, {127.3, 38.0}}, label: 'Data & forms'
+                            Button, 0x1152b97c0, {{1565.0, 358.0}, {96.7, 38.0}}, label: 'Business'
+                        Button, 0x1152b9900, {{18.0, 414.0}, {98.7, 34.0}}, label: 'Start here'
+                          StaticText, 0x1152b9a40, {{18.0, 414.0}, {98.7, 34.0}}, label: 'Start here'
+                          Image, 0x1152b9b80, {{101.7, 423.7}, {15.0, 15.0}}, label: 'li-chevron-right'
+                        Image, 0x1152b9cc0, {{17.8, 476.8}, {44.5, 44.5}}, label: 'GoogleG'
+                        StaticText, 0x1152b9e00, {{76.0, 461.0}, {56.0, 20.3}}, label: 'Google'
+                        StaticText, 0x1152b9f40, {{76.0, 483.3}, {176.7, 34.7}}, label: 'Gmail, Drive and Calendar (read-only)'
+                        StaticText, 0x1152ba080, {{76.0, 520.0}, {124.3, 17.0}}, label: 'alex@example.com'
+                        Button, 0x1152ba1c0, {{286.0, 482.0}, {98.0, 34.0}}, label: 'Google, Connected'
+                          Button, 0x1152ba300, {{286.0, 482.0}, {98.0, 34.0}}
+                            Image, 0x1152ba440, {{286.0, 491.0}, {16.0, 16.0}}, label: 'li-check'
+                            StaticText, 0x1152ba580, {{286.0, 482.0}, {98.0, 34.0}}, label: 'Connected'
+                        Image, 0x1152ba6c0, {{17.8, 600.8}, {44.5, 44.5}}, label: 'Connectors/notion'
+                        StaticText, 0x1152ba800, {{76.0, 585.0}, {52.0, 20.3}}, label: 'Notion'
+                        StaticText, 0x1152ba940, {{76.0, 607.3}, {121.7, 34.7}}, label: 'Pages, databases and notes'
+                        StaticText, 0x1152baa80, {{76.0, 644.0}, {50.7, 17.0}}, label: '14 tools'
+                        Button, 0x1152babc0, {{286.0, 606.0}, {98.0, 34.0}}, label: 'Notion, Connected'
+                          Button, 0x1152bad00, {{286.0, 606.0}, {98.0, 34.0}}
+                            Image, 0x1152bae40, {{286.0, 615.0}, {16.0, 16.0}}, label: 'li-check'
+                            StaticText, 0x1152baf80, {{286.0, 606.0}, {98.0, 34.0}}, label: 'Connected'
+                        Image, 0x1152bb0c0, {{17.8, 711.8}, {44.5, 44.5}}, label: 'Connectors/canva'
+                        StaticText, 0x1152bb200, {{76.0, 714.2}, {48.7, 20.3}}, label: 'Canva'
+                        StaticText, 0x1152bb340, {{76.0, 736.5}, {172.0, 17.3}}, label: 'Designs and brand assets'
+                        Button, 0x1152bb480, {{291.7, 716.7}, {92.3, 35.0}}, label: 'Connect Canva'
+                        Image, 0x1152bb5c0, {{17.8, 822.8}, {44.5, 44.5}}, label: 'Connectors/github'
+                        StaticText, 0x1152bb700, {{76.0, 807.0}, {55.0, 20.3}}, label: 'GitHub'
+                        StaticText, 0x1152bb840, {{76.0, 829.3}, {124.0, 34.7}}, label: 'Repos, issues and pull requests'
+                        StaticText, 0x1152bb980, {{76.0, 866.0}, {55.7, 17.0}}, label: 'alex-dev'
+                        Button, 0x1152bbac0, {{286.0, 828.0}, {98.0, 34.0}}, label: 'GitHub, Connected'
+                          Button, 0x1152bbc00, {{286.0, 828.0}, {98.0, 34.0}}
+                            Image, 0x1152bbd40, {{286.0, 837.0}, {16.0, 16.0}}, label: 'li-check'
+                            StaticText, 0x1152bbe80, {{286.0, 828.0}, {98.0, 34.0}}, label: 'Connected'
+                        Image, 0x115338000, {{18.0, 947.0}, {44.0, 44.0}}, label: 'li-pencil'
+                        StaticText, 0x115338140, {{76.0, 931.0}, {132.7, 20.3}}, label: 'Writing Assistant'
+                        StaticText, 0x115338280, {{76.0, 953.3}, {140.3, 34.7}}, label: 'Drafting, editing and improving text'
+                        StaticText, 0x1153383c0, {{76.0, 990.0}, {26.3, 17.0}}, label: 'Skill'
+                        Button, 0x115338500, {{298.0, 951.7}, {86.0, 35.0}}, label: 'Turn on Writing Assistant'
+                        Image, 0x115338640, {{17.8, 1062.1}, {44.5, 44.5}}, label: 'Connectors/linear'
+                        StaticText, 0x115338780, {{76.0, 1055.0}, {48.3, 20.3}}, label: 'Linear'
+                        StaticText, 0x1153388c0, {{76.0, 1077.3}, {179.0, 17.3}}, label: 'Issues, projects and cycles'
+                        StaticText, 0x115338a00, {{76.0, 1096.7}, {52.3, 17.0}}, label: '22 tools'
+                        Button, 0x115338b40, {{286.0, 1067.3}, {98.0, 34.0}}, label: 'Linear, Connected'
+                          Button, 0x115338c80, {{286.0, 1067.3}, {98.0, 34.0}}
+                            Image, 0x115338dc0, {{286.0, 1076.3}, {16.0, 16.0}}, label: 'li-check'
+                            StaticText, 0x115338f00, {{286.0, 1067.3}, {98.0, 34.0}}, label: 'Connected'
+                        Button, 0x115339040, {{18.0, 1148.7}, {121.0, 34.0}}, label: 'Files & notes'
+                          StaticText, 0x115339180, {{18.0, 1148.7}, {121.0, 34.0}}, label: 'Files & notes'
+                          Image, 0x1153392c0, {{124.0, 1158.3}, {15.0, 15.0}}, label: 'li-chevron-right'
+                        Image, 0x115339400, {{17.8, 1446.4}, {44.5, 44.5}}, label: 'Connectors/airtable'
+                        StaticText, 0x115339540, {{76.0, 1448.8}, {61.3, 20.3}}, label: 'Airtable'
+                        StaticText, 0x115339680, {{76.0, 1471.2}, {172.0, 17.3}}, label: 'Bases, tables and records'
+                        Button, 0x1153397c0, {{291.7, 1451.3}, {92.3, 35.0}}, label: 'Connect Airtable'
+                    Other, 0x115339900, {{369.0, 128.0}, {30.0, 648.0}}, label: 'Vertical scroll bar, 14 pages', value: 0%
+                      Other, 0x115339a40, {{396.0, 131.0}, {3.0, 58.3}}
+                    Other, 0x115339b80, {{369.0, 128.0}, {30.0, 648.0}}, label: 'Vertical scroll bar, 14 pages', value: 0%
+                      Other, 0x115339cc0, {{396.0, 131.0}, {3.0, 58.3}}
+                  Button, 0x115339e00, {{18.0, 74.0}, {46.0, 46.0}}, label: 'Close'
+                    Image, 0x115339f40, {{18.0, 74.0}, {46.0, 46.0}}, label: 'li-x'
+                  Button, 0x11533a080, {{169.7, 74.0}, {214.3, 46.0}}, label: '4 connected'
+                    Image, 0x11533a1c0, {{185.4, 85.8}, {22.5, 22.5}}, label: 'Connectors/github'
+                    Image, 0x11533a300, {{214.4, 85.8}, {22.5, 22.5}}, label: 'GoogleG'
+                    Image, 0x11533a440, {{243.4, 85.8}, {22.5, 22.5}}, label: 'Connectors/notion'
+                    StaticText, 0x11533a580, {{169.7, 74.0}, {214.3, 46.0}}, label: '4 connected'
+                  Image, 0x11533a6c0, {{38.0, 794.0}, {20.0, 20.0}}, label: 'li-search'
+                  TextField, 0x11533a800, {{18.0, 776.0}, {366.0, 56.0}}, placeholderValue: 'Search 145 plugins'
+Path to element:
+ →Application, 0x11535c140, pid: 23767, label: 'Lumina Bot'
+Query chain:
+ →Find: Application 'com.example.luminabot'
+  Output: {
+    Application, 0x11533a940, pid: 23767, label: 'Lumina Bot'
+  }
+)
