@@ -254,7 +254,7 @@
 254|usados de {n} tokens
 255|El mensaje más antiguo ya no se envía. Lumina lee los últimos {sent}.
 256|Los {n} mensajes más antiguos ya no se envían. Lumina lee los últimos {sent}.
-257|Lumina envía hasta los últimos {n} mensajes, más los archivos adjuntos y la foto más reciente.
+257|Lumina lee todo este chat con cada mensaje. Escribe /compact para acortarlo.
 258|Obtener un límite mayor
 259|Esta es una instalación privada de Lumina sin cuentas, así que los mensajes no se contabilizan.
 260|Tu plan
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|Contexto
+1462|usado
+1463|tokens
+1464|Resumen
+1465|Herramientas
+1466|Herramientas de conectores
+1467|Espacio libre
+1468|Los {n} mensajes más antiguos ya no se envían.
+1469|Se calcula a partir de las letras, así que es una estimación.
+1470|Aún no hay nada que medir.
+1471|Compactar chat
+1472|Aún no hay nada que compactar.
+1473|Cambia los mensajes antiguos por un resumen. También puedes escribir /compact.
+1474|Cambia los mensajes antiguos por un resumen para liberar contexto
+1475|{p} de la ventana de contexto en uso. Ver qué la ocupa
+1476|Chat compactado
+1477|Ver el resumen
+1478|Compactando este chat…
+1479|No se pudo compactar este chat.
+1480|Comandos y habilidades
+1481|Espera primero a la respuesta.
+1482|Este chat es demasiado largo
+1483|El modelo se detuvo antes de terminar el resumen.
+1484|Inténtalo de nuevo.
+1485|Detén primero la respuesta actual.

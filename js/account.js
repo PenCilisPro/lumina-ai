@@ -109,6 +109,7 @@
         state.used = typeof d.used === "number" ? d.used : null;
         state.limit = typeof d.limit === "number" ? d.limit : null;
         state.resetsAt = d.resetsAt || P.nextReset();
+        if (d.windows && LM.context) { LM.context.learn(d.windows); if (LM.sidepane) LM.sidepane.refresh(); }
         if (d.email && !state.email) state.email = d.email;
         if (!state.name && state.email) state.name = state.email.split("@")[0];
       }
@@ -187,7 +188,7 @@
         '<p class="usage-reset">' +
           (c.dropped
             ? esc((c.dropped === 1 ? t("The oldest message is no longer sent. Lumina reads the last {sent}.", { sent: c.sent }) : t("The {n} oldest messages are no longer sent. Lumina reads the last {sent}.", { n: c.dropped, sent: c.sent })))
-            : esc(t("Lumina sends up to the last {n} messages, plus attached files and the newest photo.", { n: LM.config.contextMessages || 30 }))) +
+            : esc(t("Lumina reads this whole chat with every message. Type /compact to shorten it."))) +
         "</p>" +
       "</section>"
     );

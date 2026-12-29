@@ -254,7 +254,7 @@ This Lumina Code session
 used of {n} tokens
 The oldest message is no longer sent. Lumina reads the last {sent}.
 The {n} oldest messages are no longer sent. Lumina reads the last {sent}.
-Lumina sends up to the last {n} messages, plus attached files and the newest photo.
+Lumina reads this whole chat with every message. Type /compact to shorten it.
 Get a higher limit
 This is a private Lumina install without accounts, so messages are not metered.
 Your plan
@@ -1458,3 +1458,28 @@ Sign in to Google Cloud with your own Google account, since many schools don't l
 Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 Press Connect, sign in with the account you use in Classroom and tick every box.
 If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+Context
+used
+tokens
+Summary
+Tools
+Connector tools
+Free space
+Oldest {n} messages are no longer sent.
+Counted from the letters, so it's an estimate.
+Nothing to measure yet.
+Compact chat
+Nothing to compact yet.
+Swaps the older messages for a summary. You can also type /compact.
+Swap the older messages for a summary, to free up context
+{p} of the context window used. Show what fills it
+Chat compacted
+Show the summary
+Compacting this chat…
+Couldn't compact this chat.
+Commands and skills
+Wait for the reply first.
+This chat is too long
+The model stopped before the summary was finished.
+Try again.
+Stop the current response first.

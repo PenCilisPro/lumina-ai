@@ -53,13 +53,13 @@ function stop(s, id, now) {
   return null;
 }
 
-/* where the count is kept */
-const database = {
+/* where the count is kept: one row of lumina_settings (server/windows.js keeps another) */
+const row = function (KEY) { return {
   call: async function (path, opts) {
     const r = await fetch(shared.SUPA.url + "/rest/v1/lumina_settings" + path, Object.assign({ signal: AbortSignal.timeout(5000) }, opts, {
       headers: shared.serviceHeaders(Object.assign({ "Content-Type": "application/json" }, opts && opts.headers))
     }));
-    if (!r.ok) throw new Error("speech count: " + r.status);
+    if (!r.ok) throw new Error(KEY + ": " + r.status);
     const text = await r.text();
     return text ? JSON.parse(text) : null;
   },
@@ -72,13 +72,14 @@ const database = {
       : await this.call("?key=eq." + KEY + "&value=like." + encodeURIComponent(from + " *"), { method: "PATCH", headers: { Prefer: back }, body: JSON.stringify({ value: value }) });
     return !!(rows && rows.length);
   }
-};
+}; };
+const database = row(KEY);
 /* a server with no database key (one on your own computer) counts for itself */
 function memory() {
   let kept = null;
   return {
     get: async function () { return kept; },
-    put: async function (from, value) { if ((kept === null ? null : read(kept).rev) !== from) return false; kept = value; return true; }
+    put: async function (from, value) { if ((kept === null ? null : parseInt(kept, 10)) !== from) return false; kept = value; return true; }
   };
 }
 
@@ -144,4 +145,4 @@ function get() {
   return one;
 }
 
-module.exports = { get: get, limiter: limiter, memory: memory, database: database, PERSON_S: PERSON_S, SITE_DAY_S: SITE_DAY_S, SITE_MOST_S: SITE_MOST_S, SITE_BACK_S: SITE_BACK_S };
+module.exports = { get: get, limiter: limiter, memory: memory, database: database, row: row, PERSON_S: PERSON_S, SITE_DAY_S: SITE_DAY_S, SITE_MOST_S: SITE_MOST_S, SITE_BACK_S: SITE_BACK_S };

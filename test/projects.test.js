@@ -81,13 +81,13 @@ test("file text is capped by the model's context window", function () {
   assert.match(r.text, /name="b.txt" note="shortened"/);
 });
 
-test("never more than 80,000 characters of files, however big the model", function () {
+test("never more than a whole project of files (250,000 characters), however big the model", function () {
   const { P } = load(1000000);
   const p = P.create("Huge");
-  for (let i = 0; i < 4; i++) p.files.push({ id: "f" + i, name: i + ".txt", kind: "text", text: "x".repeat(60000) });
+  for (let i = 0; i < 6; i++) p.files.push({ id: "f" + i, name: i + ".txt", kind: "text", text: "x".repeat(60000) });
   P.save(p);
   const r = P.systemFor({ projectId: p.id }, "m", true);
-  assert.equal(r.files.reduce(function (s, f) { return s + f.sent; }, 0), 80000);
+  assert.equal(r.files.reduce(function (s, f) { return s + f.sent; }, 0), 250000);
 });
 
 test("a chat linked to a project this device doesn't know is a normal chat", function () {

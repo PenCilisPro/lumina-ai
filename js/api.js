@@ -63,6 +63,8 @@
     /* Lumina Bot: what to look up, and results worded for a chat or a call (older servers ignore both) */
     if (opts.web_search && opts.search_query) { body.search_query = opts.search_query; body.search_style = opts.search_style || "chat"; }
     if (opts.deep_think) body.deep_think = true;
+    /* work on the chat itself (a summary): nothing is looked up for it */
+    if (opts.plain) { body.web_search = false; body.read_pages = false; }
     if (opts.connectors) body.connectors = true;
     /* memory across chats: the server adds saved facts unless the user turned it off */
     if (opts.memory) body.memory = opts.memory === "read" ? "read" : true; /* "read": use what's saved, save nothing new */
@@ -71,6 +73,18 @@
     if (opts.agent) body.agent = true;
     if (opts.tools && opts.tools.length) body.tools = opts.tools;
     return body;
+  }
+
+  /* A long chat is packed on the way (server/shared.js readBody): the website's
+     host takes 4.5 MB a request, and text packs to about a third. */
+  const PACK_FROM = 1000000;
+  async function pack(text, headers) {
+    if (text.length < PACK_FROM || typeof CompressionStream !== "function") return text;
+    try {
+      const packed = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
+      headers["X-Lumina-Packed"] = "1";
+      return packed;
+    } catch (e) { return text; }           /* an older browser without deflate-raw */
   }
 
   function extractDelta(json) {
@@ -149,7 +163,7 @@
       res = await fetch(backend.chatUrl, {
         method: "POST",
         headers: headers,
-        body: JSON.stringify(buildBody(opts, flags)),
+        body: await pack(JSON.stringify(buildBody(opts, flags)), headers),
         signal: opts.signal
       });
     } catch (err) {

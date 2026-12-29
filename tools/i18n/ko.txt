@@ -254,7 +254,7 @@
 254|/ {n} 토큰 사용
 255|가장 오래된 메시지는 더 이상 전송되지 않습니다. Lumina는 최근 {sent}개를 읽습니다.
 256|가장 오래된 메시지 {n}개는 더 이상 전송되지 않습니다. Lumina는 최근 {sent}개를 읽습니다.
-257|Lumina는 최근 메시지 최대 {n}개와 첨부 파일, 가장 최근 사진을 보냅니다.
+257|Lumina는 메시지마다 이 채팅 전체를 읽습니다. 줄이려면 /compact를 입력하세요.
 258|더 높은 한도 받기
 259|계정 없는 개인용 Lumina 설치이므로 메시지 사용량을 집계하지 않습니다.
 260|내 요금제
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|컨텍스트
+1462|사용됨
+1463|토큰
+1464|요약
+1465|도구
+1466|커넥터 도구
+1467|남은 공간
+1468|가장 오래된 메시지 {n}개는 더 이상 전송되지 않습니다.
+1469|글자 수로 계산한 추정치입니다.
+1470|아직 측정할 내용이 없습니다.
+1471|채팅 압축
+1472|아직 압축할 내용이 없습니다.
+1473|이전 메시지를 요약으로 바꿉니다. /compact를 입력해도 됩니다.
+1474|이전 메시지를 요약으로 바꿔 공간 확보
+1475|컨텍스트 창 {p} 사용 중. 무엇이 차지하는지 보기
+1476|채팅을 압축했습니다
+1477|요약 보기
+1478|채팅을 압축하는 중…
+1479|이 채팅을 압축하지 못했습니다.
+1480|명령어와 스킬
+1481|먼저 답변을 기다려 주세요.
+1482|이 채팅이 너무 깁니다
+1483|요약이 끝나기 전에 모델이 멈췄습니다.
+1484|다시 시도하세요.
+1485|먼저 현재 응답을 중지하세요.

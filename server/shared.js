@@ -23,6 +23,8 @@ try {
 
 const NVIDIA_BASE = "https://integrate.api.nvidia.com/v1";
 const PLANS = require("../js/plans.js");
+const { tokensOf } = require("../js/context.js");
+const zlib = require("node:zlib");
 
 /* ---------------- accounts, plans, usage ----------------
    When Supabase is configured, every /api/chat call must carry the
@@ -370,7 +372,9 @@ async function usageReport(authHeader) {
   if (!who.ok) return { status: who.status, body: { error: who.error } };
   const a = who.account;
   const plan = PLANS.PLANS[a.plan];
-  const used = a.local ? null : await usageRpc("lumina_usage_get", a.token);
+  /* windows: how much each model holds (server/windows.js) */
+  const got = await Promise.all([a.local ? null : usageRpc("lumina_usage_get", a.token), require("./windows").all().catch(function () { return undefined; })]);
+  const used = got[0];
   return {
     status: 200,
     body: {
@@ -379,7 +383,8 @@ async function usageReport(authHeader) {
       email: a.email,
       used: used,
       limit: a.local ? null : plan.daily,
-      resetsAt: PLANS.nextReset()
+      resetsAt: PLANS.nextReset(),
+      windows: got[1]
     }
   };
 }
@@ -861,14 +866,25 @@ function injectSystemPrompt(payload, prompt) {
   }
 }
 
+/* A long chat comes packed (raw deflate, X-Lumina-Packed: 1), because Vercel
+   takes 4.5 MB a request and a chat that fills a model can be more. */
+const MAX_BODY = 6 * 1024 * 1024, MAX_UNPACKED = 16 * 1024 * 1024;
 function readBody(req) {
   return new Promise(function (resolve, reject) {
-    let body = "";
+    const parts = [];
+    let size = 0;
     req.on("data", function (c) {
-      body += c;
-      if (body.length > 6 * 1024 * 1024) { reject(new Error("body too large")); req.destroy(); }
+      parts.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error("body too large")); req.destroy(); }
     });
-    req.on("end", function () { resolve(body); });
+    req.on("end", function () {
+      const all = Buffer.concat(parts);        /* joined first: a Thai letter can be split between two pieces */
+      if (!(req.headers && req.headers["x-lumina-packed"] === "1")) { resolve(all.toString("utf8")); return; }
+      zlib.inflateRaw(all, { maxOutputLength: MAX_UNPACKED }, function (err, out) {
+        if (err) reject(new Error(err.code === "ERR_BUFFER_TOO_LARGE" ? "body too large" : "The message arrived damaged. Try again.")); else resolve(out.toString("utf8"));
+      });
+    });
     req.on("error", reject);
   });
 }
@@ -1100,6 +1116,39 @@ function candidates(picked) {
   return all.filter(function (m) { return !isOverloaded(m); }).concat(all.filter(isOverloaded));
 }
 
+/* ---------------- long chats ----------------
+   About how many tokens a request is, counted only when it's long enough to
+   matter, and how much longer a model may take to read it before it counts as
+   silent. */
+const LONG = 30000;
+function sizeOf(payload) {
+  let chars = 0;
+  const each = function (f) { payload.messages.forEach(function (m) {
+    if (typeof m.content === "string") f(m.content);
+    else (m.content || []).forEach(function (p) { if (p.type === "text") f(p.text); });
+    if (m.tool_calls) f(JSON.stringify(m.tool_calls));
+  }); };
+  each(function (t) { chars += t.length; });
+  if (chars < LONG) return 0;                      /* under a token a character, whatever the language */
+  let n = payload.tools ? tokensOf(JSON.stringify(payload.tools)) : 0;
+  each(function (t) { n += tokensOf(t); });
+  return n;
+}
+const readingMs = function (tokens) { return tokens > LONG ? Math.min(100000, Math.round((tokens - LONG) / 8)) : 0; };
+
+/* Those that can hold it, in the same order. The count is a guess, so one that
+   is only just too small still gets a try. -> { list, most: what the largest holds } */
+async function thatHold(list, tokens) {
+  if (!tokens) return { list: list, most: 0 };
+  const W = require("./windows"), holds = await Promise.all(list.map(W.of));
+  return { list: list.filter(function (m, i) { return tokens <= holds[i] * 1.05; }), most: Math.max.apply(null, holds) };
+}
+function chatTooLong(label, tokens, most) {
+  const n = function (x) { return x >= 999500 ? (Math.round(x / 100000) / 10) + "M" : Math.round(x / 1000) + "K"; };
+  return { error: { message: "This chat is too long for " + label + (tokens ? ": about " + n(tokens) + " tokens" + (most ? ", and it holds " + n(most) : "") : "") +
+    ". Type /compact to shorten it, or start a new chat. This message didn't use any of your limit.", code: "chat_too_long", tokens: tokens || undefined, window: most || undefined } };
+}
+
 /* The first turn of a chat that may look something up. The small models
    answered "that doesn't exist" to a new product's name until told this. */
 function withSearchTool(payload, tools) {
@@ -1113,7 +1162,7 @@ function withSearchTool(payload, tools) {
 /* models that refused the search tool: they are asked without it */
 const noTools = new Set();
 
-const TRY_NEXT = [400, 404, 410, 422, 429, 500, 502, 503, 504];
+const TRY_NEXT = [400, 404, 410, 413, 422, 429, 500, 502, 503, 504];
 
 /* Asks the models in `list` until one starts to answer; the others are let go.
    ask(model, signal) -> Response, which resolves at the first word (or the
@@ -1121,7 +1170,7 @@ const TRY_NEXT = [400, 404, 410, 422, 429, 500, 502, 503, 504];
    after hedgeMs. note(model, why, next) hears about each one that was passed.
    -> { model, res }, a refusal too when everyone refused; throws only when
    nobody could be reached. */
-async function firstToAnswer(list, streamed, signal, ask, note) {
+async function firstToAnswer(list, streamed, signal, ask, note, extraMs) {
   const running = new Map();   /* model -> { promise, abort } */
   let at = 0, last = null, lastErr = null;
   const letGo = function (but) { running.forEach(function (r, m) { if (m !== but) r.abort.abort(new Error("overtaken")); }); };
@@ -1138,11 +1187,11 @@ async function firstToAnswer(list, streamed, signal, ask, note) {
   for (;;) {
     let timer = null;
     const racers = Array.from(running.values()).map(function (r) { return r.promise; });
-    if (at < list.length) racers.push(new Promise(function (r) { timer = setTimeout(r, hedgeMs(newest, streamed), null); }));
+    if (at < list.length) racers.push(new Promise(function (r) { timer = setTimeout(r, hedgeMs(newest, streamed) + (extraMs || 0), null); }));
     const got = await Promise.race(racers);
     clearTimeout(timer);
     if (!got) {                                     /* quiet for too long: company */
-      note(newest, "said nothing for " + hedgeMs(newest, streamed) / 1000 + " s", list[at], null);
+      note(newest, "said nothing for " + (hedgeMs(newest, streamed) + (extraMs || 0)) / 1000 + " s", list[at], null);
       newest = start();
       continue;
     }
@@ -1278,6 +1327,17 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     injectSystemPrompt(payload, DEEP_THINK_PROMPT);
   }
 
+  /* a long chat takes longer to read, and not every backup can hold it */
+  const size = sizeOf(payload), extraMs = readingMs(size);
+  const able = await thatHold(vision ? [payload.model] : candidates(picked), size);
+  if (!able.list.length) {
+    await Promise.all([bill.refund(), sink.flush()]);
+    sendJSON(res, 413, chatTooLong(picked.label, size, able.most), cors);
+    return;
+  }
+  const fits = function () { return vision ? able.list : candidates(picked).filter(function (m) { return able.list.indexOf(m) >= 0; }); };
+  let refusedAt = 0;                               /* a model said that it was too long, and how much it takes */
+
   /* web search: run before the model call, inject results as context. On its
      own when the message is about something recent (server/search.js), always
      when the app asks for it (the switch), never with web_search: false. */
@@ -1374,11 +1434,16 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
             "Authorization": "Bearer " + key
           },
           body: JSON.stringify(Object.assign({}, p, extras))
-        }, sig, silenceMs(model, p.stream));
+        }, sig, silenceMs(model, p.stream) + extraMs);
       };
       let r = await call();
-      for (let i = 0; i < 2 && (r.status === 400 || r.status === 422); i++) {
-        const txt = await r.text();
+      for (let i = 0; i < 2 && (r.status === 400 || r.status === 413 || r.status === 422); i++) {
+        const txt = await r.text(), W = require("./windows");
+        if (W.tooLong(txt)) {
+          refusedAt = W.limitIn(txt) || size;
+          await W.refused(model, W.limitIn(txt));
+          return new Response(txt, { status: r.status, headers: r.headers });
+        }
         if ((extras.chat_template_kwargs || extras.reasoning_effort || p.reasoning_effort) && /reasoning|effort|thinking|template/i.test(txt)) {
           extras = {};
           delete p.reasoning_effort;
@@ -1418,7 +1483,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
           return formatSearchBlock(q, await search.webSearch(q), style);
         },
         callUpstream: async function (body) {
-          const got = await firstToAnswer(candidates(picked), false, signal, askWith(body, false), passed("chat:connectors "));
+          const got = await firstToAnswer(fits(), false, signal, askWith(body, false), passed("chat:connectors "), extraMs);
           body.model = got.model;
           return got.res;
         }
@@ -1434,8 +1499,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
   let upstream;
   const offered = mayAsk();
   try {
-    const got = await firstToAnswer(vision ? [payload.model] : candidates(picked), payload.stream, signal,
-      askWith(offered.length ? withSearchTool(payload, offered) : payload), passed("chat:upstream "));
+    const got = await firstToAnswer(fits(), payload.stream, signal,
+      askWith(offered.length ? withSearchTool(payload, offered) : payload), passed("chat:upstream "), extraMs);
     payload.model = got.model;
     upstream = got.res;
     /* every model we tried said no: say which, so the logs show why the
@@ -1444,6 +1509,11 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       const txt = await upstream.text().catch(function () { return ""; });
       console.warn("[lumina] " + parsed.model + ": " + payload.model + " returned " + upstream.status + " (" + txt.slice(0, 200) + "); no model left to try");
       sink.add({ name: "UpstreamError", message: payload.model + " " + upstreamWhy(upstream.status, txt) + "; no model left to try" }, "chat:upstream " + parsed.model);
+      if (refusedAt && !res.headersSent && (upstream.status === 400 || upstream.status === 413 || upstream.status === 422)) {
+        await Promise.all([bill.refund(), sink.flush()]);
+        sendJSON(res, 413, chatTooLong(picked.label, size, refusedAt), cors);
+        return;
+      }
       upstream = new Response(txt, { status: upstream.status, headers: upstream.headers });
     }
   } catch (err) {
@@ -1529,7 +1599,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       else await lookUp(search.cleanQuery(calls.query()) || search.askedQuery(said));
       const more = turn < 4 && !enough ? mayAsk() : [];
       calls = more.length ? searchCalls() : null;
-      const got = await firstToAnswer(candidates(picked), true, signal, askWith(more.length ? withSearchTool(payload, more) : payload), passed("chat:searched "));
+      const got = await firstToAnswer(fits(), true, signal, askWith(more.length ? withSearchTool(payload, more) : payload), passed("chat:searched "), extraMs);
       payload.model = got.model;
       const next = got.res.ok && got.res.body ? await pumpStream(got.res.body, res, upstreamIdleMs(), calls) : { end: "broken", answered: false };
       out = { end: next.end, answered: out.answered || next.answered };
@@ -1555,6 +1625,7 @@ module.exports = {
   GATED: GATED,
   PLANS: PLANS,
   NVIDIA_BASE: NVIDIA_BASE,
+  thinkingFields: thinkingFields,
   identify: identify,
   usageHit: usageHit,
   usageReserve: usageReserve,
@@ -1574,7 +1645,6 @@ module.exports = {
   silenceMs: silenceMs,
   hedgeMs: hedgeMs,
   thinkingLevel: thinkingLevel,
-  thinkingFields: thinkingFields,
   VISION_MODEL: VISION_MODEL,
   getApiKey: getApiKey,
   sendJSON: sendJSON,

@@ -488,9 +488,10 @@
       return !m.streaming && (!m.error || m.raw || m.wire);
     });
     /* start at a real user prompt so a request never loses its question */
-    const cap = agent.MESSAGE_CAP;
-    if (list.length > cap) {
-      list = list.slice(-cap);
+    const f = LM.context.fit(list, LM.code.modelId(), { tools: agent.TOOLS, cap: agent.MESSAGE_CAP, keepFull: KEEP_FULL_RESULTS });
+    const from = f.sent.length ? list.indexOf(f.sent[0]) : 0;
+    if (from > 0) {
+      list = list.slice(from);
       while (list.length && (list[0].role !== "user" || list[0].toolResult)) list.shift();
     }
     const resultIdx = [];
@@ -505,7 +506,7 @@
     /* ordinary user turns go through attachments (files, pictures) */
     const plainIdx = [];
     list.forEach(function (m, i) { if (m.role === "user" && !m.toolResult) plainIdx.push(i); });
-    const built = await LM.attach.buildMessages(plainIdx.map(function (i) { return list[i]; }));
+    const built = await LM.attach.buildMessages(plainIdx.map(function (i) { return list[i]; }), f.docTokens);
     const builtFor = {};
     plainIdx.forEach(function (i, k) { builtFor[i] = built[k]; });
 
@@ -763,6 +764,6 @@
 
   agent.bridge = bridge;
   agent.KEEP_FULL_RESULTS = KEEP_FULL_RESULTS;
-  agent.MESSAGE_CAP = 80;      /* history messages sent per request */
+  agent.MESSAGE_CAP = 400;     /* history messages sent per request, if they fit the model */
   LM.agent = agent;
 })();

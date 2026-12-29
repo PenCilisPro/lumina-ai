@@ -254,7 +254,7 @@
 254|/ {n} トークン使用
 255|最も古いメッセージは送信されなくなりました。Lumina は直近の {sent} 件を読みます。
 256|古いメッセージ {n} 件は送信されなくなりました。Lumina は直近の {sent} 件を読みます。
-257|Lumina は直近最大 {n} 件のメッセージと、添付ファイル、最新の写真を送信します。
+257|Lumina はメッセージのたびにこのチャット全体を読みます。短くするには /compact と入力します。
 258|上限を引き上げる
 259|これはアカウントなしの個人用 Lumina なので、メッセージは計測されません。
 260|現在のプラン
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|コンテキスト
+1462|使用中
+1463|トークン
+1464|要約
+1465|ツール
+1466|コネクタのツール
+1467|空き容量
+1468|古い {n} 件のメッセージは送信されなくなりました。
+1469|文字数から計算した目安です。
+1470|まだ測るものがありません。
+1471|チャットを圧縮
+1472|まだ圧縮するものがありません。
+1473|古いメッセージを要約に置き換えます。/compact と入力しても使えます。
+1474|古いメッセージを要約に置き換えて空きを増やす
+1475|コンテキストウィンドウの {p} を使用中。内訳を表示
+1476|チャットを圧縮しました
+1477|要約を表示
+1478|チャットを圧縮しています…
+1479|このチャットを圧縮できませんでした。
+1480|コマンドとスキル
+1481|先に返信が終わるのを待ってください。
+1482|このチャットは長すぎます
+1483|要約が終わる前にモデルが止まりました。
+1484|もう一度お試しください。
+1485|先に現在の回答を停止してください。

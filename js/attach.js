@@ -25,10 +25,12 @@
     maxPdfInput: 30 * 1024 * 1024,
     maxVideoInput: 200 * 1024 * 1024,
     maxAudioInput: 60 * 1024 * 1024,
-    maxPdfPages: 80,
-    maxPdfChars: 60000,
-    maxTextInput: 2 * 1024 * 1024,
-    maxTextChars: 60000,
+    /* a whole book fits: how much of it is sent depends on the model's window (js/context.js) */
+    maxPdfPages: 1500,
+    maxPdfChars: 3500000,
+    maxTextInput: 8 * 1024 * 1024,
+    maxTextChars: 3500000,
+    packs: 0.35,                    /* text is sent packed (js/api.js), so it weighs less than its letters */
     maxWordInput: 30 * 1024 * 1024,
     maxWordXml: 24 * 1024 * 1024,   /* unpacked: a zip can claim to be small */
     pageBytes: 850 * 1024,          /* one scanned page, so that four fit the budget */
@@ -121,7 +123,7 @@
     item.truncated = text.length > LIMITS.maxTextChars;
     item.payload = text.slice(0, LIMITS.maxTextChars);
     item.lines = text.split("\n").length;
-    item.bytes = item.payload.length;
+    item.bytes = Math.round(item.payload.length * LIMITS.packs);
   }
 
   async function decodeImage(file) {
@@ -324,7 +326,7 @@
     item.unread = unread.length;
     item.truncated = text.length > LIMITS.maxPdfChars || pages > readPages;
     item.payload = text.slice(0, LIMITS.maxPdfChars).trim();
-    item.bytes = item.payload.length;
+    item.bytes = Math.round(item.payload.length * LIMITS.packs);
   }
 
   async function isPicture(pdfjs, doc, n) {
@@ -611,7 +613,8 @@
        them, newest first, until maxPdfChars is spent.
      - Images are sent only from the most recent user message with images
        (keeps the request under the size cap); older ones become a note. */
-  async function buildMessages(history) {
+  /* room: how many tokens the files' text may take together (js/context.js) */
+  async function buildMessages(history, room) {
     let lastImageMsg = null;
     for (let i = history.length - 1; i >= 0; i--) {
       const a = history[i].attachments;
@@ -621,14 +624,17 @@
       }
     }
 
-    let budget = LIMITS.maxPdfChars;
+    let budget = room > 0 ? room : 15000;
     const docText = {};
     for (let i = history.length - 1; i >= 0; i--) {
       for (const a of history[i].attachments || []) {
         if (a.kind === "image" || budget <= 0) continue;
         const p = await getPayload(a.id);
         const t = p && typeof p === "object" ? p.text : p;
-        if (t) { docText[a.id] = t.slice(0, budget); budget -= docText[a.id].length; }
+        if (!t) continue;
+        const n = LM.context ? LM.context.tokensOf(t) : t.length / 4;
+        docText[a.id] = n <= budget ? t : t.slice(0, Math.floor(t.length * budget / n)) + "\n[The rest of this file doesn't fit and was left out.]";
+        budget -= n;
       }
     }
 
@@ -975,6 +981,9 @@
         else if (it.kind === "pdf") { m.pages = it.pages; m.truncated = !!it.truncated; if (it.from) { m.from = it.from; m.to = it.to; letGo(it); } }
         else { m.lines = it.lines; m.truncated = !!it.truncated; }
         if (it.unread) m.unread = it.unread;
+        /* how much of the context window its text takes */
+        const words = it.payload && typeof it.payload === "object" ? it.payload.text : it.kind === "image" ? "" : it.payload;
+        if (typeof words === "string" && it.kind !== "image") m.tokens = LM.context ? LM.context.tokensOf(words) : 0;
         meta.push(m);
       }
       return meta;

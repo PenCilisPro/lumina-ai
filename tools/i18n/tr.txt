@@ -254,7 +254,7 @@
 254|/ {n} token kullanıldı
 255|En eski mesaj artık gönderilmiyor. Lumina son {sent} mesajı okuyor.
 256|En eski {n} mesaj artık gönderilmiyor. Lumina son {sent} mesajı okuyor.
-257|Lumina son {n} mesaja kadar, ekli dosyalar ve en yeni fotoğrafla birlikte gönderir.
+257|Lumina her mesajda bu sohbetin tamamını okur. Kısaltmak için /compact yaz.
 258|Daha yüksek limit al
 259|Bu, hesapsız özel bir Lumina kurulumu; bu yüzden mesajlar sayılmaz.
 260|Planın
@@ -1458,3 +1458,28 @@
 1458|Set up the OAuth consent screen: choose External, and add the Google address you use in Classroom as a test user.
 1459|Press Connect, sign in with the account you use in Classroom and tick every box.
 1460|If Google says your institution needs to review the app, your school has blocked it, and only the school's Google admin can allow it. While the consent screen is in Testing, Google ends the sign-in after 7 days and you connect again.
+1461|Bağlam
+1462|kullanıldı
+1463|token
+1464|Özet
+1465|Araçlar
+1466|Bağlayıcı araçları
+1467|Boş alan
+1468|En eski {n} mesaj artık gönderilmiyor.
+1469|Harflerden hesaplandığı için tahminidir.
+1470|Henüz ölçülecek bir şey yok.
+1471|Sohbeti sıkıştır
+1472|Henüz sıkıştırılacak bir şey yok.
+1473|Eski mesajların yerine bir özet koyar. /compact da yazabilirsin.
+1474|Yer açmak için eski mesajların yerine özet koy
+1475|Bağlam penceresinin {p} kadarı kullanıldı. Neyin doldurduğunu göster
+1476|Sohbet sıkıştırıldı
+1477|Özeti göster
+1478|Sohbet sıkıştırılıyor…
+1479|Bu sohbet sıkıştırılamadı.
+1480|Komutlar ve beceriler
+1481|Önce yanıtı bekle.
+1482|Bu sohbet çok uzun
+1483|Model, özet bitmeden durdu.
+1484|Tekrar dene.
+1485|Önce mevcut yanıtı durdur.

@@ -65,6 +65,7 @@
   function activeModel() { return models()[activeKey()]; }
   function activeModelId() { return activeModel().id; }
   function activeModelName() { return activeModel().name; }
+  code.modelId = activeModelId;
 
   /* "guard", "Lumina Guard", "lumina-guard" all resolve to "guard" */
   function resolveModel(q) {
@@ -562,15 +563,9 @@
       DESKTOP && LM.agent.TOOLS ? { tools: LM.agent.TOOLS, cap: LM.agent.MESSAGE_CAP, keepFull: LM.agent.KEEP_FULL_RESULTS } : null);
   };
 
-  /* status bar: "≈3% context", the way a terminal agent shows it */
+  /* status bar: the ring, the way a terminal agent shows its context */
   function refreshContext() {
-    if (!els.ctx) return;
-    const c = code.contextEstimate();
-    els.ctx.textContent = c.tokens ? "≈" + LM.context.fmtPct(c.pct) + " context" : "";
-    els.ctx.title = c.tokens
-      ? "About " + LM.context.fmtTokens(c.tokens) + " of " + LM.context.fmtTokens(c.window) + " tokens" +
-        (c.dropped ? " · oldest " + c.dropped + " messages no longer sent" : "")
-      : "";
+    if (code.ring) code.ring.paint();
   }
 
   function refreshMode() {
@@ -815,7 +810,7 @@
     Object.keys(c.parts).filter(function (k) { return c.parts[k]; })
       .sort(function (a, b) { return c.parts[b] - c.parts[a]; })
       .forEach(function (k) { html += usageRow(labels[k], "≈" + C.fmtTokens(c.parts[k]) + " · " + C.fmtPct(c.parts[k] / c.window * 100), c.parts[k] / c.window * 100); });
-    html += '<div class="tu-note">Estimated at about 4 characters per token. ' +
+    html += '<div class="tu-note">An estimate, counted from the letters. ' +
       (c.pct >= 50 ? "/compact frees space. " : "") +
       (DESKTOP ? "Auto-compact is " + (settings().code.autoCompact ? "on" : "off") + " (/autocompact)." : "") + "</div></div>";
 
@@ -846,7 +841,7 @@
       }
     });
     /* keep the newest part if it is too long for one request */
-    const LIMIT = 48000;
+    const LIMIT = Math.min(1500000, Math.floor(LM.context.windowFor(activeModelId()) * 1.5));
     let total = 0, from = parts.length;
     while (from > 0 && total + parts[from - 1].length < LIMIT) { total += parts[from - 1].length; from--; }
     return (from > 0 ? "[" + from + " older entries left out]\n\n" : "") + parts.slice(from).join("\n\n");
@@ -1194,13 +1189,8 @@
   }
 
   async function buildPayload(sess) {
-    const cap = LM.config.contextMessages || 30;
-    const msgs = await LM.attach.buildMessages(sess.messages
-      .filter(function (m) {
-        return !m.error && ((typeof m.content === "string" && m.content.trim() !== "") ||
-          (m.attachments && m.attachments.length));
-      })
-      .slice(-cap));
+    const f = LM.context.fit(sess.messages.filter(function (m) { return !m.streaming; }), activeModelId(), { cap: code.talk ? LM.config.callMessages : 0 });
+    const msgs = await LM.attach.buildMessages(f.sent, f.docTokens);
     /* the skill that is on in Lumina Code */
     const skill = LM.skillsUI ? LM.skillsUI.promptFor("code") : "";
     const sys = [skill, talkPrompt()].filter(Boolean).join("\n\n");
@@ -1635,6 +1625,12 @@
       onModel: function (k) { setModel(k, true); },
       getEffort: function () { return settings().ai.thinking || LM.config.defaults.thinking; },
       onEffort: function (k) { LM.storage.updateSection("ai", { thinking: k }); }
+    });
+
+    code.ring = LM.sidepane.ring(els.ctx, {
+      host: els.ctx.parentElement, tools: "Tools",
+      estimate: function () { return code.session && code.session.messages.length ? code.contextEstimate() : null; },
+      compact: function () { compactSession(code.session, {}); }, busy: function () { return code.generating; }
     });
 
     code.skills = LM.skillsUI.create({

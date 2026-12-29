@@ -132,11 +132,12 @@
       const m = /^\/([^\s/]*)$/.exec(o.input.value);
       if (!m || (o.busy && o.busy())) { closeSlash(); return; }
       const q = m[1].toLowerCase();
-      slash.items = all(o.section).filter(function (s) {
+      const cmds = (o.commands || []).filter(function (c) { return c.id.indexOf(q) === 0; });
+      slash.items = cmds.concat(all(o.section).filter(function (s) {
         return !q || s.id.indexOf(q) === 0 || s.name.toLowerCase().indexOf(q) >= 0;
-      });
+      }));
       slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
-      let html = '<p class="slash-head">Skills</p>';
+      let html = '<p class="slash-head">' + (cmds.length ? "Commands and skills" : "Skills") + "</p>";
       html += slash.items.length ? slash.items.map(function (s, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + i + '"><span class="slash-name">/' + esc(s.id) + '</span><span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
       }).join("") : '<p class="slash-empty">No skill matches “/' + esc(q) + '”.</p>';
@@ -148,8 +149,9 @@
     function pickSlash(i) {
       const s = slash.items[i];
       if (!s) return;
-      set(s.id);
       o.input.value = "";
+      if (s.run) { closeSlash(); s.run(); return; }
+      set(s.id);
       o.input.dispatchEvent(new Event("input", { bubbles: true }));
       closeSlash();
       o.input.focus();

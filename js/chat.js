@@ -137,6 +137,12 @@
 
   function buildMessageEl(msg) {
     const wrap = document.createElement("div");
+    if (msg.compact) {                 /* /compact: older messages end here for the model */
+      wrap.className = "msg msg-mark";
+      wrap.dataset.id = msg.id;
+      wrap.innerHTML = LM.sidepane.markHtml(msg);
+      return wrap;
+    }
     wrap.className = "msg msg-" + msg.role + (msg.voice ? " by-voice" : "");
     wrap.dataset.id = msg.id;
 
@@ -352,6 +358,7 @@
 
   function renderAll() {
     if (LM.share) LM.share.refresh();
+    if (chat.ring) chat.ring.paint();
     els.messages.innerHTML = "";
     const has = chat.conversation && chat.conversation.messages.length > 0;
     const welcomeWasHidden = els.welcome.hidden;
@@ -375,6 +382,7 @@
     void els.messages.offsetWidth;
     els.messages.classList.add("log-enter");
     els.messages.appendChild(frag);
+    if (compacting && isOpen(compacting.conv)) showCompacting();
     chat._stickBottom = true;
     scrollToBottom(true);
   }
@@ -591,6 +599,15 @@
     }
     if (chat.tray.busy()) { ui.toast("Still reading your files — one moment.", "warn"); return Promise.resolve(); }
     if (!text && !chat.tray.count()) return Promise.resolve();
+    const short = /^\/compact(?:\s+([\s\S]*))?$/i.exec(text);
+    if (short && !named && !chat.speaking && !chat.tray.count()) {
+      closeSlash();
+      cancelEdit();
+      els.input.value = "";
+      autoGrow();
+      refreshSendButton();
+      return compactChat((short[1] || "").trim());
+    }
     if (LM.account && !LM.account.canModel(currentModelName())) {
       chat.modelDD.setOpen(true);
       return Promise.resolve();
@@ -666,7 +683,7 @@
     const from = Date.now();
     for (;;) {
       const conv = convById(id);
-      if (!conv || runs.has(id) || document.hidden) return; /* leaving the app: send it now */
+      if (!conv || taken(id) || document.hidden) return; /* leaving the app: send it now */
       const mine = unanswered(conv);
       if (!mine.length) return;
       const editing = isOpen(conv) && !!chat.editingMessageId;
@@ -691,7 +708,7 @@
       await finishedSending(id);
       const conv = convById(id);
       if (!conv) { setWaiting(id, null); return; }
-      if (runs.has(id)) return;                                  /* its end brings us back */
+      if (taken(id)) return;                                     /* its end brings us back */
       if (!unanswered(conv).length) { setWaiting(id, null); return; }
       if (conv.messages.some(function (m) { return m.pending === "sent"; })) return; /* that one first */
       runAssistant(conv);
@@ -718,6 +735,8 @@
   let retries = 0;
 
   function runOf(conv) { return conv ? runs.get(conv.id) || null : null; }
+  /* a reply is being written, or the chat is being summed up */
+  function taken(id) { return runs.has(id) || !!(compacting && compacting.conv.id === id); }
   function isOpen(conv) { return !!(conv && chat.conversation && chat.conversation.id === conv.id); }
   function hasConnectors() { try { return localStorage.getItem("lumina.connectors.v1") === "1"; } catch (e) { return false; } }
 
@@ -725,12 +744,12 @@
   function syncComposer() {
     const run = runOf(chat.conversation);
     chat.controller = run ? run.controller : null;
-    setGenerating(!!run);
+    setGenerating(!!run || !!(chat.conversation && taken(chat.conversation.id)));
   }
 
   function runAssistant(target) {
     const conv = target || chat.conversation;
-    if (!conv || runOf(conv)) return Promise.resolve();
+    if (!conv || taken(conv.id)) return Promise.resolve();
     const waited = waitingAll()[conv.id];
     const replyId = (waited && waited.reply) || R.uuid();
     setWaiting(conv.id, null);              /* this reply covers everything so far */
@@ -1136,7 +1155,61 @@
     return LM.attach.describeReaders(lastUser, payload);
   }
 
+  /* ================= /compact =================
+     A summary takes the place of everything above it for the model. On screen
+     nothing goes away: a line shows where it happened (js/ai.js compact). */
+  let compacting = null;                /* { conv, controller } */
+
+  function showCompacting() {
+    els.messages.insertAdjacentHTML("beforeend", '<div class="msg msg-mark" data-compacting>' + LM.sidepane.workingHtml() + "</div>");
+    scrollToBottom(true);
+  }
+  const T = function (s, v) { return LM.i18n ? LM.i18n.t(s, v) : s; };
+
+  async function compactChat(focus) {
+    const conv = chat.conversation;
+    if (!conv || !conv.messages.length) { ui.toast(T("Nothing to compact yet."), "warn"); return; }
+    if (chat.generating || compacting) { ui.toast("Stop the current response first.", "warn"); return; }
+    const was = chat.contextEstimate(), size = function (e) { return e.parts.messages + e.parts.attachments + e.parts.summary; };
+    if (size(was) < LM.context.COMPACT_FROM) { ui.toast(T("Nothing to compact yet."), "warn"); return; }
+    const modelName = conv.model || currentModelName(), model = LM.ai.resolveModelId(modelName);
+    if (LM.account && !LM.account.canModel(modelName)) { chat.modelDD.setOpen(true); return; }
+    const me = compacting = { conv: conv, controller: new AbortController() };
+    const upTo = conv.messages.slice();
+    syncComposer();
+    showCompacting();
+    let timedOut = false;
+    const timer = setTimeout(function () { timedOut = true; me.controller.abort(); }, LM.config.requestTimeout);
+    try {
+      const payload = await LM.ai.buildPayload(Object.assign({}, conv, { messages: upTo }), settings());
+      const text = await LM.ai.compact({ messages: payload, focus: focus, model: model, signal: me.controller.signal });
+      if (LM.account) LM.account.noteMessage(model, true);
+      const mark = { id: ui.uid(), role: "assistant", compact: true, content: text, createdAt: Date.now() };
+      const now = LM.context.estimate([{ role: "user", content: "" }, mark], model);
+      mark.was = size(was); mark.now = size(now);
+      /* what you sent meanwhile stays after it */
+      let at = conv.messages.length;
+      while (at > 0 && upTo.indexOf(conv.messages[at - 1]) < 0) at--;
+      conv.messages.splice(at, 0, mark);
+      saveChat(conv);
+    } catch (err) {
+      if (LM.account) LM.account.noteMessage(model, false);
+      if (!(me.controller.signal.aborted && !timedOut)) {
+        const d = (err.luminaDescribe || LM.ai.describeError(err)).friendly;
+        ui.toast(T("Couldn't compact this chat.") + " " + T(d.detail || d.title), "error");
+      }
+    } finally {
+      clearTimeout(timer);
+      compacting = null;
+      syncComposer();
+      if (isOpen(conv)) renderAll();
+      answerNext(conv.id);
+    }
+  }
+  chat.compact = compactChat;
+
   function stopGeneration() {
+    if (compacting && isOpen(compacting.conv)) { compacting.controller.abort(); return; }
     const run = runOf(chat.conversation);
     if (!run || run.userStopped) return;
     run.userStopped = true;
@@ -1301,25 +1374,26 @@
     const cmdItems = LM.plugins ? LM.plugins.commands().filter(function (c) {
       return !q || c.cmd.slice(1).indexOf(q) === 0 || c.name.indexOf(q) === 0;
     }).map(function (c) { return { cmd: c.cmd, description: c.description, argumentHint: c.argumentHint }; }) : [];
+    if (chat.conversation && "compact".indexOf(q) === 0) cmdItems.unshift({ cmd: "/compact", description: T("Swap the older messages for a summary, to free up context"), run: true });
     slash.items = cmdItems.concat(skillItems);
     slash.idx = Math.min(slash.idx, Math.max(0, slash.items.length - 1));
     const esc = ui.escapeHtml;
     let html = "";
     if (cmdItems.length) {
-      html += '<p class="slash-head">Plugin commands</p>' + cmdItems.map(function (c, i) {
+      html += '<p class="slash-head">Commands</p>' + cmdItems.map(function (c, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + i + '">' +
           '<span class="slash-name" data-no-i18n>' + esc(c.cmd) + (c.argumentHint ? " <i>" + esc(c.argumentHint) + "</i>" : "") + "</span>" +
           '<span class="slash-desc">' + esc(c.description) + "</span></button>";
       }).join("");
     }
-    html += '<p class="slash-head">Skills</p>';
+    if (skillItems.length || !cmdItems.length) html += '<p class="slash-head">Skills</p>';
     if (skillItems.length) {
       html += skillItems.map(function (s, i) {
         return '<button type="button" class="slash-item" role="option" data-i="' + (i + cmdItems.length) + '">' +
           '<span class="slash-name">/' + esc(s.id) + "</span>" +
           '<span class="slash-desc">' + esc(s.description || s.name) + "</span></button>";
       }).join("");
-    } else {
+    } else if (!cmdItems.length) {
       html += '<p class="slash-empty">' + (all.length ? "No skill matches “/" + esc(q) + "”." : "No skills installed yet.") + "</p>";
     }
     html += '<a class="slash-more" href="marketplace.html?tab=installed&amp;type=skills">Install or manage skills…</a>';
@@ -1331,6 +1405,7 @@
   function pickSlash(i) {
     const s = slash.items[i];
     if (!s) return;
+    if (s.run) { els.input.value = s.cmd; handleSend(); return; }
     if (s.cmd) {
       /* a plugin command: leave it in the box for its arguments */
       els.input.value = s.cmd + " ";
@@ -1541,6 +1616,16 @@
     });
     if (window.luminaDesktop && window.luminaDesktop.onOpenChat) window.luminaDesktop.onOpenChat(function (id) { openLinked(String(id)); });
 
+    if (LM.sidepane) {
+      chat.ring = LM.sidepane.ring(document.getElementById("ctx-ring"), {
+        host: els.composerArea.querySelector(".composer"), tools: "Connector tools",
+        estimate: function () { return chat.conversation && chat.conversation.messages.length ? chat.contextEstimate() : null; },
+        compact: function () { compactChat(""); }, busy: function () { return chat.generating; }
+      });
+      /* it follows the chat, the model and the files being added */
+      const watch = new MutationObserver(chat.ring.paint);
+      [els.messages, els.modelMount, els.skillChip].forEach(function (n) { if (n) watch.observe(n, { childList: true, subtree: true, attributes: n === els.skillChip }); });
+    }
     updateModelControls();
     updateThinkingControl();
     updateSkillControl();

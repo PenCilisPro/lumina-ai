@@ -36,7 +36,7 @@
     fileChars: 60000,      /* per file, same as a chat attachment */
     projectChars: 250000,  /* all files of one project together */
     sendShare: 0.3,        /* of the context window, in characters ≈ tokens × 4 */
-    sendMax: 80000
+    sendMax: 250000        /* the whole project, where the model has room */
   };
   const CHARS_PER_TOKEN = 4;
   const PULL_EVERY = 60000;
