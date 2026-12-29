@@ -37,6 +37,8 @@ module.exports = async function handler(req, res) {
       shared.sendJSON(res, 400, { error: { message: "Invalid JSON body" } });
       return;
     }
+    /* where a due date from Google Classroom is said in the reader's own time (server/classroom.js) */
+    if (parsed && typeof parsed === "object" && !parsed.tz) parsed.tz = req.headers["x-vercel-ip-timezone"] || "";
     await shared.proxyChat(parsed, res, { authorization: req.headers.authorization });
   } catch (err) {
     await shared.settle(shared.reportError(err, "api/chat"));
