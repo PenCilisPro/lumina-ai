@@ -1,0 +1,125 @@
+[
+  {
+    "name": "Lumina Bot iPhone, app killed mid-reply: the whole reply is there on the next start, once",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot iPhone, app killed while it wrote a file: the whole file is there on the next start",
+    "ok": true,
+    "detail": {
+      "content": "พร้อมปริ้นเลย",
+      "id": "625b5bbe-d665-4b7d-b351-2ce7a0198db6",
+      "replyId": "e2cc2a72-7224-4be9-855b-3202ac46e90d",
+      "createdAt": 820241086.264021,
+      "raw": "พร้อมปริ้นเลย",
+      "role": "assistant",
+      "made": [
+        {
+          "source": "Style: look=report, font=official, color=teal+navy\n\n# แผนอ่านหนังสือ\nบทที่ หนึ่ง สอง สาม สี่ ห้า",
+          "kind": "pdf",
+          "id": "0b7b0444-4fa8-4b32-b3ee-6eed8e02c288",
+          "info": {
+            "words": 7
+          },
+          "name": "แผน.pdf"
+        }
+      ],
+      "text": "พร้อมปริ้นเลย"
+    }
+  },
+  {
+    "name": "Lumina Bot iPhone, a file gets room to be finished",
+    "ok": true,
+    "detail": 8192
+  },
+  {
+    "name": "Lumina Bot iPhone, closed again: the file is still there, once",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "พร้อมปริ้นเลย\n[[file: แผน.pdf]]\n# แผนอ่านหนังสือ\nบทที่ หนึ่ง สอง สาม สี่ ห้า\n[[/file]]"
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "พร้อมปริ้นเลย",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot iPhone, no connection, then closed: the message goes out on the next start, once",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot iPhone, connection lost mid-reply: the rest arrives by itself",
+    "ok": true,
+    "detail": {
+      "rows": [
+        [
+          "done",
+          "One two three four five six seven eight nine ten eleven twelve."
+        ]
+      ],
+      "calls": 1,
+      "held": false,
+      "saved": [
+        [
+          null,
+          "One two three four five six seven eight nine ten eleven twelve.",
+          null
+        ]
+      ]
+    }
+  },
+  {
+    "name": "Lumina Bot iPhone, in the background: iOS waits for the reply and a notification is shown",
+    "ok": true,
+    "detail": 4
+  },
+  {
+    "name": "iPhone: in the background",
+    "ok": false,
+    "detail": "timed out waiting for the reply on return {\"rows\":[[\"done\",\"One two three four five six seven eight nine ten eleven twelve.\"]],\"calls\":2,\"held\":false,\"saved\":[[\"sent\",\"\",null]]}"
+  }
+]
