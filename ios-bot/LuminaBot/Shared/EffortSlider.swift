@@ -70,6 +70,8 @@ struct EffortSlider: View {
     @Environment(\.accessibilityReduceMotion) private var systemStill
     private var still: Bool { MenuLook.still(systemStill) }
     @State private var dragging = false
+    /// Clears itself when iOS takes the drag away, which skips onEnded.
+    @GestureState private var touching = false
     /// Set each time one of the top levels is reached; drives the ring.
     @State private var burst: Date?
 
@@ -110,6 +112,8 @@ struct EffortSlider: View {
             guard MenuLook.haptics else { return nil }
             return new == .ultra ? .impact(weight: .heavy) : new == .xhigh ? .impact(weight: .medium) : .selection
         }
+        .onChange(of: touching) { _, on in if !on { letGo() } }
+        .onDisappear { letGo() }
         .onChange(of: effort) { old, new in
             if old != new, new == .xhigh || new == .ultra { burst = .now }
         }
@@ -164,16 +168,19 @@ struct EffortSlider: View {
 
     private func drag(_ w: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($touching) { _, on, _ in on = true }
             .onChanged { v in
                 dragging = true
                 EffortLook.held = true
                 let t: CGFloat = (v.location.x - h / 2) / max(1, w - h)
                 set(Int((min(1, max(0, t)) * CGFloat(levels.count - 1)).rounded()))
             }
-            .onEnded { _ in
-                dragging = false
-                EffortLook.held = false
-            }
+            .onEnded { _ in letGo() }
+    }
+
+    private func letGo() {
+        dragging = false
+        EffortLook.held = false
     }
 
     private func set(_ i: Int) {
