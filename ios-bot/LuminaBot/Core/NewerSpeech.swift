@@ -20,46 +20,40 @@ extension SFSpeechRecognitionTask: EarTask {}
 /// usual recognizer already gets Thai right (2 of 100 words wrong). It runs
 /// on the iPhone and is free. Off, and in the main app, nothing changes.
 ///
-/// Nobody has measured it with a Thai accent yet: it doesn't run in the
-/// Simulator or on an Intel Mac.
+/// This is the new model, SpeechTranscriber. Nobody has measured it with a
+/// Thai accent yet: it runs on no Mac that GitHub has, nor in the Simulator.
+/// The other one, DictationTranscriber told to expect a heavy accent, was
+/// measured and left out: 28 of 100 words wrong against 24 for the usual
+/// recognizer on the same 48 recordings (Dec 29 2026).
 @MainActor
 @Observable
 final class NewerSpeech {
-    enum Kind: String, CaseIterable {
-        /// The usual on-device model, told to expect a heavy accent.
-        case accent
-        /// The new model, which has no such setting.
-        case newest
-    }
     enum State: Equatable { case off, loading, ready, unsupported, failed }
 
     static let shared = NewerSpeech()
     static let key = "voice.newer"
 
-    /// What's switched on, or nil.
-    private(set) var kind: Kind?
+    private(set) var on: Bool
     private(set) var state = State.off
     @ObservationIgnored private var kit: Kit?
-    @ObservationIgnored private var turn = 0
+    @ObservationIgnored private var go = 0
 
     /// What a recognizer needs that takes a moment to find out.
     struct Kit {
-        let kind: Kind
         let locale: Locale
         let format: AVAudioFormat
     }
 
     static var possible: Bool { if #available(iOS 26.0, macOS 26.0, *) { return true } else { return false } }
 
-    private init() { kind = UserDefaults.standard.string(forKey: Self.key).flatMap(Kind.init) }
+    private init() { on = UserDefaults.standard.bool(forKey: Self.key) }
 
-    /// Switch it on, over to the other kind, or off with nil.
-    func choose(_ k: Kind?) {
-        UserDefaults.standard.set(k?.rawValue, forKey: Self.key)
-        kind = k
+    func turn(on yes: Bool) {
+        UserDefaults.standard.set(yes, forKey: Self.key)
+        on = yes
         kit = nil
         state = .off
-        turn += 1
+        go += 1
         SpeechEars.forget()
         getReady()
     }
@@ -67,26 +61,26 @@ final class NewerSpeech {
     /// Finds the model, and downloads it when the iPhone doesn't have it.
     /// Until that's done the usual recognizer listens.
     func getReady() {
-        guard let kind, state != .loading, state != .ready else { return }
+        guard on, state != .loading, state != .ready else { return }
         guard #available(iOS 26.0, macOS 26.0, *) else { state = .unsupported; return }
         state = .loading
-        turn += 1
-        let mine = turn
+        go += 1
+        let mine = go
         Task {
             var found: Kit?, now = State.unsupported
             do {
-                found = try await Self.load(kind)
+                found = try await Self.load()
                 if found != nil { now = .ready }
             } catch { now = .failed }
-            guard mine == turn else { return }
+            guard mine == go else { return }
             kit = found
             state = now
         }
         // It never says so when it's stuck (seen in the Simulator).
         Task {
             try? await Task.sleep(for: .seconds(300))
-            guard mine == turn, state == .loading else { return }
-            turn += 1
+            guard mine == go, state == .loading else { return }
+            go += 1
             state = .failed
         }
     }
@@ -95,23 +89,18 @@ final class NewerSpeech {
     func kit(for locale: String) -> Kit? { locale.hasPrefix("en") ? kit : nil }
 
     @available(iOS 26.0, macOS 26.0, *)
-    static func load(_ kind: Kind) async throws -> Kit? {
+    static func load() async throws -> Kit? {
         let want = Locale(identifier: SpeechLanguages.locale(for: "en") ?? "en-US")
-        let found: Locale?
-        switch kind {
-        case .newest: found = SpeechTranscriber.isAvailable ? await SpeechTranscriber.supportedLocale(equivalentTo: want) : nil
-        case .accent: found = await DictationTranscriber.supportedLocale(equivalentTo: want)
-        }
-        guard let locale = found, locale.language.languageCode?.identifier == "en" else { return nil }
-        let module = NewerEar.Module(kind, locale)
-        if let ask = try await AssetInventory.assetInstallationRequest(supporting: [module.speech]) { try await ask.downloadAndInstall() }
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module.speech]) else { return nil }
+        guard SpeechTranscriber.isAvailable, let locale = await SpeechTranscriber.supportedLocale(equivalentTo: want), locale.language.languageCode?.identifier == "en" else { return nil }
+        let module = NewerEar.module(locale)
+        if let ask = try await AssetInventory.assetInstallationRequest(supporting: [module]) { try await ask.downloadAndInstall() }
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else { return nil }
         // The model stays in memory after this, so your first words aren't
         // kept waiting for it.
-        let warm = SpeechAnalyzer(modules: [module.speech], options: NewerEar.options)
+        let warm = SpeechAnalyzer(modules: [module], options: NewerEar.options)
         try? await warm.prepareToAnalyze(in: format)
         await warm.cancelAndFinishNow()
-        return Kit(kind: kind, locale: locale, format: format)
+        return Kit(locale: locale, format: format)
     }
 }
 
@@ -146,47 +135,25 @@ struct WrittenPieces {
 /// in as it comes, the words so far come out, and at the end how sure it is.
 @available(iOS 26.0, macOS 26.0, *)
 final class NewerEar: EarSink, EarTask, @unchecked Sendable {
-    enum Module {
-        case accent(DictationTranscriber), newest(SpeechTranscriber)
+    static func module(_ locale: Locale) -> SpeechTranscriber {
+        SpeechTranscriber(locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults, .alternativeTranscriptions],
+                          attributeOptions: [.transcriptionConfidence])
+    }
 
-        init(_ kind: NewerSpeech.Kind, _ locale: Locale) {
-            switch kind {
-            case .accent:
-                self = .accent(DictationTranscriber(locale: locale, contentHints: [.atypicalSpeech], transcriptionOptions: [.punctuation],
-                                                    reportingOptions: [.volatileResults, .alternativeTranscriptions],
-                                                    attributeOptions: [.transcriptionConfidence]))
-            case .newest:
-                self = .newest(SpeechTranscriber(locale: locale, transcriptionOptions: [],
-                                                 reportingOptions: [.volatileResults, .alternativeTranscriptions],
-                                                 attributeOptions: [.transcriptionConfidence]))
+    /// Runs until it's finished; `each` gets everything written so far.
+    private static func read(_ module: SpeechTranscriber, _ each: @Sendable (WrittenPieces) async -> Void) async throws -> WrittenPieces {
+        var w = WrittenPieces()
+        for try await r in module.results {
+            let words = String(r.text.characters)
+            if r.isFinal {
+                let sure = r.text.runs.compactMap { $0[AttributeScopes.SpeechAttributes.ConfidenceAttribute.self].map { Float($0) } }
+                w.add(words, final: true, sure: sure, others: Array(r.alternatives.map { String($0.characters) }.filter { $0 != words }.prefix(3)))
+            } else {
+                w.add(words, final: false)
             }
+            await each(w)
         }
-
-        var speech: any SpeechModule {
-            switch self {
-            case .accent(let m): return m
-            case .newest(let m): return m
-            }
-        }
-
-        /// Runs until it's finished; `each` gets everything written so far.
-        func read(_ each: @Sendable (WrittenPieces) async -> Void) async throws -> WrittenPieces {
-            var w = WrittenPieces()
-            switch self {
-            case .accent(let m):
-                for try await r in m.results { Self.put(r.text, r.alternatives, r.isFinal, into: &w); await each(w) }
-            case .newest(let m):
-                for try await r in m.results { Self.put(r.text, r.alternatives, r.isFinal, into: &w); await each(w) }
-            }
-            return w
-        }
-
-        private static func put(_ text: AttributedString, _ others: [AttributedString], _ final: Bool, into w: inout WrittenPieces) {
-            let sure = text.runs.compactMap { $0[AttributeScopes.SpeechAttributes.ConfidenceAttribute.self].map { Float($0) } }
-            let words = String(text.characters)
-            w.add(words, final: final, sure: final ? sure : [],
-                  others: final ? others.map { String($0.characters) }.filter { $0 != words }.prefix(3).map { $0 } : [])
-        }
+        return w
     }
 
     static let options = SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime)
@@ -200,15 +167,15 @@ final class NewerEar: EarSink, EarTask, @unchecked Sendable {
     private var work: Task<Void, Never>?
 
     init(_ kit: NewerSpeech.Kit, _ onMain: @escaping @MainActor (SpeechEars.Got) -> Void) {
-        let module = Module(kit.kind, kit.locale)
+        let module = Self.module(kit.locale)
         let (sound, input) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        let analyzer = SpeechAnalyzer(modules: [module.speech], options: Self.options)
+        let analyzer = SpeechAnalyzer(modules: [module], options: Self.options)
         self.analyzer = analyzer
         self.input = input
         format = kit.format
         work = Task.detached(priority: .userInitiated) {
             let reader = Task {
-                try await module.read { w in await onMain(SpeechEars.Got(text: w.text)) }
+                try await Self.read(module) { w in await onMain(SpeechEars.Got(text: w.text)) }
             }
             do {
                 // Ends when endAudio() is called.
