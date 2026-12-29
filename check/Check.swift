@@ -151,6 +151,11 @@ final class Check: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == 'Add photos and files'")).allElementsBoundByIndex.first { $0.isHittable }?.tap(); rest(1.5); shot("code-1-menu")
         check("Lumina Code has the same menu", b("Plugins").exists && b("Files").exists)
         b("Skills").tap(); rest(1); shot("code-2-skills")
+        start("code-vm", theme: "light"); shot("code-3-vm-light")
+        let screen = b("Show Lumina's screen"), new = b("New session")
+        check("the screen button sits beside the new session one", screen.exists && new.exists && abs(screen.frame.midY - new.frame.midY) < 3 && screen.frame.maxX <= new.frame.minX + 4, "\(screen.frame) \(new.frame)")
+        check("only one new session button", app.buttons.matching(NSPredicate(format: "label == 'New session'")).allElementsBoundByIndex.filter { $0.isHittable }.count == 1)
+        screen.tap(); rest(2); shot("code-4-screen")
         done("main")
     }
 
