@@ -1,0 +1,530 @@
+Optional(Attributes: Application, 0x107d15fb0, pid: 41256, label: 'Lumina'
+Element subtree:
+ →Application, 0x107d15fb0, pid: 41256, label: 'Lumina'
+    Window (Main), 0x107d2a990, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107d29310, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107d0ebb0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107d28ef0, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x107f998b0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107f86280, {{0.0, 0.0}, {402.0, 874.0}}
+              Button, 0x107f34c40, {{0.0, 0.0}, {0.0, 0.0}}
+                StaticText, 0x107f36100, {{0.0, 0.0}, {0.0, 0.0}}
+              Button, 0x107f34fc0, {{0.0, 0.0}, {0.0, 0.0}}
+                StaticText, 0x107f26b10, {{0.0, 0.0}, {0.0, 0.0}}
+              Button, 0x107f29750, {{0.0, 0.0}, {0.0, 0.0}}
+                StaticText, 0x107e7e180, {{0.0, 0.0}, {0.0, 0.0}}
+              Button, 0x107e78aa0, {{0.0, 0.0}, {0.0, 0.0}}
+                StaticText, 0x107e76d40, {{0.0, 0.0}, {0.0, 0.0}}
+              Other, 0x107e42160, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107e7a850, {{0.0, 0.0}, {402.0, 874.0}}
+                NavigationBar, 0x107e79df0, {{0.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                  Other, 0x107e41780, {{20.0, 66.0}, {36.0, 36.0}}, label: 'Open menu'
+                    Other, 0x107e763b0, {{20.0, 66.0}, {36.0, 36.0}}
+                      Button, 0x107e764d0, {{25.0, 66.0}, {26.0, 36.0}}, label: 'Open menu'
+                        Image, 0x107e770a0, {{25.0, 66.0}, {26.0, 36.0}}, label: 'li-menu'
+                  Other, 0x107e771c0, {{91.7, 73.3}, {218.3, 21.3}}
+                    Other, 0x107e772e0, {{91.7, 73.3}, {218.3, 21.3}}
+                      Button, 0x107e77400, {{91.7, 73.3}, {218.3, 21.3}}, label: 'Switch Lumina'
+                        Button, 0x107e77520, {{91.7, 73.3}, {218.3, 21.3}}
+                          StaticText, 0x107e77640, {{91.7, 73.8}, {197.3, 20.3}}, label: 'Debounce a search input'
+                          Image, 0x107e77760, {{295.0, 76.7}, {15.0, 15.0}}, label: 'li-chevron-down'
+                  Other, 0x107e77880, {{346.0, 66.0}, {36.0, 36.0}}, label: 'New chat'
+                    Other, 0x107e779a0, {{346.0, 66.0}, {36.0, 36.0}}
+                      Button, 0x107e77ac0, {{351.7, 66.0}, {25.0, 36.0}}, label: 'New chat'
+                        Image, 0x107e77be0, {{351.7, 66.0}, {25.0, 36.0}}, label: 'li-square-pen'
+                Other, 0x107e77d00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107c36bb0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x107c37c30, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x107c36fd0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x107c3cce0, {{0.0, 0.0}, {402.0, 874.0}}
+                        ScrollView, 0x107c37810, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x107c36790, {{0.0, -16.3}, {402.0, 711.0}}
+                            Other, 0x107c373f0, {{12.0, 8.7}, {378.0, 643.0}}
+                              StaticText, 0x107c3f740, {{116.7, 8.7}, {257.3, 43.3}}, label: 'How do I debounce a search box in vanilla JS?'
+                              Button, 0x107c3f860, {{365.7, 76.7}, {17.0, 17.0}}, label: 'Edit message'
+                                Image, 0x107c3f980, {{365.7, 76.7}, {17.0, 17.0}}, label: 'li-pencil'
+                              Button, 0x107c3faa0, {{12.0, 125.0}, {140.0, 17.0}}, label: 'Thought for 3s'
+                                Image, 0x107c3fbc0, {{12.0, 125.3}, {16.0, 16.0}}, label: 'li-sparkles'
+                                StaticText, 0x107c3fce0, {{34.0, 125.0}, {98.0, 17.0}}, label: 'Thought for 3s'
+                                Image, 0x107c3fe00, {{138.0, 126.3}, {14.0, 14.0}}, label: 'li-chevron-right'
+                              StaticText, 0x107c3ff20, {{12.0, 154.0}, {341.3, 46.3}}, label: 'Wait until the person stops typing, then search once. A short timer does it:'
+                              StaticText, 0x107c40040, {{27.0, 224.2}, {84.3, 14.3}}, label: 'JAVASCRIPT'
+                              Button, 0x107c40160, {{343.0, 215.3}, {32.0, 32.0}}, label: 'Copy code'
+                                Image, 0x107c40280, {{343.0, 215.3}, {32.0, 32.0}}, label: 'li-copy'
+                              ScrollView, 0x107c403a0, {{12.0, 250.3}, {378.0, 173.0}}
+                                Other, 0x107d29b50, {{12.0, 250.3}, {395.7, 173.0}}
+                                  StaticText, 0x107d2f2d0, {{28.0, 266.3}, {363.7, 141.0}}, label: 'function debounce(fn, ms = 250) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}'
+                              ScrollView, 0x107d3bcd0, {{12.0, 435.3}, {378.0, 127.0}}
+                                Other, 0x107d3bdf0, {{12.0, 435.3}, {214.7, 127.0}}
+                                  StaticText, 0x107e77e20, {{22.0, 442.3}, {38.0, 17.0}}, label: 'Delay'
+                                  StaticText, 0x107e77f40, {{92.0, 442.3}, {35.7, 17.0}}, label: 'Feels'
+                                  StaticText, 0x107e78060, {{162.0, 442.3}, {49.0, 17.0}}, label: 'Use for'
+                                  StaticText, 0x107e78180, {{22.0, 474.3}, {47.0, 17.0}}, label: '100 ms'
+                                  StaticText, 0x107e782a0, {{92.0, 474.3}, {44.3, 17.0}}, label: 'Instant'
+                                  StaticText, 0x107e783c0, {{162.0, 474.3}, {39.7, 17.0}}, label: 'Filters'
+                                  StaticText, 0x107e784e0, {{22.0, 506.3}, {48.7, 17.0}}, label: '250 ms'
+                                  StaticText, 0x107e78600, {{92.0, 506.3}, {48.3, 17.0}}, label: 'Snappy'
+                                  StaticText, 0x107e78720, {{162.0, 506.3}, {45.0, 17.0}}, label: 'Search'
+                                  StaticText, 0x107e78840, {{22.0, 538.3}, {49.0, 17.0}}, label: '500 ms'
+                                  StaticText, 0x107e7e5d0, {{92.0, 538.3}, {33.0, 17.0}}, label: 'Calm'
+                                  StaticText, 0x107e7e6f0, {{162.0, 538.3}, {54.7, 17.0}}, label: 'API calls'
+                              StaticText, 0x107e7e810, {{12.0, 574.3}, {357.7, 46.3}}, label: 'Tip: pair it with an AbortController so a slow request never overwrites a newer one.'
+                              Button, 0x107e78cf0, {{14.0, 632.7}, {19.0, 19.0}}, label: 'Copy response'
+                                Image, 0x107e78e10, {{14.0, 632.7}, {19.0, 19.0}}, label: 'li-copy'
+                              Button, 0x107e78f30, {{55.0, 632.7}, {19.0, 19.0}}, label: 'Read aloud'
+                                Image, 0x107c404c0, {{55.0, 632.7}, {19.0, 19.0}}, label: 'li-volume-2'
+                              Button, 0x107c405e0, {{96.0, 632.7}, {19.0, 19.0}}, label: 'Share'
+                                Image, 0x107f293d0, {{96.0, 632.7}, {19.0, 19.0}}, label: 'li-share'
+                              Button, 0x107f29080, {{137.0, 632.7}, {19.0, 19.0}}, label: 'Regenerate response'
+                                Image, 0x107f356d0, {{137.0, 632.7}, {19.0, 19.0}}, label: 'li-rotate-cw'
+                          Other, 0x107f35a50, {{0.0, -0.0}, {402.0, 874.0}}
+                            Other, 0x107f36c10, {{0.0, -0.0}, {402.0, 170.8}}
+                          Other, 0x107f36f60, {{0.0, -0.0}, {402.0, 874.0}}
+                            Other, 0x107f2d680, {{0.0, -0.0}, {402.0, 170.8}}
+                              Image, 0x107f2b470, {{-120.0, -166.0}, {642.0, 332.0}}, identifier: 'AdditionalDimmingOverlay'
+                              Other, 0x107f34560, {{0.0, -0.0}, {402.0, 106.0}}
+                              Other, 0x107f341c0, {{0.0, -0.0}, {402.0, 170.8}}
+                                Other, 0x107f2a150, {{0.0, -0.0}, {402.0, 170.8}}
+                              Other, 0x107f29e00, {{0.0, -0.0}, {402.0, 170.8}}
+                                Other, 0x107f348c0, {{0.0, -0.0}, {402.0, 170.8}}
+                              Other, 0x107f29aa0, {{0.0, -0.0}, {402.0, 170.8}}
+                                Other, 0x107f2a4a0, {{0.0, -0.0}, {402.0, 170.8}}
+                                Other, 0x107f2dd90, {{0.0, -0.0}, {402.0, 170.8}}
+                          Other, 0x107f2eef0, {{369.0, 116.0}, {30.0, 578.7}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                            Other, 0x107f2d310, {{396.0, 194.3}, {3.0, 497.3}}
+                          Other, 0x107f2e0e0, {{369.0, 116.0}, {30.0, 578.7}}, label: 'Vertical scroll bar, 2 pages', value: 100%
+                            Other, 0x107f2eb90, {{396.0, 194.3}, {3.0, 497.3}}
+                        StaticText, 0x107f2da00, {{71.0, 756.7}, {260.0, 13.3}}, label: 'Lumina can make mistakes. Check important info.'
+                        Other, 0x107f2e480, {{5.0, 689.7}, {392.0, 64.0}}
+                        TextField, 0x107f2f5d0, {{68.0, 711.7}, {222.0, 21.0}}, placeholderValue: 'Ask anything'
+                          Other, 0x107f2c8b0, {{68.0, 719.2}, {222.0, 10.5}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                            Other, 0x107f2b7e0, {{71.0, 726.7}, {216.0, 3.0}}
+                        Button, 0x107f2b0d0, {{16.0, 700.7}, {42.0, 42.0}}, label: 'Add photos and files'
+                          Image, 0x107f2c210, {{26.0, 710.7}, {22.0, 22.0}}, label: 'li-plus'
+                        Button, 0x107f2bea0, {{296.0, 700.7}, {42.0, 42.0}}, label: 'Speak your message'
+                          Image, 0x107f2ad50, {{296.0, 700.7}, {42.0, 42.0}}, label: 'li-mic'
+                        Button, 0x107f2c550, {{344.0, 700.7}, {42.0, 42.0}}, identifier: 'waveform', label: 'Talk to Lumi'
+                Other, 0x107f2f960, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107e79050, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107d3bf10, {{402.0, 0.0}, {402.0, 874.0}}
+                NavigationBar, 0x107f314c0, {{402.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                  Other, 0x107e79170, {{542.3, 73.3}, {121.0, 21.3}}
+                    Other, 0x107e674c0, {{542.3, 73.3}, {121.0, 21.3}}
+                      Button, 0x107f31ba0, {{542.3, 73.3}, {121.0, 21.3}}, label: 'Switch Lumina'
+                        Button, 0x107f31170, {{542.3, 73.3}, {121.0, 21.3}}
+                          StaticText, 0x107f31830, {{542.3, 73.8}, {100.0, 20.3}}, label: 'New session'
+                          Image, 0x107f33710, {{648.3, 76.7}, {15.0, 15.0}}, label: 'li-chevron-down'
+                Other, 0x107f325d0, {{402.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107f33aa0, {{402.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x107f30720, {{402.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x107f32c90, {{402.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x107f31f00, {{402.0, 0.0}, {402.0, 874.0}}
+                        StaticText, 0x107e675e0, {{476.0, 129.2}, {104.3, 15.7}}, label: '✦ Lumina Code'
+                        StaticText, 0x107e67700, {{590.3, 129.8}, {89.3, 14.3}}, label: 'v1.0 · builds, fixes and explains code'
+                        Button, 0x107e67820, {{708.0, 121.0}, {32.0, 32.0}}, identifier: 'display', label: 'Show Lumina's screen'
+                        Button, 0x107e67940, {{750.0, 121.0}, {32.0, 32.0}}, identifier: 'square.and.pencil', label: 'New session'
+                        ScrollView, 0x107e67a60, {{412.0, 158.0}, {382.0, 900.0}}
+                          Other, 0x107e67b80, {{412.0, 530.0}, {382.0, 156.0}}
+                            Other, 0x107e67ca0, {{440.0, 558.0}, {324.7, 85.0}}
+                              StaticText, 0x107e67dc0, {{440.0, 558.0}, {207.7, 17.0}}, label: '✻ Welcome to Lumina Code'
+                              StaticText, 0x107e67ee0, {{440.0, 579.0}, {324.7, 30.0}}, label: 'Lumina works on its own computer and asks before it changes anything.'
+                              StaticText, 0x107e68000, {{440.0, 613.0}, {293.7, 30.0}}, label: '/screen shows what Lumina is doing · /reset starts over with no files.'
+                          Other, 0x107e68120, {{761.0, 530.0}, {30.0, 528.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x107e68240, {{788.0, 905.0}, {3.0, 150.0}}
+                          Other, 0x107e68360, {{761.0, 530.0}, {30.0, 528.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x107e68480, {{788.0, 905.0}, {3.0, 150.0}}
+                        Button, 0x107e685a0, {{424.0, 744.0}, {216.7, 14.0}}, label: 'Model and thinking'
+                          StaticText, 0x107e686c0, {{424.0, 744.0}, {106.7, 14.0}}, label: 'Lumina Code 1.0'
+                          StaticText, 0x107e687e0, {{534.7, 744.0}, {92.7, 14.0}}, label: '· Ultra Brain'
+                          Image, 0x107e68900, {{632.3, 748.7}, {8.3, 5.0}}, identifier: 'chevron.up', label: 'Go Up'
+                        StaticText, 0x107e68a20, {{682.3, 744.0}, {99.7, 14.0}}, label: '/ for commands'
+                        Button, 0x107e68b40, {{422.0, 696.0}, {36.0, 36.0}}, label: 'Add photos and files'
+                          Image, 0x107e68c60, {{430.7, 704.7}, {19.0, 19.0}}, label: 'li-plus'
+                        StaticText, 0x107e68d80, {{466.0, 705.0}, {9.3, 18.0}}, label: '❯'
+                        TextField, 0x107e68ea0, {{483.3, 706.0}, {250.7, 18.0}}, placeholderValue: 'Ask Lumina Code…'
+                          Other, 0x107e68fc0, {{483.3, 712.0}, {250.7, 9.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                            Other, 0x107e690e0, {{486.3, 718.0}, {244.7, 3.0}}
+                        Button, 0x107e69200, {{745.1, 696.1}, {35.7, 35.7}}, identifier: 'waveform', label: 'Talk to Lumina Code'
+                Other, 0x107e69320, {{402.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107e69440, {{402.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107e69560, {{804.0, 0.0}, {402.0, 874.0}}
+                NavigationBar, 0x107e69680, {{804.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                  Other, 0x107e697a0, {{925.0, 73.3}, {160.0, 21.3}}
+                    Other, 0x107e698c0, {{925.0, 73.3}, {160.0, 21.3}}
+                      Button, 0x107e699e0, {{925.0, 73.3}, {160.0, 21.3}}, label: 'Switch Lumina'
+                        Button, 0x107e69b00, {{925.0, 73.3}, {160.0, 21.3}}
+                          StaticText, 0x107e69c20, {{925.0, 73.8}, {139.0, 20.3}}, label: 'Lumina Creations'
+                          Image, 0x107e69d40, {{1070.0, 76.7}, {15.0, 15.0}}, label: 'li-chevron-down'
+                Other, 0x107e69e60, {{804.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107e69f80, {{804.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x107f30df0, {{804.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x107d3c030, {{804.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x107e6a0a0, {{804.0, 0.0}, {402.0, 874.0}}
+                        ScrollView, 0x107f33390, {{804.0, 0.0}, {402.0, 170.0}}
+                          Other, 0x107e6a1c0, {{804.0, 0.0}, {402.0, 170.0}}
+                            Other, 0x107e6a2e0, {{804.0, 0.0}, {402.0, 170.0}}
+                          Other, 0x107f32920, {{804.0, 0.0}, {416.3, 170.0}}
+                            Button, 0x107f32260, {{820.0, 126.0}, {45.3, 34.0}}, label: 'All', Selected
+                            Button, 0x107f87bd0, {{871.3, 126.0}, {69.3, 34.0}}, label: 'Pages'
+                            Button, 0x107f882f0, {{946.7, 126.0}, {63.7, 34.0}}, label: 'Code'
+                            Button, 0x107f87080, {{1016.3, 126.0}, {105.0, 34.0}}, label: 'Documents'
+                            Button, 0x107e6a400, {{1127.3, 126.0}, {77.0, 34.0}}, label: 'Images'
+                          Other, 0x107e6a520, {{804.0, 0.0}, {402.0, 170.0}}
+                        ScrollView, 0x107e6a640, {{804.0, 170.0}, {402.0, 704.0}}
+                          Other, 0x107e6a760, {{804.0, 170.0}, {402.0, 885.3}}
+                            Other, 0x107e6a880, {{820.0, 174.0}, {370.0, 796.0}}
+                              Button, 0x107e6a9a0, {{820.0, 174.0}, {179.0, 190.0}}, label: 'function debounce(fn, ms = 250) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}, Debounce a search input, JavaScript · 7 lines'
+                                StaticText, 0x107e6ac50, {{830.0, 184.0}, {147.0, 91.7}}, label: 'function debounce(fn, ms = 250) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}'
+                                StaticText, 0x107c40700, {{832.0, 302.0}, {83.7, 33.7}}, label: 'Debounce a search input'
+                                Image, 0x107c40820, {{832.0, 339.3}, {13.0, 13.0}}, label: 'li-code-xml'
+                                StaticText, 0x107c40940, {{850.0, 338.7}, {106.0, 14.3}}, label: 'JavaScript · 7 lines'
+                              Button, 0x107c40a60, {{1011.0, 174.0}, {179.0, 190.0}}, label: 'Coffee worth slowing down for, Slow Pour Coffee, Page · 33 lines'
+                                StaticText, 0x107c40b80, {{1021.0, 212.0}, {150.0, 15.7}}, label: 'Coffee worth slowing down for'
+                                StaticText, 0x107c40ca0, {{1023.0, 302.0}, {116.0, 17.0}}, label: 'Slow Pour Coffee'
+                                Image, 0x107c40dc0, {{1023.0, 322.7}, {13.0, 13.0}}, label: 'li-app-window'
+                                StaticText, 0x107c40ee0, {{1041.0, 322.0}, {83.3, 14.3}}, label: 'Page · 33 lines'
+                              Button, 0x107c41000, {{820.0, 376.0}, {179.0, 190.0}}, label: 'from pathlib import Path
+from PIL import Image
+
+def taken(path):
+    exif = Image.open(path).getexif()
+    stamp = exif.get(36867) or exif.get(306)
+    return stamp.replace(":", "-").replace(" ", "_") if stamp else None, Rename photos by date, Python · 13 lines'
+                                StaticText, 0x107c41350, {{830.0, 386.0}, {158.7, 91.7}}, label: 'from pathlib import Path
+from PIL import Image
+
+def taken(path):
+    exif = Image.open(path).getexif()
+    stamp = exif.get(36867) or exif.get(306)
+    return stamp.replace(":", "-").replace(" ", "_") if stamp else None'
+                                StaticText, 0x107c41470, {{832.0, 504.0}, {108.3, 33.7}}, label: 'Rename photos by date'
+                                Image, 0x107c41590, {{832.0, 541.3}, {13.0, 13.0}}, label: 'li-code-xml'
+                                StaticText, 0x107c416b0, {{850.0, 540.7}, {93.0, 14.3}}, label: 'Python · 13 lines'
+                              Button, 0x107c417d0, {{1011.0, 376.0}, {179.0, 190.0}}, label: 'Two-week finals plan
+Three subjects, fourteen days. Each day has two focused blocks and one short review, so nothing gets left until the last night.
+ Week 1: understand
+- Mon to Wed: maths. Work through every past paper topic once, and mark the ones that feel shaky. Finish each day with ten minutes of flash cards.
+- Thu and Fri: physics. Redo the worked examples from class without looking, then check them. Write each formula you forget on one sheet.
+- Sat: English. Reread the two set texts and write a one-page summary of each theme, with three quotes you can use.
+- Sun: rest in the morning, then a light review of the week's shaky topics.
+ Week 2: practise
+- Mon to Thu: one timed past paper a day, rotating subjects. Mark it the same evening and redo every question you dropped marks on.
+- Fri: your weakest subject only. Short sessions of twenty-five minutes with five-minute breaks.
+- Sat: English essay plans: five plans in fifteen minutes each, no full essays.
+- Sun: read your formula sheet and quote list once, pack your bag, and sleep early.
+ Every day
+Sleep at least eight hours, keep your phone in another room during study blocks, and eat a proper breakfast on exam days. If a day goes badly, move the block to Sunday instead of skipping it., Two-week finals plan, Document · 231 words'
+                                StaticText, 0x107c418f0, {{1023.0, 388.0}, {155.0, 85.3}}, label: 'Two-week finals plan
+Three subjects, fourteen days. Each day has two focused blocks and one short review, so nothing gets left until the last night.
+ Week 1: understand
+- Mon to Wed: maths. Work through every past paper topic once, and mark the ones that feel shaky. Finish each day with ten minutes of flash cards.
+- Thu and Fri: physics. Redo the worked examples from class without looking, then check them. Write each formula you forget on one sheet.
+- Sat: English. Reread the two set texts and write a one-page summary of each theme, with three quotes you can use.
+- Sun: rest in the morning, then a light review of the week's shaky topics.
+ Week 2: practise
+- Mon to Thu: one timed past paper a day, rotating subjects. Mark it the same evening and redo every question you dropped marks on.
+- Fri: your weakest subject only. Short sessions of twenty-five minutes with five-minute breaks.
+- Sat: English essay plans: five plans in fifteen minutes each, no full essays.
+- Sun: read your formula sheet and quote list once, pack your bag, and sleep early.
+ Every day
+Sleep at least eight hours, keep your phone in another room during study blocks, and eat a proper breakfast on exam days. If a day goes badly, move the block to Sunday instead of skipping it.'
+                                StaticText, 0x107c41a10, {{1023.0, 504.0}, {142.0, 17.0}}, label: 'Two-week finals plan'
+                                Image, 0x107c41b30, {{1023.0, 524.7}, {13.0, 13.0}}, label: 'li-file-text'
+                                StaticText, 0x107c41c50, {{1041.0, 524.0}, {126.7, 14.3}}, label: 'Document · 231 words'
+                              Button, 0x107c41d70, {{820.0, 578.0}, {179.0, 190.0}}, label: 'A lighthouse on a cliff at dusk, warm light in the window, 4 hours ago'
+                                Image, 0x107c41e90, {{820.0, 547.7}, {179.0, 179.0}}
+                                StaticText, 0x107c41fb0, {{832.0, 706.0}, {149.7, 33.7}}, label: 'A lighthouse on a cliff at dusk, warm light in the window'
+                                Image, 0x107d3c150, {{832.0, 743.3}, {13.0, 13.0}}, label: 'li-image'
+                                StaticText, 0x107f2e800, {{850.0, 742.7}, {67.7, 14.3}}, label: '4 hours ago'
+                              Button, 0x107f2fcd0, {{1011.0, 578.0}, {179.0, 190.0}}, label: 'A red fox asleep in fresh snow, morning light, 8 hours ago'
+                                Image, 0x107f88660, {{1011.0, 547.7}, {179.0, 179.0}}
+                                StaticText, 0x107f865c0, {{1023.0, 706.0}, {149.3, 33.7}}, label: 'A red fox asleep in fresh snow, morning light'
+                                Image, 0x107f486b0, {{1023.0, 743.3}, {13.0, 13.0}}, label: 'li-image'
+                                StaticText, 0x107f3eea0, {{1041.0, 742.7}, {67.3, 14.3}}, label: '8 hours ago'
+                              Button, 0x107f3f220, {{820.0, 780.0}, {179.0, 190.0}}, label: 'A night market in Bangkok, neon on wet streets, 12 hours ago'
+                                Image, 0x107f47580, {{820.0, 749.7}, {179.0, 179.0}}
+                                StaticText, 0x107f478e0, {{832.0, 908.0}, {147.3, 33.7}}, label: 'A night market in Bangkok, neon on wet streets'
+                                Image, 0x107f46ee0, {{832.0, 945.3}, {13.0, 13.0}}, label: 'li-image'
+                                StaticText, 0x107f47fc0, {{850.0, 944.7}, {72.7, 14.3}}, label: '12 hours ago'
+                            StaticText, 0x107f47c40, {{836.8, 998.6}, {336.3, 28.7}}, label: 'Pages, code and documents come from Lumina's replies in your chats. Delete the chat and they go too.'
+                Other, 0x107c420d0, {{804.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107c421f0, {{804.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107c42310, {{1206.0, 0.0}, {402.0, 874.0}}
+                NavigationBar, 0x107c42430, {{1206.0, 62.0}, {402.0, 54.0}}, identifier: '_TtGC7SwiftUI29PresentationHosting'
+                  Other, 0x107e6ad70, {{1354.0, 73.3}, {105.7, 21.3}}
+                    Other, 0x107c42550, {{1354.0, 73.3}, {105.7, 21.3}}
+                      Button, 0x107c42670, {{1354.0, 73.3}, {105.7, 21.3}}, label: 'Switch Lumina'
+                        Button, 0x107c42790, {{1354.0, 73.3}, {105.7, 21.3}}
+                          StaticText, 0x107c428b0, {{1354.0, 73.8}, {84.7, 20.3}}, label: 'Scheduled'
+                          Image, 0x107c429d0, {{1444.7, 76.7}, {15.0, 15.0}}, label: 'li-chevron-down'
+                Other, 0x107c42af0, {{1206.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107c42c10, {{1206.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x107c42d30, {{1206.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x107e6ae90, {{1206.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x107e6afb0, {{1206.0, 0.0}, {402.0, 874.0}}
+                        ScrollView, 0x107d3c270, {{1206.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x107e6b0d0, {{1206.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x107e6b1f0, {{1206.0, 0.0}, {402.0, 170.8}}
+                          Other, 0x107e6b310, {{1206.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x107e6b430, {{1206.0, 116.0}, {402.0, 470.3}}
+                            StaticText, 0x107e6b550, {{1222.0, 132.0}, {130.0, 31.3}}, label: 'Scheduled'
+                            Button, 0x107e6b670, {{1485.0, 144.0}, {89.0, 18.0}}, label: 'New task'
+                              Image, 0x107e6b790, {{1485.0, 146.7}, {12.7, 12.7}}, identifier: 'plus', label: 'Add'
+                              StaticText, 0x107e6b8b0, {{1485.0, 144.0}, {89.0, 18.0}}, label: 'New task'
+                            StaticText, 0x107e6b9d0, {{1222.0, 167.3}, {206.7, 50.3}}, label: 'Tasks Lumina runs for you on a schedule, even when the app is closed.'
+                            Image, 0x107e6baf0, {{1237.7, 260.0}, {15.7, 17.3}}, identifier: 'bell', label: 'Notifications'
+                            StaticText, 0x107c42e50, {{1267.0, 251.8}, {164.3, 33.7}}, label: 'Get a notification when a task finishes.'
+                            Button, 0x107c42f70, {{1505.7, 259.7}, {54.3, 18.0}}, label: 'Turn on'
+                            Button, 0x107c43090, {{1236.0, 333.7}, {257.0, 76.7}}, label: 'Morning AI news, Every day at 8:00 AM · Flash 1.5, Next run in 13 hours, Ran 10 hours ago, 1 new', Selected
+                              StaticText, 0x107e6bc10, {{1236.0, 333.7}, {126.0, 19.3}}, label: 'Morning AI news'
+                              StaticText, 0x107e6bd30, {{1236.0, 357.0}, {191.3, 15.7}}, label: 'Every day at 8:00 AM · Flash 1.5'
+                              StaticText, 0x107e6be50, {{1236.0, 376.7}, {113.3, 14.3}}, label: 'Next run in 13 hours'
+                              Image, 0x107f47230, {{1237.3, 397.7}, {10.3, 10.3}}, identifier: 'checkmark', label: 'Selected', Selected
+                              StaticText, 0x107e6bf70, {{1254.0, 395.5}, {97.7, 14.3}}, label: 'Ran 10 hours ago'
+                              StaticText, 0x107e6c090, {{1362.7, 396.0}, {31.7, 13.3}}, label: '1 new'
+                            Switch, 0x107e6c1b0, {{1517.0, 333.7}, {61.0, 28.0}}, value: 1
+                              Switch, 0x107e6c2d0, {{1517.0, 333.7}, {63.0, 28.0}}, value: 1
+                            Button, 0x107e6c3f0, {{1507.0, 374.7}, {11.0, 12.3}}, identifier: 'play.fill', label: 'Run now'
+                            Button, 0x107c431b0, {{1534.0, 375.0}, {12.0, 12.0}}, identifier: 'pencil', label: 'Edit'
+                            Button, 0x107c432d0, {{1562.7, 372.7}, {14.3, 16.3}}, identifier: 'trash', label: 'Delete'
+                            Button, 0x107d30a10, {{1236.0, 454.3}, {257.0, 57.3}}, label: 'Weekly workout plan, Every Monday at 7:30 PM · Comet 1.0, Paused'
+                              StaticText, 0x107d30b30, {{1236.0, 454.3}, {157.0, 19.3}}, label: 'Weekly workout plan'
+                              StaticText, 0x107f46820, {{1236.0, 477.7}, {224.3, 15.7}}, label: 'Every Monday at 7:30 PM · Comet 1.0'
+                              StaticText, 0x107f46b90, {{1236.0, 497.3}, {41.7, 14.3}}, label: 'Paused'
+                            Switch, 0x107f464e0, {{1517.0, 454.3}, {61.0, 28.0}}, value: 0
+                              Switch, 0x107f43460, {{1517.0, 454.3}, {63.0, 28.0}}, value: 0
+                            Button, 0x107f437d0, {{1507.0, 495.3}, {11.0, 12.3}}, identifier: 'play.fill', label: 'Run now'
+                            Button, 0x107f46180, {{1534.0, 495.7}, {12.0, 12.0}}, identifier: 'pencil', label: 'Edit'
+                            Button, 0x107e6c510, {{1562.7, 493.3}, {14.3, 16.3}}, identifier: 'trash', label: 'Delete'
+                            StaticText, 0x107e6c630, {{1232.0, 541.7}, {350.0, 28.7}}, label: '2 of 5 tasks on your plan · Each run uses your daily limit like a chat message.'
+                          Other, 0x107e6c750, {{1575.0, 116.0}, {30.0, 658.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x107e6c870, {{1602.0, 580.0}, {3.0, 191.0}}
+                          Other, 0x107d30c50, {{1575.0, 116.0}, {30.0, 658.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x107e6c990, {{1602.0, 580.0}, {3.0, 191.0}}
+                Other, 0x107c433f0, {{1206.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x107c43510, {{1206.0, 0.0}, {402.0, 874.0}}
+              Other, 0x107c43630, {{0.0, 768.0}, {402.0, 106.0}}
+              Other, 0x107c43750, {{44.0, 780.0}, {314.0, 58.0}}
+                Button, 0x107c43870, {{49.0, 780.0}, {76.0, 58.0}}, label: 'Chat', Selected
+                  Image, 0x107c43990, {{49.0, 780.0}, {76.0, 58.0}}, label: 'li-message-circle'
+                Button, 0x107c43ab0, {{125.0, 780.0}, {76.0, 58.0}}, label: 'Code'
+                  Image, 0x107c43bd0, {{125.0, 780.0}, {76.0, 58.0}}, label: 'li-square-terminal'
+                Button, 0x107c43cf0, {{201.0, 780.0}, {76.0, 58.0}}, label: 'Creations'
+                  Image, 0x107c43e10, {{201.0, 780.0}, {76.0, 58.0}}, label: 'li-shapes'
+                Button, 0x107c43f30, {{277.0, 780.0}, {76.0, 58.0}}, label: 'Schedule', value: 1
+                  Image, 0x107c44050, {{304.0, 798.0}, {22.0, 22.0}}, label: 'li-clock'
+                  StaticText, 0x107c44170, {{277.0, 780.0}, {76.0, 58.0}}, label: '1'
+              Image, 0x107c44290, {{-282.0, 78.0}, {28.0, 28.0}}, label: 'Logo'
+              StaticText, 0x107c443b0, {{-242.0, 80.5}, {87.3, 23.0}}, label: 'Lumina AI'
+              Button, 0x107c444d0, {{-50.0, 72.0}, {40.0, 40.0}}, label: 'Close sidebar'
+                Image, 0x107c445f0, {{-50.0, 72.0}, {40.0, 40.0}}, label: 'li-x'
+              Button, 0x107c44710, {{-300.0, 124.0}, {300.0, 44.0}}, label: 'New chat'
+                Image, 0x107c44a20, {{-280.0, 136.0}, {20.0, 20.0}}, label: 'li-square-pen'
+                StaticText, 0x107c44b40, {{-300.0, 124.0}, {300.0, 44.0}}, label: 'New chat'
+              Button, 0x107c44c60, {{-300.0, 168.0}, {300.0, 44.0}}, label: 'Scheduled, new results'
+                Image, 0x107c44d80, {{-280.0, 180.0}, {20.0, 20.0}}, label: 'li-clock'
+                StaticText, 0x107c44ea0, {{-244.0, 180.3}, {79.0, 19.3}}, label: 'Scheduled'
+                StaticText, 0x107c44fc0, {{-38.3, 180.0}, {20.3, 20.0}}, label: 'new results'
+              Button, 0x107c450e0, {{-300.0, 212.0}, {300.0, 44.0}}, label: 'Library'
+                Image, 0x107c45200, {{-280.0, 224.0}, {20.0, 20.0}}, label: 'li-library'
+                StaticText, 0x107c45320, {{-300.0, 212.0}, {300.0, 44.0}}, label: 'Library'
+              Image, 0x107c45440, {{-279.3, 268.7}, {19.0, 19.0}}, label: 'li-search'
+              TextField, 0x107c45560, {{-246.0, 267.0}, {228.0, 22.0}}, placeholderValue: 'Search conversations...'
+                Other, 0x107c45680, {{-246.0, 267.0}, {228.0, 22.0}}
+                Other, 0x107e6cab0, {{-246.0, 267.0}, {228.0, 22.0}}
+                StaticText, 0x107c457a0, {{-246.0, 268.3}, {228.0, 19.3}}, label: 'Search conversations...'
+              ScrollView, 0x107c458c0, {{-300.0, 308.0}, {300.0, 465.7}}
+                Other, 0x107c459e0, {{-300.0, 308.0}, {300.0, 475.0}}
+                Other, 0x107c45b00, {{-33.0, 308.0}, {30.0, 465.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107c45c20, {{-6.0, 311.0}, {3.0, 450.7}}
+                Other, 0x107c45d40, {{-33.0, 308.0}, {30.0, 465.7}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                  Other, 0x107c45e60, {{-6.0, 311.0}, {3.0, 450.7}}
+              Button, 0x107c45f80, {{-300.0, 780.7}, {242.0, 53.3}}, label: 'Get Lumina Bot, Now its own app'
+                Image, 0x107c460a0, {{-279.3, 798.0}, {19.0, 19.0}}, label: 'li-bot'
+                StaticText, 0x107c461c0, {{-246.0, 790.7}, {108.0, 18.0}}, label: 'Get Lumina Bot'
+                StaticText, 0x107c462e0, {{-246.0, 809.7}, {93.3, 14.3}}, label: 'Now its own app'
+                Image, 0x107c46400, {{-92.0, 799.3}, {16.0, 16.0}}, label: 'li-external-link'
+              Button, 0x107c46520, {{-58.0, 785.3}, {44.0, 44.0}}, label: 'Settings'
+                Image, 0x107c46640, {{-58.0, 785.3}, {44.0, 44.0}}, label: 'li-settings'
+      Other, 0x107c46760, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107c46880, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x107c469a0, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x107d30d70, {{0.0, 62.0}, {402.0, 812.0}}
+          Other, 0x107d30e90, {{0.0, 62.0}, {402.0, 812.0}}
+            Other, 0x107d30fb0, {{0.0, 62.0}, {402.0, 812.0}}
+              Other, 0x107d310d0, {{0.0, 62.0}, {402.0, 812.0}}
+                Other, 0x107d311f0, {{0.0, 62.0}, {402.0, 812.0}}
+                  Other, 0x107d31310, {{0.0, 62.0}, {402.0, 812.0}}
+                    NavigationBar, 0x107d31430, {{0.0, 78.0}, {402.0, 54.0}}, identifier: 'Settings'
+                      Other, 0x107d31550, {{20.0, 82.0}, {36.0, 36.0}}, identifier: 'xmark', label: 'Close'
+                        Other, 0x107d31670, {{20.0, 82.0}, {36.0, 36.0}}
+                          Button, 0x107d31790, {{24.7, 82.0}, {26.7, 36.0}}, identifier: 'xmark', label: 'Close'
+                      StaticText, 0x107d318b0, {{167.7, 89.7}, {66.7, 20.7}}, label: 'Settings'
+                      Other, 0x107d319d0, {{344.0, 82.0}, {38.0, 36.0}}, identifier: 'info.circle', label: 'About'
+                        Other, 0x107d31af0, {{344.0, 82.0}, {38.0, 36.0}}
+                          Button, 0x107d31c10, {{344.0, 82.0}, {38.0, 36.0}}, identifier: 'info.circle', label: 'About'
+                    Other, 0x107d31d30, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x107d31e50, {{0.0, 62.0}, {402.0, 812.0}}
+                        Other, 0x107d31f70, {{0.0, 62.0}, {402.0, 812.0}}
+                          Other, 0x107d32090, {{0.0, 62.0}, {402.0, 812.0}}
+                            CollectionView, 0x107d321b0, {{0.0, 62.0}, {402.0, 812.0}}
+                              Other, 0x107d322d0, {{-16.0, -1492.0}, {434.0, 1762.7}}
+                              Other, 0x107d323f0, {{0.0, 62.0}, {402.0, 812.0}}
+                                Other, 0x107d32510, {{0.0, 62.0}, {402.0, 124.8}}
+                              Other, 0x107d32630, {{0.0, 62.0}, {402.0, 812.0}}
+                              Cell, 0x107d32750, {{16.0, 167.0}, {370.0, 86.0}}
+                                Other, 0x107d32870, {{16.0, 167.0}, {370.0, 86.0}}
+                                  Other, 0x107d32990, {{16.0, 167.0}, {370.0, 86.0}}
+                                    Other, 0x107d32ab0, {{16.0, 167.0}, {370.0, 86.0}}
+                                Other, 0x107d32bd0, {{16.0, 167.0}, {370.0, 86.0}}
+                                  Other, 0x107d32cf0, {{16.0, 167.0}, {370.0, 86.0}}
+                                    Other, 0x107d32e10, {{16.0, 167.0}, {370.0, 86.0}}
+                                      Button, 0x107d32f30, {{16.0, 167.0}, {370.0, 86.0}}, label: 'A, Alex'
+                                        StaticText, 0x107d34740, {{48.2, 199.8}, {11.7, 20.3}}, label: 'A'
+                                        StaticText, 0x107d34860, {{90.0, 199.2}, {35.7, 21.7}}, label: 'Alex'
+                                        Image, 0x107d34980, {{360.7, 204.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107d34aa0, {{-16.0, 270.7}, {434.0, 217.3}}
+                              Cell, 0x107d34bc0, {{16.0, 288.0}, {370.0, 60.3}}
+                                Other, 0x107d34ce0, {{16.0, 288.0}, {370.0, 60.3}}
+                                  Other, 0x107d34e00, {{16.0, 288.0}, {370.0, 60.3}}
+                                    Other, 0x107d34f20, {{16.0, 288.0}, {370.0, 60.3}}
+                                Other, 0x107d35040, {{16.0, 288.0}, {370.0, 60.3}}
+                                  Other, 0x107d35160, {{16.0, 288.0}, {370.0, 60.3}}
+                                    Other, 0x107d35280, {{16.0, 288.0}, {370.0, 60.3}}
+                                      Button, 0x107d353a0, {{16.0, 288.0}, {370.0, 60.3}}, label: 'Account'
+                                        Image, 0x107d354c0, {{37.0, 309.7}, {16.3, 17.3}}, identifier: 'person', label: 'person'
+                                        StaticText, 0x107d355e0, {{32.0, 303.0}, {316.0, 30.3}}, label: 'Account'
+                                        Image, 0x107d35700, {{360.7, 312.3}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Cell, 0x107d35820, {{16.0, 348.3}, {370.0, 60.3}}
+                                Other, 0x107d35940, {{16.0, 348.3}, {370.0, 60.3}}
+                                  Other, 0x107d35a60, {{16.0, 348.3}, {370.0, 60.3}}
+                                    Other, 0x107d35b80, {{16.0, 348.3}, {370.0, 60.3}}
+                                Other, 0x107d35ca0, {{16.0, 348.3}, {370.0, 60.3}}
+                                  Other, 0x107d35dc0, {{16.0, 348.3}, {370.0, 60.3}}
+                                    Other, 0x107d35ee0, {{16.0, 348.3}, {370.0, 60.3}}
+                                      Button, 0x107d36000, {{16.0, 348.3}, {370.0, 60.3}}, label: 'Plan'
+                                        Image, 0x107d36120, {{34.0, 370.7}, {22.0, 16.0}}, identifier: 'creditcard', label: 'Card'
+                                        StaticText, 0x107d36240, {{32.0, 363.3}, {338.0, 30.3}}, label: 'Plan'
+                                        Image, 0x107d36360, {{362.7, 372.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Forward'
+                              Other, 0x107d36480, {{74.0, 347.3}, {296.0, 1.0}}
+                              Cell, 0x107d365a0, {{16.0, 408.7}, {370.0, 61.7}}
+                                Other, 0x107d366c0, {{16.0, 408.7}, {370.0, 61.7}}
+                                  Other, 0x107d367e0, {{16.0, 408.7}, {370.0, 61.7}}
+                                    Other, 0x107d36900, {{16.0, 408.7}, {370.0, 61.7}}
+                                Other, 0x107d36a20, {{16.0, 408.7}, {370.0, 61.7}}
+                                  Other, 0x107d36b40, {{16.0, 408.7}, {370.0, 61.7}}
+                                    Other, 0x107d36c60, {{16.0, 408.7}, {370.0, 61.7}}
+                                      Button, 0x107d36d80, {{16.0, 408.7}, {370.0, 61.7}}, label: 'Usage'
+                                        Image, 0x107d36ea0, {{35.3, 430.0}, {19.0, 19.0}}, identifier: 'gauge.with.needle', label: 'gauge.with.needle'
+                                        StaticText, 0x107e6cbd0, {{32.0, 423.7}, {338.0, 31.7}}, label: 'Usage'
+                                        Image, 0x107e6ccf0, {{362.7, 433.7}, {6.7, 11.7}}, identifier: 'chevron.right', label: 'Forward'
+                              Other, 0x107e6ce10, {{74.0, 407.7}, {296.0, 1.0}}
+                              Other, 0x107e6cf30, {{-16.0, 488.0}, {434.0, 463.0}}
+                              Cell, 0x107e6d050, {{16.0, 505.3}, {370.0, 61.3}}
+                                Other, 0x107e6d170, {{16.0, 505.3}, {370.0, 61.3}}
+                                  Other, 0x107e6d290, {{16.0, 505.3}, {370.0, 61.3}}
+                                    Other, 0x107e6d3b0, {{16.0, 505.3}, {370.0, 61.3}}
+                                Other, 0x107e6d4d0, {{16.0, 505.3}, {370.0, 61.3}}
+                                  Other, 0x107e6d5f0, {{16.0, 505.3}, {370.0, 61.3}}
+                                    Other, 0x107e6d710, {{16.0, 505.3}, {370.0, 61.3}}
+                                      Button, 0x107e6d830, {{16.0, 505.3}, {370.0, 61.3}}, label: 'Appearance, Midnight'
+                                        Image, 0x107e6d950, {{33.7, 526.7}, {22.7, 18.7}}, identifier: 'paintpalette', label: 'paintpalette'
+                                        StaticText, 0x107e6da70, {{74.0, 525.8}, {92.0, 20.3}}, label: 'Appearance'
+                                        StaticText, 0x107e6db90, {{281.0, 525.8}, {67.0, 20.3}}, label: 'Midnight'
+                                        Image, 0x107e6dcb0, {{360.7, 530.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Cell, 0x107e6ddd0, {{16.0, 566.7}, {370.0, 64.0}}
+                                Other, 0x107e6def0, {{16.0, 566.7}, {370.0, 64.0}}
+                                  Other, 0x107e6e010, {{16.0, 566.7}, {370.0, 64.0}}
+                                    Other, 0x107e6e130, {{16.0, 566.7}, {370.0, 64.0}}
+                                Other, 0x107e6e250, {{16.0, 566.7}, {370.0, 64.0}}
+                                  Other, 0x107f45e10, {{16.0, 566.7}, {370.0, 64.0}}
+                                    Other, 0x107f40a90, {{16.0, 566.7}, {370.0, 64.0}}
+                                      Button, 0x107f3b760, {{16.0, 566.7}, {370.0, 64.0}}, label: 'AI, Lumina Aurora 1.0'
+                                        Image, 0x107f3bae0, {{36.3, 588.0}, {17.3, 21.3}}, identifier: 'sparkles', label: 'Sparkle'
+                                        StaticText, 0x107f3f8e0, {{74.0, 588.5}, {15.3, 20.3}}, label: 'AI'
+                                        StaticText, 0x107f3d6f0, {{212.0, 588.5}, {136.0, 20.3}}, label: 'Lumina Aurora 1.0'
+                                        Image, 0x107f3cfd0, {{360.7, 592.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107f3d350, {{74.0, 565.7}, {296.0, 1.0}}
+                              Cell, 0x107f3a620, {{16.0, 630.7}, {370.0, 62.0}}
+                                Other, 0x107f3cc60, {{16.0, 630.7}, {370.0, 62.0}}
+                                  Other, 0x107f3f580, {{16.0, 630.7}, {370.0, 62.0}}
+                                    Other, 0x107f3e7f0, {{16.0, 630.7}, {370.0, 62.0}}
+                                Other, 0x107c46ac0, {{16.0, 630.7}, {370.0, 62.0}}
+                                  Other, 0x107f3fc40, {{16.0, 630.7}, {370.0, 62.0}}
+                                    Other, 0x107f41160, {{16.0, 630.7}, {370.0, 62.0}}
+                                      Button, 0x107f40e10, {{16.0, 630.7}, {370.0, 62.0}}, label: 'Chat, Default'
+                                        Image, 0x107f414c0, {{34.7, 652.0}, {20.7, 19.3}}, identifier: 'bubble.left', label: 'Comment Left'
+                                        StaticText, 0x107c46be0, {{74.0, 651.5}, {36.3, 20.3}}, label: 'Chat'
+                                        StaticText, 0x107c46d00, {{293.0, 651.5}, {55.0, 20.3}}, label: 'Default'
+                                        Image, 0x107d36fc0, {{360.7, 655.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107f3ff90, {{74.0, 629.7}, {296.0, 1.0}}
+                              Cell, 0x107f41f00, {{16.0, 692.7}, {370.0, 64.3}}
+                                Other, 0x107f41830, {{16.0, 692.7}, {370.0, 64.3}}
+                                  Other, 0x107f430f0, {{16.0, 692.7}, {370.0, 64.3}}
+                                    Other, 0x107f41ba0, {{16.0, 692.7}, {370.0, 64.3}}
+                                Other, 0x107f42260, {{16.0, 692.7}, {370.0, 64.3}}
+                                  Other, 0x107f42d70, {{16.0, 692.7}, {370.0, 64.3}}
+                                    Other, 0x107f43ef0, {{16.0, 692.7}, {370.0, 64.3}}
+                                      Button, 0x107f43b50, {{16.0, 692.7}, {370.0, 64.3}}, label: 'Memory, On'
+                                        Image, 0x107f49800, {{38.7, 714.0}, {12.7, 21.7}}, identifier: 'lightbulb', label: 'lightbulb'
+                                        StaticText, 0x107f4a950, {{74.0, 714.7}, {62.7, 20.3}}, label: 'Memory'
+                                        StaticText, 0x107f49f20, {{325.7, 714.7}, {22.3, 20.3}}, label: 'On'
+                                        Image, 0x107d370e0, {{360.7, 719.0}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107d37200, {{74.0, 691.7}, {296.0, 1.0}}
+                              Cell, 0x107d37320, {{16.0, 757.0}, {370.0, 62.7}}
+                                Other, 0x107d37440, {{16.0, 757.0}, {370.0, 62.7}}
+                                  Other, 0x107d37560, {{16.0, 757.0}, {370.0, 62.7}}
+                                    Other, 0x107d37680, {{16.0, 757.0}, {370.0, 62.7}}
+                                Other, 0x107d377a0, {{16.0, 757.0}, {370.0, 62.7}}
+                                  Other, 0x107d378c0, {{16.0, 757.0}, {370.0, 62.7}}
+                                    Other, 0x107d379e0, {{16.0, 757.0}, {370.0, 62.7}}
+                                      Button, 0x107d37b00, {{16.0, 757.0}, {370.0, 62.7}}, label: 'General, English'
+                                        Image, 0x107d37c20, {{35.0, 778.3}, {20.0, 20.0}}, identifier: 'gearshape', label: 'gearshape'
+                                        StaticText, 0x107d37d40, {{74.0, 778.2}, {59.3, 20.3}}, label: 'General'
+                                        StaticText, 0x107d37e60, {{293.0, 778.2}, {55.0, 20.3}}, label: 'English'
+                                        Image, 0x107d37f80, {{360.7, 782.3}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107d380a0, {{74.0, 756.0}, {296.0, 1.0}}
+                              Cell, 0x107d381c0, {{16.0, 819.7}, {370.0, 61.7}}
+                                Other, 0x107d382e0, {{16.0, 819.7}, {370.0, 61.7}}
+                                  Other, 0x107d38400, {{16.0, 819.7}, {370.0, 61.7}}
+                                    Other, 0x107d38520, {{16.0, 819.7}, {370.0, 61.7}}
+                                Other, 0x107d38640, {{16.0, 819.7}, {370.0, 61.7}}
+                                  Other, 0x107d38760, {{16.0, 819.7}, {370.0, 61.7}}
+                                    Other, 0x107d38880, {{16.0, 819.7}, {370.0, 61.7}}
+                                      Button, 0x107d389a0, {{16.0, 819.7}, {370.0, 61.7}}, label: 'Data controls'
+                                        Image, 0x107d38ac0, {{37.3, 841.0}, {15.7, 19.0}}, identifier: 'lock.shield', label: 'lock.shield'
+                                        StaticText, 0x107d38be0, {{32.0, 834.7}, {316.0, 31.7}}, label: 'Data controls'
+                                        Image, 0x107d38d00, {{360.7, 844.7}, {7.0, 12.0}}, identifier: 'chevron.forward'
+                              Other, 0x107d38e20, {{74.0, 818.7}, {296.0, 1.0}}
+                              Other, 0x107d38f40, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                Other, 0x107d39060, {{396.0, 816.0}, {3.0, 7.0}}
+                              Other, 0x107d39180, {{369.0, 132.0}, {30.0, 680.0}}, label: 'Vertical scroll bar, 2 pages', value: 0%
+                                Other, 0x107d392a0, {{396.0, 816.0}, {3.0, 7.0}}
+                    Other, 0x107d393c0, {{0.0, 62.0}, {402.0, 812.0}}
+                      Other, 0x107d394e0, {{0.0, 62.0}, {402.0, 812.0}}
+Path to element:
+ →Application, 0x107d15fb0, pid: 41256, label: 'Lumina'
+Query chain:
+ →Find: Application 'com.example.lumina'
+  Output: {
+    Application, 0x107e6fcd0, pid: 41256, label: 'Lumina'
+  }
+)

@@ -1,0 +1,7 @@
+ok    the keyboard is up
+ok    the model's name shows in the open box
+ok    what's typed is in the box
+ok    the model list opens
+ok    a tap outside closes it
+ok    the words are still there
+FAIL  the box is one line again  got: (16.0, 464.99999999999994, 42.0, 42.0) (16.0, 700.6666666666666, 42.0, 42.0)

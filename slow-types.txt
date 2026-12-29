@@ -1,0 +1,3 @@
+/Users/runner/work/lumina-ai/lumina-ai/ios/Lumina/Views/CallBar.swift:86:9: warning: expression took 2223ms to type-check (limit: 1500ms)
+/Users/runner/work/lumina-ai/lumina-ai/ios/Lumina/Views/ChatView.swift:102:18: warning: instance method 'messageList' took 3552ms to type-check (limit: 3000ms)
+/Users/runner/work/lumina-ai/lumina-ai/ios/Lumina/Views/CodeView.swift:47:37: warning: getter for property 'terminal' took 4818ms to type-check (limit: 3000ms)
