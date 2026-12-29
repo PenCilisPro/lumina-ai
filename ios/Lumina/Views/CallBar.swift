@@ -84,39 +84,14 @@ struct CallBar: View {
 
     private var bar: some View {
         VStack(spacing: 10) {
-            TimelineView(.periodic(from: .now, by: 1)) { tl in
-                HStack(spacing: 6) {
-                    Text(verbatim: status)
-                    if call.phase != .starting && call.phase != .ended && !failed {
-                        Text(verbatim: clock(tl.date)).monospacedDigit()
-                    }
-                }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.muted)
-            }
-            Text(verbatim: caption)
-                .font(.system(size: 16))
-                .foregroundStyle(call.phase == .speaking ? Theme.text : Theme.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(failed ? 4 : small ? 1 : 3)
-                // What you just said matters more than how the sentence began.
-                .truncationMode(call.phase == .speaking ? .tail : .head)
-                .frame(maxWidth: .infinity, minHeight: small ? 20 : 44)
-                .animation(.easeOut(duration: 0.15), value: caption)
+            timing
+            said
             controls
         }
         .padding(.top, lumiSize * 0.42)
         .padding([.horizontal, .bottom], 14)
         .quietGlass(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay(alignment: .top) {
-            // Pops up from behind the panel's top edge.
-            Button { call.interrupt() } label: { LumiView(mood: mood, size: lumiSize, onDark: onDark) }
-                .buttonStyle(PressableStyle())
-                .accessibilityHint(Text("Tap to interrupt"))
-                .scaleEffect(up || reduceMotion ? 1 : 0.2, anchor: .bottom)
-                .opacity(up ? 1 : 0)
-                .offset(y: -rise + (up || reduceMotion ? 0 : 50))
-        }
+        .overlay(alignment: .top) { lumi }
         // The + menu, over Lumi and what's being said.
         .overlay(alignment: .bottomLeading) { menu }
         .closesMenuOutside(menuOpen, close: closeMenu)
@@ -128,6 +103,41 @@ struct CallBar: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.55, bounce: 0.42).delay(0.12)) { up = true }
         }
         .haptic(.impact(weight: .light), trigger: call.phase) { _, new in new == .listening || new == .ended }
+    }
+
+    private var timing: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            HStack(spacing: 6) {
+                Text(verbatim: status)
+                if call.phase != .starting && call.phase != .ended && !failed {
+                    Text(verbatim: clock(tl.date)).monospacedDigit()
+                }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private var said: some View {
+        Text(verbatim: caption)
+            .font(.system(size: 16))
+            .foregroundStyle(call.phase == .speaking ? Theme.text : Theme.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineLimit(failed ? 4 : small ? 1 : 3)
+            // What you just said matters more than how the sentence began.
+            .truncationMode(call.phase == .speaking ? .tail : .head)
+            .frame(maxWidth: .infinity, minHeight: small ? 20 : 44)
+            .animation(.easeOut(duration: 0.15), value: caption)
+    }
+
+    /// Pops up from behind the panel's top edge.
+    private var lumi: some View {
+        Button { call.interrupt() } label: { LumiView(mood: mood, size: lumiSize, onDark: onDark) }
+            .buttonStyle(PressableStyle())
+            .accessibilityHint(Text("Tap to interrupt"))
+            .scaleEffect(up || reduceMotion ? 1 : 0.2, anchor: .bottom)
+            .opacity(up ? 1 : 0)
+            .offset(y: -rise + (up || reduceMotion ? 0 : 50))
     }
 
     private var menu: some View {
