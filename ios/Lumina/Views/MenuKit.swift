@@ -378,6 +378,7 @@ struct ModelMenu: View {
                         Text(verbatim: side).font(.system(size: 13, weight: .medium))
                         if locked { Icon("lock", size: 14) }
                     }
+                    .fixedSize()
                     .foregroundStyle(Theme.muted)
                 }
             }
