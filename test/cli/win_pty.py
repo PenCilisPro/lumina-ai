@@ -131,6 +131,7 @@ def png(screen, path):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # the runner's console is cp1252
     mock = subprocess.Popen(["node", os.path.join(ROOT, "test", "cli", "mock-server.js")], env=dict(os.environ, PORT="8811"))
     time.sleep(1.5)
     failures = []
