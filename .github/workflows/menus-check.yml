@@ -66,7 +66,10 @@ jobs:
           rec() { xcrun simctl terminate $U $BUNDLE 2>/dev/null || true
             xcrun simctl io $U recordVideo --codec=h264 --force "shots/$1.mp4" & R=$!; sleep 4
             xcrun simctl launch $U $BUNDLE -LuminaDemo YES $S "$1" -set.theme "${3:-midnight}" >/dev/null; sleep "$2"; kill -INT $R; sleep 4; }
-          if [ "$WHICH" = bot ]; then rec anim-focus 26; rec anim-plus 32; rec anim-companions 24; else rec anim-focus 26; rec anim-ultra 34; rec plugins 24; fi
+          if [ "$WHICH" = bot ]; then rec anim-focus 26; rec anim-plus 32; rec anim-companions 24; else rec anim-focus 26; rec anim-ultra 34
+            xcrun simctl io $U recordVideo --codec=h264 --force shots/anim-rows.mp4 & R=$!; sleep 3
+            (cd check && xcodebuild test-without-building -project Check.xcodeproj -scheme Check -destination "id=$U" -derivedDataPath dd -only-testing:Check/Check/testRows 2>&1 | grep -E "CHECK|Test Case" || true) > shots/rows-again.log
+            kill -INT $R; sleep 4; fi
       - name: Keep the pictures
         if: always()
         run: |

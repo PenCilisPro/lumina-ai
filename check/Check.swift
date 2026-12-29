@@ -126,6 +126,49 @@ final class Check: XCTestCase {
         done("menu")
     }
 
+    /// The Plugins page's rows under a finger.
+    func testRows() {
+        start("chat", theme: "midnight")
+        plus.tap(); rest(1.5); b("Plugins").tap(); rest(3)
+        app.buttons["Pause"].firstMatch.tap(); rest(1); shot("rows-1")
+        let w = app.frame.width, h = app.frame.height
+        func chips(_ y: CGFloat) -> [XCUIElement] { app.buttons.allElementsBoundByIndex.filter { abs($0.frame.midY - y) < 6 && abs($0.frame.height - 44) < 3 } }
+        let title = app.buttons["Shuffle"].firstMatch.frame.maxY
+        let ys = Array(Set(app.buttons.allElementsBoundByIndex.map { $0.frame }.filter { abs($0.height - 44) < 3 && $0.midY > title && $0.midY < title + 180 }.map { ($0.midY).rounded() })).sorted()
+        say("rows at \(ys)")
+        check("three rows", ys.count == 3, ys)
+        guard ys.count == 3 else { return done("rows") }
+        func at(_ e: XCUIElement) -> CGFloat { e.frame.minX }
+        let first = chips(ys[0]).min { abs($0.frame.midX - w / 2) < abs($1.frame.midX - w / 2) }!, second = chips(ys[1]).min { abs($0.frame.midX - w / 2) < abs($1.frame.midX - w / 2) }!
+        let one = app.buttons[first.label].firstMatch, two = app.buttons[second.label].firstMatch
+        let x1 = at(one), x2 = at(two), tabs = b("Connected").frame.minY
+        // Held at the end, so it is a drag and not a flick.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: ys[0] / h)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: ys[0] / h)), withVelocity: .slow, thenHoldForDuration: 1)
+        rest(1); shot("rows-2-dragged")
+        let went = at(one) - x1
+        check("a drag moves its row with the finger", went < -w * 0.15 && went > -w * 0.35, "\(went) of \(-w * 0.25)")
+        check("the other rows stay", abs(at(two) - x2) < 2, at(two) - x2)
+        check("the page doesn't move", abs(b("Connected").frame.minY - tabs) < 2)
+        check("a drag opens nothing", (app.textFields.firstMatch.value as? String ?? "").contains("Search"), app.textFields.firstMatch.value ?? "")
+        let flickFrom = at(two)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: ys[1] / h)).press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: ys[1] / h)), withVelocity: .fast, thenHoldForDuration: 0)
+        rest(3); shot("rows-3-flicked")
+        check("a flick runs on past the finger", at(two) - flickFrom > w * 0.45 || at(two) < flickFrom, "\(at(two) - flickFrom)")
+        for _ in 0..<6 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: ys[2] / h)).press(forDuration: 0.01, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: ys[2] / h)), withVelocity: .fast, thenHoldForDuration: 0) }
+        rest(2); shot("rows-4-round")
+        // Up and down still scrolls the page from on top of a row.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: ys[2] / h)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: ys[0] / h - 0.08)))
+        rest(1.5); shot("rows-5-scrolled")
+        check("the page scrolls from a row", b("Connected").frame.minY < tabs - 30, b("Connected").frame.minY - tabs)
+        app.swipeDown(); rest(1.5)
+        app.buttons["Play"].firstMatch.tap(); rest(1)
+        let p = at(one); rest(3); let q = at(one)
+        check("it drifts again", abs(p - q) > 8, p - q)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: ys[0] / h)).tap(); rest(1.5); shot("rows-6-tapped")
+        check("a tap still opens the app", !app.buttons["Shuffle"].exists)
+        done("rows")
+    }
+
     func testCall() {
         start("call", theme: "midnight")
         plus.tap(); rest(1.5); shot("call-1-menu")
