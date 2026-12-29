@@ -176,9 +176,10 @@ enum SelfTest {
 
         // The context window: the same counts as js/context.js, and /compact.
         check("tokens are counted as on the website", ContextWindow.tokens("How do I debounce a search box in vanilla JS?") == 11
-              && ContextWindow.tokens("ช่วยวางแผนเที่ยวเชียงใหม่สามวันหน่อย") == 17 && ContextWindow.tokens("สวัสดี hello 你好 – café 😀") == 10)
+              && ContextWindow.tokens("ช่วยวางแผนเที่ยวเชียงใหม่สามวันหน่อย") == 18 && ContextWindow.tokens("สวัสดี hello 你好 – café 😀") == 10
+              && ContextWindow.tokens("if (a[1] > 20) { b = \"x\"; }") == 14)
         func turn(_ role: ChatMessage.Role, _ text: String) -> ChatMessage { ChatMessage(role: role, content: text) }
-        let wordy = String(repeating: "word ", count: 80_000)
+        let wordy = String(repeating: "word ", count: 200_000)
         let lots = [turn(.user, "first"), turn(.assistant, "ok")] + (0..<6).flatMap { _ in [turn(.user, wordy), turn(.assistant, "ok")] }
         let fits = ContextEstimate(lots, model: "none")
         check("a chat too long loses its oldest messages", fits.dropped > 0 && fits.sent.last?.content == "ok" && fits.tokens <= fits.window, fits.dropped)

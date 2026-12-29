@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor
 enum ContextWindow {
     /// Until the server has said how much a model really takes.
-    static let unknown = 262_144
+    static let unknown = 1_048_576
     /// The server's own prompts, and one picture as the model sees it.
     static let systemTokens = 1100, imageTokens = 1500
     /// The count is a guess: leave this much of the window alone.
@@ -36,14 +36,19 @@ enum ContextWindow {
     /// Tokens in a text, guessed from its letters: the weights are those of
     /// js/context.js. Reads the UTF-8 bytes, so long files count fast.
     nonisolated static func tokens(_ text: String) -> Int {
-        var ascii = 0, thai = 0, cjk = 0, other = 0
+        var letters = 0, signs = 0, thai = 0, cjk = 0, other = 0
         var copy = text
         copy.withUTF8 { b in
             var i = 0
             let n = b.count
             while i < n {
                 let c = b[i]
-                if c < 0x80 { ascii += 1; i += 1 }
+                if c < 0x80 {
+                    // Digits and signs, which code is full of, are often a token each.
+                    let word = c == 0x20 || (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)
+                    if word { letters += 1 } else { signs += 1 }
+                    i += 1
+                }
                 else if c < 0xE0 { other += 1; i += 2 }
                 else if c < 0xF0 {
                     let next = i + 1 < n ? b[i + 1] : 0
@@ -54,7 +59,12 @@ enum ContextWindow {
                 } else { other += 2; i += 4 }
             }
         }
-        let sum: Double = Double(ascii) / 4.2 + Double(thai) / 2.2 + Double(cjk) * 0.9 + Double(other) / 2.5
+        // One step at a time, so the compiler has an easy job of it.
+        var sum = Double(letters) / 4.5
+        sum += Double(signs) * 0.75
+        sum += Double(thai) * 0.5
+        sum += Double(cjk) * 0.9
+        sum += Double(other) / 2.5
         return Int(sum.rounded(.up))
     }
 
@@ -80,7 +90,7 @@ enum ContextWindow {
     static func file(_ a: Attachment) -> Int {
         if let t = a.tokens { return t }
         let letters = min(60_000, a.kind == .pdf ? (a.pages ?? 1) * 2500 : (a.lines ?? 50) * 40)
-        return Int(Double(letters) / 4.2)
+        return Int(Double(letters) / 4.5)
     }
 
     /// "820", "12K", "1M"

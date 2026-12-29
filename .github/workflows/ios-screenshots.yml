@@ -14,7 +14,7 @@ on:
       machine:
         description: "The Mac to use. Intel ones are often free when the others have a long queue"
         type: choice
-        options: [macos-15, macos-15-intel]
+        options: [macos-15, macos-15-intel, macos-latest]
         default: macos-15
   push:
     branches: [ios-quiet-standard, ios-before-shots, ios-theme-everywhere]

@@ -36,8 +36,9 @@ test("the context window's counting, ring and /compact are the same in both iPho
   const swift = read("ios/Lumina/Views/ContextRing.swift");
   assert.equal(swift, read("ios-bot/LuminaBot/Shared/ContextRing.swift"));
   const PER = require("../js/context.js").PER;
-  const m = /Double\(ascii\) \/ ([\d.]+) \+ Double\(thai\) \/ ([\d.]+) \+ Double\(cjk\) \* ([\d.]+) \+ Double\(other\) \/ ([\d.]+)/.exec(swift);
-  assert.deepEqual([1 / m[1], 1 / m[2], +m[3], 1 / m[4]], [PER.ascii, PER.thai, PER.cjk, PER.other]);
+  const n = function (re) { return +re.exec(swift)[1]; };
+  assert.deepEqual([1 / n(/Double\(letters\) \/ ([\d.]+)\n/), n(/Double\(signs\) \* ([\d.]+)/), n(/Double\(thai\) \* ([\d.]+)/), n(/Double\(cjk\) \* ([\d.]+)/), 1 / n(/Double\(other\) \/ ([\d.]+)/)],
+    [PER.ascii, PER.signs, PER.thai, PER.cjk, PER.other]);
   /* the summary is asked for and handed on in the same words */
   const ai = read("js/ai.js");
   for (const words of ["[Summary of this chat up to here. The messages before it were compacted, so rely on this:]", "Pause the conversation and write a summary of this whole chat so far.", "Use short headings and lists, under 900 words."]) {
