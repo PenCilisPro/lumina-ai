@@ -190,6 +190,7 @@ Defaults: Midnight theme with the blue-to-violet accent, Lumina Comet
 Settings shows the version and build, like "1.2 (build 3)". Raise
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the Xcode project with each change.
 
+- **1.16 (build 19):** a switch under Voice and sound tries Apple's newer speech recognition (iOS 26) for English, with a setting for strong accents or the newest model. Off, nothing changes.
 - **1.14 (build 17):** English with a strong accent isn't written down as garbled Thai any more, and when words weren't clear the companion is told so, on calls and for the message box's mic.
 - **1.13 (build 16):** Photos and Camera open in a rounded panel under the message box, where the keyboard would be, with the chat still in view (`Shared/AttachPanel.swift`, the same file as in the main app). Photos you tick join the message at once and leave it when unticked; a button in the panel opens the whole library, or iPhone's full screen camera. On a call there's a message box too: type, or add photos and files, and it's answered out loud (`Shared/CallMessageRow.swift`). A photo with nothing typed goes with the next thing you say.
 - **1.12 (build 15):** calls understand English with an accent better, and when the words weren't clear the companion is told what else they may have been. The message box's mic hears something short once more when it wasn't sure of it.
