@@ -16,19 +16,18 @@
 "use strict";
 const shared = require("./shared");
 const { memory, row } = require("./speech-limit");
-const { tokensOf } = require("../js/context");
 
 const KEY = "model_windows", DAY = 86400000;
 const UNKNOWN = 262144;          /* until it's measured: NVIDIA's own setting for running these models */
 const MOST = 1048576;
 const SIZES = [0.95, 0.5, 0.25, 0.12];   /* of what the model says it holds */
-const FRESH_MS = 30 * DAY, TRY_MS = 150000, LEASE_MS = 4 * 60000, TRIES = 2;
+const FRESH_MS = 30 * DAY, GONE_MS = DAY, TRY_MS = 150000, LEASE_MS = 4 * 60000, TRIES = 2;
 const KEPT_MS = 5 * 60000;
 
 /* NVIDIA's refusals, in the words of the two servers it runs */
 function limitIn(text) {
-  const m = /maximum context length (?:is|of) (\d[\d,]*)|max(?:imum)?[_ ](?:model|seq(?:uence)?|position)[_ ]?(?:len(?:gth)?|embeddings)\D{0,20}(\d[\d,]*)|context (?:window|length) (?:is|of) (\d[\d,]*)/i.exec(String(text || ""));
-  const n = m ? Number((m[1] || m[2] || m[3]).replace(/,/g, "")) : 0;
+  const m = /maximum context length (?:is|of) (\d[\d,]*)|max(?:imum)?[_ ](?:model|seq(?:uence)?|position)[_ ]?(?:len(?:gth)?|embeddings)\D{0,20}(\d[\d,]*)|context (?:window|length) (?:is|of) (\d[\d,]*)|max(?:imum)? tokens must not exceed (\d[\d,]*)/i.exec(String(text || ""));
+  const n = m ? Number((m[1] || m[2] || m[3] || m[4]).replace(/,/g, "")) : 0;
   return n >= 1000 && n <= 20000000 ? n : 0;
 }
 const tooLong = function (text) { return /context (?:length|window)|too many (?:input )?tokens|(?:prompt|input)[^.]{0,40}too (?:long|large)/i.test(String(text || "")); };
@@ -60,13 +59,18 @@ async function save(s) {
   return ok ? kept : null;
 }
 
-const holds = function (e) { return e && e.window > 0 ? e.window : UNKNOWN; };
+/* `gone`: the free service doesn't offer this model (any more), so nobody is sent to it. Looked at again every day. */
+const holds = function (e) { return e && e.gone ? 0 : e && e.window > 0 ? e.window : UNKNOWN; };
+const fresh = function (e, now) { return !!(e && e.at) && now - e.at <= (e.gone ? GONE_MS : FRESH_MS); };
 /* model: NVIDIA's name for it */
 async function of(model) { return holds((await load(Date.now())).models[model]); }
-/* what the apps show: Lumina's id -> tokens, for the model that answers first */
+/* what the apps show: Lumina's id -> tokens, for the first model that is really there */
 async function all() {
   const s = await load(Date.now()), out = {};
-  Object.keys(shared.MODELS).forEach(function (id) { out[id] = holds(s.models[shared.MODELS[id].id]); });
+  Object.keys(shared.MODELS).forEach(function (id) {
+    const p = shared.MODELS[id];
+    out[id] = holds(s.models[p.id]) || holds(s.models[p.fallbackId]) || UNKNOWN;
+  });
   return out;
 }
 
@@ -92,7 +96,7 @@ function longText(tokens) {
     let l = "Note " + (++n) + ":";
     for (let i = 0; i < 12; i++) l += " " + WORDS[(n * 7 + i * i * 3 + n * i) % WORDS.length];
     lines.push(l + ".");
-    if (n % 50 === 0) have = tokensOf(lines.slice(0, 50).join("\n")) * (n / 50);
+    have += (l.length + 2) / 4.6;             /* measured: these everyday words are 4.6 letters a token */
   }
   return lines.join("\n");
 }
@@ -170,21 +174,27 @@ async function tick(clock) {
   let s = await load(now);
   if (s.busy > now) return null;
   const models = Object.keys(shared.MODELS).map(function (k) { return shared.MODELS[k].id; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
-  const model = models.find(function (m) { const e = s.models[m]; return !e || !e.at || now - e.at > FRESH_MS; });
+  const model = models.find(function (m) { const e = s.models[m]; return !fresh(e, now); });
   if (!model) return null;
   s.busy = now + LEASE_MS;
   s = await save(s);
   if (!s) return null;                        /* another server took it */
   const e = Object.assign({ step: 0, tries: 0 }, s.models[model]);
-  if (e.at) { e.at = 0; e.step = 0; e.tries = 0; }
+  if (e.at) { e.at = 0; e.step = 0; e.tries = 0; }          /* `gone` stays until it answers */
   if (!e.step) {
-    try { Object.assign(e, await ask(model), { step: 1, tries: 0, log: [] }); }
+    try {
+      const a = await ask(model);
+      if (/^(?:404|410) /.test(a.why || "")) {
+        if (++e.tries >= TRIES) Object.assign(e, { gone: true, at: now, why: a.why, tries: 0, log: [] });
+      } else { delete e.gone; Object.assign(e, a, { step: 1, tries: 0, log: [] }); }
+    }
     catch (err) { if (++e.tries >= TRIES) Object.assign(e, { step: 1, tries: 0, says: 0, log: [] }); }
   } else {
     const top = Math.min(e.says || MOST, MOST), size = Math.round(top * SIZES[e.step - 1]);
     const r = await attempt(model, size);
     e.log = (e.log || []).concat(Object.assign({ asked: size }, r)).slice(-8);
-    if (r.ok) Object.assign(e, { window: e.step === 1 ? top : Math.max(r.tokens, UNKNOWN / 2), at: now, ms: r.ms, step: 0, tries: 0 });
+    if (/^(?:404|410) /.test(r.why || "")) Object.assign(e, { step: 0, tries: 0 });
+    else if (r.ok) Object.assign(e, { window: e.step === 1 ? top : Math.max(r.tokens, UNKNOWN / 2), at: now, ms: r.ms, step: 0, tries: 0 });
     else if (r.limit && r.limit < size) Object.assign(e, { says: r.limit, step: 1, tries: 0 });
     else if (r.busy && ++e.tries < TRIES) { /* the same again next minute */ }
     else if (e.step < SIZES.length) { e.step++; e.tries = 0; }

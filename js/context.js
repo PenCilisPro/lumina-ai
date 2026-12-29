@@ -25,20 +25,21 @@
 
   /* ---------------- counting ---------------- */
 
-  const PER = { ascii: 1 / 4.2, thai: 1 / 2.2, cjk: 0.9, other: 1 / 2.5 };
+  /* letters and spaces; digits and signs (code is full of them); Thai; ... */
+  const PER = { ascii: 1 / 4.5, signs: 0.75, thai: 0.5, cjk: 0.9, other: 1 / 2.5 };
 
   function tokensOf(text) {
     const s = String(text == null ? "" : text);
-    let thai = 0, cjk = 0, other = 0;
+    let signs = 0, thai = 0, cjk = 0, other = 0;
     const n = s.length;
     for (let i = 0; i < n; i++) {
       const c = s.charCodeAt(i);
-      if (c < 128) continue;
+      if (c < 128) { if (c !== 32 && (c < 65 || (c > 90 && c < 97) || c > 122)) signs++; continue; }
       if (c >= 0x0e00 && c <= 0x0e7f) thai++;
       else if (c >= 0x2e80 && c <= 0xd7ff) cjk++;
       else other++;
     }
-    return Math.ceil((n - thai - cjk - other) * PER.ascii + thai * PER.thai + cjk * PER.cjk + other * PER.other);
+    return Math.ceil((n - signs - thai - cjk - other) * PER.ascii + signs * PER.signs + thai * PER.thai + cjk * PER.cjk + other * PER.other);
   }
 
   if (typeof module === "object" && module.exports) { module.exports = { tokensOf: tokensOf, PER: PER }; return; }
