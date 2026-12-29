@@ -1,0 +1,3 @@
+/Users/runner/work/lumina-ai/lumina-ai/ios-bot/LuminaBot/Core/SpeechLanguages.swift:802:26: warning: getter for property 'note' took 9903ms to type-check (limit: 3000ms)
+/Users/runner/work/lumina-ai/lumina-ai/ios-bot/LuminaBot/Shared/Activity.swift:280:25: warning: getter for property 'body' took 3055ms to type-check (limit: 3000ms)
+/Users/runner/work/lumina-ai/lumina-ai/ios-bot/LuminaBot/Views/TaskChatView.swift:140:18: warning: instance method 'conversation' took 4225ms to type-check (limit: 3000ms)
