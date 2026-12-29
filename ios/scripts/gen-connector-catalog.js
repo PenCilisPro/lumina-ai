@@ -21,13 +21,13 @@ function swiftString(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(
 function render(catalog) {
   const logo = function (id) { return fs.existsSync(path.join(ASSETS, id + ".imageset")); };
   const rows = [
-    { id: "github", kind: "github", label: "GitHub", desc: "Repos, issues and pull requests", url: "", color: "#181717" },
-    { id: "google", kind: "google", label: "Google", desc: "Gmail, Drive and Calendar (read-only)", url: "", color: "#4285F4" }
+    { id: "github", kind: "github", label: "GitHub", desc: "Repos, issues and pull requests", url: "", color: "#181717", cat: "dev" },
+    { id: "google", kind: "google", label: "Google", desc: "Gmail, Drive and Calendar (read-only)", url: "", color: "#4285F4", cat: "productivity" }
   ].concat(catalog.map(function (c) { return Object.assign({ kind: "mcp" }, c); }));
   const lines = rows.map(function (c) {
     return "        ConnectorInfo(id: " + swiftString(c.id) + ", kind: " + swiftString(c.kind) + ", label: " + swiftString(c.label) +
       ", summary: " + swiftString(c.desc) + ", url: " + swiftString(c.url) + ", color: " + swiftString(c.color) +
-      ", hasLogo: " + (logo(c.id) ? "true" : "false") + ", needsApp: " + (c.app ? "true" : "false") + ")";
+      ", hasLogo: " + (logo(c.id) ? "true" : "false") + ", needsApp: " + (c.app ? "true" : "false") + ", cat: " + swiftString(c.cat || "") + ")";
   });
   return "// Generated from server/connectors.js (CATALOG) by ios/scripts/gen-connector-catalog.js.\n" +
     "// Logos are in Assets.xcassets/Connectors. Don't edit by hand: change the catalog and run the script.\n\n" +

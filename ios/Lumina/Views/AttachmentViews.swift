@@ -5,10 +5,9 @@ import UniformTypeIdentifiers
 
 enum AttachSource: Equatable { case photos, camera, files }
 
-/// The + button. It opens a short sheet: Camera, Photos and Files as
-/// three tiles, then (in Chat) the composer's tools, so the message box
-/// itself stays to +, the model and send. Shared by Chat, Lumina Code and
-/// Lumina Bot; Code and Bot have no tools.
+/// The + button. A tap opens the menu over the message box (or puts the photo
+/// panel away); the menu opens a picker through `trigger`. The same in a
+/// chat, in Lumina Code and on a call.
 struct AttachButton<Label: View>: View {
     @Binding var attachments: [Attachment]
     @Binding var busy: Bool
@@ -17,19 +16,10 @@ struct AttachButton<Label: View>: View {
     /// Photos and the camera open here, under the message box (AttachPanel).
     let panel: AttachPanel
     var disabled = false
-    /// Extra rows under the tiles (Chat's web search, Deep Think, skill).
-    var tools: AnyView? = nil
-    /// Screenshot mode: start with the sheet open.
-    var demoOpen = false
-    /// Set to show your own menu instead of the sheet; the menu opens a
-    /// picker through `trigger`.
-    var onTap: (() -> Void)? = nil
-    /// On a call: iPhone's own small menu, with Camera, Photos and Files.
-    var asMenu = false
+    /// Opens the menu, or closes the panel.
+    let onTap: () -> Void
     @ViewBuilder var label: () -> Label
 
-    @State private var showSheet = false
-    @State private var pending: AttachSource?
     @State private var showFiles = false
     @State private var error: String?
     /// Photos being read right now; `busy` while there are any.
@@ -42,19 +32,10 @@ struct AttachButton<Label: View>: View {
 
     var body: some View {
         @Bindable var panel = panel
-        ZStack { opener }
+        Button(action: onTap) { label() }
+        .buttonStyle(PressableStyle())
         .disabled(disabled || busy)
         .accessibilityLabel(panel.isOpen ? Text("Close") : Text("Add photos and files"))
-        .onAppear { if demoOpen && DemoMode.screen == "attach" { showSheet = true } }
-        .sheet(isPresented: $showSheet, onDismiss: openPending) {
-            AttachSheet(hasCamera: hasCamera,
-                        imagesFull: roomForImages == 0,
-                        filesFull: attachments.count >= AttachmentStore.maxFiles,
-                        tools: tools) { source in
-                pending = source
-                showSheet = false
-            }
-        }
         // The whole library, from the panel: the same ticks as in it.
         .photosPicker(isPresented: $panel.showLibrary, selection: $panel.picks, maxSelectionCount: panel.most,
                       selectionBehavior: .ordered, matching: .images, photoLibrary: .shared())
@@ -84,29 +65,6 @@ struct AttachButton<Label: View>: View {
         } message: {
             Text(verbatim: error ?? "")
         }
-    }
-
-    @ViewBuilder private var opener: some View {
-        if asMenu && !panel.isOpen {
-            Menu {
-                if hasCamera {
-                    Button { open(.camera) } label: { SwiftUI.Label("Camera", systemImage: "camera") }
-                }
-                Button { open(.photos) } label: { SwiftUI.Label("Photos", systemImage: "photo") }
-                Button { open(.files) } label: { SwiftUI.Label("Files", systemImage: "paperclip") }
-            } label: { label() }
-        } else {
-            Button {
-                if asMenu { panel.close() } else if let onTap { onTap() } else { showSheet = true }
-            } label: { label() }
-        }
-    }
-
-    /// A picker opens only once the sheet has gone, or iOS refuses it.
-    private func openPending() {
-        guard let p = pending else { return }
-        pending = nil
-        open(p)
     }
 
     private func open(_ source: AttachSource) {
@@ -217,85 +175,6 @@ struct AttachButton<Label: View>: View {
             }
             add { try AttachmentStore.file(at: url) }
         }
-    }
-}
-
-/// The + sheet: three tiles for where to add from, then any tools.
-struct AttachSheet: View {
-    let hasCamera: Bool
-    let imagesFull: Bool
-    let filesFull: Bool
-    let tools: AnyView?
-    let onPick: (AttachSource) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 10) {
-                if hasCamera {
-                    tile("Camera", icon: "camera", disabled: imagesFull) { onPick(.camera) }
-                }
-                tile("Photos", icon: "photo.on.rectangle", disabled: imagesFull) { onPick(.photos) }
-                tile("Files", icon: "paperclip", disabled: filesFull) { onPick(.files) }
-            }
-            if let tools { tools }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 26)
-        .presentationDetents([.height(tools == nil ? 170 : 360)])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(28)
-        .presentationBackground(Theme.background)
-        .preferredColorScheme(Theme.scheme)
-        .tint(Theme.accent)
-    }
-
-    private func tile(_ title: LocalizedStringKey, icon: String, disabled: Bool,
-                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 22, weight: .regular))
-                    .frame(height: 26)
-                Text(title)
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .foregroundStyle(Theme.text)
-            .frame(maxWidth: .infinity)
-            .frame(height: 84)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(disabled)
-        .opacity(disabled ? 0.4 : 1)
-    }
-}
-
-/// A row of the + sheet's tools card: icon, name and what it does, and an
-/// on/off switch.
-struct AttachToolToggle: View {
-    let title: LocalizedStringKey
-    let detail: LocalizedStringKey
-    let icon: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 17))
-                    .foregroundStyle(isOn ? Theme.accent : Theme.textSecondary)
-                    .frame(width: 24)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 16)).foregroundStyle(Theme.text)
-                    Text(detail).font(.system(size: 13)).foregroundStyle(Theme.muted)
-                }
-            }
-        }
-        .tint(Theme.accent)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 58)
     }
 }
 

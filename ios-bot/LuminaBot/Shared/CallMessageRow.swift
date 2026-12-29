@@ -6,7 +6,8 @@ import SwiftUI
 /// Under what's being said on a call: + for photos, the camera and files, a
 /// box to type in, then the call's own buttons. What you send is answered
 /// out loud like anything you say. A photo with nothing typed goes along
-/// with the next thing you say.
+/// with the next thing you say. The + opens the chat's own + menu; the call's
+/// panel shows it (`menuOpen`), over the face and everything else.
 struct CallMessageRow<Controls: View>: View {
     @Binding var draft: String
     @Binding var attachments: [Attachment]
@@ -17,10 +18,13 @@ struct CallMessageRow<Controls: View>: View {
     var showsTray = true
     /// Sent while an answer was on its way: it goes as soon as it's your turn.
     let waiting: Bool
+    @Binding var menuOpen: Bool
+    /// Set by the menu: which picker to open.
+    @Binding var trigger: AttachSource?
     let typing: FocusState<Bool>.Binding
     let onSend: () -> Void
     @ViewBuilder let controls: () -> Controls
-    @State private var trigger: AttachSource?
+    @Environment(\.accessibilityReduceMotion) private var systemStill
 
     private var hasSomething: Bool {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
@@ -34,11 +38,10 @@ struct CallMessageRow<Controls: View>: View {
             }
             HStack(alignment: .bottom, spacing: 8) {
                 AttachButton(attachments: $attachments, busy: $busy, trigger: $trigger, panel: panel,
-                             disabled: waiting, asMenu: true) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .semibold))
+                             disabled: waiting, onTap: plusTapped) {
+                    Icon("plus", size: 22)
                         .foregroundStyle(Theme.text)
-                        .rotationEffect(.degrees(panel.isOpen ? 45 : 0))
+                        .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.surface))
                         .contentShape(Circle())
@@ -49,6 +52,17 @@ struct CallMessageRow<Controls: View>: View {
         }
         .onAppear { panel.onCall = true }
         .onDisappear { panel.onCall = false }
+        .onChange(of: typing.wrappedValue) { _, on in
+            if on, menuOpen { withAnimation(MenuLook.motion(MenuLook.still(systemStill))) { menuOpen = false } }
+        }
+    }
+
+    private func plusTapped() {
+        if panel.isOpen { panel.close(); return }
+        // The keyboard leaves its room to the menu.
+        if !menuOpen { typing.wrappedValue = false }
+        AttachDock.tap()
+        withAnimation(MenuLook.motion(MenuLook.still(systemStill))) { menuOpen.toggle() }
     }
 
     private var box: some View {

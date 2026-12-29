@@ -1,233 +1,230 @@
 import SwiftUI
 
-/// The thinking-effort slider from the website's model picker
-/// (js/picker.js, css/picker.css): the level on top with a reset button,
-/// a 34 pt pill track with a stop dot per level and a white knob, and
-/// what the level does underneath. Drag or tap anywhere on the track.
+// How hard a model thinks. Both iPhone apps carry this file and it must be
+// the same in both (test/ios-shared.test.js).
+
+/// The effort levels' colors.
+enum EffortLook {
+    /// A finger is on the slider: swiping it right must not pull a side panel out.
+    @MainActor static var held = false
+
+    static let pink = Color(hex: 0xf472b6)
+    /// Ultra Brain's red, light enough to read on dark and dark enough on light.
+    static var red: Color { Color(hex: Theme.isDark ? 0xff5a5f : 0xd11a2a) }
+    static let ember = Color(hex: 0xff2d3d)
+    static let deep = Color(hex: 0x8f0f1f)
+    static let glow = Color(hex: 0xff8a6b)
+
+    /// The two top levels move: their fill flows from the first color to the last.
+    static func flow(_ e: Effort) -> [Color] {
+        e == .ultra ? [deep, ember, glow, ember, deep]
+            : [Theme.accent, Theme.accentSecondary, pink, Theme.accentSecondary, Theme.accent]
+    }
+
+    static func shine(_ e: Effort) -> Color { e == .ultra ? ember : Theme.accentSecondary }
+
+    static func label(_ e: Effort) -> AnyShapeStyle {
+        switch e {
+        case .ultra: return AnyShapeStyle(red)
+        case .xhigh: return AnyShapeStyle(LinearGradient(colors: [Theme.accent, pink], startPoint: .leading, endPoint: .trailing))
+        default: return AnyShapeStyle(Theme.accent)
+        }
+    }
+}
+
+/// The red light around a menu or the message box at Ultra Brain. It breathes
+/// slowly; with Reduce Motion it stays still.
+struct UltraAura<S: InsettableShape>: View {
+    let shape: S
+    var strength: Double = 1
+    @Environment(\.accessibilityReduceMotion) private var systemStill
+
+    var body: some View {
+        let light = ZStack {
+            shape.stroke(EffortLook.ember.opacity(0.55 * strength), lineWidth: 10).blur(radius: 14)
+            shape.stroke(EffortLook.ember.opacity(0.7 * strength), lineWidth: 2.5).blur(radius: 3)
+        }
+        Group {
+            if MenuLook.still(systemStill) {
+                light.opacity(0.85)
+            } else {
+                light.phaseAnimator([0.55, 1.0]) { v, k in v.opacity(k) } animation: { _ in .easeInOut(duration: 1.5) }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The effort slider: the level's name, a track with a stop for each level,
+/// and what the level does. Drag, or tap anywhere on the track.
 ///
-/// At Extra High the slider "powers up" like on the web: the fill turns
-/// into a flowing accent → pink gradient with a light sweep, the knob
-/// glows and sparks rise off it, and reaching it plays a one-time ring
-/// burst and pop. Reduce Motion turns the moving parts off.
+/// At Extra High the fill turns into a flowing accent and pink gradient and
+/// sparks rise off the knob. At Ultra Brain all of it burns red, in an aura.
+/// Reduce Motion keeps the colors and stops the moving.
 struct EffortSlider: View {
     @Binding var effort: Effort
+    /// Under the track, in place of what the level does.
+    var note: LocalizedStringKey? = nil
 
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-
-    /// iPhone's Reduce Motion, or Lumina's own switch in Settings.
-
-    private var reduceMotion: Bool { systemReduceMotion || AppSettings.shared.reduceMotion }
+    @Environment(\.accessibilityReduceMotion) private var systemStill
+    private var still: Bool { MenuLook.still(systemStill) }
     @State private var dragging = false
-    /// Set each time Extra High is reached; drives the one-time burst.
+    /// Clears itself when iOS takes the drag away, which skips onEnded.
+    @GestureState private var touching = false
+    /// Set each time one of the top levels is reached; drives the ring.
     @State private var burst: Date?
 
     private let levels = Effort.allCases
-    private let defaultLevel = Effort.medium
-    /// Track height (css --h).
     private let h: CGFloat = 34
-    static let pink = Color(hex: 0xf472b6)
 
-    private var idx: Int { levels.firstIndex(of: effort) ?? 1 }
+    private var idx: Int { levels.firstIndex(of: effort) ?? 0 }
     private var pos: CGFloat { CGFloat(idx) / CGFloat(levels.count - 1) }
-    private var isMax: Bool { idx == levels.count - 1 }
+    private var hot: Bool { effort == .xhigh || effort == .ultra }
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                levelLabel
-                HStack { Spacer(); resetButton }
+            HStack(spacing: 8) {
+                Text("Effort")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.text)
+                Spacer(minLength: 8)
+                Text(verbatim: effort.label)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(EffortLook.label(effort))
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
             }
-            .frame(minHeight: 28)
-            .padding(.bottom, 12)
-
-            track
-
-            Text(verbatim: effort.summary)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 18)
-                .padding(.top, 10)
-        }
-        .padding(.vertical, 8)
-        .haptic(.selection, trigger: effort)
-        .haptic(.impact(weight: .heavy), trigger: burst)
-        .onChange(of: effort) { old, new in
-            if new == levels.last, old != new { burst = .now }
-        }
-    }
-
-    // MARK: Top row
-
-    private var levelLabel: some View {
-        Text(verbatim: effort.label)
-            .font(.system(size: 17, weight: .bold))
-            .tracking(-0.17)
-            .foregroundStyle(isMax
-                ? AnyShapeStyle(LinearGradient(colors: [Theme.accent, Self.pink, Theme.accentSecondary],
-                                               startPoint: .leading, endPoint: .trailing))
-                : AnyShapeStyle(Theme.accent))
-            .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? nil : burst) { content, s in
-                content.scaleEffect(s)
-            } keyframes: { _ in
-                CubicKeyframe(1.15, duration: 0.2)
-                CubicKeyframe(1.0, duration: 0.3)
-            }
-            .contentTransition(.opacity)
+            .frame(height: 34)
             .accessibilityHidden(true)
-    }
-
-    private var resetButton: some View {
-        let shown = effort != defaultLevel
-        return Button {
-            effort = defaultLevel
-        } label: {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Theme.muted)
-                .frame(width: 30, height: 30)
-                .contentShape(Rectangle())
+            track
+            Group {
+                if let note { Text(note) } else { Text(verbatim: effort.summary) }
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.textSecondary)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .topLeading)
+            .padding(.top, 9)
+            .accessibilityHidden(true)
         }
-        .buttonStyle(.borderless)
-        .opacity(shown ? 1 : 0)
-        .rotationEffect(.degrees(shown ? 0 : 40))
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: shown)
-        .disabled(!shown)
-        .accessibilityHidden(!shown)
-        .accessibilityLabel("Reset effort")
+        .sensoryFeedback(trigger: effort) { _, new in
+            guard MenuLook.haptics else { return nil }
+            return new == .ultra ? .impact(weight: .heavy) : new == .xhigh ? .impact(weight: .medium) : .selection
+        }
+        .onChange(of: touching) { _, on in if !on { letGo() } }
+        .onDisappear { letGo() }
+        .onChange(of: effort) { old, new in
+            if old != new, new == .xhigh || new == .ultra { burst = .now }
+        }
     }
 
-    // MARK: Track
+    // MARK: track
 
     private var track: some View {
         GeometryReader { geo in
             let w = geo.size.width
-            let x = { (p: CGFloat) in h / 2 + (w - h) * p }
-            let fillWidth = h + (w - h) * pos
-
+            let x: CGFloat = h / 2 + (w - h) * pos
             ZStack(alignment: .leading) {
-                TrackGlass()
-
-                fill(width: fillWidth)
-
-                ForEach(0..<levels.count, id: \.self) { i in
-                    Circle()
-                        .fill(i <= idx ? (isMax ? Color.white.opacity(0.9) : Theme.accent)
-                                       : Theme.muted.opacity(0.55))
-                        .frame(width: 6, height: 6)
-                        .position(x: x(CGFloat(i) / CGFloat(levels.count - 1)), y: h / 2)
-                }
-
-                if isMax && !reduceMotion {
-                    Sparks().position(x: x(pos), y: h / 2).allowsHitTesting(false)
-                }
-                ring.position(x: x(pos), y: h / 2).allowsHitTesting(false)
-                knob.position(x: x(pos), y: h / 2)
+                Capsule().fill(Theme.hover)
+                Capsule().strokeBorder(Theme.edge, lineWidth: 0.75)
+                fill(width: h + (w - h) * pos)
+                stops(w)
+                if hot && !still { Sparks(color: EffortLook.shine(effort)).position(x: x, y: h / 2) }
+                ring.position(x: x, y: h / 2)
+                knob.position(x: x, y: h / 2)
             }
             .contentShape(Capsule())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { v in
-                        dragging = true
-                        setIndex(index(at: v.location.x, width: w))
-                    }
-                    .onEnded { _ in dragging = false }
-            )
+            .gesture(drag(w))
         }
         .frame(height: h)
-        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: idx)
-        .animation(.spring(response: 0.28, dampingFraction: 0.68), value: dragging)
+        .background {
+            if effort == .ultra { UltraAura(shape: Capsule()).transition(.opacity) }
+        }
+        .animation(still ? nil : .spring(response: 0.3, dampingFraction: 0.86), value: idx)
+        .animation(still ? nil : .spring(response: 0.28, dampingFraction: 0.68), value: dragging)
         .accessibilityElement()
-        .accessibilityLabel("Effort")
-        .accessibilityValue(Text(verbatim: effort.label))
-        .accessibilityAdjustableAction { dir in
-            switch dir {
-            case .increment: setIndex(idx + 1)
-            case .decrement: setIndex(idx - 1)
+        .accessibilityLabel(Text("Effort"))
+        .accessibilityValue(Text(verbatim: effort.label + ". " + effort.summary))
+        .accessibilityAdjustableAction { way in
+            switch way {
+            case .increment: set(idx + 1)
+            case .decrement: set(idx - 1)
             @unknown default: break
             }
         }
     }
 
-    /// Normal: the brand gradient at 22 %. Extra High: a flowing
-    /// accent → pink gradient with a light sweep and a glow.
-    @ViewBuilder private func fill(width fw: CGFloat) -> some View {
-        if isMax {
-            TimelineView(.animation(paused: reduceMotion)) { ctx in
+    private func stops(_ w: CGFloat) -> some View {
+        ForEach(0..<levels.count, id: \.self) { i in
+            let on = i <= idx
+            let at: CGFloat = h / 2 + (w - h) * CGFloat(i) / CGFloat(levels.count - 1)
+            Circle()
+                .fill(on ? (hot ? Color.white.opacity(0.85) : Theme.accent) : Theme.muted.opacity(0.55))
+                .frame(width: 6, height: 6)
+                .position(x: at, y: h / 2)
+        }
+    }
+
+    private func drag(_ w: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($touching) { _, on, _ in on = true }
+            .onChanged { v in
+                dragging = true
+                EffortLook.held = true
+                let t: CGFloat = (v.location.x - h / 2) / max(1, w - h)
+                set(Int((min(1, max(0, t)) * CGFloat(levels.count - 1)).rounded()))
+            }
+            .onEnded { _ in letGo() }
+    }
+
+    private func letGo() {
+        dragging = false
+        EffortLook.held = false
+    }
+
+    private func set(_ i: Int) {
+        let level = levels[min(max(i, 0), levels.count - 1)]
+        if level != effort { effort = level }
+    }
+
+    @ViewBuilder private func fill(width: CGFloat) -> some View {
+        if hot {
+            let colors = LinearGradient(colors: EffortLook.flow(effort), startPoint: .leading, endPoint: .trailing)
+            TimelineView(.animation(paused: still)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
                 let flow = CGFloat(t.truncatingRemainder(dividingBy: 3.2) / 3.2)
-                let sweepRaw = CGFloat(t.truncatingRemainder(dividingBy: 2.4) / 2.4)
-                let sweep = sweepRaw * sweepRaw * (3 - 2 * sweepRaw) // ease-in-out
-                let a = Theme.accent, b = Theme.accentSecondary, p = Self.pink
-                let flowing = LinearGradient(colors: [a, b, p, b, a], startPoint: .leading, endPoint: .trailing)
-
-                ZStack(alignment: .leading) {
-                    HStack(spacing: 0) {
-                        flowing.frame(width: fw * 3)
-                        flowing.frame(width: fw * 3)
-                    }
-                    .offset(x: reduceMotion ? 0 : (flow - 1) * fw * 3)
-
-                    if !reduceMotion {
-                        LinearGradient(stops: [.init(color: .clear, location: 0.3),
-                                               .init(color: .white.opacity(0.45), location: 0.5),
-                                               .init(color: .clear, location: 0.7)],
-                                       startPoint: .leading, endPoint: .trailing)
-                            .frame(width: fw * 2.5)
-                            .offset(x: fw * (0.25 - 2 * sweep))
-                            .blendMode(.overlay)
-                    }
+                HStack(spacing: 0) {
+                    colors.frame(width: width * 3)
+                    colors.frame(width: width * 3)
                 }
-                .frame(width: fw, alignment: .leading)
+                .offset(x: still ? -width : (flow - 1) * width * 3)
+                .frame(width: width, alignment: .leading)
                 .clipShape(Capsule())
-                .opacity(0.95)
             }
-            .frame(width: fw)
-            .shadow(color: Theme.accentSecondary.opacity(0.55), radius: 9)
+            .frame(width: width)
+            .shadow(color: EffortLook.shine(effort).opacity(0.55), radius: 9)
         } else {
-            Capsule()
-                .fill(Theme.gradient)
-                .opacity(0.22)
-                .frame(width: fw)
+            Capsule().fill(Theme.gradient).opacity(0.24).frame(width: width)
         }
     }
 
-    /// White at rest; while you drag it lifts into a wider glass lens over
-    /// the track (iOS 26 Liquid Glass, frosted glass before that).
     private var knob: some View {
-        TimelineView(.animation(paused: !isMax || reduceMotion)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            let turn: Double = 2 * Double.pi * t / 1.8
-            let glow: Double = isMax && !reduceMotion ? 0.06 * (1 - cos(turn)) : 0
-            let knobWidth: CGFloat = dragging ? h + 10 : h - 6
-            let knobHeight: CGFloat = dragging ? h + 4 : h - 6
-            KnobGlass(lifted: dragging)
-                .frame(width: knobWidth, height: knobHeight)
-                .overlay {
-                    if isMax {
-                        Capsule()
-                            .strokeBorder(Theme.accentSecondary.opacity(0.45), lineWidth: 3)
-                            .padding(-3)
-                    }
-                }
-                .shadow(color: isMax ? Theme.accentSecondary.opacity(0.6) : .clear, radius: 11)
-                .brightness(glow)
-        }
-        .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? nil : burst) { content, s in
-            content.scaleEffect(s)
-        } keyframes: { _ in
-            CubicKeyframe(1.25, duration: 0.2)
-            CubicKeyframe(1.0, duration: 0.3)
-        }
+        Circle()
+            .fill(.white)
+            .frame(width: h - 6, height: h - 6)
+            .shadow(color: hot ? EffortLook.shine(effort).opacity(0.9) : .black.opacity(0.3), radius: hot ? 10 : 3, y: hot ? 0 : 2)
+            .scaleEffect(dragging ? 1.12 : 1)
+            .allowsHitTesting(false)
     }
 
-    /// The one-time ring that bursts out of the knob when Extra High is reached.
+    /// Bursts out of the knob once when a top level is reached.
     private var ring: some View {
         Circle()
-            .strokeBorder(Color(hex: Theme.mix(Theme.accentB, 0xffffff, 0.85)), lineWidth: 2)
+            .strokeBorder(EffortLook.shine(effort), lineWidth: 2)
             .frame(width: h, height: h)
-            .keyframeAnimator(initialValue: RingBurst(), trigger: reduceMotion ? nil : burst) { content, v in
-                content.scaleEffect(v.scale).opacity(v.opacity)
+            .keyframeAnimator(initialValue: Burst(), trigger: still ? nil : burst) { v, k in
+                v.scaleEffect(k.scale).opacity(k.opacity)
             } keyframes: { _ in
                 KeyframeTrack(\.scale) {
                     LinearKeyframe(0.6, duration: 0.001)
@@ -238,103 +235,43 @@ struct EffortSlider: View {
                     LinearKeyframe(0, duration: 0.75)
                 }
             }
+            .allowsHitTesting(false)
     }
 
-    // MARK: Input
-
-    private func index(at x: CGFloat, width w: CGFloat) -> Int {
-        let pad = h / 2 // stops sit inside the rounded ends
-        let t = (x - pad) / max(1, w - pad * 2)
-        return Int((min(1, max(0, t)) * CGFloat(levels.count - 1)).rounded())
-    }
-
-    private func setIndex(_ i: Int) {
-        let i = min(max(i, 0), levels.count - 1)
-        if levels[i] != effort { effort = levels[i] }
+    private struct Burst {
+        var scale: CGFloat = 0.6
+        var opacity: Double = 0
     }
 }
 
-private struct RingBurst {
-    var scale: CGFloat = 0.6
-    var opacity: Double = 0
-}
-
-/// Six sparks rising off the knob at Extra High (css .mp-sparks).
+/// Six sparks rising off the knob at the two top levels.
 private struct Sparks: View {
+    let color: Color
     private static let xs: [CGFloat] = [-14, 10, -4, 16, -18, 6]
 
     var body: some View {
         TimelineView(.animation) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             ZStack {
-                ForEach(0..<6, id: \.self) { k in
-                    let raw = (t - Double(k) * 0.27).truncatingRemainder(dividingBy: 1.6) / 1.6
-                    let p = CGFloat(raw < 0 ? raw + 1 : raw)
-                    let eased = 1 - (1 - p) * (1 - p) // ease-out
-                    let opacity = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85
-                    let size: CGFloat = k % 2 == 0 ? 3 : 5
-                    Circle()
-                        .fill(.white)
-                        .frame(width: size, height: size)
-                        .shadow(color: Color(hex: Theme.mix(Theme.accentB, 0xffffff, 0.8)).opacity(0.9), radius: 3)
-                        .scaleEffect(0.6 - 0.4 * eased)
-                        .offset(x: Self.xs[k] * eased, y: -34 * eased)
-                        .opacity(opacity)
-                }
+                ForEach(0..<6, id: \.self) { k in spark(k, at: t) }
             }
         }
         .frame(width: 0, height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
-}
 
-/// The track: Liquid Glass on iOS 26, frosted glass on iOS 17–25.
-private struct TrackGlass: View {
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            Capsule()
-                .fill(Theme.hover)
-                .glassEffect(.regular.tint(Theme.hover), in: Capsule())
-        } else {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay { Capsule().fill(Theme.hover) }
-                .overlay {
-                    Capsule().strokeBorder(Theme.edge, lineWidth: 1)
-                    Capsule().strokeBorder(LinearGradient(colors: [Theme.rim.opacity(0.6), .clear],
-                                                          startPoint: .top, endPoint: .center),
-                                           lineWidth: 1)
-                }
-        }
-    }
-}
-
-/// The knob. At rest a white pill like the website's; while dragging it
-/// turns into clear glass you can see the track through, the way iOS 26's
-/// own sliders do. Before iOS 26 the lifted knob is frosted glass with a
-/// bright rim and a soft shadow, like the tab bar's lens.
-private struct KnobGlass: View {
-    let lifted: Bool
-
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            Capsule()
-                .fill(lifted ? Color.clear : Color.white)
-                .glassEffect(lifted ? .clear.interactive() : .regular.tint(.white).interactive(), in: Capsule())
-                .shadow(color: .black.opacity(lifted ? 0.18 : 0.3), radius: lifted ? 8 : 3, y: 2)
-        } else {
-            Capsule()
-                .fill(lifted ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color.white))
-                .overlay {
-                    if lifted {
-                        // a specular sheen on the top half and a bright rim
-                        Capsule().fill(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0.04)],
-                                                      startPoint: .top, endPoint: .center))
-                        Capsule().strokeBorder(LinearGradient(colors: [Theme.rim, Theme.edge],
-                                                              startPoint: .top, endPoint: .bottom),
-                                               lineWidth: 1)
-                    }
-                }
-                .shadow(color: .black.opacity(lifted ? 0.25 : 0.3), radius: lifted ? 10 : 3, y: lifted ? 4 : 2)
-        }
+    private func spark(_ k: Int, at t: Double) -> some View {
+        let p = CGFloat((t + Double(k) * 0.27).truncatingRemainder(dividingBy: 1.6) / 1.6)
+        let rise: CGFloat = 1 - (1 - p) * (1 - p)
+        let size: CGFloat = k % 2 == 0 ? 3 : 5
+        let seen: CGFloat = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85
+        return Circle()
+            .fill(.white)
+            .frame(width: size, height: size)
+            .shadow(color: color.opacity(0.9), radius: 3)
+            .scaleEffect(0.6 - 0.4 * rise)
+            .offset(x: Self.xs[k] * rise, y: -34 * rise)
+            .opacity(Double(seen))
     }
 }

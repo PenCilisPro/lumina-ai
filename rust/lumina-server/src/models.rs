@@ -64,7 +64,7 @@ pub fn model(key: &str) -> Option<&'static Model> {
 
 /// How long a model may think before it answers (`thinkingLevel` in server/shared.js).
 pub fn thinking_level(thinker: bool, effort: &str, deep: bool) -> &'static str {
-    match (deep || effort == "xhigh", thinker, effort) {
+    match (deep || effort == "xhigh" || effort == "ultra", thinker, effort) {
         (true, _, _) => "high",
         (_, true, "low") => "low",
         (_, true, "high") => "high",
@@ -97,11 +97,15 @@ pub fn set_thinking(payload: &mut Map<String, Value>, level: &str) {
     payload.insert("chat_template_kwargs".into(), kwargs);
 }
 
+/// Room to think and answer at Ultra Brain (`ULTRA_TOKENS` in server/shared.js).
+pub const ULTRA_TOKENS: u64 = 16000;
+
 pub fn effort_prompt(effort: &str) -> Option<&'static str> {
     Some(match effort {
         "low" => "Response effort: LIGHT. Answer quickly and directly. Keep reasoning brief and skip exhaustive caveats; prefer the shortest answer that is fully correct.",
         "high" => "Response effort: HIGH. Before answering, think the problem through carefully: identify what is really being asked, work step by step, and check your answer for mistakes.",
         "xhigh" => "Response effort: EXTRA HIGH. Reason as thoroughly as the problem deserves: break it into parts, consider alternative approaches and edge cases, verify each step, and only then give a complete, well-structured answer.",
+        "ultra" => "Response effort: ULTRA BRAIN. Take as long as you need before you answer. Work out exactly what is being asked, then solve it twice, by two different routes. Where they disagree, find out which is wrong and why. Look for the case that would break your answer, and fix it. Then write one clear final answer, without telling the story of how you got there.",
         _ => return None,
     })
 }

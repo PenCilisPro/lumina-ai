@@ -153,6 +153,19 @@ test("effort: thinking on reasoning models, a prompt elsewhere", async function 
   assert.equal(system(last()), "", "medium is the default and adds nothing");
 });
 
+test("Ultra Brain: the most thinking, room for it, and the answer worked out twice", async function (t) {
+  const req = await serve(t, chat);
+  for (const model of ["lumina-flash", "lumina-aurora", "lumina-eclipse"]) {
+    await send(req, { model: model, max_tokens: 4096, reasoning_effort: "ultra", messages: MSG });
+    assert.equal(last().chat_template_kwargs.enable_thinking, true, model);
+    assert.equal(last().max_tokens, 16000, model);
+    assert.match(system(last()), /ULTRA BRAIN.*solve it twice/, model);
+    assert.notEqual(last().reasoning_effort, "ultra", "no model knows the word");
+  }
+  await send(req, { model: "lumina-flash", max_tokens: 4096, reasoning_effort: "xhigh", messages: MSG });
+  assert.equal(last().max_tokens, 4096, "Extra High is as it was");
+});
+
 /* the owner's words for this: "the model it thinks too long" */
 test("quick chats and calls ask every model not to think first", async function (t) {
   const req = await serve(t, chat);
@@ -168,8 +181,8 @@ test("quick chats and calls ask every model not to think first", async function 
 
 test("how much each model is asked to think", function () {
   const f = shared.thinkingFields, l = shared.thinkingLevel;
-  assert.deepEqual(["low", "medium", "high", "xhigh"].map(function (e) { return l(false, e); }), ["off", "off", "mid", "high"]);
-  assert.deepEqual(["low", "medium", "high", "xhigh"].map(function (e) { return l(true, e); }), ["low", "mid", "high", "high"]);
+  assert.deepEqual(["low", "medium", "high", "xhigh", "ultra"].map(function (e) { return l(false, e); }), ["off", "off", "mid", "high", "high"]);
+  assert.deepEqual(["low", "medium", "high", "xhigh", "ultra"].map(function (e) { return l(true, e); }), ["low", "mid", "high", "high", "high"]);
   assert.equal(l(false, "low", true), "high", "Deep Thinking wins");
   const superVl = shared.VISION_MODEL, ultra = shared.MODELS["lumina-aurora"].id, small = shared.MODELS["lumina-flash"].id;
   assert.deepEqual(f(superVl, "low"), { chat_template_kwargs: { enable_thinking: true }, reasoning_effort: "low" });

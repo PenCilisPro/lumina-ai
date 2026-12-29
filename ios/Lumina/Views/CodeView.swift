@@ -19,11 +19,9 @@ struct CodeView: View {
     /// Photos or the camera, under the terminal.
     @State private var panel = AttachPanel()
     @State private var historyIndex = -1
-    /// The + menu, the chat's own (CodeAttachMenu).
+    /// The + menu, the chat's own (PlusMenu).
     @State private var menuOpen = DemoMode.screen == "code-add"
-    @State private var menuPage: CodeAttachMenu.Page = .main
-    @State private var rowHeight: CGFloat = 44
-    @State private var sheet: CodeSheet? = CodeView.demoSheet
+    @State private var modelSheet = DemoMode.screen == "code-model"
     /// A talk with Lumina Code, if one is on, and its session.
     @State private var call: LumiCall?
     @State private var callSession: String?
@@ -32,19 +30,18 @@ struct CodeView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || settings.reduceMotion }
 
-    private static var demoSheet: CodeSheet? {
-        switch DemoMode.screen {
-        case "code-model": return .model
-        case "code-connectors": return .tools(.connectors)
-        case "code-skills", "code-market": return .tools(.skills)
-        default: return nil
-        }
-    }
-
     private static let termBG = Color(hex: 0x131316)
     private static let termHead = Color(hex: 0x17171a)
     private static let termText = Color(hex: 0xe8e8ec)
     private static let termDim = Color(hex: 0x8a8a93)
+
+    private static let corner: CGFloat = 24
+
+    /// The clock's strip, above the navigation bar.
+    private static var statusBar: CGFloat {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return (windows.first(where: \.isKeyWindow) ?? windows.first)?.safeAreaInsets.top ?? 0
+    }
 
     private var model: CodeModel { CodeModel.key(settings.codeModel) }
 
@@ -55,9 +52,23 @@ struct CodeView: View {
         }
     }
 
+    /// In three pieces, so the compiler gets shorter expressions.
     private var terminal: some View {
+        watched
+        .sheet(isPresented: $modelSheet) { CodeModelSheet() }
+        .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
+            VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
+                if let a = code.pendingApproval { approvalCard(a) }
+            }
+        }
+        .task { await connectors.load(auth: auth) }
+        .haptic(.impact(weight: .light), trigger: menuOpen)
+        .onChange(of: focused) { _, on in if on { closeMenu() } }
+        .onAppear { if DemoMode.screen == "code-talk" { startCall() } }
+    }
+
+    private var rows: some View {
         VStack(spacing: 0) {
-            head
             output
                 .tapClosesAttachPanel()
             if let a = code.pendingApproval { approvalCard(a) }
@@ -71,32 +82,34 @@ struct CodeView: View {
                         writing: code.generating, onSend: { text, files, _ in talk(text, files) },
                         onEnd: endCall, onDark: true)
                     .environment(\.colorScheme, Theme.scheme)
+                    .zIndex(1)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else {
                 inputRow.zIndex(1)
             }
             statusBar
         }
-        .background(Self.termBG, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
+    }
+
+    private var watched: some View {
+        rows
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Self.corner, bottomTrailingRadius: Self.corner, style: .continuous))
+        // The terminal reaches up behind the top bar, which is its title
+        // row (CodeTitle), and almost to the edges of the screen.
+        .background {
+            GeometryReader { g in
+                let bar: CGFloat = max(0, g.safeAreaInsets.top - Self.statusBar)
+                RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+                    .fill(Self.termBG)
+                    .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .frame(height: g.size.height + bar)
+                    .offset(y: -bar)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
-        .sheet(item: $sheet) { s in
-            switch s {
-            case .model: CodeModelSheet()
-            case .tools(let route): CodeToolsSheet(start: route)
-            }
-        }
-        .sheet(isPresented: Binding(get: { code.showScreen }, set: { code.showScreen = $0 })) {
-            VMScreenSheet(note: code.screenNote, load: { try await code.screenLink(auth: auth) }) {
-                if let a = code.pendingApproval { approvalCard(a) }
-            }
-        }
-        .task { await connectors.load(auth: auth) }
-        .haptic(.impact(weight: .light), trigger: menuOpen)
-        .onChange(of: focused) { _, on in if on { closeMenu() } }
         // What Lumina Code answered to something you said: read it out.
         .onChange(of: code.generating) { _, on in
             guard !on, let call, let last = code.current.messages.last, last.role == .assistant else { return }
@@ -114,7 +127,6 @@ struct CodeView: View {
         }
         .onChange(of: router.tab) { _, tab in if tab != .code { endCall(); closeMenu() } }
         .onChange(of: scenePhase) { _, p in if p == .background { endCall() } }
-        .onAppear { if DemoMode.screen == "code-talk" { startCall() } }
     }
 
     // MARK: - Talking
@@ -181,34 +193,26 @@ struct CodeView: View {
 
     // MARK: - + menu
 
-    private var menuAnimation: Animation { Motion.pick(Motion.goo, reduceMotion: reduceMotion) }
-
     private func closeMenu() {
         guard menuOpen else { return }
-        withAnimation(menuAnimation) { menuOpen = false }
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen = false }
     }
 
-    /// Lets the menu finish closing before something slides up over it.
-    private func afterMenu(_ open: @escaping () -> Void) {
+    private func pick(_ source: AttachSource) {
         closeMenu()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: open)
+        // Photos and the camera come up as the menu goes; the file picker
+        // waits until it has gone.
+        guard source == .files else { attachTrigger = source; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { attachTrigger = source }
     }
 
-    private var attachMenu: some View {
-        CodeAttachMenu(page: $menuPage, imagesFull: roomForImages == 0, filesFull: attachments.count >= AttachmentStore.maxFiles,
-                       onPick: { source in
-                           if source == .files { afterMenu { attachTrigger = source } } else { closeMenu(); attachTrigger = source }
-                       },
-                       onSheet: { s in afterMenu { sheet = s } },
-                       onClose: closeMenu)
+    private func plusTapped() {
+        if panel.isOpen { panel.close(); return }
+        if !menuOpen { focused = false }
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen.toggle() }
     }
 
     private var activeSkill: InstalledSkill? { skills.get(settings.codeSkill) }
-
-    private var roomForImages: Int {
-        let images = attachments.filter { $0.kind == .image }.count
-        return max(0, min(AttachmentStore.maxImages - images, AttachmentStore.maxFiles - attachments.count))
-    }
 
     /// Lumina Code reads from connected apps when the switch is on and
     /// there's something connected (js/chat.js sends `connectors` the same way).
@@ -242,49 +246,6 @@ struct CodeView: View {
 
     // MARK: - Pieces
 
-    private var head: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color(hex: 0x2c2c32)).frame(width: 10, height: 10) }
-            }
-            Text(verbatim: "✦ Lumina Code")
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Self.termText)
-                .lineLimit(1)
-                .fixedSize()
-            Text(verbatim: "v1.0 · " + model.tagline)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(Self.termDim)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if code.usesVM {
-                Button {
-                    code.command("/screen", settings: settings, auth: auth)
-                } label: {
-                    Image(systemName: "display")
-                        .font(.system(size: 15))
-                        .foregroundStyle(code.showScreen ? Theme.accent : Self.termDim)
-                        .frame(width: 32, height: 32)
-                }
-                .accessibilityLabel("Show Lumina's screen")
-            }
-            Button {
-                code.command("/clear", settings: settings)
-            } label: {
-                Image(systemName: "square.and.pencil")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Self.termDim)
-                    .frame(width: 32, height: 32)
-            }
-            .disabled(code.generating)
-            .accessibilityLabel("New session")
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 42)
-        .background(Self.termHead)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
-    }
-
     private var output: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -316,7 +277,7 @@ struct CodeView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: "✻ Welcome to Lumina Code")
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .font(.system(size: 15.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
             if code.usesVM {
                 Text("Lumina works on its own computer and asks before it changes anything.")
@@ -326,7 +287,7 @@ struct CodeView: View {
                 Text("Type / for commands · switch models from the status bar below.")
             }
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 14, design: .monospaced))
         .foregroundStyle(Self.termDim)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,11 +299,11 @@ struct CodeView: View {
     private func approvalCard(_ a: PendingApproval) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: "? " + a.title)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.system(size: 14.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Self.termText)
             // Short commands keep their own height; long ones scroll.
             let detailText = Text(verbatim: a.preview.isEmpty ? a.detail : a.detail + "\n" + a.preview)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 13.5, design: .monospaced))
                 .foregroundStyle(Color(hex: 0xc8c8d0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
@@ -384,7 +345,7 @@ struct CodeView: View {
             if !activity { Text(verbatim: "ℹ").foregroundStyle(Theme.accent) }
             Text(verbatim: text).foregroundStyle(Color(hex: 0x9a9aa4))
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 14, design: .monospaced))
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Self.termHead, in: RoundedRectangle(cornerRadius: 8))
@@ -402,7 +363,7 @@ struct CodeView: View {
                 MessageAttachments(message: m, alignment: .leading)
             }
         }
-        .font(.system(size: 14, design: .monospaced))
+        .font(.system(size: 15.5, design: .monospaced))
     }
 
     private func assistant(_ m: ChatMessage, streaming: Bool) -> some View {
@@ -415,13 +376,13 @@ struct CodeView: View {
             }
             if streaming && m.content.isEmpty && (m.reasoning ?? "").isEmpty {
                 Text(verbatim: "✻ " + String(localized: "Thinking") + "…")
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.system(size: 14.5, design: .monospaced))
                     .foregroundStyle(Self.termDim)
                     .phaseAnimator([0.4, 1.0]) { v, p in v.opacity(p) } animation: { _ in .easeInOut(duration: 0.7) }
             }
             if !m.content.isEmpty {
                 MarkdownText(m.content)
-                    .font(.system(size: 14.5))
+                    .font(.system(size: 16))
                     .lineSpacing(5)
                     .foregroundStyle(Color(hex: 0xd6d6d6))
                 if !streaming { readButton(m) }
@@ -432,7 +393,7 @@ struct CodeView: View {
             if let e = m.error {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: "✗ " + e.title + (e.detail.isEmpty ? "" : " — " + e.detail))
-                        .font(.system(size: 13, design: .monospaced))
+                        .font(.system(size: 14.5, design: .monospaced))
                         .foregroundStyle(Color(hex: 0xf8a5a5))
                     if e.action == "upgrade" {
                         Button("See plans") { router.upgrade() }.buttonStyle(PrimaryButtonStyle())
@@ -510,7 +471,7 @@ struct CodeView: View {
                         Spacer()
                         Text(verbatim: c.desc).foregroundStyle(Self.termDim).lineLimit(1)
                     }
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.system(size: 14.5, design: .monospaced))
                     .padding(.horizontal, 12)
                     .frame(height: 36)
                     .contentShape(Rectangle())
@@ -532,12 +493,7 @@ struct CodeView: View {
         HStack(alignment: .bottom, spacing: 8) {
             AttachButton(attachments: $attachments, busy: $attachBusy, trigger: $attachTrigger,
                          panel: panel,
-                         disabled: code.generating,
-                         onTap: {
-                             if panel.isOpen { panel.close(); return }
-                             menuPage = .main
-                             withAnimation(menuAnimation) { menuOpen.toggle() }
-                         }) {
+                         disabled: code.generating, onTap: plusTapped) {
                 Icon("plus", size: 19)
                     .foregroundStyle(Theme.text)
                     .rotationEffect(.degrees(menuOpen || panel.isOpen ? 45 : 0))
@@ -550,7 +506,7 @@ struct CodeView: View {
                 .foregroundStyle(Theme.accent)
                 .frame(height: 36)
             TextField(model.placeholder, text: $input, prompt: Text(verbatim: model.placeholder).foregroundStyle(Self.termDim), axis: .vertical)
-                .font(.system(size: 14.5, design: .monospaced))
+                .font(.system(size: 16, design: .monospaced))
                 .foregroundStyle(Self.termText)
                 .tint(Theme.accent)
                 .lineLimit(1...8)
@@ -589,45 +545,22 @@ struct CodeView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .readSize { rowHeight = $0.height }
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
         .overlay(alignment: .topLeading) {
-            // The + button melts up into the menu, as in the chat.
-            if !reduceMotion {
-                GooeyReveal(progress: menuOpen ? 1 : 0, barHeight: rowHeight, buttonInset: 4 + 18, buttonRadius: 18,
-                            menuSize: CGSize(width: CodeAttachMenu.width, height: CodeAttachMenu.height(menuPage, skills: skills.all.count)),
-                            menuRadius: 26, gap: 8, color: Theme.surface)
-                    .padding(.leading, 6)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            // A zero-height strip on the row's top edge; the menu grows up from it.
-            ZStack(alignment: .bottomLeading) {
+            MenuPerch(gap: 8) {
                 if menuOpen {
-                    attachMenu
-                        .padding(.bottom, 8)
-                        .transition(reduceMotion ? .opacity : .asymmetric(
-                            insertion: .scale(scale: 0.97, anchor: .bottomLeading).combined(with: .opacity)
-                                .animation(.easeOut(duration: 0.15).delay(0.17)),
-                            removal: .opacity.animation(.easeIn(duration: 0.09))))
+                    PlusMenu(attachments: attachments, onPick: pick, onClose: closeMenu)
+                        .transition(.menuGrow(still: reduceMotion))
                 }
             }
-            .frame(width: CodeAttachMenu.width, height: 0, alignment: .bottomLeading)
             .padding(.leading, 8)
         }
-        .background {
-            // Tapping anywhere outside the open menu closes it.
-            if menuOpen {
-                Color.black.opacity(0.001)
-                    .frame(width: 3000, height: 3000)
-                    .onTapGesture(perform: closeMenu)
-            }
-        }
+        .closesMenuOutside(menuOpen, close: closeMenu)
     }
 
     private var statusBar: some View {
         HStack(spacing: 10) {
-            Button { sheet = .model } label: {
+            Button { modelSheet = true } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: model.name)
                     Text(verbatim: "· " + settings.effort.label).foregroundStyle(Self.termDim)
@@ -688,5 +621,25 @@ struct CodeView: View {
         historyIndex = historyIndex < 0 ? p.count - 1 : max(0, historyIndex - 1)
         input = p[historyIndex]
         focused = true
+    }
+}
+
+/// The terminal's title row. It sits in the top bar, between ☰ and the
+/// buttons, so the terminal has the whole screen under it.
+struct CodeTitle: View {
+    var body: some View {
+        HStack(spacing: 9) {
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(Color(hex: 0x2c2c32)).frame(width: 9, height: 9) }
+            }
+            Text(verbatim: "✦ Lumina Code")
+                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Color(hex: 0xe8e8ec))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Lumina Code"))
+        .accessibilityAddTraits(.isHeader)
     }
 }

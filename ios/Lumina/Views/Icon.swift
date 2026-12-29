@@ -1,5 +1,8 @@
 import SwiftUI
 
+// Both iPhone apps carry this file and the pictures in Assets.xcassets/Icons,
+// and they must be the same in both (test/ios-shared.test.js).
+
 /// Lumina's line icons: Lucide (ISC licence, see ios/THIRD_PARTY_NOTICES.md),
 /// redrawn at a 1.75 stroke so they sit lighter than SF Symbols' regular weight.
 ///
@@ -56,6 +59,16 @@ enum Icons {
         "mic.slash": "mic-off",
         "phone": "phone",
         "phone.down": "phone-off",
+        "laptopcomputer": "laptop",
+        "gearshape": "settings",
+        "checklist": "list-todo",
+        "pause": "pause",
+        "play": "play",
+        "shuffle": "shuffle",
+        "ellipsis": "ellipsis",
+        "display": "monitor",
+        "brain": "brain",
+        "circle.slash": "circle-slash",
     ]
 
     /// A plain `Image` for places that only take one (tab items, labels).

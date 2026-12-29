@@ -29,6 +29,11 @@ struct TalkBar: View {
     @FocusState private var typing: Bool
     /// Sent while an answer was on its way: goes when it's your turn.
     @State private var waiting = false
+    /// The + menu, the chat's own (PlusMenu).
+    @State private var menuOpen = DemoMode.screen == "call-menu"
+    @State private var trigger: AttachSource?
+    @State private var showPlugins = false
+    @State private var connectors = ConnectorStore()
     /// Group lines already handed to the call to read.
     @State private var queued: Set<String> = []
     @State private var up = false
@@ -143,7 +148,7 @@ struct TalkBar: View {
                 }
             } else {
                 CallMessageRow(draft: $draft, attachments: $attachments, busy: $attaching, panel: panel,
-                               waiting: waiting, typing: $typing, onSend: sendTapped) {
+                               waiting: waiting, menuOpen: $menuOpen, trigger: $trigger, typing: $typing, onSend: sendTapped) {
                     roundButton(icon: call.muted ? "mic.slash.fill" : "mic.fill", label: call.muted ? "Unmute" : "Mute",
                                 fill: call.muted ? Theme.text : Theme.surface,
                                 tint: call.muted ? Theme.background : Theme.text) {
@@ -171,6 +176,10 @@ struct TalkBar: View {
             .opacity(up ? 1 : 0)
             .offset(y: -faceSize * 0.6)
         }
+        // The + menu, over the companion and what's being said.
+        .overlay(alignment: .bottomLeading) { menu }
+        .closesMenuOutside(menuOpen, close: closeMenu)
+        .sheet(isPresented: $showPlugins) { PluginsView(connectors: connectors) }
         .padding(.top, faceSize * 0.6)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
@@ -231,6 +240,33 @@ struct TalkBar: View {
             if group != nil { readGroupLines(roundOver: !chat.generating) }
         }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+    }
+
+    private var menu: some View {
+        MenuPerch(gap: 14 + 44 + 10) {
+            if menuOpen {
+                PlusMenu(attachments: attachments, onCall: true,
+                         onPlugins: group == nil ? { after { showPlugins = true } } : nil,
+                         onScreen: group == nil && (RunnerClient.isConfigured || DemoMode.isOn) ? { after { chat.showScreen = true } } : nil,
+                         onPick: pick)
+                    .transition(.menuGrow(still: reduceMotion))
+            }
+        }
+    }
+
+    private func closeMenu() {
+        withAnimation(MenuLook.motion(reduceMotion)) { menuOpen = false }
+    }
+
+    private func after(_ open: @escaping () -> Void) {
+        closeMenu()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22, execute: open)
+    }
+
+    private func pick(_ source: AttachSource) {
+        // Photos and the camera come up as the menu goes; the file picker
+        // waits until it has gone.
+        if source == .files { after { trigger = source } } else { closeMenu(); trigger = source }
     }
 
     /// What the Dynamic Island and the Lock Screen show.

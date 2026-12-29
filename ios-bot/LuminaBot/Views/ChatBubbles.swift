@@ -15,12 +15,10 @@ extension Theme {
 /// Swipe a message to the left to reply to it, like Reply in the hold menu.
 /// The row follows your finger, a reply arrow fades in on the right, and the
 /// phone taps once when you've pulled far enough. Let go past that point and
-/// the message is quoted above the composer.
+/// the message is quoted above the composer. Everyone's messages go left:
+/// a swipe right anywhere brings out the companions (RootView).
 struct SwipeToReply: ViewModifier {
     var enabled: Bool
-    /// Pull to the right (a companion's bubble, on the left of the screen)
-    /// or to the left (your own bubble, on the right).
-    var toRight = false
     /// Screenshot mode: start pulled past the point where it replies.
     var demo = false
     var onReply: () -> Void
@@ -29,12 +27,12 @@ struct SwipeToReply: ViewModifier {
     @State private var armed = false
     private let trigger: CGFloat = 60
 
-    private var sign: CGFloat { toRight ? 1 : -1 }
+    private let sign: CGFloat = -1
 
     func body(content: Content) -> some View {
         content
             .offset(x: dx)
-            .overlay(alignment: toRight ? .leading : .trailing) {
+            .overlay(alignment: .trailing) {
                 if dx * sign > 2 {
                     let shown = min(1, dx * sign / trigger)
                     Image(systemName: "arrowshape.turn.up.left.fill")
@@ -44,7 +42,7 @@ struct SwipeToReply: ViewModifier {
                         .background(Circle().fill(armed ? Theme.accent : Theme.elevated))
                         .scaleEffect(0.6 + 0.4 * shown)
                         .opacity(shown)
-                        .padding(toRight ? .leading : .trailing, 12)
+                        .padding(.trailing, 12)
                         .accessibilityHidden(true)
                 }
             }

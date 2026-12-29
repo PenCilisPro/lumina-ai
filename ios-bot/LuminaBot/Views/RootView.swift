@@ -23,9 +23,44 @@ final class NavState {
     var settingsPath: [SettingsPage] = SettingsPage.demoPath
     /// The to-do whose chat is open on Tasks.
     var taskPath: [String] = DemoMode.taskPath
+
+    /// The companions panel over the chat: swipe right to bring it out.
+    private(set) var companionsOpen = ["companions", "group-edit"].contains(DemoMode.screen) || DemoMode.screen.hasPrefix("companion-")
+    /// How far a finger has moved it.
+    var companionsDrag: CGFloat = 0
+    /// A finger is dragging, or did just now. The panel moves with the finger,
+    /// so without this a swipe would also press the card it started on.
+    var swiping = false
+    /// It's drawn only while it's out or on its way.
+    private(set) var companionsShown = ["companions", "group-edit"].contains(DemoMode.screen) || DemoMode.screen.hasPrefix("companion-")
+
+    func showCompanions(_ open: Bool) {
+        if open { AttachDock.shared.close() }
+        guard companionsShown || open else { return }
+        let still = MenuLook.still(UIAccessibility.isReduceMotionEnabled)
+        // Drawn first, off screen, so it has somewhere to slide in from.
+        let wait = companionsShown ? 0 : 30
+        companionsShown = true
+        Task { @MainActor in
+            if wait > 0 { try? await Task.sleep(for: .milliseconds(wait)) }
+            withAnimation(still ? .easeOut(duration: 0.2) : .spring(response: 0.34, dampingFraction: 0.88)) {
+                self.companionsOpen = open
+                self.companionsDrag = 0
+            } completion: {
+                if !self.companionsOpen && self.companionsDrag == 0 { self.companionsShown = false }
+            }
+        }
+    }
+
+    /// A finger starts pulling it out.
+    func pullCompanions(_ dx: CGFloat) {
+        companionsShown = true
+        companionsDrag = dx
+    }
 }
 
-/// Three tabs: your companion, your list, and you (settings).
+/// Three tabs: your companion, your list, and Settings. Swiping right on the
+/// chat brings out the companions.
 struct RootView: View {
     @Environment(AuthService.self) private var auth
     @Environment(BotSettings.self) private var settings
@@ -35,11 +70,15 @@ struct RootView: View {
     @Environment(ChatStore.self) private var chat
     @Environment(DeviceStore.self) private var device
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Kept above the theme rebuild, so changing the theme leaves you where you were.
     @Environment(NavState.self) private var nav
     /// The bar hides while typing, so the message box sits on the keyboard.
     @State private var keyboardUp = false
+    @GestureState private var fingerMoving = false
+    /// The whole screen, for the companions panel.
+    @State private var screen: CGSize = .zero
     /// And while photos or the camera are open in the keyboard's place.
     private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
 
@@ -48,15 +87,90 @@ struct RootView: View {
     private var inTaskChat: Bool { nav.tab == .tasks && !nav.taskPath.isEmpty }
 
     init() {
-        // BotTabBar replaces the system bar on every screen, pushed pages too.
+        // LiquidTabBar replaces the system bar on every screen, pushed pages too.
         UITabBar.appearance().isHidden = true
     }
 
-    var body: some View {
+    private var barItems: [BarItem<BotTab>] {
+        [BarItem(tab: .bot, label: "Bot", icon: "sparkles"),
+         BarItem(tab: .tasks, label: "Tasks", icon: "checklist", badge: todos.dueNow),
+         BarItem(tab: .you, label: "Settings", icon: "gearshape")]
+    }
+
+    // MARK: companions
+
+    private var panelWidth: CGFloat { min(350, max(280, (screen.width > 0 ? screen.width : 390) * 0.88)) }
+
+    /// 0 put away … 1 out, wherever a finger holds it.
+    private var panelOut: CGFloat {
+        let w = panelWidth
+        let x: CGFloat = nav.companionsOpen ? min(0, max(-w, nav.companionsDrag)) : -w + max(0, min(w, nav.companionsDrag))
+        return 1 + x / w
+    }
+
+    /// The companions, sliding in from the left over the chat, like the main
+    /// app's sidebar.
+    @ViewBuilder private var companionsPanel: some View {
+        if nav.companionsShown {
+            let w = panelWidth
+            ZStack(alignment: .leading) {
+                Color.black.opacity(0.5 * panelOut)
+                    .ignoresSafeArea()
+                    .onTapGesture { nav.showCompanions(false) }
+                    .accessibilityHidden(true)
+                CompanionsView(onClose: { nav.showCompanions(false) }, swiping: { nav.swiping })
+                    .frame(width: w)
+                    .background {
+                        Theme.background
+                            .shadow(color: .black.opacity((Theme.isDark ? 0.35 : 0.1) * panelOut), radius: 18, x: 6)
+                            .ignoresSafeArea()
+                    }
+                    .offset(x: (panelOut - 1) * w)
+                    .accessibilityAddTraits(.isModal)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Swipe right anywhere on the chat to bring the companions out, left to
+    /// put them away. The tab bar, the message box and the effort slider keep
+    /// the drags that start on them.
+    private var companionsSwipe: some Gesture {
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .updating($fingerMoving) { _, moving, _ in moving = true }
+            .onChanged { v in
+                nav.swiping = true
+                guard nav.tab == .bot, !EffortLook.held, v.startLocation.y < swipeFloor else { return }
+                let dx = v.translation.width
+                guard nav.companionsDrag != 0 || abs(dx) > abs(v.translation.height) * 1.4 else { return }
+                guard nav.companionsOpen ? dx < 0 : dx > 0 else { return }
+                if nav.companionsDrag == 0 {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                nav.pullCompanions(dx)
+            }
+            .onEnded { v in
+                guard nav.companionsDrag != 0 else { return }
+                let along = v.predictedEndTranslation.width
+                nav.showCompanions(nav.companionsOpen ? along > -panelWidth / 2 : along > panelWidth / 2)
+            }
+    }
+
+    /// Where the message box starts, or the tab bar.
+    private var swipeFloor: CGFloat {
+        if nav.companionsOpen { return .infinity }
+        let bar: CGFloat = (screen.height > 0 ? screen.height : 844) - 110
+        return min(bar, KeyboardDismisser.shared.keepAreas["composer"]?.minY ?? bar)
+    }
+
+    // MARK: tabs
+
+    /// The tabs, their bar, and the companions over them.
+    private var shell: some View {
         @Bindable var nav = nav
         // The system tab bar is hidden: an icon-only bar sits on top
-        // instead (BotTabBar), like Claude Duet's.
-        TabView(selection: $nav.tab) {
+        // instead (LiquidTabBar, the main app's).
+        return TabView(selection: $nav.tab) {
             HomeView()
                 .modifier(BarRoom(hidden: barAway))
                 .keyboardCoversPanel()
@@ -73,13 +187,38 @@ struct RootView: View {
         }
         .overlay(alignment: .bottom) {
             if !barAway && !inTaskChat {
-                BotTabBar(selected: nav.tab, badge: { $0 == .tasks ? todos.dueNow : 0 }) { nav.tab = $0 }
+                LiquidTabBar(items: barItems, selected: nav.tab) { nav.tab = $0 }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
                     .padding(.bottom, 2)
                     .transition(.opacity.combined(with: .offset(y: 12)))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: keyboardUp)
+        // On the keyboard's own curve, so the message box travels with it.
+        .animation(MenuLook.keyboard(MenuLook.still(reduceMotion)), value: keyboardUp)
         .animation(.easeOut(duration: 0.2), value: inTaskChat)
+        .overlay { companionsPanel }
+        .simultaneousGesture(companionsSwipe)
+        // Also when scrolling takes the finger over, and the drag never ends.
+        .onChange(of: fingerMoving) { _, moving in
+            guard !moving else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(120))
+                if !fingerMoving { nav.swiping = false }
+            }
+        }
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { screen = g.size }
+                    .onChange(of: g.size) { _, now in screen = now }
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    var body: some View {
+        shell
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             keyboardUp = true
         }
@@ -188,7 +327,7 @@ struct RootView: View {
     }
 }
 
-/// Hides the system tab bar and keeps room at the bottom for BotTabBar, so
+/// Hides the system tab bar and keeps room at the bottom for LiquidTabBar, so
 /// lists and the message box end above it.
 private struct BarRoom: ViewModifier {
     let hidden: Bool
@@ -197,99 +336,8 @@ private struct BarRoom: ViewModifier {
             .toolbar(.hidden, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear
-                    .frame(height: hidden ? 0 : BotTabBar.height + 8)
+                    .frame(height: hidden ? 0 : BarMetrics.height + 8)
                     .allowsHitTesting(false)
             }
-    }
-}
-
-/// The tab bar: three icons, no text, in one solid capsule, with a lighter
-/// lens under the chosen tab that slides across. Icons are in the text color
-/// (white in dark themes, near-black in Light); the chosen one is filled and
-/// full strength, the others dimmed. VoiceOver reads each tab's name.
-struct BotTabBar: View {
-    let selected: BotTab
-    let badge: (BotTab) -> Int
-    let onSelect: (BotTab) -> Void
-
-    @Environment(BotSettings.self) private var settings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var lens
-
-    static let height = BarMetrics.height
-    private static let slot = BarMetrics.slot
-    private static let inset = BarMetrics.inset
-    private let tabs: [BotTab] = [.bot, .tasks, .you]
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(tabs, id: \.self) { t in item(t) }
-        }
-        .padding(.horizontal, Self.inset)
-        .frame(height: Self.height)
-        .barSurface()
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.28), value: selected)
-        .sensoryFeedback(trigger: selected) { _, _ in settings.haptics ? .selection : nil }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func item(_ t: BotTab) -> some View {
-        let active = t == selected
-        let count = badge(t)
-        return Button { onSelect(t) } label: {
-            ZStack {
-                if active {
-                    Capsule(style: .continuous)
-                        .fill(Theme.text.opacity(Theme.isDark ? 0.12 : 0.07))
-                        .overlay(Capsule(style: .continuous).strokeBorder(rim, lineWidth: 0.75))
-                        .padding(.vertical, Self.inset)
-                        .matchedGeometryEffect(id: "lens", in: lens)
-                }
-                Image(systemName: icon(t, active: active))
-                    .font(.system(size: 21, weight: active ? .semibold : .regular))
-                    .foregroundStyle(Theme.text.opacity(active ? 1 : 0.62))
-                    .overlay(alignment: .topTrailing) {
-                        if count > 0 {
-                            Text(verbatim: count > 99 ? "99+" : "\(count)")
-                                .font(.system(size: 11, weight: .bold))
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
-                                .frame(minWidth: 17, minHeight: 17)
-                                .background(Capsule().fill(Theme.danger))
-                                .offset(x: 12, y: -9)
-                        }
-                    }
-            }
-            .frame(width: Self.slot, height: Self.height)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(name(t)))
-        .accessibilityValue(count > 0 ? Text(verbatim: "\(count)") : Text(verbatim: ""))
-        .accessibilityAddTraits(active ? .isSelected : [])
-    }
-
-    private func icon(_ t: BotTab, active: Bool) -> String {
-        switch t {
-        case .bot: return "sparkles"
-        case .tasks: return active ? "checklist.checked" : "checklist"
-        case .you: return active ? "person.crop.circle.fill" : "person.crop.circle"
-        }
-    }
-
-    private func name(_ t: BotTab) -> LocalizedStringKey {
-        switch t {
-        case .bot: return "Bot"
-        case .tasks: return "Tasks"
-        case .you: return "You"
-        }
-    }
-
-    private var rim: LinearGradient {
-        LinearGradient(colors: Theme.isDark
-                       ? [.white.opacity(0.18), .white.opacity(0.04)]
-                       : [.white.opacity(0.95), .black.opacity(0.07)],
-                       startPoint: .top, endPoint: .bottom)
     }
 }
