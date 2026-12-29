@@ -28,6 +28,9 @@ final class NavState {
     private(set) var companionsOpen = ["companions", "group-edit"].contains(DemoMode.screen) || DemoMode.screen.hasPrefix("companion-")
     /// How far a finger has moved it.
     var companionsDrag: CGFloat = 0
+    /// A finger is dragging, or did just now. The panel moves with the finger,
+    /// so without this a swipe would also press the card it started on.
+    var swiping = false
     /// It's drawn only while it's out or on its way.
     private(set) var companionsShown = ["companions", "group-edit"].contains(DemoMode.screen) || DemoMode.screen.hasPrefix("companion-")
 
@@ -73,6 +76,7 @@ struct RootView: View {
     @Environment(NavState.self) private var nav
     /// The bar hides while typing, so the message box sits on the keyboard.
     @State private var keyboardUp = false
+    @GestureState private var fingerMoving = false
     /// The whole screen, for the companions panel.
     @State private var screen: CGSize = .zero
     /// And while photos or the camera are open in the keyboard's place.
@@ -114,7 +118,7 @@ struct RootView: View {
                     .ignoresSafeArea()
                     .onTapGesture { nav.showCompanions(false) }
                     .accessibilityHidden(true)
-                CompanionsView(onClose: { nav.showCompanions(false) })
+                CompanionsView(onClose: { nav.showCompanions(false) }, swiping: { nav.swiping })
                     .frame(width: w)
                     .background {
                         Theme.background
@@ -133,7 +137,9 @@ struct RootView: View {
     /// the drags that start on them.
     private var companionsSwipe: some Gesture {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .updating($fingerMoving) { _, moving, _ in moving = true }
             .onChanged { v in
+                nav.swiping = true
                 guard nav.tab == .bot, !EffortLook.held, v.startLocation.y < swipeFloor else { return }
                 let dx = v.translation.width
                 guard nav.companionsDrag != 0 || abs(dx) > abs(v.translation.height) * 1.4 else { return }
@@ -193,6 +199,14 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.2), value: inTaskChat)
         .overlay { companionsPanel }
         .simultaneousGesture(companionsSwipe)
+        // Also when scrolling takes the finger over, and the drag never ends.
+        .onChange(of: fingerMoving) { _, moving in
+            guard !moving else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(120))
+                if !fingerMoving { nav.swiping = false }
+            }
+        }
         .background {
             GeometryReader { g in
                 Color.clear
