@@ -1,0 +1,82 @@
+NEW newest false []
+NEW accent ["ar_SA", "de_DE", "en_AU", "en_CA", "en_GB", "en_IN", "en_US", "es_ES", "es_MX", "es_US", "fr_FR", "it_IT", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "tr_TR", "yue_CN", "zh_CN", "zh_HK"]
+NEW accent ready en_US <AVAudioFormat 0xabedebe30:  1 ch,  16000 Hz, Int16>
+R|accent|acc-mali-00|0.5724326|What is the weather like in Bangkok and afternoon?|What is the weather like in Bangkok and afternoon||first=1.00 end=0.31
+R|accent|acc-mali-01|0.36959693|Guide play came on Friday and I have one beat in|Guide play came on Friday and I have one in ## Guide play came on Friday and I have it in ## Guide play came on Friday and I have sat in||first=1.08 end=0.49
+R|accent|acc-mali-02|0.58417666|Can you help me write email to my teacher?|Can you help me right email to my teacher?||first=0.87 end=0.14
+R|accent|acc-mali-03|0.77637005|Set an alarm for 7:30 tomorrow morning|||first=1.53 end=0.07
+R|accent|acc-mali-04|0.34302056|I don't really, really like my new taco|I don't really, really like my new tattoo ## I don't really, really like my new taco taco ## I don't really, really like menu taco taco||first=1.02 end=0.19
+R|accent|acc-mali-05|0.6584889|Tell me think I should do before I go to sleep|Tell me think I should do before I go to sleep.||first=0.95 end=0.24
+R|accent|acc-mali-06|0.8718311|How long does it take to fly from Bangkok to Tokyo?|How long does it take to fly from Bangkok to Turkey?||first=0.95 end=0.11
+R|accent|acc-mali-07|0.7801971|Hi friend, say something that made me angry|Hi friend, say something that made me angry today ## Hi friend, say something that made me angry tired||first=0.74 end=0.23
+R|accent|acc-mali-08|0.3860784|What is between a virus and bacteria?|What is between a virus and the bacteria?||first=1.08 end=0.36
+R|accent|acc-mali-09|0.91582286|I want to learn how to play the turtle, but I am too lazy|I want to learn how to play the turtle but I am too lazy||first=0.93 end=0.18
+R|accent|acc-mali-10|0.38902172|I need to buy meat and bread|I need to buy meat bread ## I need to buy me bread||first=1.32 end=0.21
+R|accent|acc-mali-11|0.15862472|Wait for and do your thing when when?|Wait for and do your thing when when Leah ## Wait for and do your thing when Wendy ## Wait for and do your thing when when||first=0.91 end=0.43
+R|accent|acc-mali-12|0.7934252|Can we talk about something and play?|Can we talk about something and pray?||first=0.99 end=0.13
+R|accent|acc-mali-13|0.64525634|I think the plans of 8 24 but I am not too|I think the plans of 8 24 but I am not to ## I think the plans of 8 24 but I am not sure||first=0.85 end=0.38
+R|accent|acc-mali-14|0.17640427|Are you playing game about make it to?|Are you playing a game about make it to? ## Are you playing a game about make it? ## Are you playing a game about make it to it?||first=1.01 end=0.41
+R|accent|acc-mali-15|0.4794538|What deferred person to work on the Moon|What deferred person to work on the moon? ## What deferred person to work on the moon||first=1.11 end=0.33
+R|accent|acc-mali-16|0.21361324|I feel like I can focus on anything|I feel like I can't talk on anything ## I feel like I can't focus on anything ## I feel like I can talk on anything||first=1.23 end=0.33
+R|accent|acc-mali-17|0.7431068|Let it make a plan for the weekend with my family|Let's make a plan for the weekend with my family ## Let it make our plan for the weekend with my family ## Let's add make a plan for the weekend with my family||first=1.03 end=0.20
+R|accent|acc-mali-18|0.747248|How do you say thank you very much in Japanese|How do you say thank you very much in ## How do you say thank you very much||first=1.05 end=0.20
+R|accent|acc-mali-19|0.40889162|Could you check update on it cut it|Could you check update on it cut it.||first=1.09 end=0.38
+R|accent|acc-mali-20|0.61097914|I am building that up and nobody is using it yet|I am building that up and nobody using it yet||first=0.87 end=0.30
+R|accent|acc-mali-21|0.7804835|What should I say if they add me about the pie?|||first=0.95 end=0.09
+R|accent|acc-mali-22|0.72522914|The dog talking and listen to me for a second|The job talking and listen to me for a second ## That dog talking and listen to me for a second ## That job talking and listen to me for a second||first=0.90 end=0.28
+R|accent|acc-mali-23|0.29698816|I got a good idea. Have it set up with the third one?|I got a good idea. Have it set up with the third one ## I got a good idea. Have it set up with the third one.||first=1.22 end=0.40
+R|accent|acc-mali-cook|0.47362506|What should I cook tonight with egg and rice?|What should I cook with egg and rice? ## What should I call with egg and rice? ## What should I call him with egg and rice?||first=1.01 end=0.60
+R|accent|acc-mali-dictation|0.62597966|I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class. He did OK with you.|I am writing a message to my teacher about the homework. I could not finish it, but I was sick on Monday, but I will send it tomorrow morning before class. He did OK with you||first=0.91 end=0.42
+R|accent|acc-mali-exam|0.47823006|How do I thank you up a life for my Mac because I am|How do I thank you up a life for my math because I am||first=0.80 end=0.52
+R|accent|acc-mali-hang|0.9044484|Hang up|Hanged up||first=1.18 end=0.13
+R|accent|acc-mali-hang2|0.70159316|Romeo, can you hang up for me, please?|Romeo, can you hang up for me, please||first=0.83 end=0.28
+R|accent|acc-mali-remind|0.73826635|Can you remind me to call my mom tomorrow and see?|Can you remind me to call my mom tomorrow and see||first=0.99 end=0.28
+R|accent|acc-mali-weekend|0.719752|I was thinking about the weekend maybe we could go to the beer|I was thinking about the weekend maybe we could go to the beach ## I was thinking about the weekend maybe we could go to the bed||first=0.71 end=0.21
+R|accent|acc-mali-yes|0.9917093|Yeah|||first=0.93 end=0.05
+R|accent|acc-nont-cook|0.5509085|What should I call with egg and rice?|What should I call with egg and Ray?||first=0.90 end=0.29
+R|accent|acc-nont-exam|0.5230892|How do I pan a diesel up a life on my Mac exam?|How do I pan a diesel up a life on my Mac exam||first=0.77 end=0.30
+R|accent|acc-nont-hang|0.8949649|Hang up|||first=1.07 end=0.13
+R|accent|acc-nont-hang2|0.74176383|Show me can you hang up for me, please?|Show me can you hang up for me, please||first=0.88 end=0.18
+R|accent|acc-nont-remind|0.7172314|Can you remind me to call my mom tomorrow acid?|Can you remind me to call my mum tomorrow acid?||first=0.84 end=0.11
+R|accent|acc-nont-weekend|0.7549234|I was thinking about the weekend maybe we could go to the beer|I was thinking about the weekend maybe we could go to the beach||first=0.94 end=0.15
+R|accent|acc-nont-yes|0.9706143|Yeah|||first=0.81 end=0.12
+R|accent|en-af_heart-00|0.9961903|What's the weather like in Bangkok this afternoon?|||first=0.52 end=0.08
+R|accent|en-af_heart-cook|0.9724065|What should I cook tonight with eggs and rice?|||first=0.96 end=0.18
+R|accent|en-af_heart-dictation|0.9111055|I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday, but I will send it tomorrow morning before class. Is that OK with you?|I a.m. writing a message to my teacher about the homework. I cannot finish it because I was sick on Monday but I will send it tomorrow morning before class. Is that OK with you?||first=0.91 end=0.18
+R|accent|en-af_heart-exam|0.97137725|How do I calculate the slope of a line for my math exam?|||first=1.01 end=0.16
+R|accent|en-af_heart-hang|0.99228525|Hang up|||first=0.86 end=0.08
+R|accent|en-af_heart-hang2|0.97699004|Lumi, can you hang up for me please?|||first=0.77 end=0.19
+R|accent|en-af_heart-remind|0.99504703|Can you remind me to call my mom tomorrow at six?|||first=0.80 end=0.18
+R|accent|en-af_heart-weekend|0.9961143|I was thinking about the weekend maybe we could go to the beach|||first=0.96 end=0.13
+R|accent|en-af_heart-yes|0.99616224|Yes|||first=1.09 end=0.13
+R|accent|kan-00|0.5544261|What the weather like in Bangkok this afternoon?|What the weather like in Bangkok this afternoon afternoon ## What the weather like in Bangkok this afternoon noon ## What the weather like in Bangkok this afternoon afternoon noon||first=0.71 end=0.31
+R|accent|kan-01|0.4164547|I have a chemistry test on Friday and I have Saturday Saturday|I have a chemistry test on Friday and I have one Saturday Saturday ## I have a chemistry test on Friday and I have Saturday ## I have a chemistry test on Friday and I have Wednesday Saturday Saturday||first=0.74 end=0.46
+R|accent|kan-02|0.8248633|Can you help me write an email to my teacher?|||first=0.45 end=0.14
+R|accent|kan-03|0.42228276|Set an alarm for 7:30 tomorrow morning|Set an alarm for 11:30 tomorrow morning ## Set an alarm for 6:30 tomorrow morning ## Set an alarm for 7:11 30 tomorrow morning||first=0.85 end=0.18
+R|accent|kan-04|0.561107|I don't really like my new school schedule|I don't really like my new schedule ## I don't really like my new school schedule too ## I don't really like my new schedule too||first=0.71 end=0.23
+R|accent|kan-05|0.7517628|Tell me creating, I should do before I go to sleep|||first=0.40 end=0.07
+R|accent|kan-06|0.6896405|How long does it take to fly from Bangkok to Takao?|How long does it take to fly from Bangkok to Takai Hall? ## How long does it take to fly from Bangkok to Takai? ## How long does it take to fly from Bangkok to Taka Hall?||first=0.78 end=0.34
+R|accent|kan-07|0.8663247|My friend said something that made me angry today|||first=0.77 end=0.14
+R|accent|kan-08|0.70367336|What is the difference between virus and battery?|What is the difference between virus and material?||first=0.93 end=0.29
+R|accent|kan-09|0.71269786|I want to learn how to play the guitar guitar, but I'm too lazy|||first=1.03 end=0.22
+R|accent|kan-10|0.91081536|Remind me to buy milk and bread after school|||first=1.36 end=0.19
+R|accent|kan-11|0.51071066|Read the football team do your team will win the league|Read the football team do your team will win the league? ## Read the football team do your team will win the lead||first=1.02 end=0.63
+R|accent|kan-12|0.9463008|Can we talk about something else, please?|||first=0.85 end=0.29
+R|accent|kan-13|0.6660022|I think the answer is 24 but I'm not too|I think the answer is 24 but I'm not to ## I think the answer is 24 but I'm not sure||first=1.18 end=0.21
+R|accent|kan-14|0.37714884|It's a plane if you can make it|It's a plane if you can make it shorter ## It's a plane if you can make it stronger ## It's a plane if you can make it longer||first=0.92 end=0.53
+R|accent|kan-15|0.44459826|Who was the first person to Auckland the Moon|Who was the first person to Auckland Moon? ## Who was the first person to Auckland moon ## Who was the first person to Auckland the moon?||first=1.06 end=0.24
+R|accent|kan-16|0.6766878|I feel really tired and I can't focus on anything|I feel really tight and I can't focus on anything||first=1.03 end=0.26
+R|accent|kan-17|0.59834105|Let me make a plan for the weekend with my family|Let me make the plan for the weekend with my family ## Let me the plan for the weekend with my family||first=1.09 end=0.16
+R|accent|kan-18|0.7564707|How do you say thank you very much in Japanese|||first=0.91 end=0.20
+R|accent|kan-19|0.67978835|Could you check if this sentence is to read?|Could you check if this sentence is red? ## Could you check if this sentence is read? ## Could you check if this sentence is to red||first=1.07 end=0.26
+R|accent|kan-20|0.47346658|I'm bugging when nobody is using it yet|I'm bugging when and nobody is using it yet||first=1.27 end=0.19
+R|accent|kan-21|0.5019101|Why would I say if they are something about the price?|Why would I say if they are some about the price? ## Why would I say if they ask something about the price? ## Why would I say if there are some about the price?||first=0.97 end=0.26
+R|accent|kan-22|0.601974|Stop talking and listen to me for the second|Stop talking and listen to me for second ## Stop talking and listen to me for a second ## Stop talking and listen to me for the second one||first=1.28 end=0.33
+R|accent|kan-23|0.4014906|Not good idea late start with the first one|Not good ideal late start with the first one ## Not good idea let that with the first one ## Not good idea late with the first one||first=1.00 end=0.22
+R|accent|mix-nont-meeting|0.11772537|Prune cup|Prone up ## Prune ## Prone||first=1.89 end=0.14
+R|accent|mix-nont-send|0.33429512|I have email|Email ## Have email||first=2.33 end=0.17
+R|accent|th-mali-alarm|0.08962758|Prune her|Prune ha ha ## Prune ha ha ha ## Prune||first=1.52 end=0.24
+R|accent|th-mali-hang|0.2933347|Once I die|One side die ## One side ## Wrong side die||first=2.45 end=0.36
+R|accent|th-mali-think|0.17196028|Vanni Niha, how Yuban|Vanna Niha, how Yuban ## One idea Niha, how Yuban ## Vanni Mika||first=1.76 end=0.42
+NEW newest unsupported
+DONE
