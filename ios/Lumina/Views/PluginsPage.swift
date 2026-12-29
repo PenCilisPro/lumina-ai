@@ -409,27 +409,10 @@ final class PluginDrift {
     /// nil until you press pause or play: then it follows Reduce Motion.
     private(set) var asked: Bool?
     private(set) var seed: UInt64 = 7
-    /// Seconds moved before the last pause, and when it last started.
-    private var before: Double = 0
-    private var since = Date()
 
     func moving(_ still: Bool) -> Bool { asked ?? !still }
-
-    func toggle(_ still: Bool) {
-        if moving(still) {
-            before = seconds(at: Date(), still)
-            asked = false
-        } else {
-            since = Date()
-            asked = true
-        }
-    }
-
+    func toggle(_ still: Bool) { asked = !moving(still) }
     func shuffle() { seed = UInt64.random(in: 1...UInt64.max) }
-
-    func seconds(at now: Date, _ still: Bool) -> Double {
-        moving(still) ? before + max(0, now.timeIntervalSince(since)) : before
-    }
 }
 
 private struct PluginsTitle: View {
@@ -466,7 +449,7 @@ private struct PluginsTitle: View {
     }
 }
 
-/// Three rows of chips that drift past each other.
+/// Three rows of chips that drift past each other. Each can be dragged and flicked.
 private struct PluginChips: View {
     let items: [PluginItem]
     let onPick: (PluginItem) -> Void
@@ -504,46 +487,24 @@ private struct PluginChips: View {
     }
 }
 
-/// One row: its chips twice over, moved along by the clock.
+/// One row: its chips twice over, so it can go round and round.
 private struct PluginStrip: View {
     let items: [PluginItem]
     /// Points a second; negative goes right.
     let speed: Double
     let onPick: (PluginItem) -> Void
 
-    @State private var width: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var systemStill
 
     var body: some View {
-        let still = MenuLook.still(systemStill)
-        let drift = PluginDrift.shared
-        let chips = strip
-        Color.clear
+        let moving = PluginDrift.shared.moving(MenuLook.still(systemStill))
+        LoopingRow(speed: speed, moving: moving, chips: AnyView(strip))
             .frame(height: 44)
-            .overlay(alignment: .leading) {
-                TimelineView(.animation(paused: !drift.moving(still))) { tl in
-                    chips.offset(x: place(drift.seconds(at: tl.date, still)))
-                }
-            }
-            .clipped()
-    }
-
-    private func place(_ seconds: Double) -> CGFloat {
-        guard width > 0 else { return 0 }
-        let w = Double(width)
-        let along = (seconds * speed).truncatingRemainder(dividingBy: w)
-        return CGFloat(-(along < 0 ? along + w : along))
     }
 
     private var strip: some View {
         HStack(spacing: 0) {
-            half.background {
-                GeometryReader { g in
-                    Color.clear
-                        .onAppear { width = g.size.width }
-                        .onChange(of: g.size.width) { _, w in width = w }
-                }
-            }
+            half
             half.accessibilityHidden(true)
         }
         .fixedSize()
@@ -568,6 +529,105 @@ private struct PluginStrip: View {
             }
         }
         .padding(.trailing, 9)
+    }
+}
+
+/// Drifts by itself and scrolls under a finger the way any iPhone list does:
+/// drag it, flick it, and it picks the drift up again once it has slowed.
+private struct LoopingRow: UIViewRepresentable {
+    let speed: Double
+    let moving: Bool
+    let chips: AnyView
+
+    func makeUIView(context: Context) -> LoopingScroll { LoopingScroll(chips) }
+
+    func updateUIView(_ view: LoopingScroll, context: Context) {
+        view.speed = speed
+        view.moving = moving
+        view.show(chips)
+    }
+
+    static func dismantleUIView(_ view: LoopingScroll, coordinator: ()) { view.stop() }
+}
+
+private final class LoopingScroll: UIScrollView {
+    var speed: Double = 0
+    var moving = false
+
+    private let host: UIHostingController<AnyView>
+    private var clock: CADisplayLink?
+    /// How far along the drift is. The scroll view only stops on whole
+    /// pixels, which would make so slow a drift stutter; `host` carries the rest.
+    private var along: Double = 0
+    /// 0 to 1: the drift starts gently after a flick.
+    private var pace: Double = 1
+    /// Room before the first chip, so a flick to the right never meets an edge.
+    private let slack: CGFloat = 120
+
+    init(_ chips: AnyView) {
+        host = UIHostingController(rootView: chips)
+        super.init(frame: .zero)
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        addSubview(host.view)
+        backgroundColor = .clear
+        showsHorizontalScrollIndicator = false
+        showsVerticalScrollIndicator = false
+        contentInsetAdjustmentBehavior = .never
+        bounces = false
+        scrollsToTop = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    func show(_ chips: AnyView) {
+        host.rootView = chips
+        let far = CGFloat.greatestFiniteMagnitude
+        let size = host.sizeThatFits(in: CGSize(width: far, height: far))
+        guard size.width > 1, size != contentSize else { return }
+        host.view.transform = .identity
+        host.view.frame = CGRect(origin: .zero, size: size)
+        contentSize = size
+        // Start among the first half's chips: VoiceOver skips the second's.
+        contentOffset.x = slack + size.width / 8
+    }
+
+    /// Both halves look the same, so jumping by one of them can't be seen.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let half = contentSize.width / 2
+        guard half > bounds.width + slack else { return }
+        let x = contentOffset.x
+        if x < slack { contentOffset.x = x + half } else if x >= slack + half { contentOffset.x = x - half }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        stop()
+        guard window != nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        clock = link
+    }
+
+    func stop() {
+        clock?.invalidate()
+        clock = nil
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let held = isTracking || isDragging || isDecelerating
+        guard moving, !held, !UIAccessibility.isVoiceOverRunning else {
+            pace = 0
+            return
+        }
+        // Someone else moved it, or it went round: carry on from there.
+        if abs(along - Double(contentOffset.x)) > 1 { along = Double(contentOffset.x) }
+        let dt = min(0.05, link.targetTimestamp - link.timestamp)
+        pace = min(1, pace + dt / 0.6)
+        along += speed * pace * dt
+        contentOffset.x = CGFloat(along)
+        host.view.transform = CGAffineTransform(translationX: contentOffset.x - CGFloat(along), y: 0)
     }
 }
 
