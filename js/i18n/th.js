@@ -1470,7 +1470,7 @@ LM.i18n.register("th", {
  "Nothing to measure yet.": "ยังไม่มีอะไรให้วัด",
  "Compact chat": "ย่อแชท",
  "Nothing to compact yet.": "ยังไม่มีอะไรให้ย่อ",
- "Swaps the older messages for a summary. You can also type /compact.": "แทนที่ข้อความเก่าด้วยบทสรุป หรือพิมพ์ /compact ก็ได้",
+ "Swaps the older messages for a summary. You can also type /compact.": "แทนที่ข้อความเก่าด้วยบทสรุป หรือพิมพ์ /⁠compact ก็ได้",
  "Swap the older messages for a summary, to free up context": "แทนที่ข้อความเก่าด้วยบทสรุป เพื่อเพิ่มพื้นที่ว่าง",
  "{p} of the context window used. Show what fills it": "ใช้หน้าต่างบริบทไป {p} ดูว่าอะไรกินพื้นที่",
  "Chat compacted": "ย่อแชทแล้ว",
