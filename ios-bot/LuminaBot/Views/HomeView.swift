@@ -642,6 +642,8 @@ struct HomeView: View {
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
         .closesMenuOutside(menuOpen || modelsOpen, close: closeMenu)
+        // Out here, so the glass opens up together with what's in it.
+        .animation(MenuLook.keyboard(reduceMotion), value: expanded)
         .animation(.easeOut(duration: 0.35), value: settings.effort == .ultra)
         .sensoryFeedback(trigger: menuOpen || modelsOpen) { _, _ in settings.haptics ? .impact(weight: .light) : nil }
         .onChange(of: focused) { _, on in if on { closeMenu() } }
@@ -771,7 +773,6 @@ struct HomeView: View {
             }
             .padding(5)
         }
-        .animation(MenuLook.keyboard(reduceMotion), value: expanded)
     }
 
     private var micButton: some View {

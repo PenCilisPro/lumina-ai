@@ -87,7 +87,7 @@ struct DrawerView: View {
 
     private func actionRow(_ title: LocalizedStringKey, icon: String, badge: Int = 0,
                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button { if !router.swiping { action() } } label: {
             HStack(spacing: 14) {
                 Icon(icon, size: 20)
                     .frame(width: 24)
@@ -176,6 +176,7 @@ struct DrawerView: View {
 
     private func row(_ conv: Conversation) -> some View {
         Button {
+            guard !router.swiping else { return }
             if isCode { code.open(conv.id) } else { router.chatID = conv.id; router.tab = .chat }
             onClose()
         } label: {

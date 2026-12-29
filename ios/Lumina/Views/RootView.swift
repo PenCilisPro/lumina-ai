@@ -76,6 +76,9 @@ final class AppRouter {
     var tab: AppTab = .chat
     var sheet: AppSheet? = nil
     var drawerOpen = false
+    /// A finger is dragging, or did just now. The sidebar moves with the finger,
+    /// so without this swiping it away would also open the chat under it.
+    var swiping = false
     /// A call with Lumi is on: the screen stays awake.
     var inCall = false
     /// The same in Lumina Code. One talk at a time: this one ends the chat's.
@@ -133,6 +136,7 @@ struct RootView: View {
     @State private var drag: CGFloat = 0
     /// The tab bar steps aside while the keyboard is up, as the system's did.
     @State private var keyboardUp = false
+    @GestureState private var fingerMoving = false
     /// And while photos or the camera are open in the keyboard's place.
     private var barAway: Bool { keyboardUp || AttachDock.shared.isOpen }
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -168,6 +172,14 @@ struct RootView: View {
             }
             // Drags that start on the tab bar belong to it.
             .simultaneousGesture(drawerSwipe(width: width, tabBarTop: geo.size.height - 90))
+            // Also when scrolling takes the finger over, and the drag never ends.
+            .onChange(of: fingerMoving) { _, moving in
+                guard !moving else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(120))
+                    if !fingerMoving { router.swiping = false }
+                }
+            }
         }
         .environment(router)
         .sheet(item: $router.sheet) { sheet in
@@ -477,7 +489,9 @@ struct RootView: View {
     /// Drags that start on the tab bar (below `tabBarTop`) belong to it.
     private func drawerSwipe(width: CGFloat, tabBarTop: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 18)
+            .updating($fingerMoving) { _, moving, _ in moving = true }
             .onChanged { v in
+                router.swiping = true
                 guard v.startLocation.y < tabBarTop, !EffortLook.held else { return }
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
                 if router.drawerOpen ? v.translation.width < 0 : v.translation.width > 0 {
