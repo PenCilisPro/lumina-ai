@@ -369,6 +369,7 @@ struct ModelMenu: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .layoutPriority(1)
                 Spacer(minLength: 6)
                 if checked {
                     Icon("checkmark", size: 19).foregroundStyle(Theme.accent)
