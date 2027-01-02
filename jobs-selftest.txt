@@ -1,0 +1,19 @@
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+ok    questions become a card
+ok    a companion asks without khrap or kha
+ok    they are there after a restart
+ok    questions alone aren't an empty reply
+ok    the model reads the questions it asked
+ok    answers are still about a file
+ok    cut short: the step it was on stays open
+ok    keep going asks for what is left
+ok    and the server is told
+ok    ticks from before stay
+ok    an ordinary reply has neither
+ok    nothing of it on a call
+ok    one answer moves on
+ok    pick any, and your own words
+ok    your own words replace a single choice
+ok    what you picked is still there when it's drawn again
+SELFTEST PASS
+com.example.luminabot: 14587
