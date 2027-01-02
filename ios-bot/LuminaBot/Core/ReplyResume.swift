@@ -169,7 +169,10 @@ extension ChatStore {
         generating = true
         ticket = ReplyTicket(id: id, conversation: cid, title: companion.name, app: "bot")
         task = Task { [weak self] in
-            let row = await ServerReplies.follow(id, auth: l.auth) { self?.noteFile(in: $0.content ?? "") }
+            let row = await ServerReplies.follow(id, auth: l.auth) {
+                self?.noteFile(in: $0.content ?? "")
+                self?.noteJobs(in: $0.content ?? "", replyID, cid)
+            }
             guard let self else { return }
             var r = row?.result() ?? ReplyResult()
             if row == nil {
@@ -239,6 +242,7 @@ extension ChatStore {
         if l.settings.useConnectors, l.account.canUse(space: "connectors"), Self.needsConnectors(said) { body["connectors"] = true }
         let memory: ChatMemory = about?.keepPrivate == true ? .read : .use
         if let m = memory.bodyValue { body["memory"] = m }
+        body["jobs"] = Self.jobs(list)
         return body
     }
 }

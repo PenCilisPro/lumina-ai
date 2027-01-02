@@ -14,6 +14,13 @@ struct MessageView: View {
     var onEdit: (() -> Void)? = nil
     var onRegenerate: (() -> Void)? = nil
     var onUpgrade: (() -> Void)? = nil
+    /// Nothing was said after this one: its questions can be answered, and a
+    /// checklist with something left can go on.
+    var isLast = false
+    /// The replies before it, for a checklist that is being carried on.
+    var before: () -> [ChatMessage] = { [] }
+    /// A tap on the questions or the checklist, sent as a message of yours.
+    var onJob: (String, JobsLeft?) -> Void = { _, _ in }
 
     /// A command in this reply waiting for Allow.
     var pendingCommand: ActivityStep? = nil
@@ -83,8 +90,23 @@ struct MessageView: View {
         }
     }
 
+    /// The reply without its blocks, its questions and its checklist (Jobs.swift).
+    static func job(_ m: ChatMessage, live: Bool, before: [ChatMessage] = []) -> Jobs.Reply {
+        let made = (m.steps ?? []).filter { [.file, .image].contains($0.kind) && $0.state == .done }.map(\.at)
+        var r = Jobs.read(m.content, live: live, broken: m.stopped == true || m.cut == true || m.error != nil, worked: made)
+        if let steps = r.steps, !before.isEmpty {
+            r.steps = Jobs.withEarlier(steps, before.suffix(12).compactMap { b in
+                b.role == .assistant && b.content.contains("```") ? job(b, live: false).steps : nil
+            })
+        }
+        return r
+    }
+
     private var assistantReply: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let live = isStreaming || message.pending == "sent"
+        let job = Self.job(message, live: live, before: message.content.contains("```") ? before() : [])
+        let parts = pieces(job)
+        return VStack(alignment: .leading, spacing: 12) {
             if let via = message.via {
                 Text(verbatim: via)
                     .font(.system(size: 13))
@@ -108,7 +130,7 @@ struct MessageView: View {
                 }
             }
 
-            ForEach(pieces) { piece in
+            ForEach(parts) { piece in
                 if !piece.steps.isEmpty {
                     ActivityRow(steps: piece.steps, live: isStreaming && piece.last,
                                 startOpen: DemoMode.screen == "chat-activity-open")
@@ -116,7 +138,7 @@ struct MessageView: View {
                 if !piece.text.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         // Before the reply's first word, when it was read aloud.
-                        if message.voice == true && piece.id == pieces.first(where: { !$0.text.isEmpty })?.id {
+                        if message.voice == true && piece.id == parts.first(where: { !$0.text.isEmpty })?.id {
                             voiceIcon
                         }
                         MarkdownText(piece.text)
@@ -130,6 +152,11 @@ struct MessageView: View {
             if let pendingCommand { CommandApproval(command: pendingCommand.subject, onAnswer: onCommand) }
 
             ForEach(message.made ?? []) { MadeFileCard(file: $0) }
+
+            if message.voice != true {
+                JobCards(id: message.id, ask: job.ask, asking: job.asking, steps: job.steps, live: live, last: isLast && !live,
+                         look: JobLook(scale: AppSettings.shared.textScale), onSend: onJob)
+            }
 
             if message.stopped == true && !isStreaming && message.error == nil {
                 Text("Generation stopped.")
@@ -171,10 +198,12 @@ struct MessageView: View {
         var last = false
     }
 
-    private var pieces: [Piece] {
+    private func pieces(_ job: Jobs.Reply) -> [Piece] {
         let steps = message.steps ?? []
-        guard !steps.isEmpty else { return [Piece(id: 0, text: message.content)] }
-        let text = Array(message.content)
+        guard !steps.isEmpty else { return [Piece(id: 0, text: job.text)] }
+        let text = Array(job.text)
+        // Where it happened, in the text without the blocks and the markers.
+        let hidden = job.text.count != message.content.count
         var out: [Piece] = []
         func say(to end: Int, from start: Int) {
             guard end > start else { return }
@@ -185,7 +214,8 @@ struct MessageView: View {
         }
         var from = 0
         for s in steps {
-            let at = min(max(s.at, from), text.count)
+            let place = hidden && s.at > 0 ? Jobs.read(String(message.content.prefix(s.at))).text.count : s.at
+            let at = min(max(place, from), text.count)
             say(to: at, from: from)
             from = at
             if out.isEmpty || !out[out.count - 1].text.isEmpty { out.append(Piece(id: out.count)) }
@@ -228,7 +258,7 @@ struct MessageView: View {
     private var actions: some View {
         HStack(spacing: 22) {
             Button {
-                UIPasteboard.general.string = message.content
+                UIPasteboard.general.string = Jobs.plain(message.content)
                 withAnimation(Motion.pick(Motion.swap, reduceMotion: reduceMotion)) { copied += 1 }
             } label: {
                 // Copy turns into a tick for 1.5 s, then back.
@@ -248,13 +278,13 @@ struct MessageView: View {
             }
             let reading = ReadAloud.shared.messageID == message.id || DemoMode.screen == "read-aloud"
             Button {
-                ReadAloud.shared.toggle(message.id, text: message.content)
+                ReadAloud.shared.toggle(message.id, text: Jobs.plain(message.content))
             } label: {
                 Icon(reading ? "stop.circle" : "speaker.wave.2", size: 19)
                     .foregroundStyle(reading ? Theme.accent : Theme.muted)
             }
             .accessibilityLabel(LocalizedStringKey(reading ? "Stop reading" : "Read aloud"))
-            ShareLink(item: message.content) {
+            ShareLink(item: Jobs.plain(message.content)) {
                 Icon("square.and.arrow.up", size: 19)
             }
             .accessibilityLabel("Share")

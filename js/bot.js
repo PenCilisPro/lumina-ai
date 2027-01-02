@@ -207,15 +207,18 @@
      `again`: an unfinished message to pick up from the server */
   async function answer(t, o, again) {
     o = o || {};
+    const lives = !o.voice && !o.checkIn;
     /* what they just said: one message, or several sent in a row */
     const asked = lastAsk(t), several = o.voice || o.checkIn ? [] : C.unanswered(t.messages);
-    const said = several.length ? several.map(function (x) { return x.content || ""; }).filter(Boolean).join("\n") : asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
+    /* answers to its questions, and "Keep going", are about what was asked before them */
+    const first = lives && asked ? t.messages.slice(0, t.messages.indexOf(several[0] || asked)) : [], q = first[first.length - 1];
+    const about = q && ((q.ask && !q.error) || asked.jobs) ? (first.filter(function (x) { return x.role === "user" && !x.jobs; }).pop() || {}).content : "";
+    const said = [about].concat(several.length ? several.map(function (x) { return x.content; }) : asked ? [asked.content] : []).filter(Boolean).join("\n"), skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.voice && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     if (!o.checkIn) await Promise.race([W.load(), later(1500)]);
     const fits = fitted(t, o), history = fits.sent, inFull = F.shown(history);
     const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
-    const lives = !o.voice && !o.checkIn;
     m.streaming = true;
     if (o.voice) m.voice = true;
     if (lives && !again) { m.replyId = askId(t, asked); m.pending = "sent"; }

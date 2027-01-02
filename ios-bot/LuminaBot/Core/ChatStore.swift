@@ -62,7 +62,7 @@ struct BotMessage: Codable, Identifiable, Equatable {
     /// The empty bubble of a reply that went away with the app.
     var isLost: Bool {
         role == .assistant && text.isEmpty && raw.isEmpty && error == nil && pending == nil && notes == nil && proposals == nil
-            && between == nil
+            && between == nil && ask == nil
     }
     /// On a reply: the to-dos it added and ticked off, by id, so asking for
     /// a new version can take them back instead of adding them twice.
@@ -74,6 +74,14 @@ struct BotMessage: Codable, Identifiable, Equatable {
     var made: [MadeFile]? = nil
     /// A job with files on a computer that this reply started (ComputerWork).
     var work: WorkJob? = nil
+
+    /// The questions this reply asked before a job, and the checklist of a
+    /// long one (Jobs.swift); `asking`: they're still arriving.
+    var ask: [JobQuestion]? = nil
+    var jobSteps: [JobStep]? = nil
+    var asking: Bool? = nil
+    /// On your own "Keep going": the list, and what is left of it.
+    var jobs: JobsLeft? = nil
 
     /// /compact: this is the summary the companion reads in place of
     /// everything above it, and the tokens before and after.
@@ -103,6 +111,7 @@ struct BotMessage: Codable, Identifiable, Equatable {
         var body = raw
         if let made, !made.isEmpty { body += "\n" + FileBlocks.history(made, showing: shown) }
         if let work { body += "\n" + work.historyNote }
+        if let ask { body = Jobs.write(body, ask) }
         let runs = (proposals ?? []).filter(\.isRun)
         if !runs.isEmpty { body += "\n" + runs.map(\.historyNote).joined(separator: "\n") }
         guard let q = replyTo else { return body }
@@ -204,6 +213,7 @@ final class ChatStore {
             case "activity": threads["lumi"] = DemoMode.activityMessages()
             case let s where s.hasPrefix("file"): threads["lumi"] = DemoMode.fileMessages()
             case let s where s.hasPrefix("work"): threads["lumi"] = DemoMode.workMessages()
+            case let s where s.hasPrefix("jobs"): threads["lumi"] = DemoMode.jobMessages()
             case let s where s.hasPrefix("phone"): threads["lumi"] = DemoMode.phoneMessages()
             case "device": threads["lumi"] = DemoMode.deviceMessages()
             case "runs", "screen-task", "vm-screen": threads["lumi"] = DemoMode.runMessages()
@@ -379,7 +389,8 @@ final class ChatStore {
     }
 
     /// `written`: typed on a call (`voice`), so it's answered out loud but shows without the voice icon.
-    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], voice: Bool = false,
+    /// `jobs`: a tap on "Keep going", with what is left.
+    func send(_ text: String, checkIn: String? = nil, attachments: [Attachment] = [], jobs: JobsLeft? = nil, voice: Bool = false,
               written: Bool = false, language: String? = nil, replyTo: BotMessage.Quote? = nil, companion: Companion,
               settings: BotSettings, todos: TodoStore, auth: AuthService, account: AccountState, task: TodoItem? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -392,7 +403,9 @@ final class ChatStore {
         if !generating, typed, !demo, !Connectivity.shared.isOnline {
             // No connection: it waits in the chat and goes out by itself.
             var list = threads[cid] ?? []
-            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments, replyTo: replyTo))
+            var mine = BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments, replyTo: replyTo)
+            mine.jobs = jobs
+            list.append(mine)
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[cid] = list
             holdMessages(in: cid)
@@ -403,8 +416,10 @@ final class ChatStore {
             // everything you sent, after a short pause or the reply being
             // written now.
             var list = threads[cid] ?? []
-            list.append(BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
-                                   replyTo: replyTo, queued: true))
+            var mine = BotMessage(role: .user, text: trimmed, raw: trimmed, attachments: attachments,
+                                  replyTo: replyTo, queued: true)
+            mine.jobs = jobs
+            list.append(mine)
             if list.count > Self.storeCap { list = Array(list.suffix(Self.storeCap)) }
             threads[cid] = list
             persist()
@@ -444,7 +459,7 @@ final class ChatStore {
     /// last. What waits for the reply after this one isn't part of it.
     private func turns(_ list: [BotMessage], about: TodoItem?) -> [ChatMessage] {
         let since = list.lastIndex { $0.compact == true } ?? 0
-        let history = list[since...].filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments || $0.work != nil) }
+        let history = list[since...].filter { $0.error == nil && $0.queued != true && (!$0.raw.isEmpty || $0.hasAttachments || $0.work != nil || $0.ask != nil) }
         let files = FileBlocks.shown(in: history.suffix(Self.historyCap))
         var asChat: [ChatMessage] = []
         var before: BotMessage? = nil
@@ -619,8 +634,10 @@ final class ChatStore {
         // They run without streaming, so the whole reply waits for them: use
         // them only when the message sounds like it needs a connected app,
         // and never on a call or a check-in.
+        // Answers to its questions are about what you asked before them.
+        let wants = voice || checkIn != nil || asked != nil || !Self.goesOn(list) ? trimmed : Self.lastSaid(list)
         let useConnectors = settings.useConnectors && account.canUse(space: "connectors")
-            && !voice && checkIn == nil && asked == nil && Self.needsConnectors(trimmed)
+            && !voice && checkIn == nil && asked == nil && Self.needsConnectors(wants)
         // Memory (MemoryStore): what you've told any companion. A chat can
         // save new facts from your message; a call or a check-in only reads.
         // A second version of a reply only reads: the first one already saved.
@@ -630,12 +647,13 @@ final class ChatStore {
         // Recent facts (a new model, a price, a score, the news): the model's
         // own knowledge is months old, so the server searches the web first
         // and the reply is written from what it finds.
-        let search = checkIn == nil && asked == nil && Self.needsWebSearch(trimmed)
+        let search = checkIn == nil && asked == nil && Self.needsWebSearch(wants)
         let room = Self.maxTokens(for: list)
+        let jobs: Any? = ticket == nil ? nil : Self.jobs(list)
         task = Task { [weak self] in
             guard let self else { return }
             ComputerWork.shared.look(auth: auth)
-            let options = search ? WebSearchOptions(query: trimmed, style: voice ? "voice" : "chat") : nil
+            let options = search ? WebSearchOptions(query: wants, style: voice ? "voice" : "chat") : nil
             let onStatus: (String) -> Void = { s in
                 if s == "searching_web" { self.lookingUp = true }
                 if s == "search_done" { self.lookingUp = false }
@@ -649,6 +667,7 @@ final class ChatStore {
             }
             let onProgress: (ReplyResult) -> Void = { p in
                 self.noteFile(in: p.text)
+                if jobs != nil { self.noteJobs(in: p.text, replyID, cid) }
                 // In the chat the reply shows up whole once it's
                 // written, with the typing dots until then. Only a
                 // call shows its words as they come.
@@ -662,7 +681,7 @@ final class ChatStore {
             if let ticket {
                 r = await ReplyRunner.runOwned(ticket, messages: payload, model: model, effort: effort,
                                                webSearch: search, connectors: useConnectors, memory: memoryUse,
-                                               search: options, maxTokens: room, auth: auth,
+                                               search: options, maxTokens: room, jobs: jobs, auth: auth,
                                                onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             } else {
                 r = await ReplyRunner.run(messages: payload, model: model, effort: effort,
@@ -684,6 +703,10 @@ final class ChatStore {
                   companion: Companion, about: TodoItem? = nil, others: [TaskRef] = [],
                   asked: TaskNote? = nil, settings: BotSettings, todos: TodoStore, auth: AuthService,
                   account: AccountState) async {
+        // Questions before a job, or a checklist ticked by what it wrote.
+        var r = r
+        let job = voice ? nil : Jobs.read(r.text, broken: r.cancelled || r.error != nil || r.cut)
+        if let job { r.text = job.text }
         // Files first: what's inside one is never read as a marker.
         let filed = Self.files(in: r, thread: threads[cid] ?? [], before: replyID)
         let parsed = ActionParser.parse(filed.text)
@@ -700,7 +723,7 @@ final class ChatStore {
         // Not from a check-in or another task's answer: only when you asked.
         let wantsWork = r.error == nil && !r.cancelled && asked == nil && !trimmed.isEmpty
             ? parsed.actions.compactMap { a -> String? in if case let .work(t) = a { return t } else { return nil } }.first : nil
-        let job = wantsWork.map { WorkJob(task: String($0.prefix(4000))) }
+        let onComputer = wantsWork.map { WorkJob(task: String($0.prefix(4000))) }
         // It read the web for this reply: the page could be behind the job.
         let fromWeb = (threads[cid] ?? []).first { $0.id == replyID }?.steps?.contains { $0.kind == .page || $0.kind == .search } ?? false
         var passed: [TaskNote] = []
@@ -733,16 +756,24 @@ final class ChatStore {
             m.todosDone = done.isEmpty ? nil : done
             if r.memoryUpdated, !voice { m.notes = (m.notes ?? []) + [Self.memoryNote] }
             if !proposals.isEmpty { m.proposals = proposals }
-            m.work = job
+            m.work = onComputer
+            m.asking = nil
+            m.ask = job?.ask?.map { q in
+                var q = q
+                q.q = Natural.noPolite(q.q)
+                return q
+            }
+            // Work on their computer has a list of its own.
+            m.jobSteps = onComputer == nil ? job?.steps.map { self.earlier($0, before: replyID, in: cid) } : nil
             if r.cancelled {
                 if parsed.text.isEmpty { m.error = ReplyError(title: String(localized: "Stopped"), detail: String(localized: "You stopped \(name) mid-reply.")) }
             } else if let e = r.error {
                 m.error = APIError.reply(e)
-            } else if shown.isEmpty && notes.isEmpty && proposals.isEmpty && job == nil {
+            } else if shown.isEmpty && notes.isEmpty && proposals.isEmpty && onComputer == nil && m.ask == nil {
                 m.error = ReplyError(title: String(localized: "No reply"), detail: String(localized: "\(name) went quiet. Try sending that again."))
             }
         }
-        if voice { showCallNotice(notes: notes + (filed.made.map(\.name) + (job.map { [$0.task] } ?? [])).map { String(localized: "In the chat: ") + $0 }, proposals: proposals) }
+        if voice { showCallNotice(notes: notes + (filed.made.map(\.name) + (onComputer.map { [$0.task] } ?? [])).map { String(localized: "In the chat: ") + $0 }, proposals: proposals) }
         post(passed, after: replyID, in: cid)
         if r.error == nil && !r.cancelled {
             account.noteMessage(settings.model)
@@ -753,7 +784,7 @@ final class ChatStore {
         settle(replyID, r, in: cid, title: name, auth: auth)
         persist()
         // It starts by itself where the last one ran: it asks before each change.
-        if job != nil, !fromWeb, ComputerWork.shared.usual != nil {
+        if onComputer != nil, !fromWeb, ComputerWork.shared.usual != nil {
             ComputerWork.shared.start(message: replyID, in: cid, model: settings.model, chat: self, auth: auth)
         }
         flush()   // its to-dos are saved: never do this reply twice
@@ -804,7 +835,7 @@ final class ChatStore {
         guard let ask = list.last, ask.role == .user else { return }
         list.removeLast()
         threads[cid] = list
-        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
+        send(ask.raw, checkIn: ask.checkIn, attachments: ask.attachments ?? [], jobs: ask.jobs, replyTo: ask.replyTo, companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: task)
     }
 
     // MARK: - Redo and edit
@@ -1512,6 +1543,33 @@ final class ChatStore {
         if name != writingFile { writingFile = name }
     }
 
+    /// The questions or the checklist of a reply being written, under the dots.
+    func noteJobs(in text: String, _ replyID: String, _ cid: String) {
+        guard text.contains("```") else { return }
+        let r = Jobs.read(text, live: true)
+        let asking: Bool? = r.asking || r.ask != nil ? true : nil
+        let steps = r.steps.map { earlier($0, before: replyID, in: cid) }
+        guard let m = threads[cid]?.last(where: { $0.id == replyID }), m.asking != asking || m.jobSteps != steps else { return }
+        edit(replyID, in: cid) { $0.asking = asking; $0.jobSteps = steps }
+    }
+
+    /// "Keep going": what the replies before this one finished stays ticked.
+    private func earlier(_ steps: [JobStep], before id: String, in cid: String) -> [JobStep] {
+        Jobs.withEarlier(steps, (threads[cid] ?? []).prefix { $0.id != id }.suffix(12).compactMap(\.jobSteps))
+    }
+
+    /// Whether this reply may begin with questions or a checklist, for the
+    /// server (server/jobs.js), or what "Keep going" has left.
+    static func jobs(_ list: [BotMessage]) -> Any {
+        list.last { $0.role == .user }?.jobs?.body ?? ["bot": true]
+    }
+
+    /// What you said last only answers its questions, or says to keep going.
+    private static func goesOn<C: BidirectionalCollection>(_ list: C) -> Bool where C.Element == BotMessage {
+        guard let last = list.lastIndex(where: { $0.role == .user }) else { return false }
+        return list[last].jobs != nil || list[..<last].last { $0.role == .assistant }?.ask != nil
+    }
+
     /// The files of a finished reply. `thread` is the chat it's in: whether
     /// you asked for a file, and in which language, is read from what you
     /// said before it, so a reply picked up after a restart works the same.
@@ -1531,11 +1589,14 @@ final class ChatStore {
         return out
     }
 
-    /// What you said since the last reply.
+    /// What you said since the last reply, with what you asked for before it
+    /// when this only answers its questions.
     private static func lastSaid<C: BidirectionalCollection>(_ list: C) -> String where C.Element == BotMessage {
         guard let last = list.lastIndex(where: { $0.role == .user }) else { return "" }
         var said: [String] = []
+        var more = goesOn(list)
         for m in list[...last].reversed() {
+            if m.role == .assistant, more, m.error == nil { more = false; continue }
             guard m.role == .user else { break }
             said.insert(m.raw.isEmpty ? m.text : m.raw, at: 0)
         }

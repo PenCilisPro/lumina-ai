@@ -37,6 +37,7 @@ struct CodeView: View {
     private static let termDim = Color(hex: 0x8a8a93)
 
     private static let corner: CGFloat = 24
+    private static let look = JobLook(scale: 0.95, terminal: true)
 
     /// The clock's strip, above the navigation bar.
     private static var statusBar: CGFloat {
@@ -114,7 +115,7 @@ struct CodeView: View {
         // What Lumina Code answered to something you said: read it out.
         .onChange(of: code.generating) { _, on in
             guard !on, let call, let last = code.current.messages.last, last.role == .assistant else { return }
-            call.reply(last.error?.title ?? Self.spoken(last.content))
+            call.reply(last.error?.title ?? Self.spoken(Jobs.plain(last.content)))
         }
         // It's waiting for your OK: you may not be looking at the screen.
         .onChange(of: code.pendingApproval?.id) { _, id in
@@ -265,6 +266,9 @@ struct CodeView: View {
                         }
                     }
                     ForEach(code.sysLines.filter { $0.after >= code.current.messages.count }) { sysLine($0.text) }
+                    if let list = code.pendingQuestions {
+                        AskCard(id: "code-tool", list: list, look: Self.look) { code.answerQuestions($0 ?? "") }
+                    }
                     if code.compacting { CompactingRow { code.stop() } }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -273,6 +277,7 @@ struct CodeView: View {
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: code.current.messages.last?.content) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: code.pendingQuestions) { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
             .onChange(of: code.sysLines.count) { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
             .onChange(of: code.current.messages.count) { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
         }
@@ -370,8 +375,21 @@ struct CodeView: View {
         .font(.system(size: 15.5, design: .monospaced))
     }
 
+    /// A tap on the questions or the checklist, sent as a message of yours.
+    private func sendJob(_ text: String, _ jobs: JobsLeft?) {
+        guard !code.generating else { return }
+        guard account.canUse(model: model.id) else {
+            router.upgrade(String(localized: "Lumina Code is included with Pro and above."))
+            return
+        }
+        code.send(text, attachments: [], settings: settings, auth: auth, account: account,
+                  skill: activeSkill, connectors: useConnectors, jobs: jobs)
+    }
+
     private func assistant(_ m: ChatMessage, streaming: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let list = code.current.messages
+        let job = MessageView.job(m, live: streaming, before: m.content.contains("```") ? Array(list.prefix { $0.id != m.id }) : [])
+        return VStack(alignment: .leading, spacing: 10) {
             if let r = m.reasoning, !r.isEmpty {
                 ThinkBlock(reasoning: r,
                            label: m.content.isEmpty && streaming ? "✻ " + String(localized: "Thinking…")
@@ -385,11 +403,16 @@ struct CodeView: View {
                     .phaseAnimator([0.4, 1.0]) { v, p in v.opacity(p) } animation: { _ in .easeInOut(duration: 0.7) }
             }
             if !m.content.isEmpty {
-                MarkdownText(m.content)
+                MarkdownText(job.text)
                     .font(.system(size: 16))
                     .lineSpacing(5)
                     .foregroundStyle(Color(hex: 0xd6d6d6))
                 if !streaming { readButton(m) }
+            }
+            JobCards(id: m.id, ask: job.ask, asking: job.asking, steps: m.plan ?? job.steps, live: streaming,
+                     last: !streaming && m.id == list.last?.id, look: Self.look, onSend: sendJob)
+            if m.cut == true && !streaming {
+                sysLine("✻ " + String(localized: "This reply was cut short."))
             }
             if m.stopped == true && !streaming && m.error == nil {
                 sysLine("✻ " + String(localized: "Interrupted by user"))
@@ -413,7 +436,7 @@ struct CodeView: View {
     private func readButton(_ m: ChatMessage) -> some View {
         let reading = ReadAloud.shared.messageID == m.id
         return Button {
-            ReadAloud.shared.toggle(m.id, text: m.content)
+            ReadAloud.shared.toggle(m.id, text: Jobs.plain(m.content))
         } label: {
             Icon(reading ? "stop.circle" : "speaker.wave.2", size: 17)
                 .foregroundStyle(reading ? Theme.accent : Self.termDim)

@@ -38,6 +38,9 @@ final class CodeStore {
     private var task: Task<Void, Never>? = nil
     /// A VM tool call waiting for Allow / Deny.
     private(set) var pendingApproval: PendingApproval? = nil
+    /// Questions Lumina asked with its tool, waiting for your answers.
+    private(set) var pendingQuestions: [JobQuestion]? = nil
+    private var questionWaiter: CheckedContinuation<String?, Never>? = nil
     private var approvalWaiter: CheckedContinuation<ApprovalChoice, Never>? = nil
     /// Risks allowed with "Always" until the app closes.
     private var granted: Set<String> = []
@@ -88,7 +91,7 @@ final class CodeStore {
                 ChatMessage(role: .assistant, content: "Here's a small debounce:\n\n```js\nconst debounce = (fn, ms = 250) => {\n  let t;\n  return (...a) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...a), ms);\n  };\n};\n```\n\nIt waits until you stop typing, then runs once.")
             ]
         }
-        if DemoMode.screen == "code-vm" || DemoMode.screen == "code-vm-screen" { showVMDemo() }
+        if DemoMode.screen == "code-vm" || DemoMode.screen.hasPrefix("code-vm-") { showVMDemo() }
     }
 
     /// Screenshot mode: a VM session waiting on the user's OK for a command.
@@ -108,6 +111,25 @@ final class CodeStore {
         pendingApproval = PendingApproval(title: "Run command on Lumina's computer",
                                           detail: "cd todo-app && npm install && npm test",
                                           preview: "", risk: "exec")
+        if DemoMode.screen.hasPrefix("code-vm-ask") || DemoMode.screen.hasPrefix("code-vm-steps") {
+            c.messages = [ChatMessage(role: .user, content: "Build me a site for my coffee shop"),
+                          ChatMessage(role: .assistant, content: "Let me check two things first.")]
+            pendingApproval = nil
+            sysLines = []
+            if DemoMode.screen.hasPrefix("code-vm-ask") {
+                generating = true
+                pendingQuestions = [
+                    JobQuestion(q: "Which pages do you need?", many: true, options: [.init(text: "Menu"), .init(text: "Opening hours and map"), .init(text: "Online orders", note: "needs a payment account")]),
+                    JobQuestion(q: "Which look?", options: [.init(text: "Warm and hand-made"), .init(text: "Clean and modern")])
+                ]
+            } else {
+                c.messages[1].content = "The menu and the map are in. The order form still needs its test."
+                c.messages[1].plan = [JobStep(title: "Set up the project", state: .done), JobStep(title: "Menu page", state: .done),
+                                      JobStep(title: "Hours and map", state: .done), JobStep(title: "Order form", state: .todo), JobStep(title: "Run the tests", state: .todo)]
+                sysLines = [SysLine(text: "● write_file: shop/menu.html", after: 1), SysLine(text: "● bash: npm test", after: 1), SysLine(text: "  ⎿ 1 failing", after: 1)]
+            }
+            current = c
+        }
         if DemoMode.screen == "code-vm-screen" {
             c.title = "Find a flight"
             c.messages = [
@@ -257,10 +279,15 @@ final class CodeStore {
     /// from the user's connected apps.
     func send(_ text: String, attachments: [Attachment], settings: AppSettings,
               auth: AuthService, account: AccountState,
-              skill: InstalledSkill? = nil, connectors: Bool = false, talking: Bool = false) {
+              skill: InstalledSkill? = nil, connectors: Bool = false, talking: Bool = false, jobs: JobsLeft? = nil) {
         guard !generating else { return }
         if text.hasPrefix("/"), !talking { command(text, settings: settings, auth: auth); return }
-        current.messages.append(ChatMessage(role: .user, content: text, attachments: attachments))
+        // A checklist with something left goes on (Lumina's computer).
+        let open = usesVM ? current.messages.last { $0.plan != nil }?.plan ?? [] : []
+        let plan = Jobs.left(open).isEmpty ? [] : open
+        var mine = ChatMessage(role: .user, content: text, attachments: attachments)
+        mine.jobs = jobs
+        current.messages.append(mine)
         save()
         screenAllowedThisTurn = false
 
@@ -292,7 +319,7 @@ final class CodeStore {
                 var wire = payload
                 do {
                     let info = try await RunnerClient.info(token: try await auth.validAccessToken())
-                    wire.insert(["role": "system", "content": RunnerClient.systemPrompt(info)], at: 0)
+                    wire.insert(["role": "system", "content": RunnerClient.systemPrompt(info) + "\n" + JobTools.rules(ask: !talking)], at: 0)
                     r = await RunnerAgent.run(messages: wire, model: model.id, effort: effort, auth: auth,
                                               approve: { call, d in await self.askApproval(call, d) },
                                               onActivity: { line in self.sys(line) },
@@ -304,18 +331,23 @@ final class CodeStore {
                                                   if held { self.sys(String(localized: "You have control of the screen, so Lumina is waiting. Tap Hand back when you're done.")) }
                                                   self.screenNote = held ? String(localized: "You have control. Lumina is waiting.") : ""
                                               },
+                                              plan: plan,
+                                              // Out loud, it just asks.
+                                              onAsk: talking ? nil : { await self.askQuestions($0) },
+                                              onPlan: { list in self.update(reply.id, in: sessionID) { $0.plan = list } },
                                               onProgress: onProgress)
                 } catch {
                     r.error = APIError.message("Lumina's computer isn't available: " + APIError.describe(error))
                 }
             } else {
                 r = await ReplyRunner.run(messages: payload, model: model.id, effort: effort,
-                                          connectors: connectors, auth: auth, onProgress: onProgress)
+                                          connectors: connectors, jobs: talking ? nil : jobs?.body ?? true, auth: auth, onProgress: onProgress)
             }
             self.update(reply.id, in: sessionID) { m in
                 m.content = r.text
                 m.reasoning = r.reasoning.isEmpty ? nil : r.reasoning
                 m.thinkMs = r.thinkMs
+                if r.cut { m.cut = true }
                 if r.cancelled {
                     m.stopped = true
                     if r.text.isEmpty && r.reasoning.isEmpty {
@@ -338,12 +370,31 @@ final class CodeStore {
 
     func stop() {
         answer(.deny)
+        answerQuestions(nil)
         task?.cancel()
     }
 
     /// A link to the VM's live screen, for VMScreenSheet.
     func screenLink(auth: AuthService) async throws -> RunnerScreen {
         try await RunnerClient.desktop(token: try await auth.validAccessToken())
+    }
+
+    // MARK: - Questions (Lumina Code on your VM)
+
+    private func askQuestions(_ list: [JobQuestion]) async -> String? {
+        showScreen = false      // the questions are under it
+        return await withCheckedContinuation { cont in
+            questionWaiter = cont
+            pendingQuestions = list
+        }
+    }
+
+    /// Your answers; "" when you skipped them, nil when you stopped it.
+    func answerQuestions(_ said: String?) {
+        let w = questionWaiter
+        questionWaiter = nil
+        pendingQuestions = nil
+        w?.resume(returning: said)
     }
 
     // MARK: - Approvals (Lumina Code on your VM)

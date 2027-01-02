@@ -144,6 +144,13 @@ struct TaskChatView: View {
         .accessibilityLabel(Text("More"))
     }
 
+    /// A tap on the questions or on "Keep going" (JobCards).
+    private func sendJob(_ text: String, _ jobs: JobsLeft?, _ item: TodoItem) {
+        guard !chat.generating else { return }
+        Feedback.tap(.light)
+        chat.send(text, jobs: jobs, companion: companion, settings: settings, todos: todos, auth: auth, account: account, task: item)
+    }
+
     private func conversation(_ item: TodoItem) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -182,7 +189,9 @@ struct TaskChatView: View {
                                        reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
                                        waitsForConnection: m.queued == true && !chat.generating,
                                        lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id,
-                                       threadID: thread)
+                                       threadID: thread,
+                                       isLast: m.id == messages.last?.id,
+                                       onJob: { sendJob($0, $1, item) })
                                 .equatable()
                                 .id(m.id)
                                 .transition(.opacity)
@@ -198,6 +207,7 @@ struct TaskChatView: View {
             .scrollDismissesKeyboard(.immediately)
             .onChange(of: messages.count) { _, _ in toBottom(proxy) }
             .onChange(of: messages.last?.text) { _, _ in toBottom(proxy) }
+            .onChange(of: [messages.last?.ask?.count, messages.last?.jobSteps?.count]) { _, _ in toBottom(proxy) }
             .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }

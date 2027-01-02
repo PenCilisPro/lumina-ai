@@ -114,6 +114,9 @@ struct ChatView: View {
                                     onEdit: m.role == .user && !store.isStreaming ? { startEdit(m) } : nil,
                                     onRegenerate: m.role == .assistant && !store.isStreaming ? { regenerate(m.id) } : nil,
                                     onUpgrade: { router.upgrade() },
+                                    isLast: m.id == conv.messages.last?.id && editingID == nil,
+                                    before: { Array(conv.messages.prefix { $0.id != m.id }) },
+                                    onJob: sendJob,
                                     pendingCommand: isStreamingHere && m.id == store.streamingMessageID ? store.pendingCommand : nil,
                                     onCommand: { store.answerCommand($0, always: $1) })
                             .id(m.id)
@@ -286,6 +289,14 @@ struct ChatView: View {
         }
         draft = ""
         attachments = []
+        sendCount += 1
+    }
+
+    /// A tap on the questions or on "Keep going" (JobCards).
+    private func sendJob(_ text: String, _ jobs: JobsLeft?) {
+        guard let id = router.chatID, !store.isStreaming, canUseModel() else { return }
+        ReadAloud.shared.stop()
+        store.send(text: text, attachments: [], to: id, options: options, jobs: jobs, auth: auth, account: account)
         sendCount += 1
     }
 

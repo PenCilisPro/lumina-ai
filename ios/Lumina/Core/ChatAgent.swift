@@ -124,7 +124,7 @@ enum ChatAgent {
     /// `messages` already holds the system prompt, this prompt included.
     static func run(messages: [[String: Any]], model: String, effort: Effort, webSearch: Bool, deepThink: Bool,
                     said: String, past: [MadeFile],
-                    can: Abilities, auth: AuthService, hooks: Hooks,
+                    can: Abilities, jobs: Any? = nil, auth: AuthService, hooks: Hooks,
                     onStatus: @escaping (String) -> Void,
                     onActivity: @escaping (String, [String: Any]) -> Void,
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
@@ -142,13 +142,14 @@ enum ChatAgent {
                 var stepText = ""
                 var partial: [Int: (id: String, name: String, args: String)] = [:]
                 let before = shown.text
+                shown.cut = false
                 let token = try await auth.validAccessToken()
                 // The last round has no tools, so it has to end in an answer.
                 let tools: [[String: Any]]? = round < maxRounds - 1 ? schemas(can) : nil
                 let stream = LuminaAPI.streamChat(messages: wire, model: model, effort: effort,
                                                   webSearch: webSearch && round == 0, deepThink: deepThink,
                                                   memory: round == 0 ? .use : .read,
-                                                  tools: tools, chatTools: true, maxTokens: maxTokens, token: token)
+                                                  tools: tools, chatTools: true, maxTokens: maxTokens, jobs: jobs, token: token)
                 var lastFlush = Date.distantPast
                 for try await event in stream {
                     switch event {
@@ -164,6 +165,7 @@ enum ChatAgent {
                     case .status(let s):
                         if s == "upstream_error" { shown.upstreamError = true }
                         if s == "memory_updated" { shown.memoryUpdated = true }
+                        if s == "length" { shown.cut = true }
                         onStatus(s)
                     case .activity(let s, let info):
                         onActivity(s, info)

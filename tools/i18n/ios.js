@@ -72,6 +72,28 @@ function fill(key) {
   return true;
 }
 
+/* Strings with a number or a name in them: Xcode's key -> the website's.
+   The website's {names} become %1$lld, %2$@ … in the key's own order. */
+const FORMATS = {
+  "Question %lld of %lld": "Question {n} of {total}",
+  "%lld of %lld done": "{n} of {total} done",
+  "Asked %lld questions": "Asked {n} questions",
+  "Keep going: %@": "Keep going: {parts}"
+};
+Object.keys(FORMATS).forEach(function (key) {
+  const web = FORMATS[key], n = index.get(web);
+  const names = web.match(/\{\w+\}/g), kinds = key.match(/%(?:lld|@)/g);
+  if (!n) throw new Error("not a website key: " + web);
+  const entry = catalog.strings[key] || (catalog.strings[key] = {});
+  entry.localizations = entry.localizations || {};
+  Object.keys(LANGS).forEach(function (lang) {
+    if (!packs[lang][n] || entry.localizations[LANGS[lang]]) return;
+    const value = names.reduce(function (v, name, i) { return v.split(name).join(names.length > 1 ? kinds[i].replace("%", "%" + (i + 1) + "$") : kinds[i]); }, packs[lang][n]);
+    entry.localizations[LANGS[lang]] = { stringUnit: { state: "translated", value: value } };
+    filled++;
+  });
+});
+
 literals.forEach(function (s) {
   if (!/[A-Za-z]/.test(s) || s.length < 2) return;
   const had = !!catalog.strings[s];
