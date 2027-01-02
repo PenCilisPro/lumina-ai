@@ -70,6 +70,8 @@
     if (opts.memory) body.memory = opts.memory === "read" ? "read" : true; /* "read": use what's saved, save nothing new */
     /* the server keeps writing this reply without the page (js/replies.js) */
     if (opts.reply) body.reply = opts.reply;
+    /* this app can draw questions and a checklist (js/jobs-ui.js); the server decides if it's time for one */
+    if (opts.jobs && opts.stream) body.jobs = opts.jobs;
     if (opts.agent) body.agent = true;
     if (opts.tools && opts.tools.length) body.tools = opts.tools;
     return body;
@@ -287,6 +289,7 @@
         if (r && opts.onReason) opts.onReason(r);
         const ch = json.choices && json.choices[0];
         if (ch && ch.delta && ch.delta.tool_calls) collect(ch.delta.tool_calls);
+        if (ch && ch.finish_reason === "length" && opts.onStatus) opts.onStatus("length", json);   /* ran out of room */
         if (json.lumina_status === "upstream_error") reportReplyFailure(opts, "stream: upstream_error");
         if (json.lumina_status && opts.onStatus) opts.onStatus(json.lumina_status, json);
       });

@@ -1137,7 +1137,8 @@ async function chatWithTools(o) {
   }
 
   const reasoning = final && typeof final.reasoning_content === "string" ? final.reasoning_content : "";
-  const content = (final && typeof final.content === "string" ? final.content : "") || "";
+  const said = (final && typeof final.content === "string" ? final.content : "") || "";
+  const content = said && o.lead ? o.lead + said : said;      /* its checklist (server/jobs.js) */
   if (!content && o.bill) await o.bill.refund();
   if (!stream) {
     o.sendJSON(res, 200, { choices: [{ index: 0, message: { role: "assistant", content: content }, finish_reason: "stop" }] });

@@ -54,6 +54,7 @@ const GATED = !!(SUPA.url && SUPA.anon);
 const errors = require("./errors");
 const search = require("./search");
 const pages = require("./page");
+const jobs = require("./jobs");
 /* reportError(err, place, { token, level, kind }) -> Promise, never rejects (server/errors.js) */
 const reportError = errors.createReporter(GATED ? SUPA : null);
 
@@ -1160,6 +1161,29 @@ function withSearchTool(payload, tools) {
   return Object.assign({}, payload, { messages: messages, tools: tools, tool_choice: "auto" });
 }
 
+/* A short question to a model that always answers, without thinking first:
+   how a reply should start (server/jobs.js). -> its words, or it throws */
+async function askQuickly(messages, key, signal) {
+  const until = Date.now() + jobs.DECIDE_MS;
+  let err = new Error("no model");
+  for (const model of [STEADY_MODEL, LIGHTNING].filter(function (m) { return !isOverloaded(m); })) {
+    const ms = until - Date.now();
+    if (ms < 500) break;
+    try {
+      const r = await fetchUnlessSilent(NVIDIA_BASE + "/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + key },
+        body: JSON.stringify(Object.assign({ model: model, messages: messages, temperature: 0.2, max_tokens: 600, stream: false }, thinkingFields(model, "off")))
+      }, signal, ms);
+      if (!r.ok) { err = new Error(model + " " + r.status); continue; }
+      const d = await r.json();
+      const text = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+      if (text) return text;
+    } catch (e) { if (signal.aborted) throw e; err = e; }
+  }
+  throw err;
+}
+
 /* models that refused the search tool: they are asked without it */
 const noTools = new Set();
 
@@ -1317,6 +1341,27 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
       while (at < payload.messages.length && payload.messages[at].role === "system") at++;
       payload.messages.splice(at, 0, { role: "system", content: mem.block });
     }
+  }
+
+  /* A job: Lumina may ask a few questions first, or show a checklist and work
+     through it (server/jobs.js). The questions are the whole reply. */
+  const job = payload.stream && !parsed.agent && parsed.jobs ? await jobs.start({
+    jobs: parsed.jobs, messages: rawMessages, carryOn: require("./replies").CARRY_ON,
+    call: function (messages) { return askQuickly(messages, key, signal); }
+  }) : null;
+  if (signal.aborted) throw signal.reason;
+  if (!parsed.agent) payload.messages = jobs.forgetBlocks(payload.messages, job && job.begun);
+  if (job && job.ask) {
+    if (!res.headersSent) res.writeHead(200, sseHeaders(cors));
+    res.write("data: " + JSON.stringify({ choices: [{ index: 0, delta: { content: job.ask }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
+    if (mem && await mem.settle() && !res.destroyed) res.write(sseStatus("memory_updated"));
+    await sink.flush();
+    if (!res.writableEnded) res.end();
+    return;
+  }
+  if (job) {
+    payload.messages[0] = Object.assign({}, payload.messages[0], { content: payload.messages[0].content + "\n\n" + job.prompt });
+    if (payload.max_tokens && payload.max_tokens < jobs.MAX_TOKENS) payload.max_tokens = jobs.MAX_TOKENS;
   }
 
   /* deep think: push reasoning to maximum on reasoning-capable models,
@@ -1479,6 +1524,7 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
         tz: typeof parsed.tz === "string" ? parsed.tz.slice(0, 64) : "",
         sseHeaders: sseHeaders(cors), sendJSON: sendJSON,
         /* they can look something up too, unless that was just done */
+        lead: job ? job.lead : "",
         search: looked || parsed.web_search === false ? null : async function (q) {
           q = search.cleanQuery(q);
           return formatSearchBlock(q, await search.webSearch(q), style);
@@ -1586,6 +1632,8 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
      watched so a reply that breaks before its first answer token is
      refunded, and the refund is done before the response ends */
   let calls = offered.length ? searchCalls() : null;
+  /* its checklist goes first, now that there is a reply to put it on */
+  if (job && job.lead) res.write("data: " + JSON.stringify({ choices: [{ index: 0, delta: { content: job.lead } }] }) + "\n\n");
   let out = await pumpStream(upstream.body, res, upstreamIdleMs(), calls);
   /* it wants to look something up or open a page: do that, then let it go on.
      A search, the page it found and one more, at most; then it has to answer. */

@@ -143,7 +143,7 @@ test("js/agent.js uses the VM with only the VM's tools", function () {
   assert.strictEqual(a.available(), true);
   assert.strictEqual(a.remote, true);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(a.TOOLS.map(function (t) { return t.function.name; }))),
-    ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"]);
+    ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer", "ask_user", "checklist"]);
   /* commands still ask by default */
   assert.strictEqual(a.policyFor("exec"), "ask");
 });

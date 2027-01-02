@@ -163,6 +163,7 @@ class Sink extends EventEmitter {
     else if (d.lumina_status === "upstream_error") this.failed = true;
     const c = Array.isArray(d.choices) && d.choices[0];
     const p = c && (c.delta || c.message);
+    if (c && c.finish_reason) this.meta.cut = c.finish_reason === "length" || undefined;   /* it ran out of room */
     if (!p) return;
     if (typeof p.content === "string" && this.content.length < MAX_TEXT) this.content += p.content;
     const r = typeof p.reasoning_content === "string" ? p.reasoning_content : typeof p.reasoning === "string" ? p.reasoning : "";
@@ -474,6 +475,7 @@ module.exports = {
   serve: serve,
   wait: wait,
   tick: tick,
+  CARRY_ON: CARRY_ON,
   MAX_ATTEMPTS: MAX_ATTEMPTS,
   _Sink: Sink,
   _cleanReply: cleanReply,

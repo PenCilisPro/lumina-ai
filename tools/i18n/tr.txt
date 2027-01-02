@@ -1483,3 +1483,23 @@
 1483|Model, özet bitmeden durdu.
 1484|Tekrar dene.
 1485|Önce mevcut yanıtı durdur.
+1486|Soru {n} / {total}
+1487|Bir soru
+1488|Soruları geç
+1489|Birden fazla seçebilirsin
+1490|Ya da kendi cevabını yaz
+1491|Cevabını yaz
+1492|Kendi cevabın
+1493|İleri
+1494|Cevapları gönder
+1495|1 soru sordu
+1496|{n} soru sordu
+1497|Soruları geç, en iyi tahminini kullan.
+1498|Devam et: {parts}
+1499|Devam et
+1500|Yapılacaklar
+1501|{total} adımdan {n} tamam
+1502|Hepsi tamam
+1503|Şu an yapılıyor
+1504|Henüz yapılmadı
+1505|Birkaç soru yazılıyor…

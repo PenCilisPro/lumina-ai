@@ -8,45 +8,45 @@
   },
   "functions": {
     "api/account/delete.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/chat.js": {
       "maxDuration": 180,
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/connectors/index.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/images.js": {
       "maxDuration": 60,
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/push.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/report.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/tasks/index.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/tasks/tick.js": {
       "maxDuration": 180,
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/speak.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/supabase-config.js,js/plans.js,js/context.js,server/voice-model/**,desktop/lib/voice/**}",
+      "includeFiles": "{js/supabase-config.js,js/plans.js,js/context.js,js/jobs.js,server/voice-model/**,desktop/lib/voice/**}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/*/{darwin,win32,linux/arm64}/**"
     },
     "api/usage.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/connectors/callback.js": {
-      "includeFiles": "js/{supabase-config,plans,context}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs}.js"
     },
     "api/share.js": {
-      "includeFiles": "js/{supabase-config,plans,context,markdown,study,vendor/katex/katex.min}.js"
+      "includeFiles": "js/{supabase-config,plans,context,jobs,markdown,study,vendor/katex/katex.min}.js"
     }
   },
   "headers": [

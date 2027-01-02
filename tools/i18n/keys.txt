@@ -1483,3 +1483,23 @@ This chat is too long
 The model stopped before the summary was finished.
 Try again.
 Stop the current response first.
+Question {n} of {total}
+One question
+Skip questions
+Pick any
+Or type your own answer
+Type your answer
+Your own answer
+Next
+Send answers
+Asked 1 question
+Asked {n} questions
+Skip the questions and use your best guess.
+Keep going: {parts}
+Keep going
+Checklist
+{n} of {total} done
+All done
+Doing now
+Not done yet
+Writing a few questions…

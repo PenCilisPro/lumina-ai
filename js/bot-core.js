@@ -460,13 +460,14 @@
     if (m.compact) return "[Summary of this chat up to here. The messages before it were compacted, so rely on this:]\n" + body;
     if (m.files && m.files.length) body = [body, LM.botFiles.history(m.files, ids || {})].filter(Boolean).join("\n");
     if (m.work) body += "\n" + LM.botWork.history(m.work);
+    if (m.ask) body = LM.jobs.write(body, m.ask);      /* the questions it asked (js/jobs.js) */
     if (!m.replyTo) return body;
     const q = m.replyTo;
     const who = q.role === "user" ? "my earlier message" : (q.name ? q.name + "'s message" : "your earlier message");
     return "(Replying to " + who + ": \"" + q.text + "\")\n" + body;
   }
 
-  function usable(m) { return !m.error && !m.streaming && !m.pending && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length) || (m.files && m.files.length)); }
+  function usable(m) { return !m.error && !m.streaming && !m.pending && !!((m.raw || m.content || "").trim() || (m.attachments && m.attachments.length) || (m.files && m.files.length) || m.ask); }
 
   /* not if it (or anyone) reacted to one of your last four messages */
   function canReact(messages) {

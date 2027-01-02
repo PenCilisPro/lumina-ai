@@ -20,7 +20,7 @@
      truthy check sent the desktop Code tab to the VM ("Your VM isn't
      available") instead of this computer. */
   const remote = !!(bridge && bridge.remote === true);   /* your VM, not this computer */
-  const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer"];
+  const REMOTE_TOOLS = ["read_file", "write_file", "edit_file", "list_dir", "glob", "grep", "bash", "web_fetch", "computer", "ask_user", "checklist"];
   const MAX_STEPS = 40;
   const KEEP_FULL_RESULTS = 6;     /* older tool results are shortened in the context */
   const STORE_RESULT_CHARS = 12000;
@@ -125,6 +125,15 @@
 
   /* ---------------- the instructions the model gets ---------------- */
 
+  const JOBS_HELP = [
+    "- ask_user {questions: [{question, options: [{label, note?}], pick_any?}]} — ask the user 1 to 4 questions they answer with a tap, and wait for the answers.",
+    "- checklist {steps: [{title, status}]} — show the user what is done and what is left. status is todo, now or done."
+  ];
+  const JOBS_RULES = [
+    "- When something they want made could turn out very differently depending on things only they know (what it's for, which look, which features), call ask_user before you start. Don't ask when the request is clear, when the answer is in the project, or when they said not to ask, and ask once.",
+    "- For a job with 3 or more steps, call checklist first with every step as todo or now. After each step, call it again with the whole list and that step as done, together with the tool calls of the next step. A step can only be ticked after a tool call for it worked. Don't write the list in your text."
+  ];
+
   function remotePrompt(info) {
     const lim = info.limits || {};
     return [
@@ -153,6 +162,7 @@
       "- bash {command, timeout?, cwd?} — run a command in bash (timeout in seconds, default 120, max " + (lim.maxTimeoutSec || 300) + "). Node, Python 3, git and ripgrep are installed. Never start servers or watchers that don't exit; never run interactive commands.",
       "- web_fetch {url} — fetch a web page or API as text.",
       "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the VM's screen: screenshot, move, click, double_click, right_click, scroll, type, key, cursor_position. Take a screenshot first and after each few actions; x and y are pixels in the last screenshot. Only for things that need a real browser or app; use files, bash and web_fetch when they can do the job. Never enter passwords or payment details; ask the user to take control for those.",
+      JOBS_HELP.join("\n"),
       "",
       "WORKING RULES",
       "- Work in " + info.cwd + "; use relative paths there. Make a folder per project.",
@@ -161,6 +171,7 @@
       "- Make changes with tools; don't paste whole files for the user to copy. To hand a file over, show its path and, if short, its contents.",
       "- Be careful with anything destructive (rm -rf, git push --force, git reset --hard): only when the user clearly asked for it.",
       "- Some calls need the user's approval. If one is denied, stop and ask the user how to proceed.",
+      JOBS_RULES.join("\n"),
       "- Keep text between tool calls brief. Reply in the user's language."
     ].join("\n");
   }
@@ -191,6 +202,7 @@
       "- github {method, path, body?} — GitHub REST API, e.g. {\"method\":\"GET\",\"path\":\"/user/repos?per_page=20\"}, or POST /repos/{owner}/{repo}/pulls.",
       "- google {method, url, body?} — Google Workspace REST APIs with the user's account. Full https URLs on *.googleapis.com: Gmail (gmail.googleapis.com/gmail/v1/users/me/...), Drive (www.googleapis.com/drive/v3/files), Docs (docs.googleapis.com/v1/documents), Sheets (sheets.googleapis.com/v4/spreadsheets), Calendar (www.googleapis.com/calendar/v3/...).",
       "- computer {action, x?, y?, text?, keys?, direction?, amount?} — use the screen. Actions: screenshot, click, double_click, right_click, move, scroll (direction up/down), type (text), key (keys like \"ctrl+s\", \"enter\", \"alt+tab\"), cursor_position. Coordinates are pixels in the latest screenshot. Take a screenshot first and after actions to check the result. Every x,y must lie inside the latest screenshot (its size is printed with it); never guess the screen size. Lumina's own window is minimized while you use the screen, so screenshots show the user's real desktop. To open an app, prefer bash (Windows: start notepad; macOS: open -a Notes; Linux: xdg-open or the app name) and then screenshot to confirm. Finish the whole task the user asked for before you stop; don't loop on screenshots. Prefer files, bash and APIs over the screen when they can do the job.",
+      JOBS_HELP.join("\n"),
       "",
       "WORKING RULES",
       "- Work in the working directory; use relative paths there.",
@@ -199,6 +211,7 @@
       "- Make changes with tools; don't paste whole files for the user to copy.",
       "- Be careful with anything destructive (deleting files, git push --force, git reset --hard, sending email, deleting cloud files): only when the user clearly asked for it.",
       "- Some calls need the user's approval. If one is denied, stop and ask the user how to proceed.",
+      JOBS_RULES.join("\n"),
       "- Keep text between tool calls brief. Reply in the user's language."
     ].join("\n");
   }
@@ -232,7 +245,13 @@
     fn("computer", "Use the screen, mouse and keyboard. Take a screenshot first and after actions. Prefer files, bash and APIs when they can do the job.",
       { action: { type: "string", enum: ["screenshot", "click", "double_click", "right_click", "move", "scroll", "type", "key", "cursor_position"] },
         x: NUM("X in pixels of the latest screenshot"), y: NUM("Y in pixels"), text: STR("Text to type"),
-        keys: STR("Keys, e.g. ctrl+s, enter, alt+tab"), direction: { type: "string", enum: ["up", "down"] }, amount: NUM("Scroll amount") }, ["action"])
+        keys: STR("Keys, e.g. ctrl+s, enter, alt+tab"), direction: { type: "string", enum: ["up", "down"] }, amount: NUM("Scroll amount") }, ["action"]),
+    fn("ask_user", "Ask the user a few questions they answer with a tap, before work that could turn out very differently. Waits for the answers.",
+      { questions: { type: "array", description: "1 to 4 questions", items: { type: "object", properties: {
+        question: STR("The question"), pick_any: { type: "boolean", description: "Several answers are fine" },
+        options: { type: "array", description: "2 to 4 short answers that lead to different results; never \"Other\"", items: { type: "object", properties: { label: STR("The answer"), note: STR("A few words about it") }, required: ["label"] } } }, required: ["question", "options"] } } }, ["questions"]),
+    fn("checklist", "Show the user the steps of a long job and which are done. Send the whole list each time.",
+      { steps: { type: "array", description: "Every step, in order", items: { type: "object", properties: { title: STR("2 to 6 words"), status: { type: "string", enum: ["todo", "now", "done"] } }, required: ["title", "status"] } } }, ["steps"])
   ];
   agent.TOOLS = remote ? TOOLS.filter(function (t) { return REMOTE_TOOLS.indexOf(t.function.name) >= 0; }) : TOOLS;
 
@@ -366,7 +385,7 @@
 
   const NAMES = {
     read_file: "Read", write_file: "Write", edit_file: "Update", list_dir: "List", glob: "Search",
-    grep: "Search", bash: "Bash", web_fetch: "Fetch", github: "GitHub", google: "Google", computer: "Computer", _invalid: "Error"
+    grep: "Search", bash: "Bash", web_fetch: "Fetch", github: "GitHub", google: "Google", computer: "Computer", ask_user: "Asked you", _invalid: "Error"
   };
 
   function shortPath(p) {
@@ -388,6 +407,7 @@
       case "github": arg = String(a.method || "GET").toUpperCase() + " " + String(a.path || ""); break;
       case "google": arg = String(a.method || "GET").toUpperCase() + " " + String(a.url || "").replace(/^https:\/\//, ""); break;
       case "computer": arg = String(a.action || "") + (a.x != null ? " " + a.x + "," + a.y : "") + (a.text ? " \"" + String(a.text).slice(0, 60) + "\"" : "") + (a.keys ? " " + a.keys : ""); break;
+      case "ask_user": arg = questionsOf(a).map(function (x) { return x.q; }).join(" · "); break;
       default: arg = call.name;
     }
     if (arg.length > 160) arg = arg.slice(0, 157) + "…";
@@ -404,7 +424,7 @@
   }
 
   agent.renderTools = function (tools) {
-    return (tools || []).map(function (t) {
+    return (tools || []).filter(function (t) { return t.call.name !== "checklist"; }).map(function (t) {   /* the list itself is on screen */
       const l = agent.label(t.call);
       const cls = "tl tl-" + (t.status || "pending");
       let out = "";
@@ -425,6 +445,20 @@
       return '<div class="' + cls + '"><div class="tl-head"><span class="tl-dot">⏺</span> <b>' + esc(l.name) + "</b>(" + esc(l.arg) + ")</div>" + out + "</div>";
     }).join("");
   };
+
+  /* ---------------- questions ---------------- */
+
+  /* what the model sent, as js/jobs.js has them */
+  function questionsOf(a) {
+    const list = Array.isArray(a.questions) ? a.questions : a.question ? [a] : [];
+    return list.slice(0, 4).map(function (x) {
+      x = typeof x === "string" ? { question: x } : x || {};
+      return { q: String(x.question || x.q || "").trim(), many: !!(x.pick_any || x.multiple || x.multiSelect), options: (Array.isArray(x.options) ? x.options : []).slice(0, 6).map(function (o) {
+        return typeof o === "string" ? { text: o.trim(), note: "" } : { text: String(o && (o.label || o.text) || "").trim(), note: String(o && (o.note || o.description) || "").trim() };
+      }).filter(function (o) { return o.text; }) };
+    }).filter(function (x) { return x.q; });
+  }
+  agent._questionsOf = questionsOf;
 
   /* ---------------- approval prompt ---------------- */
 
@@ -554,11 +588,37 @@
     if (!info.cwd && remote) throw new Error(agent.infoError || "Couldn't reach Lumina's computer.");
     if (!info.cwd) throw Object.assign(new Error("no folder"), { noFolder: true });
 
+    /* the checklist stays under the newest message while the turn runs, ticked
+       by what really ran (js/jobs.js). One left open last time goes on. */
+    const old = sess.messages.slice().reverse().find(function (m) { return m.plan; });
+    const plan = LM.jobs.list(old && LM.jobs.left(old.plan).length ? old.plan : null);
+    const on = { msg: null, el: null, answered: false };
+    function showPlan(msg, el) {
+      if (on.msg && on.msg !== msg) { delete on.msg.plan; delete on.msg.planLive; h.renderInto(on.el, on.msg); }
+      on.msg = msg; on.el = el;
+      msg.plan = plan.steps();
+      msg.planLive = true;
+      h.renderInto(el, msg);
+    }
+    try { await steps(h, sess, info, plan, on, showPlan); }
+    finally {
+      if (on.msg) {
+        plan.end(on.answered);
+        on.msg.plan = plan.steps();
+        delete on.msg.planLive;
+        h.renderInto(on.el, on.msg);
+        h.save(sess);
+      }
+    }
+  }
+
+  async function steps(h, sess, info, plan, on, showPlan) {
     let nudges = 0;
     for (let step = 0; step < MAX_STEPS; step++) {
       const msg = { id: LM.ui.uid(), role: "assistant", content: "", raw: "", streaming: true, agent: true, tools: [] };
       sess.messages.push(msg);
       const el = h.appendAssistant(msg);
+      if (on.msg) showPlan(msg, el);
       const ctl = new AbortController();
       h.setController(ctl);
       let cut = false;
@@ -573,7 +633,7 @@
           maxTokens: Math.max(LM.config.maxTokens || 4096, 8192),
           stream: true,
           agent: true,
-          tools: agent.TOOLS,
+          tools: LM.code && LM.code.talkPrompt && LM.code.talkPrompt() ? agent.TOOLS.filter(function (x) { return x.function.name !== "ask_user"; }) : agent.TOOLS,   /* out loud, it just asks */
           onToolCalls: function (list) { msg.native = list; },
           signal: ctl.signal,
           onDelta: function (t) {
@@ -644,6 +704,7 @@
       if (!calls.length) {
         if (!msg.content) msg.error = { title: "Empty response", detail: "The model returned nothing. Try again." };
         else if (agent.announcesAction(msg.content)) msg.error = { title: "No action taken", detail: "The model described a step but never called a tool, so nothing changed on your computer. Try again or pick another model." };
+        on.answered = !msg.error;
         h.renderInto(el, msg);
         h.save(sess);
         return;
@@ -671,6 +732,28 @@
         if (call.name === "_invalid") {
           t.status = "error"; t.summary = call.error;
           addResult(call, { ok: false, output: call.error + " Call the tool again with valid JSON arguments." });
+          continue;
+        }
+        if (call.name === "checklist") {
+          const back = plan.set(call.args.steps);
+          t.status = "done";
+          if (plan.steps()) showPlan(msg, el);
+          addResult(call, { ok: back.indexOf("Error:") !== 0, output: back.replace(/^Error: /, "") });
+          continue;
+        }
+        if (call.name === "ask_user") {
+          const list = questionsOf(call.args);
+          if (!list.length) { t.status = "error"; t.summary = "No question"; addResult(call, { ok: false, output: "Give at least one question with its options." }); continue; }
+          if (bridge.computerEnd) { try { await bridge.computerEnd(); } catch (e) { /* ignore */ } }   /* bring Lumina back so the questions are visible */
+          const box = LM.jobsUI.prompt(h.output, list);
+          h.setController({ abort: box.cancel });
+          const said = await box.promise;
+          if (said === undefined) { t.status = "stopped"; halted = "stop"; addResult(call, { ok: false, output: "Not answered: the user stopped the task." }); continue; }
+          t.status = "done";
+          t.summary = said === null ? "Skipped" : "Answered";
+          if (said) t.show = said;
+          addResult(call, { ok: true, output: said === null ? "The user skipped the questions. Use your best judgement and don't ask again." : "The user answered:\n" + said });
+          h.renderInto(el, msg);
           continue;
         }
         let d;
@@ -721,6 +804,7 @@
         h.setController({ abort: function () { bridge.cancel(id); } });
         let r;
         try { r = await bridge.run(id, call); } catch (e) { r = { ok: false, output: "Error: " + (e && e.message || e) }; }
+        plan.ran(!!r.ok);
         t.status = r.ok ? "done" : "error";
         t.summary = r.summary || (r.ok ? "Done" : String(r.output || "").split("\n")[0].slice(0, 200));
         if (call.name === "bash" || call.name === "grep" || call.name === "glob" || (!r.ok && call.name !== "edit_file")) t.show = r.output;
@@ -747,7 +831,8 @@
     }
     const note = { id: LM.ui.uid(), role: "assistant", content: "Paused after " + MAX_STEPS + " steps. Say “continue” to keep going.", agent: true, tools: [] };
     sess.messages.push(note);
-    h.appendAssistant(note);
+    const at = h.appendAssistant(note);
+    if (on.msg) showPlan(note, at);
     h.save(sess);
   }
 

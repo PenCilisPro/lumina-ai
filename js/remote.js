@@ -297,6 +297,7 @@
         const v = ev.data || {};
         if (ev.kind === "text") { msg.content += String(v.delta || ""); }
         else if (ev.kind === "tool") {
+          if (v.name === "checklist") { if (Array.isArray(v.plan)) { msg.plan = v.plan; msg.planLive = true; } continue; }
           const key = v.id || ("s" + v.step + v.label);
           if (byId[key]) Object.assign(byId[key], v);
           else { byId[key] = Object.assign({}, v); msg.steps.push(byId[key]); }
@@ -332,6 +333,7 @@
       return null;
     }
     msg.streaming = false;
+    delete msg.planLive;
     if (final.status === "stopped") msg.stopped = true;
     if (final.status === "failed") msg.error = { title: "Your computer couldn't finish this", detail: final.error || "" };
     if (!msg.content && final.summary) msg.content = final.summary;

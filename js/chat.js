@@ -164,6 +164,7 @@
         '<div class="msg-body">' +
           metaHtml +
           '<div class="msg-content"></div>' +
+          '<div class="msg-jobs"></div>' +
           '<div class="msg-foot"></div>' +
         "</div>" +
       "</div>";
@@ -184,8 +185,30 @@
       foot.innerHTML = actionsHtml(msg);
     } else {
       renderAssistantContent(content, foot, msg);
+      drawJobs(wrap, msg);
     }
     return wrap;
+  }
+
+  /* the questions before a job and the checklist of a long one (js/jobs-ui.js),
+     under the text. Left alone while nothing in them changes, so an answer
+     being typed and the turning step aren't disturbed by every new word. */
+  function jobsOf(msg) { return LM.jobsUI.read(msg, chat.conversation && chat.conversation.messages); }
+  function drawJobs(el, msg) {
+    const box = el.querySelector(".msg-jobs");
+    if (!box) return;
+    const list = (chat.conversation && chat.conversation.messages) || [];
+    const html = msg.voice ? "" : LM.jobsUI.cards(msg.id, jobsOf(msg), { live: !!msg.streaming, last: list[list.length - 1] === msg && !msg.pending });
+    if (box.luminaHtml === html) return;
+    box.luminaHtml = html;
+    box.innerHTML = html;
+  }
+  /* something was said after it: its questions are answered, its list is history */
+  function settleJobs(before) {
+    const list = chat.conversation ? chat.conversation.messages : [];
+    const msg = list.slice(0, before).reverse().find(function (m) { return m.role === "assistant"; });
+    const el = msg && findMessageEl(msg.id);
+    if (el) drawJobs(el, msg);
   }
 
   function attachmentsHtml(msg) { return LM.attach.renderInMessage(msg); }
@@ -256,7 +279,7 @@
 
     if (msg.content) {
       /* a spoken reply may end in to-do markers (js/voice.js): they're never shown */
-      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : msg.content, { streaming: !!msg.streaming });
+      html += LM.markdown.render(msg.voice && LM.botCore ? LM.botCore.visible(msg.content) : jobsOf(msg).text, { streaming: !!msg.streaming });
     }
     if (msg.notes && msg.notes.length) {
       html += '<div class="msg-tasks" data-no-i18n>' + msg.notes.map(function (n) {
@@ -393,6 +416,7 @@
     els.view.classList.remove("is-empty");
     const el = buildMessageEl(msg);
     els.messages.appendChild(el);
+    settleJobs(chat.conversation ? chat.conversation.messages.indexOf(msg) : 0);
     chat._stickBottom = true;
     scrollToBottom(true);
     return el;
@@ -432,6 +456,7 @@
         const contentEl = el.querySelector(".msg-content");
         contentEl.innerHTML = buildAssistantInner(msg);
         fadeNewText(contentEl, msg);
+        drawJobs(el, msg);
         if (chat._stickBottom) scrollToBottom(true);
       }
       if (msg.streaming) scheduleStreamRender(msg);
@@ -581,6 +606,23 @@
      reply starts when you've stopped sending and answers everything; what
      you send while one is being written is answered right after it.
      `now`: don't wait (voice chat), and resolve when the reply has ended. */
+  /* a tap on the questions or the checklist, sent as a message of yours.
+     jobs: what "Keep going" still has to do */
+  function sendJob(text, jobs) {
+    if (chat.generating) { ui.toast("Stop the current response first.", "warn"); return; }
+    if (LM.account && !LM.account.canModel(currentModelName())) { chat.modelDD.setOpen(true); return; }
+    const conv = chat.conversation;
+    if (!conv) return;
+    cancelEdit();
+    const msg = { id: ui.uid(), role: "user", content: text, createdAt: Date.now() };
+    if (jobs) msg.jobs = jobs;
+    prune(conv);
+    conv.messages.push(msg);
+    persist();
+    appendMessageEl(msg);
+    runAssistant(conv);
+  }
+
   function handleSend(now) {
     let text = els.input.value.trim();
     /* "/skill-name your message": turn that skill on, send the rest */
@@ -763,7 +805,8 @@
       opts: {
         /* a spoken turn has to start talking soon: no long thinking first */
         model: quick(LM.ai.resolveModelId(conv.model || currentModelName()), spoken), thinking: spoken ? "light" : currentThinking(),
-        web_search: !!chat.webSearch, deep_think: !spoken && !!chat.deepThink, connectors: hasConnectors()
+        web_search: !!chat.webSearch, deep_think: !spoken && !!chat.deepThink, connectors: hasConnectors(),
+        jobs: !spoken && ((conv.messages[conv.messages.length - 2] || {}).jobs || true)
       }
     };
     if (isOpen(conv)) {
@@ -874,7 +917,7 @@
     if (fromServer) LM.storage.settleConversation(conv);
     else saveChat(conv);
     if (LM.app && LM.app.refreshSidebar) LM.app.refreshSidebar();
-    if (run.owned || fromServer) R.ended({ id: run.entry.id, conversation: conv.id, title: conv.title, body: msg.content, ok: !msg.error });
+    if (run.owned || fromServer) R.ended({ id: run.entry.id, conversation: conv.id, title: conv.title, body: LM.jobs.plain(msg.content), ok: !msg.error });
     if (document.hidden && run.owned) askWhenBack = conv.id;
     return "end";
   }
@@ -912,6 +955,8 @@
         deep_think: o.deep_think,
         /* Settings → Connectors: only sent while something is connected */
         connectors: o.connectors,
+        /* questions before a job, a checklist for a long one (server/jobs.js) */
+        jobs: o.jobs,
         /* Settings → Memory: the server checks whether it's on for this account */
         memory: true,
         reply: { id: entry.id, conversation: conv.id, title: conv.title, app: "chat", source: R.source() },
@@ -944,6 +989,7 @@
             aiMsg.statusText = null;
           }
           else if (s === "continues") continues = true;
+          else if (s === "length") aiMsg.cut = true;
           else if (s === "upstream_error") upstreamError = true;
           else if (s === "memory_updated") aiMsg.memoryUpdated = true;
           else aiMsg.statusText = null;
@@ -1314,6 +1360,7 @@
       });
       return;
     }
+    if (LM.jobsUI.onClick(e, { send: sendJob, keep: function (steps, left, text) { sendJob(text, { steps: steps, left: left }); } })) return;
     const attBtn = e.target.closest("[data-att-open]");
     if (attBtn) { openViewer(attBtn.dataset.msg, attBtn.dataset.attOpen); return; }
     if (e.target.closest("[data-action='stop']")) { stopGeneration(); return; }
@@ -1328,7 +1375,7 @@
     if (!msg) return;
 
     if (action === "copy") {
-      ui.copyText(msg.content).then(function (ok) {
+      ui.copyText(msg.role === "assistant" ? LM.jobs.plain(msg.content) : msg.content).then(function (ok) {
         ui.toast(ok ? "Copied to clipboard." : "Copy failed.", ok ? "ok" : "error");
       });
     } else if (action === "regenerate") {
@@ -1338,7 +1385,7 @@
     } else if (action === "resend") {
       resend(id);
     } else if (action === "speak") {
-      ui.speak(msg.content, actionBtn);
+      ui.speak(LM.jobs.plain(msg.content), actionBtn);
     }
   }
 

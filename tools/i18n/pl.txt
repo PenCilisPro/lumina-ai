@@ -1483,3 +1483,23 @@
 1483|Model przerwał przed ukończeniem podsumowania.
 1484|Spróbuj ponownie.
 1485|Najpierw zatrzymaj bieżącą odpowiedź.
+1486|Pytanie {n} z {total}
+1487|Jedno pytanie
+1488|Pomiń pytania
+1489|Możesz wybrać kilka
+1490|Albo wpisz własną odpowiedź
+1491|Wpisz odpowiedź
+1492|Twoja własna odpowiedź
+1493|Dalej
+1494|Wyślij odpowiedzi
+1495|Zadano 1 pytanie
+1496|Zadane pytania: {n}
+1497|Pomiń pytania i zrób tak, jak uważasz za najlepsze.
+1498|Kontynuuj: {parts}
+1499|Kontynuuj
+1500|Lista kroków
+1501|Gotowe: {n} z {total}
+1502|Wszystko gotowe
+1503|W trakcie
+1504|Jeszcze nie gotowe
+1505|Piszę kilka pytań…

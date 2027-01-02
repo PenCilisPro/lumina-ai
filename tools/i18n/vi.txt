@@ -1483,3 +1483,23 @@
 1483|Mô hình dừng trước khi tóm tắt xong.
 1484|Thử lại.
 1485|Hãy dừng câu trả lời hiện tại trước.
+1486|Câu hỏi {n}/{total}
+1487|Một câu hỏi
+1488|Bỏ qua câu hỏi
+1489|Chọn bao nhiêu cũng được
+1490|Hoặc tự nhập câu trả lời
+1491|Nhập câu trả lời
+1492|Câu trả lời của bạn
+1493|Tiếp
+1494|Gửi câu trả lời
+1495|Đã hỏi 1 câu
+1496|Đã hỏi {n} câu
+1497|Bỏ qua câu hỏi và cứ làm theo cách bạn thấy tốt nhất.
+1498|Làm tiếp: {parts}
+1499|Làm tiếp
+1500|Danh sách việc
+1501|Xong {n}/{total}
+1502|Đã xong hết
+1503|Đang làm
+1504|Chưa xong
+1505|Đang viết vài câu hỏi…

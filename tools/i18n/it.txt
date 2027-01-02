@@ -1483,3 +1483,23 @@
 1483|Il modello si è fermato prima di finire il riepilogo.
 1484|Riprova.
 1485|Interrompi prima la risposta in corso.
+1486|Domanda {n} di {total}
+1487|Una domanda
+1488|Salta le domande
+1489|Anche più di una
+1490|Oppure scrivi la tua risposta
+1491|Scrivi la tua risposta
+1492|La tua risposta
+1493|Avanti
+1494|Invia le risposte
+1495|Fatta 1 domanda
+1496|Fatte {n} domande
+1497|Salta le domande e scegli tu la soluzione migliore.
+1498|Continua: {parts}
+1499|Continua
+1500|Lista dei passi
+1501|{n} di {total} completati
+1502|Tutto fatto
+1503|In corso
+1504|Da fare
+1505|Sto scrivendo qualche domanda…
