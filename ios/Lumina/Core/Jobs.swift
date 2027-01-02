@@ -253,12 +253,20 @@ enum Jobs {
         let ended = !live && !broken
         let t = text as NSString
         var done: Set<Int> = [], now = 0
+        // The last markers stand together when what's left comes in one piece
+        // (a page in one file): that piece is the work of all of them.
+        var run = marks.count - 1
+        while run > 0 {
+            let a = min(marks[run - 1].at, t.length), b = min(marks[run].at, t.length)
+            if !trim(t.substring(with: NSRange(location: a, length: b - a))).isEmpty { break }
+            run -= 1
+        }
         for (i, x) in marks.enumerated() where x.n >= 1 && x.n <= list.count {
-            let next = i + 1 < marks.count ? marks[i + 1] : nil
-            let from = min(x.at, t.length), to = min(next?.at ?? t.length, t.length)
+            let next = i < run ? marks[i + 1] : nil
+            let from = min(next == nil ? marks[marks.count - 1].at : x.at, t.length), to = min(next?.at ?? t.length, t.length)
             let ran = tools.contains { $0 >= x.from && $0 < (next?.from ?? Int.max) }
             if ran || hasWork(t.substring(with: NSRange(location: from, length: to - from))), next != nil || ended { done.insert(x.n) }
-            if next == nil && live { now = x.n }
+            if next == nil && live && now == 0 { now = x.n }
         }
         if marks.isEmpty {
             // No markers at all: a step counts when its own heading is there

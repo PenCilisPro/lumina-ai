@@ -1381,7 +1381,13 @@ async function answerChatInner(parsed, res, cors, key, account, bill, signal, si
     sendJSON(res, 413, chatTooLong(picked.label, size, able.most), cors);
     return;
   }
-  const fits = function () { return vision ? able.list : candidates(picked).filter(function (m) { return able.list.indexOf(m) >= 0; }); };
+  /* a checklist goes to the larger model first: the small one thinks out loud
+     between the parts and does some twice (all 7 real replies tried, 2027-01-02) */
+  const fits = function () {
+    if (vision) return able.list;
+    const list = candidates(picked).filter(function (m) { return able.list.indexOf(m) >= 0; });
+    return job && !isOverloaded(STEADY_MODEL) ? list.filter(function (m) { return m !== LIGHTNING; }).concat(list.filter(function (m) { return m === LIGHTNING; })) : list;
+  };
   let refusedAt = 0;                               /* a model said that it was too long, and how much it takes */
 
   /* web search: run before the model call, inject results as context. On its

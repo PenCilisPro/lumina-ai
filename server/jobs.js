@@ -62,6 +62,7 @@ const DECIDE =
   "3) STEPS\n" +
   "They want a job with 3 or more parts (a plan for several days, a long document or script, a study guide, a website, a comparison of several things), and they said enough to start, or they don't want questions, or they have just answered them. Write the word STEPS, then the parts of the finished result in order, 3 to 8 of them, 2 to 6 words each:\n" +
   "STEPS\n- Main message and headline\n- Layout and colours\n- Text for each section\n\n" +
+  "Those are the parts of a poster. Name the parts of this job, never these.\n\n" +
   "Two missing details that matter mean ASK. If they gave the details, or can be given something good without them, it's STEPS for a job with parts and ANSWER for anything short.\n" +
   "Write in the language of their latest message, but keep ASK, STEPS, ANSWER, Q: and (pick any) as they are.";
 
@@ -101,14 +102,30 @@ function soundsLikeJob(t) {
   return t.answered || INTERVIEW.test(s) || (s.length >= (/[^\x00-\u024f]/.test(s) ? 4 : 8) && JOB.test(s.slice(0, 4000)));
 }
 
+/* The language to ask in, when the letters give it away. The rules above are
+   in English, and without this the questions often came back in English. */
+const LETTERS = [
+  ["Thai", /[\u0e00-\u0e7f]/g], ["Japanese", /[\u3040-\u30ff]/g, 0.1], ["Korean", /[\uac00-\ud7af]/g], ["Chinese", /[\u4e00-\u9fff]/g],
+  ["Bengali", /[\u0980-\u09ff]/g], ["", /[\u0900-\u097f]/g], ["", /[\u0600-\u06ff]/g], ["", /[\u0400-\u04ff]/g]
+];
+function language(said) {
+  const all = (said.match(/[\p{L}\p{M}]/gu) || []).length;
+  const hit = LETTERS.find(function (l) { return (said.match(l[1]) || []).length > all * (l[2] || 0.3); });
+  return hit ? { name: hit[0] || "the language they write in, not English", letters: hit[1] } : null;
+}
+/* written without one letter of the user's own: they may not be able to read it */
+function foreign(d, lang) { return !!lang && d.kind !== "answer" && !(d.text || d.steps.join(" ")).match(lang.letters); }
+
 function decideMessages(messages, t, bot) {
   const list = (messages || []).filter(function (m) { return m && (m.role === "user" || m.role === "assistant"); }).slice(-KEEP);
+  const lang = language(t.last);
   const sys = bot ? textOf((messages || []).find(function (m) { return m && m.role === "system"; })).slice(0, 500) : "";
   const notes = [
     bot ? "The assistant is a companion who texts like a friend" + (sys ? " (" + sys + " …)" : "") + ". Most messages are just chat: ANSWER. When you do ASK, write the sentence and the questions the way that friend would text them. In Thai, leave out ครับ and ค่ะ." : "",
     t.answered ? "They have just answered the questions. Don't ASK again: choose STEPS or ANSWER." : "",
     !t.answered && !t.mayAsk ? "They don't want questions. Never choose ASK." : "",
-    INTERVIEW.test(t.last) && t.mayAsk ? "They asked to be interviewed: choose ASK." : ""
+    INTERVIEW.test(t.last) && t.mayAsk ? "They asked to be interviewed: choose ASK." : "",
+    lang ? "Write the sentence, the questions, the answers and the steps in " + lang.name + "." : ""
   ].filter(Boolean).join("\n");
   return [
     { role: "system", content: DECIDE },
@@ -144,6 +161,8 @@ function stepsPrompt(steps, left, begun) {
     (begun ? "You have already started. Carry on with the parts that are left, in this order. "
       : all ? "Do every part now, in this order, in this one reply. " : "The other parts are done. Do only what is left now: " + nums.map(function (n) { return n + ". " + steps[n - 1]; }).join("; ") + ". ") +
     "Right before the work of each part, write its marker on a line of its own: " + marks + ". " +
+    "Write only the parts themselves, never what you're about to do or what the user asked. " +
+    "If the whole job is one file, put all the markers together right before it. " +
     "The app hides the markers and ticks a part once its work is there, so a part without its marker looks like you skipped it. " +
     (begun ? "Don't repeat a marker you already wrote. " : "Start your reply with [[step " + nums[0] + "]]. ") +
     "Don't write the checklist again, don't write ticks, and don't ask anything.";
@@ -170,8 +189,16 @@ async function start(o) {
   const keep = keepGoing(o.jobs);
   if (keep) return { lead: block(keep.steps), prompt: stepsPrompt(keep.steps, keep.left, false) };
   if (!soundsLikeJob(t)) return null;
+  const asked = decideMessages(o.messages, t, !!o.jobs.bot), lang = language(t.last);
   let d;
-  try { d = readDecision(await o.call(decideMessages(o.messages, t, !!o.jobs.bot)), t); } catch (e) { return null; }
+  try {
+    const raw = await o.call(asked);
+    d = readDecision(raw, t);
+    if (foreign(d, lang)) {
+      d = readDecision(await o.call(asked.concat([{ role: "assistant", content: raw }, { role: "user", content: "Write exactly that again, in " + lang.name + "." }])), t);
+      if (foreign(d, lang)) return null;
+    }
+  } catch (e) { return null; }
   if (d.kind === "ask") return { ask: d.text };
   if (d.kind === "steps") return { lead: block(d.steps), prompt: stepsPrompt(d.steps, null, false) };
   return null;
@@ -188,4 +215,4 @@ function forgetBlocks(messages, begun) {
   });
 }
 
-module.exports = { start: start, forgetBlocks: forgetBlocks, MAX_TOKENS: MAX_TOKENS, DECIDE_MS: DECIDE_MS, _turn: turn, _soundsLikeJob: soundsLikeJob, _readDecision: readDecision, _stepsPrompt: stepsPrompt, _decideMessages: decideMessages };
+module.exports = { start: start, forgetBlocks: forgetBlocks, MAX_TOKENS: MAX_TOKENS, DECIDE_MS: DECIDE_MS, _turn: turn, _soundsLikeJob: soundsLikeJob, _readDecision: readDecision, _stepsPrompt: stepsPrompt, _decideMessages: decideMessages, _language: language };

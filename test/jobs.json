@@ -380,6 +380,118 @@
     ]
    ],
    "plain": "```css\na{}\n```\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "one file for all the steps",
+   "raw": "```steps\n- Hero\n- Menu\n- Contact form\n```\n\n[[step 1]]\n\n[[step 2]]\n\n[[step 3]]\n\n```html\n<h1>Coffee</h1>\n```\n\nSave it as index.html.",
+   "text": "```html\n<h1>Coffee</h1>\n```\n\nSave it as index.html.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Hero",
+     "done"
+    ],
+    [
+     "Menu",
+     "done"
+    ],
+    [
+     "Contact form",
+     "done"
+    ]
+   ],
+   "plain": "```html\n<h1>Coffee</h1>\n```\n\nSave it as index.html."
+  },
+  {
+   "name": "one file for all the steps, still being written",
+   "raw": "```steps\n- Hero\n- Menu\n- Contact form\n```\n\n[[step 1]]\n\n[[step 2]]\n\n[[step 3]]\n\n```html\n<h1>Cof",
+   "live": true,
+   "text": "```html\n<h1>Cof",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Hero",
+     "now"
+    ],
+    [
+     "Menu",
+     "todo"
+    ],
+    [
+     "Contact form",
+     "todo"
+    ]
+   ],
+   "plain": "```html\n<h1>Cof"
+  },
+  {
+   "name": "one file for all the steps, stopped",
+   "raw": "```steps\n- Hero\n- Menu\n- Contact form\n```\n\n[[step 1]]\n\n[[step 2]]\n\n[[step 3]]\n\n```html\n<h1>Cof",
+   "broken": true,
+   "text": "```html\n<h1>Cof",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Hero",
+     "todo"
+    ],
+    [
+     "Menu",
+     "todo"
+    ],
+    [
+     "Contact form",
+     "todo"
+    ]
+   ],
+   "plain": "```html\n<h1>Cof"
+  },
+  {
+   "name": "every marker and no work",
+   "raw": "```steps\n- Hero\n- Menu\n- Contact form\n```\n\n[[step 1]]\n\n[[step 2]]\n\n[[step 3]]",
+   "text": "",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Hero",
+     "todo"
+    ],
+    [
+     "Menu",
+     "todo"
+    ],
+    [
+     "Contact form",
+     "todo"
+    ]
+   ],
+   "plain": ""
+  },
+  {
+   "name": "a marker with no work, then another step",
+   "raw": "```steps\n- Hero\n- Menu\n- Contact form\n```\n\n[[step 1]]\n\n[[step 2]]\nThree coffees and two cakes with prices.\n\n[[step 3]]\nName, email and a message box.",
+   "text": "Three coffees and two cakes with prices.\n\nName, email and a message box.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Hero",
+     "todo"
+    ],
+    [
+     "Menu",
+     "done"
+    ],
+    [
+     "Contact form",
+     "done"
+    ]
+   ],
+   "plain": "Three coffees and two cakes with prices.\n\nName, email and a message box."
   }
  ],
  "earlier": [
