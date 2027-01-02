@@ -10,7 +10,9 @@
    demand, needs NVIDIA_API_KEY in server/.env); the hosted Lumina backend.
    Shipped with the desktop app as resources/cli (run by its bundled Node).
    The session UI: a boxed input with a slash-command menu, streamed markdown
-   answers, a spinner while Lumina works, Esc to interrupt. Works in cmd,
+   answers, a spinner while Lumina works, Esc to interrupt; questions you
+   answer with the arrow keys before a job, and a checklist under a long one
+   (js/jobs.js, shared with the apps). Works in cmd,
    PowerShell, Windows Terminal and any VT100 terminal.
    ponytail: chat only, no file/shell tools; add when you want an agent loop. */
 "use strict";
@@ -27,9 +29,9 @@ const DIR = path.join(os.homedir(), ".lumina");
 const AUTH_FILE = path.join(DIR, "auth.json");
 const SETTINGS_FILE = path.join(DIR, "settings.json");
 const HISTORY_FILE = path.join(DIR, "history.jsonl");
-const VERSION = "1.3";
+const VERSION = "1.4";
 /* what changed in this version; shown once on the first start after an update */
-const NEWS = "each message now shows who wrote it: your name, then Lumina";
+const NEWS = "Lumina asks a few questions before a bigger job, and ticks off a checklist while it works";
 const DOCS_URL = "https://github.com/PenCilisPro/lumina-ai#lumina-command-cmd-powershell-any-terminal";
 
 /* models the CLI offers in /model; the server decides what each plan may use */
@@ -163,6 +165,13 @@ async function login() {
   console.log("Signed in. Run `lumina` to start.");
 }
 
+/* questions and checklists (js/jobs.js); beside the packaged command it is in lib/docs.
+   Without it Lumina just answers, as older versions do. */
+const JOBS = (function () {
+  for (const f of ["../js/jobs.js", "./lib/docs/jobs.js"]) { try { return require(f); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; } }
+  return null;
+})();
+
 /* ---------- backend ---------- */
 
 async function up() {
@@ -181,11 +190,12 @@ async function ensureBackend() {
   throw new Error("Local Lumina server didn't start. Run `npm start` in the repo to see why.");
 }
 
-/* Streams one answer. h: { signal, onText, onReasoning, onStatus, loginHint }.
+/* Streams one answer. h: { signal, onText, onReasoning, onStatus, onCut, loginHint }.
    Resolves to the full answer text. */
 async function ask(messages, h) {
   h = h || {};
   const t = await token();
+  messages = messages.map(function (m) { return { role: m.role, content: m.content }; });
   let res;
   try {
     res = await fetch(base + "/api/chat", {
@@ -229,6 +239,7 @@ async function ask(messages, h) {
         if (h.onStatus) h.onStatus(d);
         continue;
       }
+      if (d.choices && d.choices[0] && d.choices[0].finish_reason === "length" && h.onCut) h.onCut();
       const delta = (d.choices && d.choices[0] && d.choices[0].delta) || {};
       if (typeof delta.reasoning_content === "string" && delta.reasoning_content && h.onReasoning) h.onReasoning(delta.reasoning_content);
       if (typeof delta.content === "string" && delta.content) {
@@ -260,8 +271,8 @@ const mix = function (a, b, t) { return a.map(function (v, i) { return Math.roun
 /* the old console host (cmd/PowerShell outside Windows Terminal) lacks some glyphs */
 const FANCY = process.platform !== "win32" || !!(process.env.WT_SESSION || process.env.TERM_PROGRAM || process.env.ConEmuANSI);
 const G = FANCY
-  ? { spin: ["◐", "◓", "◑", "◒"], dot: "✦", tick: "✔", cross: "✘", prompt: "❯", bar: "▎", bullet: "•", tl: "╭", bl: "╰" }
-  : { spin: ["-", "\\", "|", "/"], dot: "*", tick: "√", cross: "x", prompt: ">", bar: "|", bullet: "-", tl: "┌", bl: "└" };
+  ? { spin: ["◐", "◓", "◑", "◒"], dot: "✦", tick: "✔", cross: "✘", prompt: "❯", bar: "▎", bullet: "•", tl: "╭", bl: "╰", todo: "○", on: "◉", off: "○" }
+  : { spin: ["-", "\\", "|", "/"], dot: "*", tick: "√", cross: "x", prompt: ">", bar: "|", bullet: "-", tl: "┌", bl: "└", todo: "-", on: "[x]", off: "[ ]" };
 
 /* display width: combining marks (Thai vowels and tones included) take no
    column, CJK and emoji take two */
@@ -453,6 +464,7 @@ function tableRows(lines, width) {
 function Renderer() {
   this.st = {}; this.buf = ""; this.table = []; this.live = 0;
   this.started = false; this.lastBlank = true;
+  this.foot = [];                           /* rows that stay under the text while it is written */
 }
 Renderer.prototype.width = function () { return cols() - 3; };
 Renderer.prototype.prefix = function (first) { return first && !this.started && !this.labelled ? paint(BLUE, G.dot) + " " : "  "; };
@@ -479,8 +491,10 @@ Renderer.prototype.flushTable = function () {
 Renderer.prototype.drawLive = function () {
   let rows = this.table.length ? tableRows(this.table, this.width()) : [];
   if (this.buf && (this.buf.trim() || this.st.code)) rows = rows.concat(mdLine(this.buf, this.st, this.width()).rows);
+  if (this.foot.length && rows.length + this.foot.length + 2 < (process.stdout.rows || 24)) rows = rows.concat(rows.length || !this.lastBlank ? [""] : [], this.foot);
   if (!rows.length) return;
   const self = this;
+  this.clearLive();
   write(rows.map(function (r, i) { return self.prefix(i === 0) + r; }).join("\n"));
   this.live = rows.length;
 };
@@ -507,6 +521,23 @@ Renderer.prototype.end = function () {
   if (this.st.code) this.commit([dim(G.bl + "─")]);
   this.st = {};
 };
+
+/* ---------- the checklist under an answer ---------- */
+
+/* steps: js/jobs.js read(). i: the frame of the turning step, or -1 when it's over.
+   room: rows it may take; with fewer, only the step at hand is shown */
+function checklistRows(steps, i, room) {
+  const done = steps.length - JOBS.left(steps).length, W = cols() - 8;
+  const head = BOLDED("Checklist") + dim(done === steps.length ? " · all done" : " · " + done + " of " + steps.length + " done");
+  const row = function (x) {
+    const now = x.state === "now" && i >= 0;
+    const title = vis(x.title) > W ? fit(x.title, W) : x.title;
+    return x.state === "done" ? paint(GREEN, G.tick) + " " + dim(title) : now ? paint(BLUE, G.spin[i % G.spin.length]) + " " + BOLDED(title) : dim(G.todo) + " " + title;
+  };
+  if (steps.length + 2 > room) return [head].concat(steps.filter(function (x) { return x.state === "now" && i >= 0; }).map(row));
+  return [head].concat(steps.map(row));
+}
+const BOLDED = function (t) { return OUT_TTY ? BOLD + t + R : t; };
 
 /* ---------- spinner ---------- */
 
@@ -792,6 +823,7 @@ const COMMANDS = [
   ["/clear", "Start a new conversation"],
   ["/compact", "Swap this chat for a summary, to free up context"],
   ["/model", "Choose the Lumina model"],
+  ["/continue", "Do what is left on the checklist"],
   ["/copy", "Copy Lumina's last answer"],
   ["/status", "Account, usage, model and server"],
   ["/login", "Sign in to your Lumina account"],
@@ -1059,11 +1091,39 @@ const fail = function (t) { note(paint(RED, G.cross + " " + t)); };
 
 /* ---------- one answer, with spinner and Esc to stop ---------- */
 
-async function respond(history) {
+/* jobs: what "Keep going" still has to do. -> { text: as it came, cut } */
+async function respond(history, jobs) {
   const ctrl = new AbortController();
   const sp = new Spinner("  "), md = new Renderer();
   md.labelled = true;
-  let got = "", thinkT0 = 0, first = true;
+  let got = "", shown = "", thinkT0 = 0, first = true, cut = false, steps = null, frame = 0, turning = null;
+  const before = history.filter(function (m) { return m.role === "assistant"; }).map(function (m) { return { raw: m.content, broken: m.cut }; });
+  const footer = function (i) { return steps ? checklistRows(steps, i, Math.max(4, (process.stdout.rows || 24) - 8)) : []; };
+  /* the text without the blocks and markers of js/jobs.js, which only ever grows */
+  const show = function (live) {
+    const r = JOBS ? JOBS.read(got, { live: live, broken: cut }) : { text: got };
+    steps = r.steps ? JOBS.withEarlier(r.steps, before) : null;
+    md.foot = footer(live ? frame : -1);
+    const add = r.text.indexOf(shown) === 0 ? r.text.slice(shown.length) : "";
+    shown += add;
+    if (!add && !md.foot.length) return;
+    if (first) {
+      first = false; sp.stop();
+      if (thinkT0) write(dim("  Thought for " + Math.max(1, Math.round((Date.now() - thinkT0) / 1000)) + "s") + "\n\n");
+    }
+    md.write(add);
+    if (live && steps && !turning) { write("\x1b[?25l"); turning = setInterval(function () { frame++; md.foot = footer(frame); md.clearLive(); md.drawLive(); }, 220); }
+  };
+  const finish = function () {
+    clearInterval(turning);
+    sp.stop();
+    if (got) show(false);
+    const rows = steps ? footer(-1) : [];
+    md.foot = [];
+    md.end();
+    if (rows.length) write((md.lastBlank ? "" : "\n") + rows.map(function (r) { return "  " + r + "\n"; }).join(""));
+    if (turning) write("\x1b[?25h");
+  };
   write(speaker("Lumina", PURPLE));
   onKey = function (str, key) {
     if (key.name === "escape" || (key.ctrl && key.name === "c")) { ctrl.abort(); return; }
@@ -1075,27 +1135,132 @@ async function respond(history) {
   try {
     await ask(history, {
       signal: ctrl.signal,
-      flags: MODES[mode].flags,
+      flags: Object.assign({}, MODES[mode].flags, JOBS ? { jobs: jobs || true } : {}),
+      onCut: function () { cut = true; },
       loginHint: "Type /login to sign in.",
       onReasoning: function () { if (!thinkT0) { thinkT0 = Date.now(); sp.label = "Thinking"; } },
       onStatus: function (d) { const l = STATUS[d.lumina_status]; if (l) sp.label = typeof l === "function" ? l(d) : l; },
-      onText: function (c) {
-        if (first) {
-          first = false; sp.stop();
-          if (thinkT0) write(dim("  Thought for " + Math.max(1, Math.round((Date.now() - thinkT0) / 1000)) + "s") + "\n\n");
-        }
-        got += c; md.write(c);
-      }
+      onText: function (c) { got += c; show(true); }
     });
-    sp.stop(); md.end();
-    return got;
+    finish();
+    return { text: got, cut: cut };
   } catch (e) {
-    sp.stop(); md.end();
+    cut = true;
+    finish();
     if (!ctrl.signal.aborted) throw e;
     note(dim("└ Interrupted. Your next message continues from here."));
-    return got;
+    return { text: got, cut: true };
   } finally {
     onKey = idleKey;
+  }
+}
+
+/* ---------- questions before a job ----------
+   One at a time. -> your answers as a message, SKIP, or null on Esc (then you
+   type what you like). Space ticks where several are fine; the row for your
+   own words takes what you type. */
+const SKIP = "Skip the questions and use your best guess.";
+function interview(list) {
+  return new Promise(function (resolve) {
+    const st = list.map(function () { return { on: [], own: "" }; });
+    let at = 0, row = 0, drawn = 0;
+    const picked = function (i) { return st[i].on.slice().sort(function (a, b) { return a - b; }).map(function (n) { return list[i].options[n].text; }).concat(st[i].own.trim() ? [st[i].own.trim()] : []); };
+    function draw() {
+      const q = list[at], s = st[at], n = q.options.length, W = cols() - 4, out = [];
+      out.push(dim(list.length > 1 ? "Question " + (at + 1) + " of " + list.length : "One question"));
+      wrap([{ t: q.q, s: BOLD }, { t: q.many ? "  pick any" : "", s: DIM }], W, "", "").forEach(function (r) { out.push(r); });
+      out.push("");
+      const line = function (k, mark, name, more) {
+        const on = k === row;
+        wrap([{ t: name, s: on ? rgb(SKY) : "" }, { t: more ? " · " + more : "", s: DIM }], W, (on ? paint(BLUE, G.prompt) : " ") + " " + mark + " ", " ".repeat(3 + vis(mark))).forEach(function (r) { out.push(r); });
+      };
+      q.options.forEach(function (o, k) { line(k, q.many ? (s.on.indexOf(k) >= 0 ? paint(BLUE, G.on) : dim(G.off)) : dim((k + 1) + "."), o.text, o.note); });
+      line(n, q.many ? dim(" ".repeat(vis(G.off))) : dim((n + 1) + "."), s.own || (row === n ? "" : "Type your own answer"), "");
+      if (row === n) out[out.length - 1] = out[out.length - 1] + (OUT_TTY ? "\x1b[7m \x1b[0m" : "");
+      line(n + 1, q.many ? dim(" ".repeat(vis(G.off))) : dim((n + 2) + "."), "Skip the questions", "");
+      out.push("");
+      out.push(dim((q.many ? "space to tick · enter for " + (at < list.length - 1 ? "the next one" : "done") : "enter to pick") + (at ? " · " + "← back" : "") + " · esc to type something else"));
+      let s2 = "";
+      if (drawn) s2 += "\x1b[" + drawn + "A\r\x1b[J";
+      s2 += out.map(function (r) { return "  " + r + "\n"; }).join("");
+      drawn = out.length;
+      write(s2);
+    }
+    function end(v) {
+      onKey = idleKey;
+      write("\x1b[" + drawn + "A\r\x1b[J\x1b[?25h");
+      resolve(v);
+    }
+    function next() {
+      if (!picked(at).length) return;
+      if (at === list.length - 1) return end(JOBS.answers(list, list.map(function (x, i) { return picked(i); })));
+      at++; row = 0;
+      draw();
+    }
+    function press(k) {                       /* a row was chosen */
+      const q = list[at], n = q.options.length;
+      if (k === n + 1) return end(SKIP);
+      row = k;
+      if (k === n) { if (st[at].own.trim()) { if (!q.many) st[at].on = []; return next(); } return draw(); }
+      if (q.many) { const i = st[at].on.indexOf(k); if (i >= 0) st[at].on.splice(i, 1); else st[at].on.push(k); return draw(); }
+      st[at] = { on: [k], own: "" };
+      next();
+    }
+    write("\x1b[?25l");
+    draw();
+    onKey = function (str, key) {
+      const q = list[at], n = q.options.length, typing = row === n;
+      if (key.ctrl && key.name === "c") { write("\x1b[?25h"); done(130); }
+      if (key.name === "escape") return end(null);
+      if (key.name === "paste-start" || key.name === "paste-end") return;
+      if (key.name === "up" || (key.name === "tab" && key.shift)) row = (row + n + 1) % (n + 2);
+      else if (key.name === "down" || key.name === "tab") row = (row + 1) % (n + 2);
+      else if (key.name === "return") { if (q.many && row < n && picked(at).length) return next(); return press(row); }
+      else if (key.name === "left") { if (!at) return; at--; row = Math.max(0, st[at].on[0] === undefined ? list[at].options.length : st[at].on[0]); }
+      else if (typing && key.name === "backspace") st[at].own = Array.from(st[at].own).slice(0, -1).join("");
+      else if (typing && str && !key.ctrl && !key.meta && str >= " " && str !== "\x7f") st[at].own += str.replace(/[\r\n]+/g, " ");
+      else if (key.name === "space") return press(row);
+      else if (/^[1-9]$/.test(str || "") && +str <= n + 2) return press(+str - 1);
+      else if (str && !key.ctrl && !key.meta && str > " " && str !== "\x7f") { row = n; st[at].own += str; }     /* just start typing */
+      else return;
+      draw();
+    };
+  });
+}
+
+/* what the last checklist still has open: { steps: [titles], left: [numbers] } or null */
+function openWork(history) {
+  const last = history[history.length - 1];
+  if (!JOBS || !last || last.role !== "assistant") return null;
+  const r = JOBS.read(last.content, { broken: last.cut });
+  if (!r.steps) return null;
+  const steps = JOBS.withEarlier(r.steps, history.slice(0, -1).filter(function (m) { return m.role === "assistant"; }).map(function (m) { return { raw: m.content, broken: m.cut }; }));
+  const left = steps.map(function (x, i) { return x.state === "done" ? 0 : i + 1; }).filter(Boolean);
+  return left.length ? { steps: steps.map(function (x) { return x.title; }), left: left } : null;
+}
+const keepGoing = function (w) { return "Keep going: " + w.left.map(function (n) { return w.steps[n - 1]; }).join(", "); };
+
+/* one message and its answer, with the questions in between if there are any */
+async function turn(history, text, jobs) {
+  for (;;) {
+    history.push({ role: "user", content: text });
+    let r;
+    try { r = await respond(history, jobs); }
+    catch (e) { history.pop(); return fail(e.message); }
+    if (!r.text) { history.pop(); return; }
+    history.push({ role: "assistant", content: r.text, cut: r.cut });
+    const ask = JOBS && JOBS.read(r.text).ask;
+    if (!ask) {
+      const w = openWork(history);
+      if (w) { write("\n"); note(dim(w.left.length + (w.left.length === 1 ? " step" : " steps") + " left · /continue does " + (w.left.length === 1 ? "it" : "them"))); }
+      return;
+    }
+    write("\n");
+    text = await interview(ask);
+    jobs = null;
+    if (text === null) return;
+    echo(text);
+    write("\n");
   }
 }
 
@@ -1201,6 +1366,11 @@ async function runCommand(line, history) {
       startScreen(acct);
       return "quiet";
     case "/compact": return compact(history, arg);
+    case "/continue": {
+      const w = openWork(history);
+      if (!w) return note(dim("No checklist has anything left to do."));
+      return turn(history, keepGoing(w), w);
+    }
     case "/model": {
       if (arg) {
         const a = arg.toLowerCase();
@@ -1220,10 +1390,11 @@ async function runCommand(line, history) {
       const last = history.slice().reverse().find(function (m) { return m.role === "assistant"; });
       if (!last) return note(dim("Nothing to copy yet."));
       /* the note shows right-aligned above the next input, not in the scrollback */
-      if (await copyText(last.content)) notice = "copied " + last.content.length + " characters to the clipboard";
+      const said = JOBS ? JOBS.plain(last.content) : last.content;
+      if (await copyText(said)) notice = "copied " + said.length + " characters to the clipboard";
       else {
-        write("\x1b]52;c;" + Buffer.from(last.content).toString("base64") + "\x07");
-        notice = "sent " + last.content.length + " characters to your terminal's clipboard";
+        write("\x1b]52;c;" + Buffer.from(said).toString("base64") + "\x07");
+        notice = "sent " + said.length + " characters to your terminal's clipboard";
       }
       return "quiet";
     }
@@ -1289,15 +1460,7 @@ async function session() {
       continue;
     }
     write("\n");
-    history.push({ role: "user", content: line });
-    try {
-      const answer = await respond(history);
-      if (answer) history.push({ role: "assistant", content: answer });
-      else history.pop();
-    } catch (e) {
-      history.pop();
-      fail(e.message);
-    }
+    await turn(history, line);
     write("\n");
   }
 }
