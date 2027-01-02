@@ -198,20 +198,20 @@ enum SelfTest {
 
         // Questions before a job and the checklist (the reading itself is checked by ios/scripts/jobs-check).
         let steps = "```steps\n- Write the plan\n- Make the PDF\n- Add up the cost\n```\n\n"
-        var half = turn(.assistant, steps + "[[step 1]]\nTwo easy days with one long walk each.\n\n[[step 2]]\n\n")
-        half.steps = [{ var s = ActivityStep(kind: .file, state: .done, subject: "plan.pdf", at: half.content.count); s.ms = 1; return s }()]
-        half.content += "[[step 3]]\nAbout 4,0"
-        half.cut = true
-        var job = MessageView.job(half, live: false)
+        var cutOff = turn(.assistant, steps + "[[step 1]]\nTwo easy days with one long walk each.\n\n[[step 2]]\n\n")
+        cutOff.steps = [{ var s = ActivityStep(kind: .file, state: .done, subject: "plan.pdf", at: cutOff.content.count); s.ms = 1; return s }()]
+        cutOff.content += "[[step 3]]\nAbout 4,0"
+        cutOff.cut = true
+        var job = MessageView.job(cutOff, live: false)
         check("a made file ticks its step, and a cut reply leaves the last one open", job.steps?.map(\.state) == [.done, .done, .todo] && !job.text.contains("[["), job.steps ?? [])
         let whole = turn(.assistant, steps + "[[step 3]]\nAbout 4,000 baht for the two of you.")
-        job = MessageView.job(whole, live: false, before: [half])
+        job = MessageView.job(whole, live: false, before: [cutOff])
         check("keep going keeps the ticks", job.steps?.allSatisfy { $0.state == .done } == true, job.steps ?? [])
         var on = turn(.user, "Keep going: Add up the cost")
-        on.jobs = JobsLeft(MessageView.job(half, live: false).steps ?? [])
-        let saved = (try? JSONEncoder().encode(on)).flatMap { try? JSONDecoder().decode(ChatMessage.self, from: $0) }
-        check("the server is told what is left", (ConversationStore.jobs([half, saved ?? on]) as? [String: Any])?["left"] as? [Int] == [3] && ConversationStore.jobs([turn(.user, "hi")]) as? Bool == true)
-        check("a made list stays out of Creations", !Creation.build(chats: [{ var c = Conversation(title: "t"); c.messages = [whole]; return c }()], sessions: [], images: []).contains { $0.body.contains("Write the plan") })
+        on.jobs = JobsLeft(MessageView.job(cutOff, live: false).steps ?? [])
+        let kept = (try? JSONEncoder().encode(on)).flatMap { try? JSONDecoder().decode(ChatMessage.self, from: $0) }
+        check("the server is told what is left", (ConversationStore.jobs([cutOff, kept ?? on]) as? [String: Any])?["left"] as? [Int] == [3] && ConversationStore.jobs([turn(.user, "hi")]) as? Bool == true)
+        check("a made list stays out of Creations", !CreationsIndex.build(chats: [{ var c = Conversation(title: "t"); c.messages = [whole]; return c }()], sessions: [], images: []).contains { $0.body.contains("Write the plan") })
 
         print(bad == 0 ? "SELFTEST PASS" : "SELFTEST FAIL")
         exit(bad == 0 ? 0 : 1)
