@@ -189,7 +189,7 @@ def main():
             check("Question 2 of 2" in text and "pick any" in text and "quiet caf\u00e9s" in text, name + ": the next one, with several answers and your own")
             text, raw = done(name + "-3")
             check("Who is coming? \u2192 Friends" in text and "What matters most? \u2192 Food, Nature, quiet caf\u00e9s" in text, name + ": your answers are your message")
-            check("Checklist" in text and "1 of 3 done" in text, name + ": the checklist is ticked while it writes")
+            check("0 of 3 done" in raw and "1 of 3 done" in raw, name + ": the checklist is ticked while it writes")      # every screen it drew
             text, raw = done(name + "-4")
             check("2 of 3 done" in text and "1 step left" in text and "[[" not in text, name + ": a part that wasn't written stays open")
             check(text.count("Checklist") == 1, name + ": one checklist, not a trail of them")
