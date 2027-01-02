@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Lumina AI — jobs.css
+   The questions before a job and the checklist of a long one (js/jobs-ui.js).
+   Flat and hairlined like the study cards; the accent only marks what is
+   picked and what is being done now.
+   ========================================================================== */
+
+.jobs {
+  margin: 0.9em 0 0.2em; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--bg-primary); color: var(--text-primary);
+  font: 400 calc(15.5px * var(--font-scale))/1.5 var(--font-sans); text-align: left;
+}
+.jobs .icon { display: block; width: 14px; height: 14px; }
+.jobs-head { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 13px; }
+.jobs-title { font-weight: 600; }
+.jobs-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.jobs-link {
+  margin: 0 -8px 0 auto; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--text-secondary); font: 500 13px/1.3 var(--font-sans); cursor: pointer;
+}
+.jobs-link:hover { background: var(--bg-hover); color: var(--text-primary); }
+.jobs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------------- the questions ---------------- */
+
+.msg-content .jobs-q, .jobs-q { margin: 4px 0 12px; font-size: 1.08em; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; outline: none; }
+.jobs-q small { margin-left: 6px; color: var(--text-muted); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.jobs-opts { display: grid; gap: 8px; }
+.jobs-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 9px 14px;
+  border: 1px solid var(--border-strong); border-radius: 14px; background: transparent; color: var(--text-primary);
+  font: 400 1em/1.4 var(--font-sans); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.jobs-opt > span:last-child { min-width: 0; }
+.jobs-opt b { display: block; font-weight: 500; }
+.jobs-opt small { display: block; margin-top: 1px; color: var(--text-secondary); font-size: 0.88em; }
+.jobs-opt:hover { background: var(--bg-hover); }
+.jobs-opt:focus-visible, .jobs-btn:focus-visible, .jobs-link:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.jobs-opt.is-on { border-color: color-mix(in srgb, var(--accent-primary) 65%, transparent); background: color-mix(in srgb, var(--accent-primary) 11%, transparent); }
+.jobs-box { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--border-strong); border-radius: 50%; }
+.jobs-opt.is-many .jobs-box { border-radius: 6px; }
+.jobs-opt.is-on .jobs-box { border-color: transparent; background: var(--accent-primary); color: #fff; }
+.jobs-own {
+  width: 100%; min-height: 46px; margin-top: 8px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--bg-elevated); color: var(--text-primary); font: 400 16px/1.4 var(--font-sans);
+}
+.jobs-own::placeholder { color: var(--text-muted); }
+.jobs-own:focus { outline: none; border-color: var(--accent-primary); }
+.jobs-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.jobs-btn {
+  min-height: 42px; padding: 8px 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill);
+  background: transparent; color: var(--text-primary); font: 600 14.5px/1.25 var(--font-sans); cursor: pointer;
+}
+.jobs-btn:hover { background: var(--bg-hover); }
+.jobs-btn.is-main { border-color: transparent; background: var(--text-primary); color: var(--bg-primary); }
+.jobs-btn.is-main:hover { background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-primary)); }
+.jobs-btn[disabled] { opacity: 0.4; cursor: default; }
+.jobs-asked { display: flex; align-items: center; gap: 9px; width: fit-content; padding: 8px 14px; border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 14px; }
+
+/* ---------------- the checklist ---------------- */
+
+.msg-content .jobs-steps ul, .jobs-steps ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.msg-content .jobs-steps li, .jobs-steps li { position: relative; display: flex; gap: 11px; margin: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.jobs-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-top: 0.1em; border: 1.5px solid var(--border-strong); border-radius: 50%; }
+.jobs-steps .is-done { color: var(--text-secondary); }
+.jobs-steps .is-done .jobs-tick { border-color: transparent; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.jobs-steps .is-now { font-weight: 600; }
+.jobs-steps .is-now .jobs-tick { border-color: color-mix(in srgb, var(--accent-primary) 30%, transparent); border-top-color: var(--accent-primary); animation: jobs-turn 0.9s linear infinite; }
+@keyframes jobs-turn { to { transform: rotate(360deg); } }
+
+/* in Lumina Code's terminal, and in a companion's bubble */
+.term .jobs { border-radius: 12px; background: #17171b; border-color: #2c2c33; color: #e8e8ec; font-family: var(--font-mono); font-size: 14px; }
+.term .jobs-opt, .term .jobs-own, .term .jobs-btn, .term .jobs-link { border-radius: 8px; font-family: var(--font-mono); }
+.term .jobs-opt, .term .jobs-btn, .term .jobs-tick, .term .jobs-box { border-color: #3a3a43; color: inherit; }
+.term .jobs-opt:hover, .term .jobs-btn:hover, .term .jobs-link:hover { background: #1f1f24; color: #fff; }
+.term .jobs-opt small, .term .jobs-count, .term .jobs-link, .term .jobs-steps .is-done { color: #a3a3ad; }
+.term .jobs-own { background: #101013; border-color: #2c2c33; color: #e8e8ec; }
+.term .jobs-btn.is-main { background: #e8e8ec; color: #101013; border-color: transparent; }
+.bm-main > .jobs:not(.jobs-asked) { width: min(100%, 460px); margin: 6px 0 2px; }
+
+@media (max-width: 560px) { .jobs { padding: 12px 12px 14px; } .jobs-foot .jobs-btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .jobs-steps .is-now .jobs-tick { animation: none; border-color: var(--accent-primary); } }

@@ -15,6 +15,10 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
+/* the checklist's rules are the apps' own (js/jobs.js); packaged, a copy is in lib/docs */
+let JOBS;
+try { JOBS = require("../docs/jobs.js"); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; JOBS = require("../../../js/jobs.js"); }
+
 const MAX_STEPS = 40;
 const ASK_TIMEOUT_MS = 60 * 60 * 1000;     /* an unanswered question ends the task after an hour */
 const FLUSH_MS = 1200;                      /* how often streamed text goes to the relay */
@@ -45,7 +49,9 @@ const TOOLS = [
     { pattern: STR("Regular expression"), path: STR("Folder or file"), glob: STR("Only files matching this glob"), ignore_case: { type: "boolean" } }, ["pattern"]),
   fn("bash", "Run a shell command (git, builds, tests, package managers). Never start servers or watchers that don't exit; never run interactive commands.",
     { command: STR("The command"), timeout: NUM("Seconds, default 120, max 600"), cwd: STR("Folder to run in, inside the working directory") }, ["command"]),
-  fn("web_fetch", "Fetch a web page or API as text.", { url: STR("https URL") }, ["url"])
+  fn("web_fetch", "Fetch a web page or API as text.", { url: STR("https URL") }, ["url"]),
+  fn("checklist", "Show the user the steps of a long job and which are done. Send the whole list each time.",
+    { steps: { type: "array", description: "Every step, in order", items: { type: "object", properties: { title: STR("2 to 6 words"), status: { type: "string", enum: ["todo", "now", "done"] } }, required: ["title", "status"] } } }, ["steps"])
 ];
 
 /* ---------------- Lumina Bot's jobs ----------------
@@ -107,12 +113,14 @@ function systemPrompt(info) {
     "- read_file, write_file, edit_file, list_dir, glob, grep: files inside the working directory only. Prefer edit_file for changes to existing files; read a file before editing it.",
     "- bash {command, timeout?, cwd?}: run a command in " + info.shell + " (timeout in seconds, default 120, max 600). Use it for git, builds, tests and package managers. Never start servers or watchers that don't exit; never run interactive commands.",
     "- web_fetch {url}: fetch a web page or API as text.",
+    "- checklist {steps: [{title, status}]}: show the user what is done and what is left. status is todo, now or done.",
     "There is no screen, mouse, keyboard, GitHub or Google tool in this mode.",
     "",
     "WORKING RULES",
     "- Work in the working directory; use relative paths there. Anything outside it is refused.",
     "- Look before you change: read files and explore the project before editing. Keep changes focused on the request.",
     "- After changing code, run the project's tests, build or linter with bash when there is one, and fix what you broke.",
+    "- For a job with 3 or more steps, call checklist first with every step as todo or now. After each step, call it again with the whole list and that step as done, together with the tool calls of the next step. A step can only be ticked after a tool call for it worked. Don't write the list in your text.",
     "- Be careful with anything destructive (deleting files, git push --force, git reset --hard): only when the user clearly asked for it.",
     "- Edits and commands may need the user's approval on their phone. If one is denied, stop and say what you would need.",
     "- Keep text between tool calls brief. Reply in the user's language."
@@ -437,6 +445,12 @@ async function runTask(o) {
   }
 
   let result = { status: "done", summary: "" };
+  /* ticked by what ran. Sent as a "tool" event, which older apps show as a line */
+  const plan = JOBS.list();
+  const showPlan = function () {
+    const steps = plan.steps();
+    return steps ? relay.post(task.id, "tool", { id: "checklist", name: "checklist", label: "Checklist " + (steps.length - JOBS.left(steps).length) + " of " + steps.length + " done", status: "done", plan: steps }) : null;
+  };
   try {
     let nudges = 0;
     let step = 0;
@@ -483,6 +497,12 @@ async function runTask(o) {
           messages.push({ role: "tool", tool_call_id: call.id, content: "Error: invalid JSON arguments. Call the tool again with valid JSON." });
           continue;
         }
+        if (call.name === "checklist" && !bot) {
+          const back = plan.set(call.args.steps);
+          await showPlan();
+          messages.push({ role: "tool", tool_call_id: call.id, content: back });
+          continue;
+        }
         let d;
         try { d = describe(call); } catch (e) { d = { risk: "unknown" }; }
         const p = d.risk === "blocked" ? { act: "block", why: d.why } : policy(call, d, cwd, mode, granted, tools, !!bot);
@@ -516,6 +536,7 @@ async function runTask(o) {
         let r;
         try { r = net && (call.name === "read_page" || call.name === "web_search") ? await net.run(call) : await tools.run(runId, call, { cwd: cwd }); } catch (e) { r = { ok: false, output: "Error: " + (e && e.message || e) }; }
         runningId = null;
+        plan.ran(!!r.ok);
         if (d.risk === "read") readFiles = true;
         const summary = r.summary || (r.ok ? "Done" : String(r.output || "").split("\n")[0].slice(0, 200));
         const show = bot ? "" : call.name === "bash" || call.name === "grep" || call.name === "glob" || !r.ok ? cut(r.output, SHOW_CHARS) : "";
@@ -537,6 +558,8 @@ async function runTask(o) {
     await flush(MAX_STEPS, true).catch(function () { /* gone */ });
   }
   try {
+    plan.end(result.status === "done" && !!result.summary && !/^(?:You said no|Paused after)/.test(result.summary));
+    await showPlan();
     await relay.post(task.id, "status", { status: result.status, summary: cut(result.summary || "", 4000), error: result.error || "" });
     await relay.setStatus(task.id, result.status, { error: result.error || "", title: cut(String(task.prompt).split("\n")[0], 100).replace(/\n… \[cut\]$/, "") });
   } catch (e) { if (o.log) o.log("couldn't report the end of a task: " + e.message); }

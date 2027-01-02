@@ -1483,3 +1483,23 @@
 1483|Das Modell hat aufgehört, bevor die Zusammenfassung fertig war.
 1484|Versuch es noch einmal.
 1485|Stoppe zuerst die aktuelle Antwort.
+1486|Frage {n} von {total}
+1487|Eine Frage
+1488|Fragen überspringen
+1489|Mehrere möglich
+1490|Oder schreib deine eigene Antwort
+1491|Schreib deine Antwort
+1492|Deine eigene Antwort
+1493|Weiter
+1494|Antworten senden
+1495|1 Frage gestellt
+1496|{n} Fragen gestellt
+1497|Überspring die Fragen und entscheide selbst, was am besten passt.
+1498|Weitermachen: {parts}
+1499|Weitermachen
+1500|Checkliste
+1501|{n} von {total} erledigt
+1502|Alles erledigt
+1503|In Arbeit
+1504|Noch offen
+1505|Fragen werden geschrieben…

@@ -280,11 +280,17 @@ enum RunnerAgent {
 
     /// `messages` already holds the system prompt. `approve` is asked for
     /// every call that isn't a read; `onActivity` gets one line per call.
+    /// `onAsk` and `onPlan` (Lumina Code): it can ask you questions ("" comes
+    /// back when you skip them, nil when you stop) and keep a checklist that
+    /// goes on from `plan`.
     static func run(messages: [[String: Any]], model: String, effort: Effort, auth: AuthService,
                     approve: @escaping (RunnerCall, RunnerDescription) async -> Bool,
                     onActivity: @escaping (String) -> Void,
                     onScreen: @escaping () -> Void = {},
                     onControl: @escaping (Bool) -> Void = { _ in },
+                    plan: [JobStep] = [],
+                    onAsk: (([JobQuestion]) async -> String?)? = nil,
+                    onPlan: (([JobStep]) -> Void)? = nil,
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
         var wire = messages
         /// Where screenshots sit in `wire`; only the newest keeps its picture.
@@ -292,6 +298,9 @@ enum RunnerAgent {
         var shown = ReplyResult()
         var thinkStart: Date? = nil
         var maxSeconds = 300
+        var list = JobList(plan)
+        var answered = false, listed = false
+        let tools = RunnerClient.toolSchemas + (onPlan == nil ? [] : JobTools.schemas(ask: onAsk != nil))
         do {
             let token = try await auth.validAccessToken()
             if let info = try? await RunnerClient.info(token: token) { maxSeconds = info.limits?.maxTimeoutSec ?? 300 }
@@ -299,9 +308,10 @@ enum RunnerAgent {
                 var stepText = ""
                 var partial: [Int: (id: String, name: String, args: String)] = [:]
                 let before = shown.text
+                shown.cut = false
                 let stepToken = try await auth.validAccessToken()
                 let stream = LuminaAPI.streamChat(messages: wire, model: model, effort: effort,
-                                                  tools: RunnerClient.toolSchemas, token: stepToken)
+                                                  tools: tools, token: stepToken)
                 var lastFlush = Date.distantPast
                 for try await event in stream {
                     switch event {
@@ -314,6 +324,7 @@ enum RunnerAgent {
                         shown.reasoning += t
                     case .status(let s):
                         if s == "upstream_error" { shown.upstreamError = true }
+                        if s == "length" { shown.cut = true }
                     case .activity:
                         break
                     case .toolCall(let index, let id, let name, let args):
@@ -336,7 +347,7 @@ enum RunnerAgent {
                 shown.text = before + visible(stepText)
                 if !shown.text.isEmpty && !shown.text.hasSuffix("\n\n") && !calls.isEmpty { shown.text += "\n\n" }
                 onProgress(shown)
-                if calls.isEmpty { break }
+                if calls.isEmpty { answered = !shown.cut && !visible(stepText).isEmpty; break }
 
                 let wireCalls: [[String: Any]] = calls.map { c in
                     let f: [String: Any] = ["name": c.name, "arguments": c.argsJSON]
@@ -350,6 +361,20 @@ enum RunnerAgent {
                     let result: String
                     if halted {
                         result = "Not run: the user denied an earlier call."
+                    } else if call.name == "checklist", let onPlan {
+                        result = list.set(call.args["steps"])
+                        listed = !list.items.isEmpty
+                        if listed { onPlan(list.items) }
+                    } else if call.name == "ask_user", let onAsk {
+                        let questions = JobTools.questions(call.args)
+                        if questions.isEmpty {
+                            result = "Error: give at least one question with its options."
+                        } else {
+                            let said = await onAsk(questions)
+                            try Task.checkCancellation()
+                            guard let said else { throw CancellationError() }
+                            result = said.isEmpty ? "The user skipped the questions. Use your best judgement and don't ask again." : "The user answered:\n" + said
+                        }
                     } else if !RunnerClient.toolNames.contains(call.name) {
                         result = "Unknown tool: \(call.name). This VM has: \(RunnerClient.toolNames.joined(separator: ", "))."
                         onActivity("✗ \(call.label) — unknown tool")
@@ -368,6 +393,7 @@ enum RunnerAgent {
                             let r = await RunnerClient.run(id: newID(), name: call.name, args: call.args,
                                                            token: token, maxSeconds: maxSeconds, onControl: onControl)
                             if let img = r.image { latestImage = img }
+                            list.ran(r.ok)
                             try Task.checkCancellation()
                             let out = r.output.trimmingCharacters(in: .whitespacesAndNewlines)
                             let tail = call.name == "bash" && !out.isEmpty ? "\n" + String(out.suffix(600)) : ""
@@ -400,6 +426,10 @@ enum RunnerAgent {
             if Task.isCancelled { shown.cancelled = true } else { shown.error = error }
         }
         if Task.isCancelled { shown.cancelled = true }
+        if listed, let onPlan {
+            list.end(answered && !shown.cancelled && shown.error == nil)
+            onPlan(list.items)
+        }
         if !shown.reasoning.isEmpty, shown.thinkMs == nil, let s = thinkStart {
             shown.thinkMs = Int(Date().timeIntervalSince(s) * 1000)
         }

@@ -128,7 +128,7 @@ struct MessageActionsOverlay: View {
             Divider().overlay(Theme.edge)
             row(copied ? String(localized: "Copied") : String(localized: "Copy"),
                 copied ? "checkmark" : "doc.on.doc") {
-                UIPasteboard.general.string = message.text
+                UIPasteboard.general.string = message.ask.map { Jobs.plain(Jobs.write(message.text, $0)) } ?? message.text
                 copied = true
                 Task {
                     try? await Task.sleep(for: .milliseconds(600))

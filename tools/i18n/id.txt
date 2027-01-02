@@ -1483,3 +1483,23 @@
 1483|Model berhenti sebelum ringkasan selesai.
 1484|Coba lagi.
 1485|Hentikan dulu respons yang sedang berjalan.
+1486|Pertanyaan {n} dari {total}
+1487|Satu pertanyaan
+1488|Lewati pertanyaan
+1489|Boleh pilih beberapa
+1490|Atau ketik jawabanmu sendiri
+1491|Ketik jawabanmu
+1492|Jawabanmu sendiri
+1493|Lanjut
+1494|Kirim jawaban
+1495|Bertanya 1 hal
+1496|Bertanya {n} hal
+1497|Lewati pertanyaannya dan pilih yang menurutmu terbaik.
+1498|Lanjutkan: {parts}
+1499|Lanjutkan
+1500|Daftar langkah
+1501|{n} dari {total} selesai
+1502|Semua selesai
+1503|Sedang dikerjakan
+1504|Belum selesai
+1505|Menulis beberapa pertanyaan…

@@ -97,7 +97,7 @@
       messages: (conv.messages || []).filter(function (m) { return !m.streaming && !m.pending && !m.compact; }).map(function (m) {
         return {
           role: m.role,
-          content: typeof m.content === "string" ? m.content : "",
+          content: typeof m.content === "string" ? (m.role === "assistant" ? LM.jobs.plain(m.content) : m.content) : "",
           attachments: Array.isArray(m.attachments) ? m.attachments.map(function () { return {}; }) : undefined,
           error: m.error ? true : undefined
         };

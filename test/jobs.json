@@ -1,0 +1,449 @@
+{
+ "about": "js/jobs.js and Jobs.swift both have to read these the same way (test/jobs.test.js, ios-bot and ios demo check)",
+ "read": [
+  {
+   "name": "an ordinary reply",
+   "raw": "Paris is **lovely** in May.",
+   "text": "Paris is **lovely** in May.",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Paris is **lovely** in May."
+  },
+  {
+   "name": "code is left alone",
+   "raw": "Use this:\n\n```js\nconst a = [[1, 2], [3, 4]];\n```",
+   "text": "Use this:\n\n```js\nconst a = [[1, 2], [3, 4]];\n```",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Use this:\n\n```js\nconst a = [[1, 2], [3, 4]];\n```"
+  },
+  {
+   "name": "questions",
+   "raw": "Happy to. A few questions first.\n\n```ask\nQ: Who is coming?\n- Just me\n- Friends: slower mornings\n- Other\n\nQ: What matters most? (pick any)\n- Food\n- **Nature**\n```",
+   "text": "Happy to. A few questions first.",
+   "ask": [
+    {
+     "q": "Who is coming?",
+     "many": false,
+     "options": [
+      {
+       "text": "Just me",
+       "note": ""
+      },
+      {
+       "text": "Friends",
+       "note": "slower mornings"
+      }
+     ]
+    },
+    {
+     "q": "What matters most?",
+     "many": true,
+     "options": [
+      {
+       "text": "Food",
+       "note": ""
+      },
+      {
+       "text": "Nature",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "asking": false,
+   "steps": null,
+   "plain": "Happy to. A few questions first.\n\nWho is coming?\n- Just me\n- Friends: slower mornings\n\nWhat matters most?\n- Food\n- Nature"
+  },
+  {
+   "name": "questions still arriving",
+   "raw": "Happy to. A few questions first.\n\n```ask\nQ: Who is coming?\n- Just me\n- Friends: slower mornings\n- Other\n\nQ: What matters most? (pick any)\n- F",
+   "live": true,
+   "text": "Happy to. A few questions first.",
+   "ask": null,
+   "asking": true,
+   "steps": null,
+   "plain": "Happy to. A few questions first.\n\nWho is coming?\n- Just me\n- Friends: slower mornings\n\nWhat matters most?\n- F"
+  },
+  {
+   "name": "a block that is only beginning",
+   "raw": "Happy to.\n\n```as",
+   "live": true,
+   "text": "Happy to.",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Happy to.\n\n```as"
+  },
+  {
+   "name": "questions in Thai, numbered",
+   "raw": "ได้เลย\n\n```ask\nคำถาม 1: ไปกี่วัน?\n1. 2 วัน\n2. 3 วัน: กำลังดี\n\nคำถาม 2: ชอบอะไร? (เลือกได้หลายข้อ)\n- คาเฟ่\n- อื่น ๆ\n- วัด\n```",
+   "text": "ได้เลย",
+   "ask": [
+    {
+     "q": "ไปกี่วัน?",
+     "many": false,
+     "options": [
+      {
+       "text": "2 วัน",
+       "note": ""
+      },
+      {
+       "text": "3 วัน",
+       "note": "กำลังดี"
+      }
+     ]
+    },
+    {
+     "q": "ชอบอะไร?",
+     "many": true,
+     "options": [
+      {
+       "text": "คาเฟ่",
+       "note": ""
+      },
+      {
+       "text": "วัด",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "asking": false,
+   "steps": null,
+   "plain": "ได้เลย\n\nไปกี่วัน?\n- 2 วัน\n- 3 วัน: กำลังดี\n\nชอบอะไร?\n- คาเฟ่\n- วัด"
+  },
+  {
+   "name": "a question without answers is typed",
+   "raw": "```ask\nQ: What is the shop called?\n```",
+   "text": "",
+   "ask": [
+    {
+     "q": "What is the shop called?",
+     "many": false,
+     "options": []
+    }
+   ],
+   "asking": false,
+   "steps": null,
+   "plain": "What is the shop called?"
+  },
+  {
+   "name": "an ask block with no question is text",
+   "raw": "Hm.\n\n```ask\nTell me more about it\n```",
+   "text": "Hm.\n\nTell me more about it",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Hm.\n\nTell me more about it"
+  },
+  {
+   "name": "the list before any work",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n",
+   "live": true,
+   "text": "",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "now"
+    ],
+    [
+     "Plan day 1",
+     "todo"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": ""
+  },
+  {
+   "name": "the second step has begun",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\n## Area\nStay near the station, it saves an hour every day.\n\n[[step 2]]\n## Day 1\nStart at the",
+   "live": true,
+   "text": "## Area\nStay near the station, it saves an hour every day.\n\n## Day 1\nStart at the",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "now"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": "## Area\nStay near the station, it saves an hour every day.\n\n## Day 1\nStart at the"
+  },
+  {
+   "name": "a marker still arriving",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\nStay near the station, it saves an hour every day.\n\n[[st",
+   "live": true,
+   "text": "Stay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "now"
+    ],
+    [
+     "Plan day 1",
+     "todo"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": "Stay near the station, it saves an hour every day.\n\n[[st"
+  },
+  {
+   "name": "finished",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\nStay near the station, it saves an hour every day.\n\n[[step 2]]\nStay near the station, it saves an hour every day.\n\n[[step 3]]\nStay near the station, it saves an hour every day.",
+   "text": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "done"
+    ]
+   ],
+   "plain": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "stopped in the second step",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\nStay near the station, it saves an hour every day.\n\n[[step 2]]\nStay near the station, it saves an hour every day.",
+   "broken": true,
+   "text": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "todo"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "ended without the last step",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\nStay near the station, it saves an hour every day.\n\n[[step 2]]\nStay near the station, it saves an hour every day.",
+   "text": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "a heading alone is no work",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\n## Area\n\n[[step 2]]\nStay near the station, it saves an hour every day.\n\n[[step 3]]\nStay near the station, it saves an hour every day.",
+   "text": "## Area\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "todo"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "done"
+    ]
+   ],
+   "plain": "## Area\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "the first step twice, bold markers",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n**[[step 1]]**\nStay near the station, it saves an hour every day.\n[[step 1]]\nStay near the station, it saves an hour every day.\n**[[Step 2]]**\nStay near the station, it saves an hour every day.\n[[step 3]]: Stay near the station, it saves an hour every day.",
+   "text": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n Stay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "done"
+    ]
+   ],
+   "plain": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.\n Stay near the station, it saves an hour every day."
+  },
+  {
+   "name": "no markers: its own headings count",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n## Pick the area\nStay near the station, it saves an hour every day.\n\n## Plan day 1\nStay near the station, it saves an hour every day.",
+   "text": "## Pick the area\nStay near the station, it saves an hour every day.\n\n## Plan day 1\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "plain": "## Pick the area\nStay near the station, it saves an hour every day.\n\n## Plan day 1\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "no markers and no headings: no list",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\nStay near the station, it saves an hour every day. Stay near the station, it saves an hour every day.",
+   "text": "Stay near the station, it saves an hour every day. Stay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Stay near the station, it saves an hour every day. Stay near the station, it saves an hour every day."
+  },
+  {
+   "name": "markers without a list",
+   "raw": "[[step 1]]\nStay near the station, it saves an hour every day.\n\n[[step 2]]\nStay near the station, it saves an hour every day.",
+   "text": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": null,
+   "plain": "Stay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  },
+  {
+   "name": "code is work",
+   "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\n```css\na{}\n```\n[[step 2]]\nStay near the station, it saves an hour every day.\n[[step 3]]\nStay near the station, it saves an hour every day.",
+   "text": "```css\na{}\n```\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day.",
+   "ask": null,
+   "asking": false,
+   "steps": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "done"
+    ],
+    [
+     "Add up the budget",
+     "done"
+    ]
+   ],
+   "plain": "```css\na{}\n```\n\nStay near the station, it saves an hour every day.\n\nStay near the station, it saves an hour every day."
+  }
+ ],
+ "earlier": [
+  {
+   "steps": [
+    [
+     "Pick the area",
+     "todo"
+    ],
+    [
+     "Plan day 1",
+     "now"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ],
+   "before": [
+    {
+     "raw": "```steps\n- Pick the area\n- Plan day 1\n- Add up the budget\n```\n\n[[step 1]]\nStay near the station, it saves an hour every day.\n[[step 2]]\nStay near the station, it saves an hour every day.",
+     "broken": true
+    }
+   ],
+   "result": [
+    [
+     "Pick the area",
+     "done"
+    ],
+    [
+     "Plan day 1",
+     "now"
+    ],
+    [
+     "Add up the budget",
+     "todo"
+    ]
+   ]
+  }
+ ],
+ "answers": [
+  {
+   "raw": "Happy to. A few questions first.\n\n```ask\nQ: Who is coming?\n- Just me\n- Friends: slower mornings\n- Other\n\nQ: What matters most? (pick any)\n- Food\n- **Nature**\n```",
+   "picks": [
+    [
+     "Just me"
+    ],
+    [
+     "Food",
+     "Nature",
+     "a beach"
+    ]
+   ],
+   "result": "Who is coming? → Just me\nWhat matters most? → Food, Nature, a beach"
+  },
+  {
+   "raw": "Happy to. A few questions first.\n\n```ask\nQ: Who is coming?\n- Just me\n- Friends: slower mornings\n- Other\n\nQ: What matters most? (pick any)\n- Food\n- **Nature**\n```",
+   "picks": [
+    [],
+    [
+     "Food"
+    ]
+   ],
+   "result": "What matters most? → Food"
+  }
+ ]
+}

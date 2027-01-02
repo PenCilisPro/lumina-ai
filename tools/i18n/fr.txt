@@ -1483,3 +1483,23 @@
 1483|Le modèle s'est arrêté avant la fin du résumé.
 1484|Réessayez.
 1485|Arrêtez d'abord la réponse en cours.
+1486|Question {n} sur {total}
+1487|Une question
+1488|Passer les questions
+1489|Plusieurs choix possibles
+1490|Ou écrivez votre réponse
+1491|Écrivez votre réponse
+1492|Votre réponse
+1493|Suivant
+1494|Envoyer les réponses
+1495|1 question posée
+1496|{n} questions posées
+1497|Passe les questions et fais au mieux.
+1498|Continue : {parts}
+1499|Continuer
+1500|Liste des étapes
+1501|{n} sur {total} terminées
+1502|Tout est terminé
+1503|En cours
+1504|À faire
+1505|Rédaction de quelques questions…

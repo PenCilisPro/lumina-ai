@@ -65,6 +65,8 @@ async function backend() {
   const state = { calls: [], told: [], wordMs: 250, stopped: 0, waits: 0, silent: [], firstMs: 0, words: WORDS };
 
   env.mock.nvidia = function (payload, n, init) {
+    /* "answer, ask or make a checklist?" (server/jobs.js): here it's always an answer */
+    if (/^You don't answer the user/.test(String((payload.messages[0] || {}).content))) return new Response(JSON.stringify({ choices: [{ message: { content: "ANSWER" } }] }), { status: 200, headers: { "Content-Type": "application/json" } });
     state.calls.push(payload);
     /* takes the message and never says a word */
     if (state.silent.indexOf(payload.model) >= 0) return new Promise(function (_, no) { init.signal.addEventListener("abort", function () { no(init.signal.reason); }); });

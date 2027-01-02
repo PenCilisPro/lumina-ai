@@ -139,7 +139,7 @@ final class ConversationStore {
     /// Sends a message. Creates the conversation when `id` is nil and
     /// returns the id the message went into.
     @discardableResult
-    func send(text: String, attachments: [Attachment], to id: String?, options: Options,
+    func send(text: String, attachments: [Attachment], to id: String?, options: Options, jobs: JobsLeft? = nil,
               auth: AuthService, account: AccountState) -> String {
         let convID: String
         if let id, index(of: id) != nil {
@@ -158,11 +158,27 @@ final class ConversationStore {
         dropQueued(in: i, auth: auth)   // still waiting to go out: one reply answers both
         var mine = ChatMessage(role: .user, content: text, attachments: attachments)
         mine.voice = options.voice && !options.typed ? true : nil
+        mine.jobs = jobs
         conversations[i].messages.append(mine)
         touch(i)
         save()
         startReply(in: convID, options: options, auth: auth, account: account)
         return convID
+    }
+
+    /// Whether this reply may begin with questions or a checklist, for the
+    /// server (server/jobs.js): always asked, or what "Keep going" has left.
+    static func jobs(_ messages: [ChatMessage]) -> Any {
+        messages.last { $0.role == .user }?.jobs?.body ?? true
+    }
+
+    /// What was asked for: your last message, with the one before it when
+    /// that only answers questions or says to keep going.
+    private static func request(_ messages: [ChatMessage]) -> String {
+        guard let last = messages.lastIndex(where: { $0.role == .user }) else { return "" }
+        let before = messages[..<last]
+        guard messages[last].jobs != nil || before.last.map({ $0.role == .assistant && Jobs.asked($0.content) }) == true else { return messages[last].content }
+        return [before.last { $0.role == .user && $0.jobs == nil }?.content ?? "", messages[last].content].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     /// Editing an earlier message replaces the conversation from there.
@@ -242,9 +258,10 @@ final class ConversationStore {
         let lastUser = conversations[i].messages.last { $0.role == .user }
         // Files, images and commands, when the message asks for one. Not with
         // a photo in the chat (the vision model has no tools) or on a call.
+        let wanted = Self.request(conversations[i].messages)
         let hasPhoto = payload.contains { ($0["content"] as? [[String: Any]]) != nil }
         let useTools = !options.voice && !hasPhoto
-            && ChatAgent.wantsTools(lastUser?.content ?? "", after: history.last { $0.role == .assistant })
+            && ChatAgent.wantsTools(wanted, after: history.last { $0.role == .assistant })
         var system = [options.systemPrompt]
         if useTools { system += [ChatAgent.prompt(options.tools), ChatAgent.earlier(history) ?? ""] }
         if options.voice { system.append(LumiCall.voicePrompt + SpeechEars.note) } else { system.append(SpeechEars.note(in: lastUser?.content ?? "").trimmingCharacters(in: .whitespaces)) }
@@ -254,6 +271,7 @@ final class ConversationStore {
         var reply = again ?? ChatMessage(role: .assistant, content: "")
         reply.via = AttachmentStore.describeReaders(lastUser, payload: payload)
         reply.voice = options.voice ? true : nil
+        let jobs: Any? = options.voice ? nil : Self.jobs(conversations[i].messages)
         // The server finishes a reply without the app. Not one that needs the
         // app itself (files, images, commands) or a call: those run here, and
         // only wait for a connection.
@@ -308,8 +326,8 @@ final class ConversationStore {
                 r = await ChatAgent.run(
                     messages: payload, model: modelID, effort: options.effort,
                     webSearch: options.webSearch, deepThink: options.deepThink,
-                    said: lastUser?.content ?? "", past: history.flatMap { $0.made ?? [] },
-                    can: options.tools, auth: auth,
+                    said: wanted, past: history.flatMap { $0.made ?? [] },
+                    can: options.tools, jobs: jobs, auth: auth,
                     hooks: ChatAgent.Hooks(
                         step: { step in
                             self.update(reply.id, in: convID) { m in
@@ -328,13 +346,13 @@ final class ConversationStore {
                 r = await ReplyRunner.runOwned(
                     ticket, messages: payload, model: modelID, effort: options.effort,
                     webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
-                    memory: .use, auth: auth,
+                    memory: .use, jobs: jobs, auth: auth,
                     onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             } else {
                 r = await ReplyRunner.run(
                     messages: payload, model: modelID, effort: options.effort,
                     webSearch: options.webSearch, deepThink: options.deepThink, connectors: options.connectors,
-                    memory: .use, auth: auth,
+                    memory: .use, jobs: jobs, auth: auth,
                     onStatus: onStatus, onActivity: onActivity, onProgress: onProgress)
             }
             if r.waiting { self.wait(reply.id, in: convID, run: run); return }
@@ -357,6 +375,7 @@ final class ConversationStore {
                     if r.text.isEmpty {
                         m.error = APIError.reply(e)
                     } else {
+                        if Jobs.stepsIn(m.content) != nil { m.cut = true }     // the step it was on isn't done
                         m.content += "\n\n_(" + String(localized: "Reply interrupted") + ": " + APIError.describe(e) + ")_"
                     }
                 } else if r.text.isEmpty && (m.made ?? []).isEmpty {

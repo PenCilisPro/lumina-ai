@@ -8,6 +8,8 @@ import Foundation
 /// and nothing syncs), and opens the screen named by `-LuminaScreen`:
 /// welcome, chat, chat-memory (a reply with "Memory updated" under it),
 /// chat-waiting (a message waiting for a connection),
+/// chat-jobs-ask, chat-jobs-steps and chat-jobs-left (questions before a job, its checklist while it's written, and one
+/// cut short; each also with -thai), code-vm-ask and code-vm-steps (the same in Lumina Code),
 /// chat-activity (searches and commands under way), chat-activity-open (the
 /// rows opened), context, context-ring, context-mark, context-summary, context-working and
 /// context-run (the context window: what fills it, the ring, and /compact), chat-command (a command waiting for Allow), chat-file-open (that PDF opened), chat-files (a
@@ -169,8 +171,8 @@ enum DemoMode {
     }
 
     /// Whether the last reply on this screen is still being written.
-    static var streamsReply: Bool { ["chat-activity", "chat-command"].contains(screen) }
-    private static var activityTitle: String { screen.hasPrefix("chat-file") ? "Chiang Mai weekend" : screen.hasPrefix("call") ? "Dinner ideas" : "Is my site up?" }
+    static var streamsReply: Bool { ["chat-activity", "chat-command", "chat-jobs-steps", "chat-jobs-steps-thai"].contains(screen) }
+    private static var activityTitle: String { screen.hasPrefix("chat-file") || screen.hasPrefix("chat-jobs") ? "Chiang Mai weekend" : screen.hasPrefix("call") ? "Dinner ideas" : "Is my site up?" }
 
     /// The chats behind the activity rows, file cards and call screenshots.
     private static var activityMessages: [ChatMessage] {
@@ -210,6 +212,7 @@ enum DemoMode {
             pdf.pages = 2
             a.made = [pdf, csv, picture]
             return [ChatMessage(role: .user, content: "Make me a PDF plan for a Chiang Mai weekend, a budget file and a picture for the cover"), a]
+        case let s where s.hasPrefix("chat-jobs"): return jobMessages
         case let s where s.hasPrefix("call"):
             return s == "call-demo" ? [
                 ChatMessage(role: .user, content: "What can I make with eggs?"),
@@ -223,6 +226,23 @@ enum DemoMode {
         default:
             return []
         }
+    }
+
+    /// Questions before a job, and the checklist of a long one (Jobs.swift).
+    private static var jobMessages: [ChatMessage] {
+        let thai = screen.hasSuffix("-thai")
+        let want = ChatMessage(role: .user, content: thai ? "ช่วยวางแผนเที่ยวเชียงใหม่หน่อย" : "Plan a weekend in Chiang Mai for me")
+        let ask = ChatMessage(role: .assistant, content: thai
+            ? "ได้เลย ขอถามสั้นๆ ก่อนนะ\n\n```ask\nQ: ไปกับใคร\n- คนเดียว\n- แฟนหรือเพื่อน: กินดื่มสองคน\n- ครอบครัว: เดินน้อยลง พักบ่อยขึ้น\n\nQ: อยากได้ทริปแบบไหน (pick any)\n- ของกิน\n- ธรรมชาติ\n- วัด\n\nQ: งบประมาณเท่าไหร่\n- ประหยัด\n- กลางๆ\n```"
+            : "Happy to. A few quick questions first.\n\n```ask\nQ: Who is coming?\n- Just me\n- Two of us: dinners and slow mornings\n- The family: less walking, more breaks\n\nQ: What matters most? (pick any)\n- Food\n- Nature\n- Temples\n\nQ: What's the budget?\n- Keep it cheap\n- Somewhere in the middle\n```")
+        if screen.hasPrefix("chat-jobs-ask") { return [want, ask] }
+        let said = ChatMessage(role: .user, content: thai ? "ไปกับใคร → แฟนหรือเพื่อน\nอยากได้ทริปแบบไหน → ของกิน, ธรรมชาติ\nงบประมาณเท่าไหร่ → กลางๆ"
+            : "Who is coming? → Two of us\nWhat matters most? → Food, Nature\nWhat's the budget? → Somewhere in the middle")
+        var work = ChatMessage(role: .assistant, content: thai
+            ? "```steps\n- เลือกย่านที่พัก\n- วันเสาร์\n- วันอาทิตย์\n- รวมค่าใช้จ่าย\n```\n\n[[step 1]]\n### ที่พัก\nพักแถวนิมมาน เดินไปร้านกาแฟและร้านอาหารได้ คืนละประมาณ 1,500 บาท\n\n[[step 2]]\n### วันเสาร์\nเช้าเดินป่าเส้นทางม่อนแจ่ม เที่ยงกินข้าวซอย บ่ายพักที่คาเฟ่ริมน้ำ"
+            : "```steps\n- Pick the area\n- Saturday\n- Sunday\n- Add up the cost\n```\n\n[[step 1]]\n### Where to stay\nNimman. You can walk to coffee and dinner, and rooms are about 1,500 baht a night.\n\n[[step 2]]\n### Saturday\nA short hike at Mon Cham in the morning, khao soi for lunch, and a cafe by the river")
+        if screen.hasPrefix("chat-jobs-left") { work.cut = true }
+        return [want, ask, said, work]
     }
 
     /// Something said while talking to Lumi: it shows the voice icon.

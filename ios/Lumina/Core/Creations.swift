@@ -60,10 +60,11 @@ enum CreationsIndex {
                                     title: f.name, detail: f.meta, date: date, source: source,
                                     body: f.source, language: ext))
             }
-            guard !m.content.isEmpty else { continue }
+            let said = Jobs.read(m.content).text      // no questions or checklists
+            guard !said.isEmpty else { continue }
             var n = 0
             var prose: [String] = []
-            for block in MarkdownText.blocks(m.content) {
+            for block in MarkdownText.blocks(said) {
                 switch block {
                 case .code(let language, let code):
                     n += 1
@@ -77,7 +78,7 @@ enum CreationsIndex {
                     break
                 }
             }
-            if let doc = documentCreation(m.content, prose: prose, conv: conv, date: date,
+            if let doc = documentCreation(said, prose: prose, conv: conv, date: date,
                                           id: m.id + "-doc", source: source) {
                 out.append(doc)
             }

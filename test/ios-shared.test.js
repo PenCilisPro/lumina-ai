@@ -46,6 +46,11 @@ test("the context window's counting, ring and /compact are the same in both iPho
   }
 });
 
+test("the questions before a job and the checklist are the same in both iPhone apps", function () {
+  assert.equal(read("ios/Lumina/Core/Jobs.swift"), read("ios-bot/LuminaBot/Shared/Jobs.swift"));
+  assert.equal(read("ios/Lumina/Views/JobCards.swift"), read("ios-bot/LuminaBot/Shared/JobCards.swift"));
+});
+
 test("signing in is the same in both iPhone apps", function () {
   assert.equal(read("ios/Lumina/Views/SignIn.swift"), read("ios-bot/LuminaBot/Shared/SignIn.swift"));
 });

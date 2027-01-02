@@ -106,6 +106,13 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     /// Files and images made in this reply.
     var made: [MadeFile]? = nil
 
+    /// On a "Keep going" of yours: the checklist, and what is left of it
+    /// (Jobs.swift; the same field as js/chat.js).
+    var jobs: JobsLeft? = nil
+
+    /// Lumina Code's checklist, ticked by what ran (JobList).
+    var plan: [JobStep]? = nil
+
     /// Said aloud while talking to Lumi: shown with a small voice icon
     /// before its first word (the same field as js/chat.js).
     var voice: Bool? = nil
@@ -121,7 +128,7 @@ struct ChatMessage: Codable, Identifiable, Equatable {
     // Lenient decoding: a chat written by the website may lack fields.
     enum CodingKeys: String, CodingKey {
         case id, role, content, createdAt, reasoning, thinkMs, error, stopped, via, attachments, memoryUpdated, compact, was, now, steps, made
-        case replyId, pending, cut, voice
+        case replyId, pending, cut, voice, jobs, plan
     }
 
     init(from decoder: Decoder) throws {
@@ -145,6 +152,8 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         pending = try? c.decode(String.self, forKey: .pending)
         cut = try? c.decode(Bool.self, forKey: .cut)
         voice = try? c.decode(Bool.self, forKey: .voice)
+        jobs = try? c.decode(JobsLeft.self, forKey: .jobs)
+        plan = try? c.decode([JobStep].self, forKey: .plan)
         steps = try? c.decode([ActivityStep].self, forKey: .steps)
         made = try? c.decode([MadeFile].self, forKey: .made)
     }

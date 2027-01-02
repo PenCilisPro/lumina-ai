@@ -43,6 +43,11 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
 
+      - name: Questions and checklists are read like on the website
+        run: |
+          swiftc ios/Lumina/Core/Jobs.swift ios/scripts/jobs-check/main.swift -o "$RUNNER_TEMP/jobs-check"
+          "$RUNNER_TEMP/jobs-check" test/jobs.json
+
       - name: Build for the Simulator
         run: |
           set -o pipefail

@@ -1483,3 +1483,23 @@
 1483|El modelo se detuvo antes de terminar el resumen.
 1484|Inténtalo de nuevo.
 1485|Detén primero la respuesta actual.
+1486|Pregunta {n} de {total}
+1487|Una pregunta
+1488|Saltar preguntas
+1489|Elige las que quieras
+1490|O escribe tu propia respuesta
+1491|Escribe tu respuesta
+1492|Tu propia respuesta
+1493|Siguiente
+1494|Enviar respuestas
+1495|Hizo 1 pregunta
+1496|Hizo {n} preguntas
+1497|Salta las preguntas y haz lo que te parezca mejor.
+1498|Continúa: {parts}
+1499|Continuar
+1500|Lista de pasos
+1501|{n} de {total} hechos
+1502|Todo listo
+1503|En curso
+1504|Pendiente
+1505|Escribiendo unas preguntas…

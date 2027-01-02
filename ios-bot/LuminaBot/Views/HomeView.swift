@@ -291,6 +291,8 @@ struct HomeView: View {
                     .onChange(of: messages.count) { _, _ in
                         toBottom(proxy, Motion.settle)
                     }
+                    // Questions, or a checklist, arrived under it.
+                    .onChange(of: [messages.last?.ask?.count, messages.last?.jobSteps?.count]) { _, _ in toBottom(proxy, Motion.settle) }
                     .onChange(of: chat.compacting) { _, _ in toBottom(proxy, Motion.settle) }
                     .onChange(of: panel.isOpen) { _, open in if open { toBottom(proxy, AttachDock.motion) } }
                     .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
@@ -391,7 +393,9 @@ struct HomeView: View {
                    },
                    reactorName: m.botReactor.flatMap { id in companions.all.first { $0.id == id }?.name },
                    waitsForConnection: m.queued == true && !chat.generating,
-                   lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id, threadID: threadID)
+                   lastWaiting: m.queued == true && m.id == messages.last(where: { $0.queued == true })?.id, threadID: threadID,
+                   isLast: m.id == messages.last?.id,
+                   onJob: group != nil ? nil : sendJob)
             .equatable()
             .id(m.id)
             .background { foundMark(m.id) }
@@ -1077,6 +1081,13 @@ struct HomeView: View {
         }
     }
 
+    /// A tap on the questions or on "Keep going" (JobCards).
+    private func sendJob(_ text: String, _ jobs: JobsLeft?) {
+        guard !chat.generating, editing == nil else { return }
+        Feedback.tap(.light)
+        chat.send(text, jobs: jobs, companion: companion, settings: settings, todos: todos, auth: auth, account: account)
+    }
+
     private func retry() {
         if let group {
             chat.retryGroup(group: group, members: members, settings: settings, auth: auth, account: account)
@@ -1294,8 +1305,16 @@ struct MessageRow: View {
     /// The newest of the messages that wait: it says so for all of them.
     var lastWaiting = false
     var threadID = ""
+    /// Nothing was said after it: its questions wait for a tap, and a
+    /// checklist with something left can go on.
+    var isLast = false
+    /// A tap on the questions or the checklist, sent as a message of yours.
+    var onJob: ((String, JobsLeft?) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Still being written: a reply lands whole.
+    private var writes: Bool { message.text.isEmpty && message.error == nil && message.ask == nil }
 
     /// The bubble's hold gesture: only on finished, error-free messages.
     private var holdable: Bool { onLongPress != nil && message.error == nil && !message.text.isEmpty }
@@ -1397,7 +1416,7 @@ struct MessageRow: View {
                     if let steps = message.steps, !steps.isEmpty {
                         ActivityRow(steps: steps, live: message.text.isEmpty && message.error == nil)
                     }
-                    if !message.text.isEmpty || message.error == nil {
+                    if !message.text.isEmpty || writes {
                         // One bubble: the typing dots while the reply is written,
                         // then it grows to fit and the whole reply fades up into it.
                         ZStack(alignment: .topLeading) {
@@ -1451,6 +1470,8 @@ struct MessageRow: View {
                     }
                     ForEach(message.made ?? []) { MadeFileCard(file: $0, message: message.id, thread: threadID) }
                     if let job = message.work { WorkCard(job: job, message: message.id) }
+                    JobCards(id: message.id, ask: message.ask, asking: message.asking == true, steps: message.jobSteps, live: writes,
+                             last: isLast && !writes && onJob != nil, onSend: { onJob?($0, $1) })
                     ForEach(message.proposals ?? []) { p in
                         ProposalCard(proposal: p, onAnswer: { onProposal(p.id, $0) }, onWatch: onWatch)
                     }
@@ -1721,7 +1742,7 @@ extension MessageRow: Equatable {
         a.message == b.message && a.companion == b.companion && a.showName == b.showName
             && a.quoteName == b.quoteName && a.demoSwipe == b.demoSwipe && a.reactorName == b.reactorName
             && a.lookingUp == b.lookingUp && a.writing == b.writing && a.waitsForConnection == b.waitsForConnection
-            && a.lastWaiting == b.lastWaiting
+            && a.lastWaiting == b.lastWaiting && a.isLast == b.isLast
     }
 }
 

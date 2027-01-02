@@ -61,6 +61,7 @@ web search (Lumina searches the web first) and deep think (longer reasoning).
 | `/help` | Commands and keyboard shortcuts |
 | `/clear` | Start a new conversation |
 | `/compact` | Swap this chat for a summary, to free up context (`/compact the API design` says what to keep) |
+| `/continue` | Do the steps the last checklist still has open |
 | `/model` | Pick a model (`/model eclipse` also works); remembered in `~/.lumina/settings.json` |
 | `/copy` | Copy Lumina's last answer |
 | `/status` | Account, today's usage, model and server |
@@ -70,7 +71,9 @@ web search (Lumina searches the web first) and deep think (longer reasoning).
 Type `/` to open the command menu (arrows to move, Tab to complete, Enter to run)
 and `?` on an empty prompt for the shortcut list. Enter sends; `\` then Enter,
 Alt+Enter or Ctrl+J add a new line, and pasted text keeps its line breaks. ↑/↓
-recall earlier prompts (kept in `~/.lumina/history.jsonl`). Esc clears the input,
+recall earlier prompts (kept in `~/.lumina/history.jsonl`). Before a bigger job
+Lumina may ask a few questions: arrows and Enter pick, Space ticks several, Esc
+lets you type something else. A long job shows a checklist. Esc clears the input,
 or stops an answer mid-stream; Ctrl+C twice exits. Piped input or output falls
 back to plain text, so `lumina "question" > answer.md` stays clean markdown.
 
@@ -460,6 +463,18 @@ Push notification. One-time setup:
 That's all: Supabase's `pg_cron` calls `POST /api/tasks/tick` every minute, and the
 tick secret and Web Push keys are generated and stored in the database
 (`lumina_settings`), so no other environment variables are needed.
+
+## Questions before a job, and the checklist of a long one
+
+Before a job that could go many ways Lumina asks a few questions you tap, and a
+long job shows what is done and what is left, on the website, the desktop app, the
+`lumina` command and both iPhone apps. An app sends `jobs` with a message;
+`server/jobs.js` then lets a small extra call choose between an answer, questions and
+a checklist (only for messages that sound like a job, 6 seconds at most). `js/jobs.js`
+reads the result and ticks a step only when its work is in the reply; `Jobs.swift`
+has the same rules, and both are checked with `test/jobs.json`. Lumina Code ticks a
+step only after a tool call for it worked. Not on voice calls or in group chats.
+Checks: `test/jobs.test.js`, `tools/jobs-shots.js`, `ios/scripts/jobs-check`.
 
 ## Lumina Bot: files, web pages and jobs on your computer
 

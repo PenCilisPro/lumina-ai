@@ -195,7 +195,7 @@ extension ReplyRunner {
                          messages: [[String: Any]], model: String, effort: Effort,
                          webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false,
                          memory: ChatMemory = .off, search: WebSearchOptions? = nil,
-                         maxTokens: Int = LuminaConfig.maxTokens, auth: AuthService,
+                         maxTokens: Int = LuminaConfig.maxTokens, jobs: Any? = nil, auth: AuthService,
                          onStatus: @escaping (String) -> Void = { _ in },
                          onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                          onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
@@ -204,7 +204,7 @@ extension ReplyRunner {
             var owned = false, ended = false, continues = false
             var r = await run(messages: messages, model: model, effort: effort,
                               webSearch: webSearch, deepThink: deepThink, connectors: connectors,
-                              memory: memory, search: search, maxTokens: maxTokens, reply: ticket, auth: auth,
+                              memory: memory, search: search, maxTokens: maxTokens, reply: ticket, jobs: jobs, auth: auth,
                               onStatus: { s in
                                   switch s {
                                   case "reply_owned": owned = true; ServerReplies.supported = true
@@ -467,7 +467,7 @@ enum ReplyNotes {
     /// No code, markdown or Lumina Bot's [[markers]] on the lock screen; a
     /// file it made is only its name.
     private static func plain(_ s: String) -> String {
-        var t = s
+        var t = Jobs.plain(s)
         for (re, with) in [("\\[\\[\\s*file\\s*:\\s*([^\\]\\n]+?)\\s*\\]\\][\\s\\S]*?(\\[\\[\\s*/\\s*file\\s*\\]\\]|$)", " $1 "),
                            ("```[\\s\\S]*?(```|$)", " [code] "), ("\\[\\[[\\s\\S]*?\\]\\]", " "), ("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1"),
                            ("[#*_`>|]+", ""), ("\\s+", " ")] {

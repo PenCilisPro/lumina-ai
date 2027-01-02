@@ -2638,6 +2638,216 @@
           }
         }
       }
+    },
+    "Question %lld of %lld" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำถามที่ %1$lld จาก %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld done" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสร็จ %1$lld จาก %2$lld"
+          }
+        }
+      }
+    },
+    "Asked %lld questions" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถามไป %lld ข้อ"
+          }
+        }
+      }
+    },
+    "Keep going: %@" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำต่อ: %@"
+          }
+        }
+      }
+    },
+    "One question" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำถามเดียว"
+          }
+        }
+      }
+    },
+    "Skip questions" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้ามคำถาม"
+          }
+        }
+      }
+    },
+    "Pick any" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกได้หลายข้อ"
+          }
+        }
+      }
+    },
+    "Send answers" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งคำตอบ"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถัดไป"
+          }
+        }
+      }
+    },
+    "Type your answer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พิมพ์คำตอบ"
+          }
+        }
+      }
+    },
+    "Or type your own answer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หรือพิมพ์คำตอบเอง"
+          }
+        }
+      }
+    },
+    "Your own answer" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คำตอบของคุณเอง"
+          }
+        }
+      }
+    },
+    "Keep going" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำต่อ"
+          }
+        }
+      }
+    },
+    "Checklist" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เช็กลิสต์"
+          }
+        }
+      }
+    },
+    "All done" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสร็จหมดแล้ว"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสร็จ"
+          }
+        }
+      }
+    },
+    "Doing now" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังทำ"
+          }
+        }
+      }
+    },
+    "Not done yet" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่เสร็จ"
+          }
+        }
+      }
+    },
+    "Writing a few questions…" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังคิดคำถาม…"
+          }
+        }
+      }
+    },
+    "Skip the questions and use your best guess." : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้ามคำถามไปเลย เลือกแบบที่คิดว่าดีที่สุดให้หน่อย"
+          }
+        }
+      }
+    },
+    "Asked 1 question" : {
+      "localizations" : {
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ถามไป 1 ข้อ"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

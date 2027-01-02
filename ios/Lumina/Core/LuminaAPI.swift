@@ -65,7 +65,7 @@ enum LuminaAPI {
                            memory: ChatMemory = .off,
                            tools: [[String: Any]]? = nil, chatTools: Bool = false,
                            maxTokens: Int = LuminaConfig.maxTokens,
-                           reply: ReplyTicket? = nil,
+                           reply: ReplyTicket? = nil, jobs: Any? = nil,
                            token: String) -> AsyncThrowingStream<StreamEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -98,6 +98,9 @@ enum LuminaAPI {
                     // `chatTools`: an ordinary chat that also has tools this app
                     // runs itself (ChatAgent), so persona and memory stay on.
                     if let tools, !tools.isEmpty { body[chatTools ? "chat_tools" : "agent"] = true; body["tools"] = tools }
+                    // This app draws questions and a checklist (Jobs.swift); the
+                    // server decides if it's time for one (server/jobs.js).
+                    if let jobs { body["jobs"] = jobs }
                     // The server owns this reply (ServerReplies).
                     if let reply { body["reply"] = reply.body }
                     let packed = pack(try JSONSerialization.data(withJSONObject: body))
@@ -137,6 +140,9 @@ enum LuminaAPI {
                         if let err = json["error"] as? [String: Any], let msg = err["message"] as? String, !gotText {
                             throw APIError(status: 0, message: msg, code: err["code"] as? String, plan: err["plan"] as? String)
                         }
+                        // Out of room: what it was writing isn't finished.
+                        if let choices = json["choices"] as? [[String: Any]],
+                           choices.first?["finish_reason"] as? String == "length" { continuation.yield(.status("length")) }
                         if let choices = json["choices"] as? [[String: Any]],
                            let delta = choices.first?["delta"] as? [String: Any] {
                             if let r = delta["reasoning_content"] as? String, !r.isEmpty {
@@ -187,7 +193,7 @@ struct ReplyResult {
     var error: Error? = nil
     var cancelled = false
     /// Replies the server owns (ServerReplies): the text is the server's
-    /// copy; it was cut short there; or there was no connection to send it.
+    /// copy; it was cut short; or there was no connection to send it.
     var fromServer = false
     var cut = false
     var waiting = false
@@ -197,7 +203,7 @@ enum ReplyRunner {
     @MainActor
     static func run(messages: [[String: Any]], model: String, effort: Effort,
                     webSearch: Bool = false, deepThink: Bool = false, connectors: Bool = false, plain: Bool = false,
-                    memory: ChatMemory = .off, reply: ReplyTicket? = nil, auth: AuthService,
+                    memory: ChatMemory = .off, reply: ReplyTicket? = nil, jobs: Any? = nil, auth: AuthService,
                     onStatus: @escaping (String) -> Void = { _ in },
                     onActivity: @escaping (String, [String: Any]) -> Void = { _, _ in },
                     onProgress: @escaping (ReplyResult) -> Void) async -> ReplyResult {
@@ -208,7 +214,7 @@ enum ReplyRunner {
             let token = try await auth.validAccessToken()
             let stream = LuminaAPI.streamChat(messages: messages, model: model, effort: effort,
                                               webSearch: webSearch, deepThink: deepThink, connectors: connectors, plain: plain,
-                                              memory: memory, reply: reply, token: token)
+                                              memory: memory, reply: reply, jobs: jobs, token: token)
             for try await event in stream {
                 switch event {
                 case .text(let t):
@@ -220,6 +226,7 @@ enum ReplyRunner {
                 case .status(let s):
                     if s == "upstream_error" { r.upstreamError = true }
                     if s == "memory_updated" { r.memoryUpdated = true }
+                    if s == "length" { r.cut = true }
                     onStatus(s)
                 case .activity(let s, let info):
                     onActivity(s, info)

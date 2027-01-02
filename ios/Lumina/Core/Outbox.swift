@@ -263,6 +263,7 @@ extension ConversationStore {
         if item.deepThink { body["deep_think"] = true }
         if item.connectors { body["connectors"] = true }
         if let m = ChatMemory.use.bodyValue { body["memory"] = m }
+        body["jobs"] = ConversationStore.jobs(Array(upTo))
         return body
     }
 }

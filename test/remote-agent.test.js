@@ -189,8 +189,25 @@ test("task: an edit waits for Allow from the phone, then runs in the folder", as
   assert.strictEqual(final.data.status, "done");
   /* the model is asked with the background tools only */
   const names = model.seen[0].tools.map(function (x) { return x.function.name; }).sort();
-  assert.deepStrictEqual(names, ["bash", "edit_file", "glob", "grep", "list_dir", "read_file", "web_fetch", "write_file"]);
+  assert.deepStrictEqual(names, ["bash", "checklist", "edit_file", "glob", "grep", "list_dir", "read_file", "web_fetch", "write_file"]);
   assert.strictEqual(model.seen[0].agent, true);
+});
+
+test("task: the checklist on the phone is ticked by what ran", async function () {
+  const cwd = tmp("t"), relay = fakeRelay(), t = task(), stop = answerer(relay, t.id, "allow");
+  const list = function (a, b, id) { return call("checklist", { steps: [{ title: "Write the note", status: a }, { title: "Read it back", status: b }] }, id); };
+  const model = fakeModel([
+    [list("done", "now", "l1")],                                                           /* nothing ran: refused */
+    [call("write_file", { path: "n.txt", content: "hi" }, "w")],
+    [list("done", "now", "l2")],
+    [call("read_file", { path: "missing.txt" }, "r")],
+    [list("done", "done", "l3")]                                                           /* that failed: refused */
+  ]);
+  const out = await agent.runTask(Object.assign({ task: t, cwd: cwd, relay: relay, tools: tools, backend: "http://x", token: TOKEN, fetch: model }, FAST));
+  stop();
+  const plans = relay.of(t.id, "tool").filter(function (e) { return e.data.name === "checklist"; }).map(function (e) { return e.data.plan.map(function (x) { return x.state; }).join(); });
+  assert.deepStrictEqual(plans, ["now,todo", "done,now", "done,now", "done,todo"]);
+  assert.match(out.messages.filter(function (m) { return m.role === "tool"; })[0].content, /Not ticked: Write the note/);
 });
 
 test("task: Deny on the phone stops the task and nothing is written", async function () {

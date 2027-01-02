@@ -259,7 +259,7 @@
     const div = document.createElement("div");
     div.className = "term-msg";
     div._msg = msg;
-    div.innerHTML = '<div class="term-msg-content"></div>';
+    div.innerHTML = '<div class="term-msg-content"></div><div class="term-msg-jobs"></div>';
     els.output.appendChild(div);
     renderInto(div, msg);
     scrollBottom();
@@ -334,7 +334,7 @@
     let group = [], last = null;
     const flush = function () {
       if (!last || !group.length || group.some(function (m) { return m.streaming; })) { group = []; last = null; return; }
-      const text = group.map(function (m) { return m.content || ""; }).filter(Boolean).pop() || "";
+      const text = LM.jobs.plain(group.map(function (m) { return m.content || ""; }).filter(Boolean).pop() || "");
       const files = changedFiles(group);
       const ts = group[group.length - 1].createdAt;
       const foot = document.createElement("div");
@@ -375,6 +375,11 @@
   }
 
   function onOutputClick(e) {
+    const job = function (text, jobs) {
+      if (code.generating) { ui.toast("Stop the current response first.", "warn"); return; }
+      send(text, null, true, jobs);
+    };
+    if (LM.jobsUI.onClick(e, { send: job, keep: function (steps, left, text) { job(text, { steps: steps, left: left }); } })) return;
     const t = e.target.closest("[data-tact]");
     if (t) {
       const foot = t.closest(".term-turn-foot");
@@ -431,7 +436,7 @@
     }
 
     if (msg.content) {
-      html += LM.markdown.render(msg.content, { streaming: !!msg.streaming, dollars: false, study: false });
+      html += LM.markdown.render(msg.agent ? msg.content : LM.jobsUI.read(msg, code.session.messages).text, { streaming: !!msg.streaming, dollars: false, study: false });
       if (msg.streaming) html += '<span class="stream-cursor" aria-hidden="true"></span>';
     }
 
@@ -441,6 +446,7 @@
       html += '<div class="term-thinking">✻ Preparing tool call<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
     }
 
+    if (msg.cut && !msg.streaming) html += '<div class="term-sys">✻ This reply was cut short.</div>';
     if (msg.stopped && !msg.streaming && !msg.error) {
       html += '<div class="term-sys">✻ Interrupted by user</div>';
     }
@@ -455,7 +461,24 @@
 
   function renderInto(el, msg) {
     el.querySelector(".term-msg-content").innerHTML = buildInner(msg);
+    drawJobs(el, msg);
     scrollBottom();
+  }
+
+  /* the questions and the checklist (js/jobs-ui.js), under the message. In a
+     chat they are in the reply; with tools the list is msg.plan (js/agent.js,
+     js/remote.js), ticked by what ran. */
+  function drawJobs(el, msg) {
+    const box = el.querySelector(".term-msg-jobs"), list = code.session.messages.filter(function (m) { return !m.hidden; });
+    const last = list[list.length - 1] === msg || !!(list[list.length - 1] || {}).toolResult;
+    const html = msg.plan ? LM.jobsUI.steps(msg.plan, { live: !!msg.planLive && code.generating, keep: last && !msg.remoteTask })
+      : msg.agent || !msg.content ? "" : LM.jobsUI.cards(msg.id || "", LM.jobsUI.read(msg, code.session.messages), { live: !!msg.streaming, last: last });
+    if (box.luminaHtml === html) return;
+    box.luminaHtml = html;
+    box.innerHTML = html;
+  }
+  function settleJobs() {
+    Array.prototype.forEach.call(els.output.querySelectorAll(".term-msg"), function (n) { if (n._msg) drawJobs(n, n._msg); });
   }
 
   function schedule(el, msg) {
@@ -1248,7 +1271,7 @@
     LM.voice.start(talkHost());
   }
 
-  async function send(text, carry, raw) {
+  async function send(text, carry, raw, jobs) {
     if (code.generating) return;
 
     if (!carry && !raw && text.charAt(0) === "/") { handleCommand(text); return; }
@@ -1280,12 +1303,13 @@
     if (atts.length) userMsg.attachments = atts;
     sess.messages.push(userMsg);
     appendUser(text, userMsg);
+    settleJobs();
     save(sess);
 
     if (LM.remotePC && LM.remotePC.target()) { await remoteSend(sess, text); return; }
     if (DESKTOP) { await agentSend(sess); return; }
 
-    const msg = { role: "assistant", content: "", streaming: true };
+    const msg = { id: ui.uid(), role: "assistant", content: "", streaming: true };
     sess.messages.push(msg);
     const el = appendAssistant(msg);
     setGenerating(true);
@@ -1302,6 +1326,8 @@
         temperature: settings().ai.temperature,
         maxTokens: LM.config.maxTokens,
         stream: true,
+        /* questions before a job, a checklist for a long one (server/jobs.js) */
+        jobs: !talk && (jobs || true),
         signal: code.controller.signal,
         onDelta: function (t) {
           if (!msg.content && msg.reasoning) {
@@ -1318,6 +1344,7 @@
         },
         onStatus: function (s) {
           if (s === "upstream_error") msg.upstreamError = true;
+          if (s === "length") msg.cut = true;
         }
       });
       if (LM.account) LM.account.noteMessage(activeModelId());

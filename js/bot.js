@@ -53,8 +53,8 @@
     return P.canModel(m) ? m : FLASH;
   }
 
-  /* o: { system, turns, search, connectors, memory, voice, daily, signal, reply, onOwned, onStatus, onText }
-     -> { text, memorySaved, cut: the server goes on writing it without us } */
+  /* o: { system, turns, search, connectors, jobs, memory, voice, daily, signal, reply, onOwned, onStatus, onText }
+     -> { text, memorySaved, cut: the server goes on writing it without us, short: it ran out of room } */
   async function ask(o) {
     const model = LM.ai.resolveModelId(modelName());
     const messages = await LM.attach.buildMessages(o.turns, o.docTokens);
@@ -64,9 +64,10 @@
       messages: messages, model: model, thinking: C.effortFor(S.prefs().thinking, o), temperature: LM.storage.getSettings().ai.temperature,
       maxTokens: o.room || LM.config.maxTokens, stream: true, signal: o.signal,
       web_search: !!o.search, search_query: o.search || undefined, search_style: o.voice ? "voice" : "chat",
-      connectors: !!o.connectors, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
+      connectors: !!o.connectors, jobs: o.jobs, memory: o.memory, reply: o.reply, onOwned: o.onOwned,
       onStatus: function (s, info) {
         if (s === "continues") out.cut = true;
+        if (s === "length") out.short = true;
         if (s === "memory_updated") out.memorySaved = true;
         if (o.onStatus) o.onStatus(s, info || {});
       },
@@ -103,7 +104,7 @@
     if (me.stopped) throw Object.assign(new Error("stopped"), { name: "AbortError" });
     if (!row) throw Object.assign(new Error("gone"), { friendly: { title: tr("This reply was interrupted"), detail: tr("Lumina was closed before it finished. Try again.") } });
     if (row.status === "failed") throw Object.assign(new Error("failed"), { friendly: { title: tr("Lumina couldn't finish this reply"), detail: row.error || tr("Try again. This message didn't use any of your limit.") } });
-    return { text: row.content || "", memorySaved: false };
+    return { text: row.content || "", memorySaved: false, short: !!(row.meta && row.meta.cut) };
   }
 
   /* runs fn with the one reply slot taken: abort, time limit and errors in one place
@@ -206,20 +207,23 @@
      `again`: an unfinished message to pick up from the server */
   async function answer(t, o, again) {
     o = o || {};
+    const lives = !o.voice && !o.checkIn;
     /* what they just said: one message, or several sent in a row */
     const asked = lastAsk(t), several = o.voice || o.checkIn ? [] : C.unanswered(t.messages);
-    const said = several.length ? several.map(function (x) { return x.content || ""; }).filter(Boolean).join("\n") : asked ? asked.content || "" : "", skill = o.checkIn ? "" : skillPrompt();
+    /* answers to its questions, and "Keep going", are about what was asked before them */
+    const first = lives && asked ? t.messages.slice(0, t.messages.indexOf(several[0] || asked)) : [], q = first[first.length - 1];
+    const about = q && ((q.ask && !q.error) || asked.jobs) ? (first.filter(function (x) { return x.role === "user" && !x.jobs; }).pop() || {}).content : "";
+    const said = [about].concat(several.length ? several.map(function (x) { return x.content; }) : asked ? [asked.content] : []).filter(Boolean).join("\n"), skill = o.checkIn ? "" : skillPrompt();
     const names = LM.connectors ? LM.connectors.list().map(function (c) { return c.label; }) : [];
     const connectors = !o.voice && !o.checkIn && S.prefs().useConnectors && C.needsConnectors(said, names);
     if (!o.checkIn) await Promise.race([W.load(), later(1500)]);
     const fits = fitted(t, o), history = fits.sent, inFull = F.shown(history);
     const m = again || { id: C.uid(), role: "assistant", content: "", createdAt: Date.now() };
-    const lives = !o.voice && !o.checkIn;
     m.streaming = true;
     if (o.voice) m.voice = true;
     if (lives && !again) { m.replyId = askId(t, asked); m.pending = "sent"; }
     if (again) updateRow(t, m); else { S.push(t, m); addRow(t, m); }
-    let raw = "", saved = false, slot = null, cut = false;
+    let raw = "", saved = false, slot = null, cut = false, short = false;
     const err = await writing(t, t.id, async function (me) {
       slot = me;
       const send = lives ? function (q) { return kept(t, m, me, q, again); } : ask;
@@ -228,30 +232,40 @@
           o.followUp ? C.FOLLOW_UP : several.length > 1 ? C.IN_A_ROW : "", o.voice ? C.voiceNote(o.lang) : ""].filter(Boolean).join("\n\n"),
         turns: C.joinTurns(history.map(function (x) { return { role: x.compact ? "user" : x.role, content: C.forModel(x, inFull), attachments: x.attachments }; })), docTokens: fits.docTokens,
         search: !connectors && !o.checkIn && C.needsWebSearch(said) ? said.slice(0, 300) : "",
-        room: room(t, said), connectors: connectors, voice: !!o.voice, memory: o.voice || o.checkIn ? "read" : true, signal: me.controller.signal,
+        room: room(t, said), connectors: connectors, voice: !!o.voice, jobs: lives && ((asked && asked.jobs) || { bot: true }), memory: o.voice || o.checkIn ? "read" : true, signal: me.controller.signal,
         onStatus: function (s, info) { m.lookingUp = s === "searching_web" ? "web" : s === "reading_page" ? host(info.url) : ""; if (s === "page_done" && info.title) noteRead(m, info); if (/^(search|page)_done$/.test(s)) m.web = true; updateRow(t, m); },
-        onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } making(t, m, x); if (o.onText) o.onText(C.visible(x)); }
+        onText: function (x) { raw = x; if (!me.talking) { me.talking = true; moods(); } making(t, m, x); if (lives) jobsLive(t, m, x); if (o.onText) o.onText(C.visible(x)); }
       });
       raw = r.text;
       cut = r.cut;
+      short = r.short;
       saved = r.memorySaved;
     }, m.replyId);
     delete m.streaming;
     delete m.lookingUp;
     delete m.making;
     delete m.pending;
+    delete m.asking;
+    delete m.steps;
     if (err === "waiting" && lives) { hold(t, m, asked, LM.replies.supported()); return m; }
+    /* questions, or a checklist ticked by what it wrote (js/jobs.js) */
+    const jobs = J.read(raw, { broken: !!err || cut || short });
+    if (!o.voice) {
+      raw = jobs.text;
+      if (jobs.ask) m.ask = jobs.ask.map(function (x) { return { q: C.noPolite(x.q), many: x.many, options: x.options }; });
+      if (jobs.steps) m.steps = earlier(t, m, jobs.steps);
+    }
     const made = files(t, m, raw, err, cut, said, !/\[\[\s*work\s*:/i.test(raw));
     if (made.files.length) m.files = made.files;
     const reply = C.noPolite(C.tidy(made.text, !skill)), parsed = C.parseActions(reply);
     /* a cut-off reply changes nothing on your list */
     const did = err ? { notes: [], proposals: [] } : apply(t, t, parsed.actions);
     const job = !err && !o.checkIn && parsed.actions.find(function (a) { return a.kind === "work"; });
-    if (job) m.work = W.make(job.task);
+    if (job) { m.work = W.make(job.task); delete m.steps; }      /* that work has a list of its own */
     m.raw = reply;
     m.content = o.voice ? C.joinLines(parsed.text) : parsed.text;
     if (saved && !o.voice) did.notes.push({ kind: "memory", text: tr("Saved to memory") });
-    const something = did.notes.length || did.proposals.length || (m.files && m.files.length) || m.work;
+    const something = did.notes.length || did.proposals.length || (m.files && m.files.length) || m.work || m.ask || m.steps;
     if (did.notes.length) m.notes = did.notes;
     if (did.proposals.length) m.proposals = did.proposals;
     /* said out loud: show on the talk bar what just changed */
@@ -299,6 +313,17 @@
   function noteRead(m, info) {
     if (!/^https?:/i.test(info.url) || (m.read || []).length >= 4) return;
     m.read = (m.read || []).concat({ url: info.url, title: String(info.title).slice(0, 120) });
+  }
+  /* the checklist moves on under the dots while the reply is being written */
+  const J = LM.jobs;
+  function earlier(t, m, steps) { return J.withEarlier(steps, t.messages.slice(0, t.messages.indexOf(m)).slice(-12).filter(function (x) { return x.steps; })); }
+  function jobsLive(t, m, x) {
+    const r = J.read(x, { live: true }), steps = r.steps ? earlier(t, m, r.steps) : null, now = JSON.stringify([r.asking || !!r.ask, steps]);
+    if (now === (m.jobsNow || "[false,null]")) return;
+    Object.defineProperty(m, "jobsNow", { value: now, configurable: true, writable: true });    /* not saved */
+    m.asking = r.asking || !!r.ask;
+    if (steps) m.steps = steps;
+    updateRow(t, m);
   }
   /* "Writing plan.docx" under the dots while it's being written */
   function making(t, m, x) {
@@ -738,6 +763,7 @@
           (can ? '<div class="bm-tools"><button type="button" data-tool="react" aria-label="' + te("React") + '" title="' + te("React") + '">' + icon("smile") + '</button><button type="button" data-tool="reply" aria-label="' + te("Reply") + '" title="' + te("Reply") + '">' + icon("reply") + '</button><button type="button" data-tool="more" aria-label="' + te("More") + '" title="' + te("More") + '">' + icon("more") + "</button></div>" : "") + "</div>" : "") +
         (m.files || []).map(function (f) { return F.card(f, madeBefore(t, m, f)); }).join("") +
         (m.work ? W.card(m.work, frozen) : "") +
+        (m.ask || m.asking || m.steps ? LM.jobsUI.cards(m.id, m, { live: !!m.streaming, last: !frozen && t.messages[t.messages.length - 1] === m }) : "") +
         (m.making ? '<p class="bm-look">' + icon("pencil") + "<span>" + te("Writing {name}", { name: m.making }) + "</span></p>" : "") +
         (m.lookingUp ? '<p class="bm-look">' + icon("globe") + "<span>" + (m.lookingUp === "web" || m.lookingUp === true ? te("Looking it up") : te("Reading {site}", { site: m.lookingUp })) + "</span></p>" : "") +
         (m.read && !m.streaming ? '<p class="bm-read">' + m.read.map(function (r) { return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(r.title) + '">' + icon("globe") + "<span>" + esc(host(r.url)) + "</span></a>"; }).join("") + "</p>" : "") +
@@ -770,6 +796,8 @@
     const el = messageEl(t, m);
     if (!calm.matches) el.classList.add("is-new");
     els.thread.appendChild(el);
+    /* questions above it are answered now, and a list there is history */
+    t.messages.slice(-6, -1).forEach(function (x) { if (x.ask || x.steps) updateRow(t, x); });
     A.paint(el);
     refresh();
     bottom(true);
@@ -872,8 +900,18 @@
     done("added");
   }
 
+  /* a tap on the questions or the checklist, sent as a message of yours */
+  function sendJob(text, jobs) {
+    if (busy()) { LM.ui.toast(tr("Wait for the reply first."), "warn"); return; }
+    if (LM.account && !LM.account.canSpace("bot")) { LM.account.upgrade(); return; }
+    const m = { id: C.uid(), role: "user", content: text, createdAt: Date.now() };
+    if (jobs) m.jobs = jobs;
+    submit(thread(), m, true);
+  }
+
   function threadClick(e) {
     const t = thread();
+    if (LM.jobsUI.onClick(e, { send: sendJob, keep: function (steps, left, text) { sendJob(text, { steps: steps, left: left }); } })) return;
     const hit = function (sel) { return e.target.closest(sel); };
     let b;
     if ((b = hit("[data-att-open]"))) {
