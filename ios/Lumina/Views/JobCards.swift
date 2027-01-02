@@ -130,6 +130,8 @@ struct AskCard: View {
             }
             .font(look.font(13, .medium))
             .foregroundStyle(look.soft)
+            .padding(.top, -8)      // the button is taller than its words
+            .padding(.bottom, -6)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: x.q)
