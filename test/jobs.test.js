@@ -131,6 +131,15 @@ test("a long job: the server writes the list, the model does the parts", async f
   assert.doesNotMatch(JSON.stringify(p.messages.slice(1)), /\[\[step|```steps/);
 });
 
+test("a checklist is done by the larger model first, other replies as before", async function (t) {
+  const s = await setup(t, STEPS);
+  await s.ask({ model: "lumina-flash", jobs: true, messages: [user("plan two days in Tokyo")] });
+  assert.match(s.calls[1].model, /super/);
+  s.calls.length = 0;
+  await s.ask({ model: "lumina-flash", jobs: true, messages: [user("hi")] });
+  assert.match(s.calls[0].model, /lightning/);
+});
+
 test("Keep going asks nobody and does only what is left", async function (t) {
   const s = await setup(t, ASK);
   const got = await s.ask({ jobs: { steps: ["Where to stay", "Day one", "Day two"], left: [2, 3] }, messages: [user("plan it"), bot("…"), user("Keep going")] });
@@ -164,4 +173,32 @@ test("a reply the server carries on keeps its list and isn't asked about again",
   assert.match(r.prompt, /already started/);
   assert.deepEqual(S.forgetBlocks([begun], true), [begun]);
   assert.doesNotMatch(S.forgetBlocks([begun], false)[0].content, /```|\[\[/);
+});
+
+test("questions come in the language they wrote in, or not at all", async function () {
+  const said = [{ role: "user", content: "ช่วยวางแผนงานวันเกิดให้หน่อย" }];
+  const thai = "ASK ได้เลย ขอถามสั้นๆ ก่อน\nQ: จัดที่ไหน\n- ที่บ้าน\n- ร้านอาหาร";
+  const english = "ASK Happy to.\nQ: Where is it?\n- At home\n- A restaurant";
+  async function go(answers, messages) {
+    const calls = [];
+    const r = await S.start({ jobs: true, messages: messages || said, call: async function (m) { calls.push(m); return answers[calls.length - 1]; } });
+    return { r: r, calls: calls };
+  }
+  let x = await go([thai]);
+  assert.match(x.calls[0][1].content, /and the steps in Thai\./);
+  assert.equal(x.calls.length, 1);
+  assert.match(x.r.ask, /จัดที่ไหน/);
+  x = await go([english, thai]);                     /* asked in English: once more, in Thai */
+  assert.equal(x.calls.length, 2);
+  assert.match(x.calls[1][3].content, /in Thai\.$/);
+  assert.match(x.r.ask, /จัดที่ไหน/);
+  x = await go([english, english]);                  /* still English: a normal reply instead */
+  assert.equal(x.r, null);
+  x = await go(["ANSWER"]);
+  assert.deepEqual([x.calls.length, x.r], [1, null]);
+  x = await go([english], [{ role: "user", content: "help me plan a birthday party" }]);
+  assert.equal(x.calls.length, 1);
+  assert.match(x.r.ask, /Where is it/);
+  assert.deepEqual(["ทำ website ให้หน่อย", "京都旅行計画作って", "帮我写一份计划", "여행 계획 짜줘", "plan a trip", "1 + 1", ""].map(function (t) { return (S._language(t) || {}).name; }),
+    ["Thai", "Japanese", "Chinese", "Korean", undefined, undefined, undefined]);
 });

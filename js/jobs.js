@@ -157,11 +157,15 @@
 
     const ended = !o.live && !o.broken, done = {};
     let now = 0;
+    /* the last markers stand together when what's left comes in one piece
+       (a page in one file): that piece is the work of all of them */
+    let run = marks.length - 1;
+    while (run > 0 && !text.slice(marks[run - 1].at, marks[run].at).trim()) run--;
     marks.forEach(function (x, i) {
       if (x.n < 1 || x.n > list.length) return;
-      const next = marks[i + 1];
-      if (hasWork(text.slice(x.at, next ? next.at : undefined)) && (next || ended)) done[x.n] = true;
-      if (!next && o.live) now = x.n;
+      const next = i < run ? marks[i + 1] : null;
+      if (hasWork(text.slice(next ? x.at : marks[marks.length - 1].at, next ? next.at : undefined)) && (next || ended)) done[x.n] = true;
+      if (!next && o.live && !now) now = x.n;
     });
     if (!marks.length) {
       /* no markers at all: a step counts when its own heading is there with work under it */

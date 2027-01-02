@@ -73,6 +73,9 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(
       caches.match(url.pathname).then(function (hit) {
         return hit || fetch(req).then(function (res) {
+          /* asked for while a new version was going up: the browser keeps that "not found" for a year, so look past it */
+          return res.ok ? res : fetch(url.pathname, { cache: "reload" });
+        }).then(function (res) {
           if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(url.pathname, copy); }); }
           return res;
         });
