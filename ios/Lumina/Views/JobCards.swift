@@ -163,13 +163,12 @@ struct AskCard: View {
                 Button { next(p) } label: {
                     Text(p.isLast ? String(localized: "Send answers") : String(localized: "Next"))
                         .font(look.font(15, .semibold))
-                        .foregroundStyle(look.onText)
+                        .foregroundStyle(ready ? look.onText : look.soft)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(look.text, in: look.shape(22))
+                        .background(ready ? look.text : look.line.opacity(0.5), in: look.shape(22))
                         .contentShape(Rectangle())
                 }
                 .disabled(!ready)
-                .opacity(ready ? 1 : 0.4)
             }
             .buttonStyle(.plain)
             .padding(.top, 2)
