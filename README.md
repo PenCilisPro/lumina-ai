@@ -73,7 +73,7 @@ and `?` on an empty prompt for the shortcut list. Enter sends; `\` then Enter,
 Alt+Enter or Ctrl+J add a new line, and pasted text keeps its line breaks. ↑/↓
 recall earlier prompts (kept in `~/.lumina/history.jsonl`). Before a bigger job
 Lumina may ask a few questions: arrows and Enter pick, Space ticks several, Esc
-skips them. A long job shows a checklist. Esc clears the input,
+lets you type something else. A long job shows a checklist. Esc clears the input,
 or stops an answer mid-stream; Ctrl+C twice exits. Piped input or output falls
 back to plain text, so `lumina "question" > answer.md` stays clean markdown.
 
